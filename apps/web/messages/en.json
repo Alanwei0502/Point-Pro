@@ -1,0 +1,23 @@
+{
+  "Metadata": {
+    "title": "Point Pro",
+    "description": "Reservations and ordering for restaurant brands"
+  },
+  "HomePage": {
+    "title": "Point Pro",
+    "subtitle": "Reservations and ordering for restaurant brands. Currently being rewritten."
+  },
+  "ApiHealth": {
+    "title": "API status",
+    "checking": "Checking…",
+    "ok": "Operational",
+    "unreachable": "Unreachable",
+    "version": "Version {version}",
+    "unreachableHint": "Make sure the Go API is running (make run-api)."
+  },
+  "LocaleSwitcher": {
+    "label": "Language",
+    "zh-TW": "繁體中文",
+    "en": "English"
+  }
+}

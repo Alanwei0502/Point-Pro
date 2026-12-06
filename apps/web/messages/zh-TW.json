@@ -1,0 +1,23 @@
+{
+  "Metadata": {
+    "title": "Point Pro",
+    "description": "給餐飲品牌的訂位與點餐系統"
+  },
+  "HomePage": {
+    "title": "Point Pro",
+    "subtitle": "給餐飲品牌的訂位與點餐系統，正在重寫中。"
+  },
+  "ApiHealth": {
+    "title": "API 狀態",
+    "checking": "檢查中⋯",
+    "ok": "正常運作",
+    "unreachable": "無法連線",
+    "version": "版本 {version}",
+    "unreachableHint": "請確認 Go API 已啟動（make run-api）。"
+  },
+  "LocaleSwitcher": {
+    "label": "語言",
+    "zh-TW": "繁體中文",
+    "en": "English"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+.next
+coverage
+*.tsbuildinfo
+.env*
+Dockerfile
+.dockerignore
+README.md
+AGENTS.md

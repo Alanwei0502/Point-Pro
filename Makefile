@@ -9,8 +9,9 @@ define todo
 endef
 
 API_DIR := apps/api
+WEB_DIR := apps/web
 
-.PHONY: help dev test test-api gen gen-api run-api migrate
+.PHONY: help dev test test-api test-web gen gen-api gen-web run-api run-web migrate
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -20,20 +21,28 @@ help: ## 列出所有指令
 dev: ## 啟動本機開發環境（PostgreSQL、API、Web、Caddy）
 	$(call todo,,S0-4 https://github.com/Alanwei0502/Point-Pro/issues/24)
 
-test: test-api ## 執行所有測試（Go 與 Web）
-	$(call todo,Web 的測試,S0-3 https://github.com/Alanwei0502/Point-Pro/issues/23)
+test: test-api test-web ## 執行所有測試（Go 與 Web）
 
 test-api: ## 執行 Go API 的測試
 	cd $(API_DIR) && go test ./...
 
-gen: gen-api ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、openapi-typescript、sqlc）
-	$(call todo,前端型別與 sqlc ,S0-3 / S0-4)
+test-web: ## 執行 Web 的測試（Vitest）
+	cd $(WEB_DIR) && pnpm test
+
+gen: gen-api gen-web ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、openapi-typescript、sqlc）
+	$(call todo,sqlc ,S0-4 https://github.com/Alanwei0502/Point-Pro/issues/24)
 
 gen-api: ## 由 openapi.yaml 產生 Go 的 Gin server 介面與型別
 	cd $(API_DIR) && go generate ./...
 
+gen-web: ## 由 openapi.yaml 產生前端的 TypeScript 型別
+	cd $(WEB_DIR) && pnpm gen:api
+
 run-api: ## 在本機直接執行 Go API（http://localhost:8080）
 	cd $(API_DIR) && go run ./cmd/api
+
+run-web: ## 在本機執行 Next.js 開發伺服器（http://localhost:3000）
+	cd $(WEB_DIR) && pnpm dev
 
 migrate: ## 對本機資料庫執行 goose migration
 	$(call todo,,S0-4 https://github.com/Alanwei0502/Point-Pro/issues/24)
