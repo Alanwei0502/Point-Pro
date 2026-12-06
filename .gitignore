@@ -126,3 +126,15 @@ dist
 
 # TernJS port file
 .tern-port
+
+# Go
+apps/api/bin/
+*.test
+coverage.out
+
+# Terraform（state 與變數檔可能含有密鑰，一律不進版控）
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
