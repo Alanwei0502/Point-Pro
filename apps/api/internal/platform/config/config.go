@@ -1,0 +1,71 @@
+// Package config 從環境變數讀取 API 的設定。
+//
+// 設定一律來自環境變數（12-factor app），本機用 .env 或 docker compose 提供，
+// 正式環境由部署流程從 SSM Parameter Store 注入。
+package config
+
+import (
+	"fmt"
+	"log/slog"
+	"os"
+	"strconv"
+)
+
+// Env 是執行環境。
+type Env string
+
+const (
+	EnvDevelopment Env = "development"
+	EnvProduction  Env = "production"
+)
+
+// Config 是 API 啟動時需要的全部設定。
+type Config struct {
+	Env      Env
+	Port     int
+	LogLevel slog.Level
+}
+
+// Load 讀取環境變數並驗證；任何一項不合法就回傳錯誤，讓程式在啟動時就失敗，
+// 而不是帶著錯誤的設定跑起來。
+func Load() (Config, error) {
+	return load(os.Getenv)
+}
+
+// load 接收一個讀取環境變數的函式，方便測試時注入假的值。
+func load(getenv func(string) string) (Config, error) {
+	cfg := Config{
+		Env:      Env(withDefault(getenv("APP_ENV"), string(EnvDevelopment))),
+		Port:     8080,
+		LogLevel: slog.LevelInfo,
+	}
+
+	switch cfg.Env {
+	case EnvDevelopment, EnvProduction:
+	default:
+		return Config{}, fmt.Errorf("APP_ENV 必須是 development 或 production，收到 %q", cfg.Env)
+	}
+
+	if v := getenv("PORT"); v != "" {
+		port, err := strconv.Atoi(v)
+		if err != nil || port < 1 || port > 65535 {
+			return Config{}, fmt.Errorf("PORT 必須是 1–65535 的整數，收到 %q", v)
+		}
+		cfg.Port = port
+	}
+
+	if v := getenv("LOG_LEVEL"); v != "" {
+		if err := cfg.LogLevel.UnmarshalText([]byte(v)); err != nil {
+			return Config{}, fmt.Errorf("LOG_LEVEL 必須是 debug、info、warn 或 error，收到 %q", v)
+		}
+	}
+
+	return cfg, nil
+}
+
+func withDefault(v, fallback string) string {
+	if v == "" {
+		return fallback
+	}
+	return v
+}
