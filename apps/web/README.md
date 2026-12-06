@@ -12,21 +12,29 @@ Point Pro 的前端：Next.js 16（App Router）+ TypeScript，UI 用 Tailwind C
 
 ## 指令
 
-需要 Node.js 26（見 `.nvmrc`，用 nvm 的話執行 `nvm use`）與 pnpm。
+需要 Node.js 26（見 `.nvmrc`）與 pnpm。
+
+在 **`apps/web/`** 目錄下：
 
 ```bash
+nvm use            # 切換到 .nvmrc 指定的 Node.js 版本（有用 nvm 的話）
 pnpm install       # 安裝依賴
-pnpm dev           # 開發伺服器 http://localhost:3000（根目錄也可以用 make run-web）
-pnpm test          # Vitest（make test-web）
+pnpm dev           # 開發伺服器 http://localhost:3000
+pnpm test          # Vitest
 pnpm lint          # ESLint
 pnpm typecheck     # 產生路由型別後執行 tsc
-pnpm gen:api       # 由 ../api/openapi.yaml 產生 src/lib/api/schema.d.ts（make gen-web）
+pnpm gen:api       # 由 ../api/openapi.yaml 產生 src/lib/api/schema.d.ts
 pnpm build         # 正式建置，輸出 .next/standalone
 ```
 
-首頁會呼叫 Go API 的 `/healthz`，所以要另外啟動 API（`make run-api`）。
+在 **repo 根目錄**下（`make` 與 Docker 都以根目錄為準）：
 
 ```bash
+make run-api       # 首頁會呼叫 Go API 的 /healthz，要另外啟動
+make run-web       # 等同 apps/web 的 pnpm dev
+make test-web      # 等同 apps/web 的 pnpm test
+make gen           # 重新產生 Go 與前端的 API 程式碼
+
 docker build -t point-pro-web apps/web
 docker run --rm -p 3000:3000 -e API_URL=http://host.docker.internal:8080 point-pro-web
 ```
