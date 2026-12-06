@@ -1,0 +1,50 @@
+package config
+
+import (
+	"log/slog"
+	"testing"
+)
+
+func fakeEnv(m map[string]string) func(string) string {
+	return func(k string) string { return m[k] }
+}
+
+func TestLoadDefaults(t *testing.T) {
+	cfg, err := load(fakeEnv(nil))
+	if err != nil {
+		t.Fatalf("預設值不應該出錯：%v", err)
+	}
+	if cfg.Env != EnvDevelopment || cfg.Port != 8080 || cfg.LogLevel != slog.LevelInfo {
+		t.Errorf("預設值不正確：%+v", cfg)
+	}
+}
+
+func TestLoadFromEnv(t *testing.T) {
+	cfg, err := load(fakeEnv(map[string]string{
+		"APP_ENV":   "production",
+		"PORT":      "9000",
+		"LOG_LEVEL": "debug",
+	}))
+	if err != nil {
+		t.Fatalf("不應該出錯：%v", err)
+	}
+	if cfg.Env != EnvProduction || cfg.Port != 9000 || cfg.LogLevel != slog.LevelDebug {
+		t.Errorf("沒有讀到環境變數：%+v", cfg)
+	}
+}
+
+func TestLoadRejectsInvalidValues(t *testing.T) {
+	cases := map[string]map[string]string{
+		"未知的環境":     {"APP_ENV": "staging"},
+		"PORT 不是數字": {"PORT": "abc"},
+		"PORT 超出範圍":  {"PORT": "70000"},
+		"未知的 log 等級": {"LOG_LEVEL": "verbose"},
+	}
+	for name, env := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := load(fakeEnv(env)); err == nil {
+				t.Error("應該要回傳錯誤")
+			}
+		})
+	}
+}

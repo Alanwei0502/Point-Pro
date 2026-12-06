@@ -1,0 +1,6 @@
+# 不需要送進 Docker build context 的檔案
+bin/
+*.test
+coverage.out
+Dockerfile
+.dockerignore

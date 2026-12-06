@@ -26,8 +26,9 @@ make help
 | 指令 | 用途 | 狀態 |
 |---|---|---|
 | `make dev` | 啟動本機開發環境（PostgreSQL、API、Web、Caddy） | 待 [S0-4](https://github.com/Alanwei0502/Point-Pro/issues/24) |
-| `make test` | 執行所有測試 | 待 [S0-2](https://github.com/Alanwei0502/Point-Pro/issues/22)、[S0-3](https://github.com/Alanwei0502/Point-Pro/issues/23) |
-| `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼 | 待 S0-2、S0-3、S0-4 |
+| `make test` | 執行所有測試 | Go 已完成；Web 待 [S0-3](https://github.com/Alanwei0502/Point-Pro/issues/23) |
+| `make run-api` | 在本機執行 Go API | ✅ |
+| `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼 | Go 已完成；前端型別與 sqlc 待 S0-3、S0-4 |
 | `make migrate` | 對本機資料庫執行 migration | 待 S0-4 |
 
 ### 需要的工具
@@ -35,7 +36,7 @@ make help
 隨著切片 0 的進度補上確切版本：
 
 - Docker（含 Docker Compose）
-- Go
+- Go 1.27 以上（macOS：`brew install go`）
 - Node.js 與 pnpm
 - Terraform、AWS CLI（只有動到 `infra/` 時需要）
 

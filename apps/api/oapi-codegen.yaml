@@ -1,0 +1,8 @@
+# oapi-codegen 設定：由 openapi.yaml 產生 Gin 的 strict server 介面與資料型別。
+# 執行方式：make gen（或在 apps/api 內執行 go generate ./...）
+package: apigen
+output: apigen.gen.go  # 相對於 go generate 執行的目錄（internal/apigen）
+generate:
+  models: true
+  gin-server: true
+  strict-server: true

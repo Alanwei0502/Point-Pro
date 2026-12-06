@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: Point Pro API
+  version: 0.1.0
+  description: |
+    Point Pro 後端 API 的契約。這份檔案是唯一的真實來源（ADR-0003）：
+    改 API 時先改這裡，再執行 `make gen` 重新產生 Go 介面與前端型別。
+servers:
+  - url: http://localhost:8080
+    description: 本機開發
+tags:
+  - name: system
+    description: 系統狀態
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: 健康檢查
+      description: 給負載平衡器、部署腳本與監控確認 API 程序是否正常運作。
+      tags: [system]
+      responses:
+        "200":
+          description: API 正常運作
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+          x-enum-varnames: [HealthStatusOK]
+          description: 目前固定回傳 ok；之後接上資料庫時，可加入相依服務的狀態。
+          example: ok
+        version:
+          type: string
+          description: 正在執行的版本（建置時注入，本機開發為 dev）。
+          example: dev
