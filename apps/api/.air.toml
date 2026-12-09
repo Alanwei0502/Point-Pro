@@ -1,0 +1,24 @@
+# air：本機 docker compose（make dev）裡 Go API 的熱重載設定。
+# 改了 .go 檔就重新編譯並重啟；正式環境不用 air，用 Dockerfile 編出來的執行檔。
+root = "."
+# 編譯產物放在容器的 /tmp，不寫進 bind mount 進來的原始碼目錄。
+tmp_dir = "/tmp/air"
+
+[build]
+  cmd = "go build -o /tmp/air/api ./cmd/api"
+  entrypoint = ["/tmp/air/api"]
+  include_ext = ["go"]
+  exclude_dir = ["db", "testdata"]
+  exclude_regex = ["_test\\.go$"]
+  # 存檔後等 500ms 再編譯，避免一次存多個檔時連續重編。
+  delay = 500
+  # 先送 SIGINT 讓 API 優雅關閉（main.go 會等進行中的請求），1 秒後才強制結束。
+  send_interrupt = true
+  kill_delay = "1s"
+  stop_on_error = true
+
+[log]
+  time = false
+
+[misc]
+  clean_on_exit = true

@@ -11,15 +11,28 @@ endef
 API_DIR := apps/api
 WEB_DIR := apps/web
 
-.PHONY: help dev test test-api test-web gen gen-api gen-web run-api run-web migrate
+# make dev 的 PostgreSQL（見 docker-compose.yml）；連別的資料庫時用環境變數覆蓋。
+DATABASE_URL ?= postgres://pointpro:pointpro@localhost:5432/pointpro?sslmode=disable
+SQLC_IMAGE := sqlc/sqlc:1.31.1
+
+.PHONY: help dev down logs test test-api test-web gen gen-api gen-sql gen-web run-api run-web migrate migrate-new
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
 	@echo
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-dev: ## 啟動本機開發環境（PostgreSQL、API、Web、Caddy）
-	$(call todo,,S0-4 https://github.com/Alanwei0502/Point-Pro/issues/24)
+dev: ## 啟動本機開發環境（PostgreSQL、API、Web、Caddy）並跑 migration，瀏覽 http://localhost
+	docker compose up --detach --build --wait --wait-timeout 600
+	$(MAKE) migrate
+	@echo
+	@echo "✅ 開發環境已啟動：http://localhost（make logs 看 log，make down 停止）"
+
+down: ## 停止本機開發環境（資料庫的資料會保留；要清空用 docker compose down -v）
+	docker compose down
+
+logs: ## 持續顯示本機開發環境的 log（Ctrl+C 離開）
+	docker compose logs --follow --tail 100
 
 test: test-api test-web ## 執行所有測試（Go 與 Web）
 
@@ -29,11 +42,13 @@ test-api: ## 執行 Go API 的測試
 test-web: ## 執行 Web 的測試（Vitest）
 	cd $(WEB_DIR) && pnpm test
 
-gen: gen-api gen-web ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、openapi-typescript、sqlc）
-	$(call todo,sqlc ,S0-4 https://github.com/Alanwei0502/Point-Pro/issues/24)
+gen: gen-api gen-sql gen-web ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript）
 
 gen-api: ## 由 openapi.yaml 產生 Go 的 Gin server 介面與型別
 	cd $(API_DIR) && go generate ./...
+
+gen-sql: ## 由 db/queries 的 SQL 產生 Go 的查詢程式碼（sqlc，用 Docker 執行，不用另外安裝）
+	docker run --rm --user "$$(id -u):$$(id -g)" --volume "$(CURDIR)/$(API_DIR):/src" --workdir /src $(SQLC_IMAGE) generate
 
 gen-web: ## 由 openapi.yaml 產生前端的 TypeScript 型別
 	cd $(WEB_DIR) && pnpm gen:api
@@ -44,5 +59,9 @@ run-api: ## 在本機直接執行 Go API（http://localhost:8080）
 run-web: ## 在本機執行 Next.js 開發伺服器（http://localhost:3000）
 	cd $(WEB_DIR) && pnpm dev
 
-migrate: ## 對本機資料庫執行 goose migration
-	$(call todo,,S0-4 https://github.com/Alanwei0502/Point-Pro/issues/24)
+migrate: ## 對本機資料庫套用所有尚未執行的 migration（goose）
+	cd $(API_DIR) && DATABASE_URL='$(DATABASE_URL)' go run ./cmd/migrate up
+
+migrate-new: ## 新增一個 migration 檔，例如 make migrate-new name=add_menu_items
+	@test -n "$(name)" || { echo "請指定名稱：make migrate-new name=add_menu_items"; exit 1; }
+	cd $(API_DIR) && go run ./cmd/migrate create $(name)
