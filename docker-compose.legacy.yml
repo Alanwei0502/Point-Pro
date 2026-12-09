@@ -1,0 +1,27 @@
+# 舊版（point-pro-be、point-pro-fe）的開發環境，只當參考，新版功能對等後刪除（見 docs/roadmap.md 切片 8）。
+# 用法：docker compose -f docker-compose.legacy.yml up
+# 專案名稱跟新版（point-pro）分開，兩邊的容器才不會被當成彼此的 orphan。
+name: point-pro-legacy
+
+version: '3'
+services:
+  point-pro-fe: 
+    build:
+      context: ./point-pro-fe
+      dockerfile: Dockerfile.dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - /app/node_modules
+      - ./point-pro-fe:/app
+  point-pro-be:
+    build:
+      context: ./point-pro-be
+      
+  db:
+    image: supabase/postgres
+    ports:
+      - "5432:5432"
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf 
+    environment:
+      POSTGRES_PASSWORD: 000000
