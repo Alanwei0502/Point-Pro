@@ -2,11 +2,18 @@
 #
 #   瀏覽器 → caddy:80 ─┬─ /api/* → api:8080（Go，air 熱重載）
 #                      └─ 其他   → web:3000（Next.js，next dev 熱更新）
-#   api / 本機的 make migrate → db:5432（PostgreSQL）
+#   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
 # api 與 web 把原始碼 bind mount 進容器，存檔就會自動重新載入，不需要重建映像檔。
 # 依賴（Go module cache、node_modules）放在 named volume：容器是 Linux，
 # 不能沿用 macOS 上編譯的原生套件，也避免和本機的 node_modules 互相覆蓋。
+#
+# api 與 web 用主機的 uid / gid 執行（make 會設定 HOST_UID、HOST_GID）：
+# 容器寫進原始碼目錄的檔案（例如 next-env.d.ts）在 Linux 主機上才不會變成 root 的，
+# 之後在主機上也改得動。直接執行 docker compose 時預設是 1000。
+#
+# 對外的 port 都只綁 127.0.0.1：資料庫密碼寫在這份檔案裡，不能讓同一個區網的人連進來。
+#
 # 正式環境不用這份檔案，映像檔來自各自的 Dockerfile（見 ADR-0007）。
 name: point-pro
 
@@ -19,8 +26,8 @@ services:
       POSTGRES_PASSWORD: pointpro # 只用在本機
       POSTGRES_DB: pointpro
     ports:
-      # 開到本機，讓 make migrate 與 psql / GUI 工具可以直接連。
-      - "5432:5432"
+      # 開給本機的 psql / GUI 工具直接連。
+      - "127.0.0.1:5432:5432"
     volumes:
       # PostgreSQL 18 的映像檔把資料放在 /var/lib/postgresql/<版本>/，要掛上一層。
       - db-data:/var/lib/postgresql
@@ -33,20 +40,36 @@ services:
   api:
     build:
       context: apps/api
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
       dockerfile_inline: |
         FROM golang:1.27
-        RUN go install github.com/air-verse/air@v1.67.5
+        ARG UID
+        ARG GID
+        # air 裝到 /usr/local/bin；它的 module cache 用完就清掉，
+        # 不在 /go/pkg/mod 留下 root 擁有的唯讀檔案（之後是由主機的 uid 寫入）。
+        RUN GOBIN=/usr/local/bin GOMODCACHE=/tmp/air-mod GOCACHE=/tmp/air-cache \
+              go install github.com/air-verse/air@v1.67.5 \
+         && GOMODCACHE=/tmp/air-mod go clean -modcache \
+         && rm -rf /tmp/air-cache
+        # 新建立的 named volume 會沿用映像檔裡這些目錄的擁有者。
+        RUN mkdir -p /go/pkg/mod /home/dev/.cache/go-build \
+         && chown -R "$$UID:$$GID" /go/pkg/mod /home/dev
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     working_dir: /src
     command: ["air", "-c", ".air.toml"]
     environment:
       APP_ENV: development
       PORT: "8080"
-      # API 還沒有用到資料庫；先放好，之後的切片直接讀。
+      HOME: /home/dev
+      GOCACHE: /home/dev/.cache/go-build
+      # make migrate 用這個連資料庫；API 本身還沒有用到，之後的切片直接讀。
       DATABASE_URL: postgres://pointpro:pointpro@db:5432/pointpro?sslmode=disable
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/root/.cache/go-build
+      - go-build-cache:/home/dev/.cache/go-build
     depends_on:
       db:
         condition: service_healthy
@@ -61,15 +84,25 @@ services:
   web:
     build:
       context: apps/web
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
       dockerfile_inline: |
         FROM node:26-alpine
+        ARG UID
+        ARG GID
         RUN npm install -g pnpm@10.8.1
+        # 新建立的 named volume 會沿用映像檔裡這些目錄的擁有者。
+        RUN mkdir -p /app/node_modules /app/.next /pnpm-store /home/dev \
+         && chown -R "$$UID:$$GID" /app /pnpm-store /home/dev
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     working_dir: /app
     # 每次啟動先 pnpm install：lockfile 沒變時幾秒就結束，變了就自動補裝。
     command: ["sh", "-c", "pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0"]
     environment:
       # 在容器網路裡用服務名稱連 Go API（Next.js 在伺服器端呼叫，見 src/lib/api/client.ts）。
       API_URL: http://api:8080
+      HOME: /home/dev
       NEXT_TELEMETRY_DISABLED: "1"
       npm_config_store_dir: /pnpm-store
     volumes:
@@ -90,7 +123,7 @@ services:
   caddy:
     image: caddy:2.11-alpine
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     volumes:
       - ./infra/local/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:

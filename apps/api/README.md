@@ -11,7 +11,7 @@ Point Pro 的後端 API：Go + [Gin](https://gin-gonic.com/)，API 契約以 [`o
 | `make test-api` | 執行測試 |
 | `make gen-api` | 改完 `openapi.yaml` 後重新產生 `internal/apigen/apigen.gen.go` |
 | `make gen-sql` | 改完 `db/queries/` 或 migration 後重新產生 `internal/dbgen/`（sqlc） |
-| `make migrate` | 對本機資料庫套用 migration |
+| `make migrate` | 在 api 容器裡對本機資料庫套用 migration（要先 `make dev`） |
 | `make migrate-new name=...` | 在 `db/migrations/` 新增一個 migration 檔 |
 
 用 Docker 執行（正式環境同一份映像檔）：
@@ -31,7 +31,7 @@ docker run --rm -p 8080:8080 point-pro-api
 
 設定不合法時程式會直接啟動失敗並說明原因，不會帶著錯誤的設定跑起來。
 
-`cmd/migrate` 讀 `DATABASE_URL`（例如 `postgres://pointpro:pointpro@localhost:5432/pointpro?sslmode=disable`）；API 本身目前還沒有連資料庫。
+`cmd/migrate` 讀 `DATABASE_URL`。`make migrate` 在 api 容器裡執行，用的是 `docker-compose.yml` 裡指向本機 db 的那一個，不會受到你 shell 裡的 `DATABASE_URL` 影響。API 本身目前還沒有連資料庫。
 
 ## 結構
 

@@ -11,9 +11,12 @@ endef
 API_DIR := apps/api
 WEB_DIR := apps/web
 
-# make dev 的 PostgreSQL（見 docker-compose.yml）；連別的資料庫時用環境變數覆蓋。
-DATABASE_URL ?= postgres://pointpro:pointpro@localhost:5432/pointpro?sslmode=disable
 SQLC_IMAGE := sqlc/sqlc:1.31.1
+
+# docker-compose.yml 用主機的 uid / gid 執行 api 與 web 容器，
+# 容器寫進原始碼目錄的檔案才會是自己的（Linux 主機上才有差別）。
+export HOST_UID := $(shell id -u)
+export HOST_GID := $(shell id -g)
 
 .PHONY: help dev down logs test test-api test-web gen gen-api gen-sql gen-web run-api run-web migrate migrate-new
 
@@ -59,9 +62,10 @@ run-api: ## 在本機直接執行 Go API（http://localhost:8080）
 run-web: ## 在本機執行 Next.js 開發伺服器（http://localhost:3000）
 	cd $(WEB_DIR) && pnpm dev
 
-migrate: ## 對本機資料庫套用所有尚未執行的 migration（goose）
-	cd $(API_DIR) && DATABASE_URL='$(DATABASE_URL)' go run ./cmd/migrate up
+# 在 api 容器裡執行：DATABASE_URL 固定是 docker-compose.yml 裡指向本機 db 的那一個，
+# 不會因為 shell 剛好 export 了別的 DATABASE_URL 就對其他資料庫跑 migration。
+migrate: ## 對本機資料庫套用所有尚未執行的 migration（goose；make dev 要先啟動）
+	docker compose exec -T api go run ./cmd/migrate up
 
 migrate-new: ## 新增一個 migration 檔，例如 make migrate-new name=add_menu_items
-	@test -n "$(name)" || { echo "請指定名稱：make migrate-new name=add_menu_items"; exit 1; }
-	cd $(API_DIR) && go run ./cmd/migrate create $(name)
+	cd $(API_DIR) && go run ./cmd/migrate create '$(name)'

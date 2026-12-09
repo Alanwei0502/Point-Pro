@@ -11,6 +11,7 @@
 	# Go 的路由維持不帶前綴，負載平衡器與部署腳本可以直接打 /healthz。
 	# 一般頁面的資料仍由 Next.js 在伺服器端呼叫 Go（BFF，見 ADR-0005）；
 	# 這條路徑留給瀏覽器必須直連 Go 的情況，例如之後的 SSE 與金流回呼。
+	# /api/* 整段都屬於 Go：Next.js 的 Route Handler 不要放在 app/api/，否則經過這裡會被送到 Go 而 404。
 	handle_path /api/* {
 		reverse_proxy api:8080
 	}

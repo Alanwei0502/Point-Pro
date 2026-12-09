@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"regexp"
 	"syscall"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // 註冊 database/sql 的 "pgx" driver
@@ -30,6 +31,22 @@ import (
 // sourceDir 是 create 寫入新 migration 檔的位置，相對於 apps/api。
 const sourceDir = "db/migrations"
 
+// migrationName 限制 migration 名稱：會變成檔名的一部分，只允許小寫英文、數字與底線。
+var migrationName = regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*$`)
+
+// create 在 dir 建立下一個流水號的 SQL migration 檔。
+func create(dir, name string) error {
+	if !migrationName.MatchString(name) {
+		return fmt.Errorf("migration 名稱 %q 只能用小寫英文、數字與底線，例如 add_menu_items", name)
+	}
+	// 目錄是相對路徑：不在 apps/api 下執行，就會找不到（或寫到錯的地方）。
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return fmt.Errorf("找不到 %s：請在 apps/api 目錄下執行，或在 repo 根目錄用 make migrate-new", dir)
+	}
+	goose.SetSequential(true)
+	return goose.Create(nil, dir, name, "sql")
+}
+
 const usage = `用法：migrate <指令> [參數]
 
 指令：
@@ -40,8 +57,8 @@ const usage = `用法：migrate <指令> [參數]
   version         印出資料庫目前的版本
   create <名稱>   在 db/migrations 建立新的 SQL migration 檔（不需要資料庫）
 
-除了 create 以外都要設定 DATABASE_URL，例如：
-  postgres://pointpro:pointpro@localhost:5432/pointpro?sslmode=disable`
+除了 create 以外都要設定 DATABASE_URL。make migrate 會在 api 容器裡執行，
+那裡已經設定好指向本機開發資料庫的 DATABASE_URL。`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -62,10 +79,10 @@ func run(args []string) error {
 
 	switch command {
 	case "create":
-		if len(rest) != 1 {
-			return errors.New("用法：migrate create <名稱>，例如 migrate create add_menu_items")
+		if len(rest) != 1 || rest[0] == "" {
+			return errors.New("請指定名稱：make migrate-new name=add_menu_items（或 migrate create add_menu_items）")
 		}
-		return goose.Create(nil, sourceDir, rest[0], "sql")
+		return create(sourceDir, rest[0])
 	case "up", "up-by-one", "down", "status", "version":
 	default:
 		return fmt.Errorf("不支援的指令 %q\n\n%s", command, usage)

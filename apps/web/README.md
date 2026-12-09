@@ -63,6 +63,7 @@ src/
 
 - **API 型別不手寫**：改 API 先改 `../api/openapi.yaml`，再執行 `make gen`（[ADR-0003](../../docs/adr/0003-spec-first-openapi.md)）。
 - **瀏覽器不直接打 Go API**：由 Next.js 在伺服器端呼叫（`src/lib/api/client.ts` 標記了 `server-only`），之後登入也是同樣的 BFF 架構（[ADR-0005](../../docs/adr/0005-staff-auth-via-cognito.md)）。
+- **`/api/*` 屬於 Go API**：`make dev` 與正式環境都由 Caddy 把 `/api/*` 直接轉給 Go，Next.js 收不到。Next.js 自己的 Route Handler（例如登入的 callback）請放在 `/auth/...` 這類路徑，不要放在 `app/api/`。
 - **語系不放在網址**：用 next-intl 的 `localePrefix: "never"`，語系存在 `NEXT_LOCALE` cookie，第一次造訪依瀏覽器語言決定，預設繁體中文。
 - **Cache Components**：頁面的靜態部分在建置時預先產生，每次請求才知道的資料（例如 API 狀態）包在 `<Suspense>` 裡串流補上。
 

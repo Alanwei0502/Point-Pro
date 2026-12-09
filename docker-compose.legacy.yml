@@ -1,5 +1,7 @@
 # 舊版（point-pro-be、point-pro-fe）的開發環境，只當參考，新版功能對等後刪除（見 docs/roadmap.md 切片 8）。
 # 用法：docker compose -f docker-compose.legacy.yml up
+# 專案名稱跟新版（point-pro）分開，兩邊的容器才不會被當成彼此的 orphan。
+name: point-pro-legacy
 
 version: '3'
 services:

@@ -29,7 +29,7 @@ make help
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make test` | 執行所有測試（Go 與 Web） |
 | `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript） |
-| `make migrate` | 對本機資料庫套用 migration（`make dev` 會自動執行） |
+| `make migrate` | 對本機資料庫套用 migration（在 api 容器裡執行；`make dev` 會自動執行） |
 | `make migrate-new name=...` | 新增一個 migration 檔 |
 | `make run-api` / `make run-web` | 不透過 Docker，直接在本機執行 Go API（:8080）或 Next.js（:3000） |
 
@@ -38,13 +38,14 @@ make help
 ```
 瀏覽器 → http://localhost（Caddy）─┬─ /api/* → Go API（air 熱重載）
                                    └─ 其他   → Next.js（next dev 熱更新）
-Go API、make migrate → PostgreSQL 18（localhost:5432，帳號、密碼、資料庫都是 pointpro）
+make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 連，帳號、密碼、資料庫都是 pointpro）
 ```
 
 - 原始碼直接掛進容器，**存檔就會自動重新載入**，不需要重新執行 `make dev`。改了 `go.mod` 或 `package.json` 的依賴時，重新執行 `make dev` 即可。
 - 第一次啟動要下載依賴，約需幾分鐘；之後約 20 秒。
 - 資料庫的資料存在 Docker volume，`make down` 不會清掉；要整個重來用 `docker compose down -v`。
-- 需要本機的 80 與 5432 port 沒有被占用。
+- 需要本機的 80 與 5432 port 沒有被占用。兩個 port 都只開給本機（127.0.0.1），同一個區網的其他電腦連不到。
+- api 與 web 容器用你的 uid 執行，在 Linux 上寫進原始碼目錄的檔案也會是你的。請透過 `make` 啟動；直接執行 `docker compose` 時 uid 預設是 1000。目前只在 macOS（OrbStack）上實際測過。
 - 舊版（Express + Vite）的開發環境改名為 `docker-compose.legacy.yml`，只當參考。
 
 ### 需要的工具
