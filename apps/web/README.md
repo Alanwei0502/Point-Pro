@@ -25,6 +25,7 @@ pnpm lint          # ESLint
 pnpm typecheck     # 產生路由型別後執行 tsc
 pnpm gen:api       # 由 ../api/openapi.yaml 產生 src/lib/api/schema.d.ts
 pnpm build         # 正式建置，輸出 .next/standalone
+pnpm start         # 執行建置好的 standalone server.js（與 Docker 映像檔相同的啟動方式）
 ```
 
 在 **repo 根目錄**下（`make` 與 Docker 都以根目錄為準）：

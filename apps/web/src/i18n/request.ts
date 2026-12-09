@@ -15,6 +15,10 @@ export default getRequestConfig(async ({ locale }) => {
       notFound();
     }
     locale = param;
+  } else if (!hasLocale(routing.locales, locale)) {
+    // 明確傳入的值也可能來自使用者輸入（例如查詢參數），
+    // 不支援的語系退回預設語系，而不是去載入不存在的訊息檔而出錯。
+    locale = routing.defaultLocale;
   }
 
   return {

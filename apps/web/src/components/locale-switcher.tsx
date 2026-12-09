@@ -26,7 +26,14 @@ export function LocaleSwitcher() {
           aria-pressed={l === locale}
           disabled={isPending}
           onClick={() =>
-            startTransition(() => router.replace(pathname, { locale: l }))
+            // usePathname() 不含 ?query，要自己接回去，切換語系時篩選條件才不會消失。
+            // 在點擊時才讀 window.location，不用 useSearchParams()：
+            // 那樣整個元件都要包 <Suspense>，靜態外殼就不能預先產生這個按鈕。
+            startTransition(() =>
+              router.replace(`${pathname}${window.location.search}`, {
+                locale: l,
+              }),
+            )
           }
         >
           {t(l)}
