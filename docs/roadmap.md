@@ -4,7 +4,7 @@
 
 ## 進行方式
 
-- **垂直切片**：每個切片都從資料庫、API、畫面一路打通，並且**部署到正式環境才算完成**。
+- **垂直切片**：每個切片都從資料庫、API、畫面一路打通，並且**部署到正式環境才算完成**。學習階段的正式環境不常駐：需要時用 Terraform 建立、驗證完就拆掉（見 [ADR-0007 的 2026-12 修訂](./adr/0007-ec2-compose-and-rds-deployment.md)）。
 - **切片開工前先質問**：每個切片開始時做一輪簡短的質問，把這個切片的細節定下來，寫回 GLOSSARY 與 ADR，再開始寫程式。下方各切片列的「開工時要決定」就是這一輪的起點。
 - **一個切片一個（或數個）PR**，`main` 受分支保護，CI 綠燈才能合併。
 - **舊程式碼**（`point-pro-be/`、`point-pro-fe/`）只當參考，新版功能對等後刪除（見切片 8）。
@@ -16,7 +16,7 @@
 - 每張業務資料表都有 `brand_id`、RLS 規則，以及以 `brand_id` 開頭的索引；有一個測試證明「A 品牌讀不到 B 品牌的資料」。
 - 介面文字放在訊息檔，**英文與繁體中文**兩個語系都要有。
 - 敏感操作寫入稽核紀錄。
-- 部署到正式環境，並在 PR 說明裡附上實際操作的截圖或錄影。
+- 部署到正式環境（需要時建立、驗證完拆掉），並在 PR 說明裡附上實際操作的截圖或錄影。
 
 ## 切片總覽
 
@@ -48,9 +48,10 @@
 - CI：Go 與 Web 的 lint、型別檢查、測試、程式碼產生落差檢查、Docker build
 - AWS：帳號安全設定、Budgets 警示、Terraform state（S3）、GitHub Actions OIDC role
 - Terraform：VPC、EC2（只用 SSM、不開 SSH）、RDS、ECR、Route 53、ACM 萬用憑證、CloudFront
-- CD：推 ECR → 透過 SSM 部署 → 跑 migration → 正式環境 `/healthz` smoke test
+- CD：推 ECR → 透過 SSM 部署 → 跑 migration → 正式環境 `/healthz` smoke test；正式環境沒有在執行時略過部署
+- `make infra-up` / `make infra-down`：一行建立或拆掉按小時計費的正式環境
 
-**完成的定義**：push 到 `main` 後，`https://app.pointpro.xxx` 自動更新，畫面顯示 API 健康狀態，並可切換中英文。
+**完成的定義**：正式環境建立後，push 到 `main` 時 `https://app.pointpro.xxx` 自動更新，畫面顯示 API 健康狀態，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
 
 ## 切片 1：註冊、品牌與門市、成員
 

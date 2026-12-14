@@ -1,0 +1,26 @@
+# 手動確認 GitHub Actions 能用 OIDC 取得 AWS 臨時憑證（S0-6 的完成定義）。
+# 到 Actions 分頁選這個 workflow → Run workflow（分支選 main）。
+# 只有 main 能成功：IAM role 的信任政策只接受 repo:Alanwei0502/Point-Pro:ref:refs/heads/main。
+name: AWS OIDC check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # 允許向 GitHub 要 OIDC token（JWT），沒有這行就拿不到
+
+jobs:
+  whoami:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          # role ARN 不是機密：沒有通過信任政策的 JWT，知道 ARN 也扮演不了。
+          role-to-assume: arn:aws:iam::662904412248:role/point-pro-github-actions-deploy
+          aws-region: ap-east-2
+          allowed-account-ids: "662904412248"
+
+      # 印出目前的身分，應該是 assumed-role/point-pro-github-actions-deploy/...
+      - run: aws sts get-caller-identity

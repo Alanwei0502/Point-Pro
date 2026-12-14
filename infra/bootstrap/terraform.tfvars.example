@@ -1,0 +1,3 @@
+# 複製成 terraform.tfvars 再填入（terraform.tfvars 已被 .gitignore 排除，不會進版控）：
+#   cp terraform.tfvars.example terraform.tfvars
+budget_alert_email = "you@example.com"
