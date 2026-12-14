@@ -8,6 +8,14 @@ resource "aws_budgets_budget" "monthly" {
   limit_amount = tostring(max(var.budget_alert_thresholds_usd...))
   limit_unit   = "USD"
 
+  # 算「用了多少」，不算「付了多少」：credits 與退款不抵銷。
+  # provider 的預設是 include_credit = true，帳號還有 credits 時淨額是 $0，
+  # 警示就永遠不會觸發，等 credits 用完才發現早就超支了。
+  cost_types {
+    include_credit = false
+    include_refund = false
+  }
+
   dynamic "notification" {
     for_each = var.budget_alert_thresholds_usd
 
