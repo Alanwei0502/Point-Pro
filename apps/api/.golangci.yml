@@ -1,0 +1,28 @@
+# golangci-lint 設定（v2 格式）。CI 與本機都用這份：make lint-api。
+# 文件：https://golangci-lint.run/docs/configuration/file/
+version: "2"
+
+run:
+  # go.mod 有用 go tool 指令，lint 時不要改動 go.mod / go.sum。
+  modules-download-mode: readonly
+
+linters:
+  # standard = errcheck、govet、ineffassign、staticcheck、unused，官方預設的組合。
+  default: standard
+  enable:
+    - bodyclose # http.Response.Body 忘記 Close
+    - errorlint # 用 == 比較 error 而不是 errors.Is / errors.As
+    - misspell # 註解與字串的英文拼字
+    - noctx # 發 HTTP 請求或查資料庫時沒有帶 context
+    - unconvert # 多餘的型別轉換
+  exclusions:
+    # 開頭有「Code generated ... DO NOT EDIT.」的檔案（oapi-codegen、sqlc 產生的）不檢查，
+    # 那不是我們手寫的，要改就改 openapi.yaml 或 SQL 再重新產生。
+    generated: strict
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    generated: strict

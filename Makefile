@@ -12,13 +12,15 @@ API_DIR := apps/api
 WEB_DIR := apps/web
 
 SQLC_IMAGE := sqlc/sqlc:1.31.1
+# 版本要和 .github/workflows/ci.yml 裡 golangci-lint-action 的 version 一致，本機與 CI 的結果才相同。
+GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
 
 # docker-compose.yml 用主機的 uid / gid 執行 api 與 web 容器，
 # 容器寫進原始碼目錄的檔案才會是自己的（Linux 主機上才有差別）。
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev down logs test test-api test-web gen gen-api gen-sql gen-web run-api run-web migrate migrate-new
+.PHONY: help dev down logs test test-api test-web lint lint-api lint-web gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -45,6 +47,14 @@ test-api: ## 執行 Go API 的測試
 test-web: ## 執行 Web 的測試（Vitest）
 	cd $(WEB_DIR) && pnpm test
 
+lint: lint-api lint-web ## 執行所有靜態檢查（Go 與 Web），和 CI 跑的一樣
+
+lint-api: ## 用 golangci-lint 檢查 Go 程式碼（用 Docker 執行，不用另外安裝）
+	docker run --rm --volume "$(CURDIR)/$(API_DIR):/src" --volume point-pro-golangci-cache:/root/.cache --workdir /src $(GOLANGCI_LINT_IMAGE) golangci-lint run
+
+lint-web: ## 用 ESLint 與 TypeScript 檢查 Web 程式碼
+	cd $(WEB_DIR) && pnpm lint && pnpm typecheck
+
 gen: gen-api gen-sql gen-web ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript）
 
 gen-api: ## 由 openapi.yaml 產生 Go 的 Gin server 介面與型別
@@ -55,6 +65,17 @@ gen-sql: ## 由 db/queries 的 SQL 產生 Go 的查詢程式碼（sqlc，用 Doc
 
 gen-web: ## 由 openapi.yaml 產生前端的 TypeScript 型別
 	cd $(WEB_DIR) && pnpm gen:api
+
+# 重新產生後和 commit 裡的版本比較。CI 一定是乾淨的 checkout；
+# 本機要在沒有未提交改動時跑，結果才有意義。
+check-gen: gen ## 確認產生的程式碼和 openapi.yaml、SQL 一致（改了卻忘了 make gen 會失敗）
+	@if [ -n "$$(git status --porcelain -- $(API_DIR) $(WEB_DIR))" ]; then \
+		echo "❌ 產生的程式碼和 commit 裡的不一致：改了 openapi.yaml 或 SQL 後要跑 make gen，並把結果一起 commit。"; \
+		git status --short -- $(API_DIR) $(WEB_DIR); \
+		git --no-pager diff -- $(API_DIR) $(WEB_DIR); \
+		exit 1; \
+	fi
+	@echo "✅ 產生的程式碼沒有落差"
 
 run-api: ## 在本機直接執行 Go API（http://localhost:8080）
 	cd $(API_DIR) && go run ./cmd/api

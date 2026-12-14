@@ -35,8 +35,8 @@ func TestLoadFromEnv(t *testing.T) {
 
 func TestLoadRejectsInvalidValues(t *testing.T) {
 	cases := map[string]map[string]string{
-		"未知的環境":     {"APP_ENV": "staging"},
-		"PORT 不是數字": {"PORT": "abc"},
+		"未知的環境":      {"APP_ENV": "staging"},
+		"PORT 不是數字":  {"PORT": "abc"},
 		"PORT 超出範圍":  {"PORT": "70000"},
 		"未知的 log 等級": {"LOG_LEVEL": "verbose"},
 	}
