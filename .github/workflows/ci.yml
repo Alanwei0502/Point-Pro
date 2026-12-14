@@ -2,7 +2,8 @@
 #
 #   api ──────┐
 #   web ──────┤
-#   codegen ──┼──► ci-ok（main 的必要檢查只要求這一個）
+#   codegen ──┤
+#   infra ────┼──► ci-ok（main 的必要檢查只要求這一個）
 #   image ────┘    （api、web 兩個 Docker image）
 #
 # 想在本機先跑一遍：make lint test check-gen
@@ -107,6 +108,22 @@ jobs:
       # 和 commit 裡的不一樣就代表有人改了 openapi.yaml 或 SQL 卻忘了 make gen。
       - run: make check-gen
 
+  infra:
+    name: infra (fmt, validate)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      # 只檢查格式與語法，不連 AWS：-backend=false 不會讀遠端 state，也不需要憑證。
+      # 真正的 plan / apply 目前在本機用 SSO 執行。
+      - run: make lint-infra
+
   image:
     name: image (${{ matrix.app }})
     # 正式環境是 EC2 t4g（arm64），直接在 arm64 的 runner 上建，
@@ -137,7 +154,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [api, web, codegen, image]
+    needs: [api, web, codegen, infra, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

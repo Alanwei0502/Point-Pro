@@ -15,12 +15,15 @@ SQLC_IMAGE := sqlc/sqlc:1.31.1
 # 版本要和 .github/workflows/ci.yml 裡 golangci-lint-action 的 version 一致，本機與 CI 的結果才相同。
 GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
 
+# 每個 Terraform root module 一個目錄；S0-7 加上 infra/prod。
+TF_DIRS := infra/bootstrap
+
 # docker-compose.yml 用主機的 uid / gid 執行 api 與 web 容器，
 # 容器寫進原始碼目錄的檔案才會是自己的（Linux 主機上才有差別）。
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev down logs test test-api test-web lint lint-api lint-web gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new
+.PHONY: help dev down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -47,13 +50,21 @@ test-api: ## 執行 Go API 的測試
 test-web: ## 執行 Web 的測試（Vitest）
 	cd $(WEB_DIR) && pnpm test
 
-lint: lint-api lint-web ## 執行所有靜態檢查（Go 與 Web），和 CI 跑的一樣
+lint: lint-api lint-web lint-infra ## 執行所有靜態檢查（Go、Web、Terraform），和 CI 跑的一樣
 
 lint-api: ## 用 golangci-lint 檢查 Go 程式碼（用 Docker 執行，不用另外安裝）
 	docker run --rm --volume "$(CURDIR)/$(API_DIR):/src" --volume point-pro-golangci-cache:/root/.cache --workdir /src $(GOLANGCI_LINT_IMAGE) golangci-lint run
 
 lint-web: ## 用 ESLint 與 TypeScript 檢查 Web 程式碼
 	cd $(WEB_DIR) && pnpm lint && pnpm typecheck
+
+# -backend=false：只下載 provider 做語法檢查，不碰遠端 state，也不需要 AWS 憑證。
+lint-infra: ## 檢查 Terraform 的格式與語法（不連 AWS）
+	terraform fmt -check -recursive infra
+	@for dir in $(TF_DIRS); do \
+		echo "→ terraform validate $$dir"; \
+		terraform -chdir=$$dir init -backend=false -input=false >/dev/null && terraform -chdir=$$dir validate || exit 1; \
+	done
 
 gen: gen-api gen-sql gen-web ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript）
 
