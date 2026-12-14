@@ -28,7 +28,9 @@ make help
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make test` | 執行所有測試（Go 與 Web） |
+| `make lint` | 執行所有靜態檢查：golangci-lint（用 Docker）、ESLint、`tsc --noEmit` |
 | `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript） |
+| `make check-gen` | 確認 commit 裡產生的程式碼沒有過期（要在沒有未提交改動時跑） |
 | `make migrate` | 對本機資料庫套用 migration（在 api 容器裡執行；`make dev` 會自動執行） |
 | `make migrate-new name=...` | 新增一個 migration 檔 |
 | `make run-api` / `make run-web` | 不透過 Docker，直接在本機執行 Go API（:8080）或 Next.js（:3000） |
@@ -47,6 +49,20 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
 - 需要本機的 80 與 5432 port 沒有被占用。兩個 port 都只開給本機（127.0.0.1），同一個區網的其他電腦連不到。
 - api 與 web 容器用你的 uid 執行，在 Linux 上寫進原始碼目錄的檔案也會是你的。請透過 `make` 啟動；直接執行 `docker compose` 時 uid 預設是 1000。目前只在 macOS（OrbStack）上實際測過。
 - 舊版（Express + Vite）的開發環境改名為 `docker-compose.legacy.yml`，只當參考。
+
+### CI（GitHub Actions）
+
+每個 PR 與推到 `main` 的 commit 都會跑 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：
+
+| 檢查 | 內容 | 本機對應的指令 |
+|---|---|---|
+| `api (lint, test)` | golangci-lint、`go test -race` | `make lint-api test-api` |
+| `web (lint, typecheck, test)` | ESLint、`tsc --noEmit`、Vitest | `make lint-web test-web` |
+| `codegen (no drift)` | 重新產生程式碼後不能有差異 | `make check-gen` |
+| `image (api)`、`image (web)` | 在 arm64 上建置正式環境的 Docker image（不推送） | — |
+| `ci-ok` | 上面全部通過才會通過；`main` 的必要檢查只設這一個 | — |
+
+推 PR 前先跑 `make lint test`，大部分問題在本機就能抓到。
 
 ### 需要的工具
 

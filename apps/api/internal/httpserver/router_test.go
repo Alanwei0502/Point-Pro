@@ -22,7 +22,7 @@ func newTestRouter() *gin.Engine {
 // 透過完整的 router 打 /healthz，確認路由、產生的程式碼與 handler 接得起來。
 func TestGetHealthz(t *testing.T) {
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil)
 
 	newTestRouter().ServeHTTP(rec, req)
 
@@ -47,7 +47,7 @@ func TestGetHealthz(t *testing.T) {
 
 func TestUnknownRouteReturns404(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newTestRouter().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
+	newTestRouter().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/nope", nil))
 
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("不存在的路徑應該回 404，收到 %d", rec.Code)

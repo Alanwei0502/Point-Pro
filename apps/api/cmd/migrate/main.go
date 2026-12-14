@@ -97,7 +97,8 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("開啟資料庫連線失敗：%w", err)
 	}
-	defer sqlDB.Close()
+	// 指令跑完程式就結束，關閉連線失敗也沒有能補救的事，明確忽略這個錯誤。
+	defer func() { _ = sqlDB.Close() }()
 
 	goose.SetBaseFS(db.Migrations)
 	if err := goose.SetDialect(string(goose.DialectPostgres)); err != nil {

@@ -1,0 +1,151 @@
+# CI：每個 PR 與每次推到 main 都跑。
+#
+#   api ──────┐
+#   web ──────┤
+#   codegen ──┼──► ci-ok（main 的必要檢查只要求這一個）
+#   image ────┘    （api、web 兩個 Docker image）
+#
+# 想在本機先跑一遍：make lint test check-gen
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 預設只給讀取權限：這個 workflow 不需要寫入 repo、發 release 或留言。
+permissions:
+  contents: read
+
+# 同一個 PR 推了新的 commit，就取消還在跑的舊 run，不浪費時間等過期的結果。
+# main 上的 run 不取消，每個合併進來的 commit 都要有完整的檢查紀錄。
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  api:
+    name: api (lint, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      # 版本要和 Makefile 的 GOLANGCI_LINT_IMAGE 一致，本機與 CI 的結果才會相同。
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          working-directory: apps/api
+
+      # -race 會偵測多個 goroutine 同時讀寫同一個變數（data race）。
+      - run: go test -race ./...
+
+  web:
+    name: web (lint, typecheck, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+
+      # 讀 apps/web/package.json 的 packageManager 欄位決定 pnpm 版本，
+      # 要放在 setup-node 前面，setup-node 才找得到 pnpm 來設定快取。
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  codegen:
+    name: codegen (no drift)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+
+      # 重新產生 oapi-codegen、sqlc、openapi-typescript 的程式碼，
+      # 和 commit 裡的不一樣就代表有人改了 openapi.yaml 或 SQL 卻忘了 make gen。
+      - run: make check-gen
+
+  image:
+    name: image (${{ matrix.app }})
+    # 正式環境是 EC2 t4g（arm64），直接在 arm64 的 runner 上建，
+    # 不用 QEMU 模擬，Next.js 的 build 才不會慢好幾倍。
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # 只確認 image 建得起來，不推到任何 registry（部署是 S0-9 的事）。
+      # 快取存在 GitHub Actions 的快取空間，依賴沒變時重建很快。
+      - uses: docker/build-push-action@v7
+        with:
+          context: apps/${{ matrix.app }}
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=image-${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=image-${{ matrix.app }}
+
+  # 彙整所有 job 的結果。main 的必要檢查只設這一個：
+  # 之後新增或改名 job，只要加進 needs，不用回頭改 GitHub 的設定。
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [api, web, codegen, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 確認所有檢查都通過
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        # 透過環境變數傳 JSON，不直接把 ${{ }} 嵌進 shell 指令，避免引號把指令弄壞。
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "有檢查沒有通過："
+          echo "$NEEDS"
+          exit 1
+      - run: echo "全部通過"
