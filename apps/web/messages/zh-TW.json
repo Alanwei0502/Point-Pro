@@ -13,7 +13,7 @@
     "ok": "正常運作",
     "unreachable": "無法連線",
     "version": "版本 {version}",
-    "unreachableHint": "請確認 Go API 已啟動（make run-api）。"
+    "unreachableHint": "請確認 Go API 已啟動（make dev 或 make run-api）。"
   },
   "LocaleSwitcher": {
     "label": "語言",

@@ -1,0 +1,18 @@
+# sqlc：由手寫的 SQL 產生型別安全的 Go 程式碼（見 ADR-0004）。
+# 執行：在 repo 根目錄 `make gen-sql`（用 sqlc 的 Docker 映像檔，不用另外安裝）。
+version: "2"
+sql:
+  - engine: postgresql
+    # schema 直接讀 goose 的 migration 檔：sqlc 會忽略 -- +goose Down 之後的內容，
+    # 所以資料表結構只有一份真實來源。
+    schema: db/migrations
+    # 查詢依領域分檔（menu.sql、reservation.sql⋯），跨領域的放 system.sql。
+    # 注意：寫在 -- name: 前面的註解會變成產生的 Go 函式說明，檔案層級的說明請寫在這裡。
+    queries: db/queries
+    gen:
+      go:
+        package: dbgen
+        out: internal/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: false
+        emit_interface: true

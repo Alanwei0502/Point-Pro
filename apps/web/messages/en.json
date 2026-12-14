@@ -13,7 +13,7 @@
     "ok": "Operational",
     "unreachable": "Unreachable",
     "version": "Version {version}",
-    "unreachableHint": "Make sure the Go API is running (make run-api)."
+    "unreachableHint": "Make sure the Go API is running (make dev or make run-api)."
   },
   "LocaleSwitcher": {
     "label": "Language",
