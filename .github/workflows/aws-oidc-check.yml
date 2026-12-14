@@ -19,7 +19,7 @@ jobs:
         with:
           # role ARN 不是機密：沒有通過信任政策的 JWT，知道 ARN 也扮演不了。
           role-to-assume: arn:aws:iam::662904412248:role/point-pro-github-actions-deploy
-          aws-region: ap-northeast-1
+          aws-region: ap-east-2
           allowed-account-ids: "662904412248"
 
       # 印出目前的身分，應該是 assumed-role/point-pro-github-actions-deploy/...

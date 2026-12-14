@@ -4,7 +4,7 @@ terraform {
   backend "s3" {
     bucket       = "point-pro-tfstate-662904412248"
     key          = "bootstrap/terraform.tfstate"
-    region       = "ap-northeast-1"
+    region       = "ap-east-2"
     encrypt      = true
     use_lockfile = true # S3 原生鎖定：同時有兩個人 apply 時，後來的會等待或失敗
 

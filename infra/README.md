@@ -17,11 +17,11 @@ infra/
 
 ## 費用：正式環境用完就拆
 
-region 是 `ap-northeast-1`（東京）。正式環境常駐一個月約 US$45，所以在有真正的餐廳使用之前**不常駐**（[ADR-0007 的 2026-12 修訂](../docs/adr/0007-ec2-compose-and-rds-deployment.md)）：
+region 是 `ap-east-2`（台北）。正式環境常駐一個月約 US$42，所以在有真正的餐廳使用之前**不常駐**（[ADR-0007 的 2026-12 修訂](../docs/adr/0007-ec2-compose-and-rds-deployment.md)）：
 
 | 類別 | 資源 | 做法 |
 |---|---|---|
-| 按小時計費 | VPC、EC2、公有 IPv4、RDS（整組每小時約 US$0.06） | 練習或驗證時才建立，用完就 `terraform destroy` |
+| 按小時計費 | VPC、EC2、公有 IPv4、RDS（整組每小時約 US$0.05） | 練習或驗證時才建立，用完就 `terraform destroy` |
 | 免費或幾乎免費、重建麻煩 | `bootstrap/` 全部、Route 53 hosted zone、ACM 憑證、ECR | 常駐 |
 
 S0-7 會把這兩類拆成不同的 Terraform 目錄，並提供 `make infra-up` / `make infra-down`。

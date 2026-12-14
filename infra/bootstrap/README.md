@@ -9,7 +9,7 @@
 | `github_oidc.tf` | GitHub Actions 的 OIDC provider，以及部署用的 IAM role `point-pro-github-actions-deploy`（只信任這個 repo 的 `main`，目前沒有附加任何權限） |
 | `backend.tf` | bootstrap 自己的 state 也放在上面那個 bucket（key：`bootstrap/terraform.tfstate`） |
 
-帳號：`662904412248`（別名 `aws-alan-huang-v1`）。region：`ap-northeast-1`（東京）。
+帳號：`662904412248`（別名 `aws-alan-huang-v1`）。region：`ap-east-2`（台北）。
 `versions.tf` 與 `backend.tf` 都設了 `allowed_account_ids`，對其他帳號執行會直接報錯。
 
 ## 一、只能在 AWS Console 手動做的事
@@ -17,7 +17,8 @@
 這些步驟牽涉到 root 帳號、密碼與 MFA，必須由帳號擁有者本人操作。
 
 - [x] root 帳號開啟 MFA、root 沒有 access key
-- [ ] **啟用 IAM Identity Center**：右上角先把 region 切到「Asia Pacific (Tokyo)」，再到 IAM Identity Center 按 Enable。Identity Center 的 region 之後很難換，要和 Terraform 的 region 一致。
+- [x] 啟用台北 region：台北是 opt-in region（2019 年之後開的 region 預設關閉），這個帳號已經是 Enabled
+- [ ] **啟用 IAM Identity Center**：右上角先把 region 切到「Asia Pacific (Taipei)」，再到 IAM Identity Center 按 Enable。Identity Center 的 region 之後很難換，要和 Terraform 的 region 一致。
 - [ ] **建立日常使用的使用者**：Users → Add user，填入自己的 email；收到邀請信後設定密碼，並註冊 MFA。
 - [ ] **建立權限集合**：Permission sets → Create → Predefined → `AdministratorAccess`，session duration 建議 4 小時。
 - [ ] **指派**：AWS accounts → 勾選 `662904412248` → Assign users or groups → 選上面的使用者與 `AdministratorAccess`。
@@ -29,7 +30,7 @@
 aws configure sso
 ```
 
-依序填入：session name `point-pro`、start URL 填上面的 access portal URL、region `ap-northeast-1`、scopes 直接按 Enter；
+依序填入：session name `point-pro`、start URL 填上面的 access portal URL、region `ap-east-2`、scopes 直接按 Enter；
 瀏覽器授權後選帳號 `662904412248` 與 `AdministratorAccess`，最後的 profile name 填 `point-pro`。
 
 ```bash

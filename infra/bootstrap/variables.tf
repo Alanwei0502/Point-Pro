@@ -5,9 +5,9 @@ variable "account_id" {
 }
 
 variable "region" {
-  description = "主要的 AWS region。之後 prod/ 的 EC2、RDS 也會放在這裡。"
+  description = "主要的 AWS region（台北）。之後 prod/ 的 EC2、RDS 也會放在這裡。"
   type        = string
-  default     = "ap-northeast-1"
+  default     = "ap-east-2"
 }
 
 variable "github_repository" {
