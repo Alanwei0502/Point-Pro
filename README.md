@@ -72,7 +72,7 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
 - Docker（含 Docker Compose）：`make dev` 與 `make gen` 的 sqlc 都用 Docker 執行
 - Go 1.27 以上（macOS：`brew install go`）
 - Node.js 26 以上（見 `apps/web/.nvmrc`）與 pnpm 10
-- Terraform 1.13 以上（只有動到 `infra/` 時需要，用來跑 `make lint-infra`；實際操作 AWS 在 CloudShell 進行，見 [`infra/bootstrap/README.md`](infra/bootstrap/README.md)）
+- Terraform 1.13 以上（`make lint` 會檢查 `infra/` 的格式與語法，不連 AWS；實際操作 AWS 在 CloudShell 進行，見 [`infra/bootstrap/README.md`](infra/bootstrap/README.md)）
 
 ## 怎麼參與
 
