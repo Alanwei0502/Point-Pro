@@ -35,8 +35,9 @@ data "aws_iam_policy_document" "github_actions_trust" {
 }
 
 resource "aws_iam_role" "github_actions_deploy" {
-  name                 = "point-pro-github-actions-deploy"
-  description          = "GitHub Actions (${var.github_repository}, main) 透過 OIDC 部署 Point Pro"
+  name = "point-pro-github-actions-deploy"
+  # IAM 的 description 不接受中文，而且 plan 檢查不出來，apply 時才會報 ValidationError。
+  description          = "Deploys Point Pro from GitHub Actions (${var.github_repository}, main) via OIDC"
   assume_role_policy   = data.aws_iam_policy_document.github_actions_trust.json
   max_session_duration = 3600
 }
