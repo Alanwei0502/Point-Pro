@@ -13,8 +13,8 @@ terraform {
 provider "aws" {
   region = var.region
 
-  # 只允許對 Point Pro 的個人帳號執行。這台電腦的 default profile 是別的帳號，
-  # 忘了設定 AWS_PROFILE 時，Terraform 會直接報錯，而不是把資源建到錯的帳號裡。
+  # 只允許對 Point Pro 的帳號執行。萬一在有其他 AWS 帳號憑證的環境執行，
+  # Terraform 會直接報錯，而不是把資源建到錯的帳號裡。
   allowed_account_ids = [var.account_id]
 
   # 每個資源都會自動加上這些 tag，在帳單與 Console 裡可以篩出 Point Pro 的資源。

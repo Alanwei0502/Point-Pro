@@ -18,7 +18,7 @@
 | RDS db.t4g.micro 單一 AZ | $0.023 / 小時 | $0.025 / 小時 |
 | 服務數量 | 121 | 194 |
 
-Point Pro 用到的服務（EC2、RDS、Cognito、SES、ECR、Systems Manager、S3、ACM、Route 53、CloudFront、IAM Identity Center、CloudWatch、KMS、Secrets Manager、EventBridge）台北都有。顧客的訂位與聯絡資料留在台灣，也比較容易說明個資的處理方式。代價是台北是 opt-in region、服務較少，AWS 的新服務通常較晚上線。
+Point Pro 用到的服務（EC2、RDS、Cognito、SES、ECR、Systems Manager、S3、ACM、Route 53、CloudFront、CloudWatch、KMS、Secrets Manager、EventBridge）台北都有。顧客的訂位與聯絡資料留在台灣，也比較容易說明個資的處理方式。代價是台北是 opt-in region、服務較少，AWS 的新服務通常較晚上線。
 
 **原本「每月約 US$25–35」的估計是用美東（us-east-1）的價格算的**。在台北，同樣的配置常駐一個月約 US$42：EC2 與 RDS 就佔了約 $31，再加上磁碟、公有 IPv4、Route 53 與網域。
 
@@ -40,4 +40,5 @@ Point Pro 用到的服務（EC2、RDS、Cognito、SES、ECR、Systems Manager、
 
 - **Google Cloud Run + Neon**：有台灣 region、沒流量時不收費，但 SSE 長連線會讓實例一直計費，很快超過免費額度。
 - **Oracle Cloud 永久免費 ARM VM + Cloudflare**：最接近這份 ADR 的架構，但閒置 7 天可能被回收，2026 年也有報導指出免費額度被砍半（Oracle 未公開說明）；而且練不到 AWS。
+- **Cloudflare（Workers + Containers）+ Neon**：常駐每月約 US$7–30，比台北 AWS 常駐便宜，但 Go API 需要每月 $5 起的付費方案，無法免費，也比「用完就拆」貴。Cloudflare 沒有 PostgreSQL（D1 是 SQLite，沒有 RLS），要外接資料庫；Neon 最近的 region 在新加坡，顧客資料會離開台灣，而且練不到 VPC、IAM、RDS。需要常駐時可以重新評估。
 - **Vercel Hobby**：條款限定非商業用途，Point Pro 是收費的 SaaS；也只能放 Next.js。

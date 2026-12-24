@@ -121,7 +121,7 @@ jobs:
           terraform_wrapper: false
 
       # 只檢查格式與語法，不連 AWS：-backend=false 不會讀遠端 state，也不需要憑證。
-      # 真正的 plan / apply 目前在本機用 SSO 執行。
+      # 真正的 plan / apply 目前由人在 AWS CloudShell 執行（見 infra/bootstrap/README.md）。
       - run: make lint-infra
 
   image:

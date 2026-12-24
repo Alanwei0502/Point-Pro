@@ -27,5 +27,5 @@ region 是 `ap-east-2`（台北）。正式環境常駐一個月約 US$42，所�
 S0-7 會把這兩類拆成不同的 Terraform 目錄，並提供 `make infra-up` / `make infra-down`。
 預算警示（US$10 / 20 / 30）收到信時，先確認是不是有東西忘了拆。
 
-操作 AWS 前先 `export AWS_PROFILE=point-pro` 並 `aws sso login`（設定方式見 [bootstrap/README.md](bootstrap/README.md)）。
+`terraform plan` 與 `apply` 在 AWS CloudShell 執行，自己的電腦不用安裝 AWS CLI，也不用存憑證（步驟見 [bootstrap/README.md](bootstrap/README.md#二開啟-cloudshell)）。
 `make lint-infra` 只檢查格式與語法，不需要 AWS 憑證，CI 也會跑。
