@@ -28,7 +28,7 @@ make help
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make test` | 執行所有測試（Go 與 Web） |
-| `make lint` | 執行所有靜態檢查：golangci-lint（用 Docker）、ESLint、`tsc --noEmit` |
+| `make lint` | 執行所有靜態檢查：golangci-lint（用 Docker）、ESLint、`tsc --noEmit`、`terraform fmt` / `validate` |
 | `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript） |
 | `make check-gen` | 確認 commit 裡產生的程式碼沒有過期（要在沒有未提交改動時跑） |
 | `make migrate` | 對本機資料庫套用 migration（在 api 容器裡執行；`make dev` 會自動執行） |
@@ -59,6 +59,7 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
 | `api (lint, test)` | golangci-lint、`go test -race` | `make lint-api test-api` |
 | `web (lint, typecheck, test)` | ESLint、`tsc --noEmit`、Vitest | `make lint-web test-web` |
 | `codegen (no drift)` | 重新產生程式碼後不能有差異 | `make check-gen` |
+| `infra (fmt, validate)` | Terraform 格式與語法（不連 AWS） | `make lint-infra` |
 | `image (api)`、`image (web)` | 在 arm64 上建置正式環境的 Docker image（不推送） | — |
 | `ci-ok` | 上面全部通過才會通過；`main` 的必要檢查只設這一個 | — |
 
@@ -71,7 +72,7 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
 - Docker（含 Docker Compose）：`make dev` 與 `make gen` 的 sqlc 都用 Docker 執行
 - Go 1.27 以上（macOS：`brew install go`）
 - Node.js 26 以上（見 `apps/web/.nvmrc`）與 pnpm 10
-- Terraform、AWS CLI（只有動到 `infra/` 時需要）
+- Terraform 1.13 以上（`make lint` 會檢查 `infra/` 的格式與語法，不連 AWS；實際操作 AWS 在 CloudShell 進行，見 [`infra/bootstrap/README.md`](infra/bootstrap/README.md)）
 
 ## 怎麼參與
 
