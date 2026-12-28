@@ -23,7 +23,7 @@ func TestSuspendBrand(t *testing.T) {
 		}))
 	}
 	category := apitest.Want[apigen.Created](t, api, http.StatusCreated, as(owner, "POST", "/brands/sushi-go/menu/categories", apigen.CategoryInput{Name: "壽司"})).Id
-	table := apitest.Want[apigen.Created](t, api, http.StatusCreated, as(owner, "POST", "/brands/sushi-go/locations/main/tables", apigen.TableInput{Name: "A1", Capacity: 4})).Id
+	table := api.AddTable(t, "/brands/sushi-go/locations/main", owner, "A1", 4)
 	visit := apitest.Want[apigen.Created](t, api, http.StatusCreated, as(owner, "POST", "/brands/sushi-go/locations/main/visits", apigen.SeatInput{TableIds: []uuid.UUID{table}, PartySize: 2})).Id
 	link := apitest.Want[apigen.OrderLink](t, api, http.StatusCreated, as(owner, "POST", "/brands/sushi-go/locations/main/visits/"+visit.String()+"/order-link", nil)).Url
 	device := apitest.Want[apigen.DeviceCredential](t, api, http.StatusCreated, as(owner, "POST", "/brands/sushi-go/locations/main/devices", apigen.DeviceInput{Name: "iPad"})).Token

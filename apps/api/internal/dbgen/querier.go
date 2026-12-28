@@ -16,7 +16,7 @@ type Querier interface {
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
 	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
-	ArchiveTable(ctx context.Context, arg ArchiveTableParams) (int64, error)
+	ArchiveTable(ctx context.Context, arg ArchiveTableParams) error
 	AssignInvitationLocations(ctx context.Context, arg AssignInvitationLocationsParams) (int64, error)
 	AssignMemberLocation(ctx context.Context, arg AssignMemberLocationParams) error
 	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
@@ -25,7 +25,8 @@ type Querier interface {
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
 	ClearOperator(ctx context.Context, id uuid.UUID) error
-	ClearTablePlacements(ctx context.Context, locationID uuid.UUID) error
+	// 先換成不會重複的名稱，兩張桌子才能在同一次儲存裡互換桌號：唯一索引每改一列就檢查一次。
+	ClearTableNames(ctx context.Context, locationID uuid.UUID) error
 	// 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
@@ -55,7 +56,7 @@ type Querier interface {
 	CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.UUID, error)
 	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
 	CreateSubscriptionCustomer(ctx context.Context, arg CreateSubscriptionCustomerParams) error
-	CreateTable(ctx context.Context, arg CreateTableParams) (uuid.UUID, error)
+	CreateTable(ctx context.Context, arg CreateTableParams) error
 	CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error)
 	CreateVisitToken(ctx context.Context, arg CreateVisitTokenParams) error
 	DatabaseTime(ctx context.Context) (time.Time, error)
@@ -152,7 +153,6 @@ type Querier interface {
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
 	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
-	PlaceTable(ctx context.Context, arg PlaceTableParams) error
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。

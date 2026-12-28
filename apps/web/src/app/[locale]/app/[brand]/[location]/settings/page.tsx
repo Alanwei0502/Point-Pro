@@ -1,15 +1,14 @@
 import { getTranslations } from "next-intl/server";
 
-import { ButtonLink } from "@/components/button-link";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
-import { Field, nameInput } from "@/components/forms/field";
+import { Field } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
 
-import { deleteTable, removeLinePay, saveLinePay, saveRules, saveTable } from "./actions";
+import { removeLinePay, saveLinePay, saveRules } from "./actions";
 import { HoursField } from "./hours-field";
 
 export const generateMetadata = titled("LocationNav.settings");
@@ -18,88 +17,17 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, tables, linePay, t] = await Promise.all([
+  const [rules, linePay, t] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
-    load(api.GET("/brands/{brand}/locations/{location}/tables", path)),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     getTranslations(),
   ]);
-  const tableFields = (table?: { name: string; capacity: number }) => (
-    <>
-      <Field name="name" label={t("Settings.tableName")} defaultValue={table?.name} {...nameInput} />
-      <Field
-        name="capacity"
-        label={t("Settings.capacity")}
-        type="number"
-        min={1}
-        max={50}
-        defaultValue={table?.capacity ?? 4}
-        required
-      />
-    </>
-  );
 
   return (
     <div className="flex max-w-2xl flex-col gap-12">
       <section className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Settings.tables")}</h1>
-          <div className="flex gap-2">
-            {tables.length > 0 && (
-              <ButtonLink variant="outline" href={`/${brand}/${location}/floor-plan`}>
-                {t("Settings.arrange")}
-              </ButtonLink>
-            )}
-            <FormDialog
-              trigger={t("Settings.addTable")}
-              title={t("Settings.addTable")}
-              submit={t("Common.save")}
-              action={saveTable.bind(null, brand, location, null)}
-            >
-              {tableFields()}
-            </FormDialog>
-          </div>
-        </div>
-        {tables.length === 0 ? (
-          <p className="text-muted-foreground">{t("Settings.noTables")}</p>
-        ) : (
-          <ul className="divide-y rounded-lg border">
-            {tables.map((table) => (
-              <li key={table.id} className="flex items-center gap-1 p-3">
-                <span className="font-medium">{table.name}</span>
-                <span className="mr-auto ml-2 text-sm text-muted-foreground">
-                  {t("Settings.seats", { count: table.capacity })}
-                </span>
-                <FormDialog
-                  trigger={t("Common.edit")}
-                  triggerProps={{ variant: "ghost", size: "sm" }}
-                  title={t("Settings.editTable")}
-                  submit={t("Common.save")}
-                  subject={table.name}
-                  action={saveTable.bind(null, brand, location, table.id)}
-                >
-                  {tableFields(table)}
-                </FormDialog>
-                <FormDialog
-                  trigger={t("Common.delete")}
-                  triggerProps={{ variant: "ghost", size: "sm" }}
-                  title={t("Settings.deleteTable")}
-                  submit={t("Common.delete")}
-                  submitProps={{ variant: "destructive" }}
-                  subject={table.name}
-                  action={deleteTable.bind(null, brand, location, table.id)}
-                >
-                  <p className="text-sm">{t("Common.deleteConfirm", { name: table.name })}</p>
-                </FormDialog>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.rules")}</h2>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("Settings.rules")}</h1>
           <p className="text-sm text-muted-foreground">{t("Settings.rulesHint", { zone: rules.timeZone })}</p>
         </div>
         <ActionForm

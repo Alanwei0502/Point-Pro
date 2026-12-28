@@ -11,6 +11,21 @@ import (
 	"github.com/google/uuid"
 )
 
+const archiveTable = `-- name: ArchiveTable :exec
+UPDATE dining_tables SET archived_at = now(), updated_at = now()
+WHERE id = $1 AND location_id = $2 AND archived_at IS NULL
+`
+
+type ArchiveTableParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) ArchiveTable(ctx context.Context, arg ArchiveTableParams) error {
+	_, err := q.db.Exec(ctx, archiveTable, arg.ID, arg.LocationID)
+	return err
+}
+
 const clearFloorFixtures = `-- name: ClearFloorFixtures :exec
 DELETE FROM floor_fixtures WHERE location_id = $1
 `
@@ -20,13 +35,13 @@ func (q *Queries) ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) 
 	return err
 }
 
-const clearTablePlacements = `-- name: ClearTablePlacements :exec
-UPDATE dining_tables SET plan_x = NULL, plan_y = NULL, plan_width = NULL, plan_height = NULL, updated_at = now()
-WHERE location_id = $1 AND plan_x IS NOT NULL
+const clearTableNames = `-- name: ClearTableNames :exec
+UPDATE dining_tables SET name = id::text WHERE location_id = $1 AND archived_at IS NULL
 `
 
-func (q *Queries) ClearTablePlacements(ctx context.Context, locationID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearTablePlacements, locationID)
+// 先換成不會重複的名稱，兩張桌子才能在同一次儲存裡互換桌號：唯一索引每改一列就檢查一次。
+func (q *Queries) ClearTableNames(ctx context.Context, locationID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearTableNames, locationID)
 	return err
 }
 
@@ -50,6 +65,40 @@ func (q *Queries) CreateFloorFixture(ctx context.Context, arg CreateFloorFixture
 		arg.BrandID,
 		arg.LocationID,
 		arg.Label,
+		arg.X,
+		arg.Y,
+		arg.Width,
+		arg.Height,
+	)
+	return err
+}
+
+const createTable = `-- name: CreateTable :exec
+INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height)
+VALUES ($1, $2, $3, $4, $5, $6, $7::integer, $8::integer, $9::integer, $10::integer)
+`
+
+type CreateTableParams struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Name       string
+	Capacity   int32
+	Shape      TableShape
+	X          int32
+	Y          int32
+	Width      int32
+	Height     int32
+}
+
+func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) error {
+	_, err := q.db.Exec(ctx, createTable,
+		arg.ID,
+		arg.BrandID,
+		arg.LocationID,
+		arg.Name,
+		arg.Capacity,
+		arg.Shape,
 		arg.X,
 		arg.Y,
 		arg.Width,
@@ -96,36 +145,6 @@ func (q *Queries) ListFloorFixtures(ctx context.Context, locationID uuid.UUID) (
 	return items, nil
 }
 
-const placeTable = `-- name: PlaceTable :exec
-UPDATE dining_tables
-SET shape = $1, plan_x = $2::integer, plan_y = $3::integer, plan_width = $4::integer, plan_height = $5::integer,
-    updated_at = now()
-WHERE id = $6 AND location_id = $7 AND archived_at IS NULL
-`
-
-type PlaceTableParams struct {
-	Shape      TableShape
-	X          int32
-	Y          int32
-	Width      int32
-	Height     int32
-	ID         uuid.UUID
-	LocationID uuid.UUID
-}
-
-func (q *Queries) PlaceTable(ctx context.Context, arg PlaceTableParams) error {
-	_, err := q.db.Exec(ctx, placeTable,
-		arg.Shape,
-		arg.X,
-		arg.Y,
-		arg.Width,
-		arg.Height,
-		arg.ID,
-		arg.LocationID,
-	)
-	return err
-}
-
 const setFloorSize = `-- name: SetFloorSize :exec
 UPDATE locations SET floor_columns = $1, floor_rows = $2, updated_at = now() WHERE id = $3
 `
@@ -139,4 +158,41 @@ type SetFloorSizeParams struct {
 func (q *Queries) SetFloorSize(ctx context.Context, arg SetFloorSizeParams) error {
 	_, err := q.db.Exec(ctx, setFloorSize, arg.FloorColumns, arg.FloorRows, arg.ID)
 	return err
+}
+
+const updateTable = `-- name: UpdateTable :execrows
+UPDATE dining_tables
+SET name = $1, capacity = $2, shape = $3,
+    plan_x = $4::integer, plan_y = $5::integer, plan_width = $6::integer, plan_height = $7::integer, updated_at = now()
+WHERE id = $8 AND location_id = $9 AND archived_at IS NULL
+`
+
+type UpdateTableParams struct {
+	Name       string
+	Capacity   int32
+	Shape      TableShape
+	X          int32
+	Y          int32
+	Width      int32
+	Height     int32
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateTable,
+		arg.Name,
+		arg.Capacity,
+		arg.Shape,
+		arg.X,
+		arg.Y,
+		arg.Width,
+		arg.Height,
+		arg.ID,
+		arg.LocationID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

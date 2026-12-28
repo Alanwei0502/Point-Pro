@@ -324,7 +324,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	batch.Queue("INSERT INTO location_menu_items (brand_id, location_id, menu_item_id, availability) VALUES ($1, $2, $3, 'sold_out')", b.id, b.locationID, itemID)
 	tableID, reservationID := uuid.New(), uuid.New()
 	batch.Queue("INSERT INTO opening_hours (brand_id, location_id, weekday, opens_at, closes_at) VALUES ($1, $2, 1, '10:00', '20:00')", b.id, b.locationID)
-	batch.Queue("INSERT INTO dining_tables (id, brand_id, location_id, name, capacity) VALUES ($1, $2, $3, 'A1', 4)", tableID, b.id, b.locationID)
+	batch.Queue("INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, plan_x, plan_y, plan_width, plan_height) VALUES ($1, $2, $3, 'A1', 4, 0, 0, 2, 2)", tableID, b.id, b.locationID)
 	batch.Queue("INSERT INTO floor_fixtures (brand_id, location_id, label, x, y, width, height) VALUES ($1, $2, '門口', 0, 0, 2, 1)", b.id, b.locationID)
 	batch.Queue(`INSERT INTO reservations (id, brand_id, location_id, token_hash, starts_at, ends_at, party_size, guest_name, guest_phone)
 		VALUES ($1, $2, $3, $4, now(), now() + interval '1 hour', 2, 'x', 'x')`, reservationID, b.id, b.locationID, []byte(slug))

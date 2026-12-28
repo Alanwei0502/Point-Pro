@@ -35,12 +35,7 @@ func setup(t *testing.T) fixture {
 	}
 	f.Subscribe(t, "sushi-go", amy) // 免費方案只能有一家門市
 	apitest.Want[any](t, f.API, http.StatusCreated, apitest.Request{Method: "POST", Path: "/brands/sushi-go/locations", As: amy, Body: apigen.Location{Slug: "taipei", Name: "台北店"}})
-	table := func(name string) uuid.UUID {
-		return apitest.Want[apigen.Created](t, f.API, http.StatusCreated, apitest.Request{
-			Method: "POST", Path: main + "/tables", As: amy, Body: apigen.TableInput{Name: name, Capacity: 4},
-		}).Id
-	}
-	f.a1, f.a2, f.a3 = table("A1"), table("A2"), table("A3")
+	f.a1, f.a2, f.a3 = f.AddTable(t, main, amy, "A1", 4), f.AddTable(t, main, amy, "A2", 4), f.AddTable(t, main, amy, "A3", 4)
 	return f
 }
 

@@ -36,7 +36,7 @@ func setup(t *testing.T) fixture {
 		t.Helper()
 		return apitest.Want[apigen.Created](t, f.API, http.StatusCreated, post(path, body)).Id
 	}
-	f.table = create(main+"/tables", apigen.TableInput{Name: "A1", Capacity: 4})
+	f.table = f.AddTable(t, main, amy, "A1", 4)
 	f.category = create("/brands/sushi-go/menu/categories", apigen.CategoryInput{Name: "壽司"})
 	f.salmon = create("/brands/sushi-go/menu/items", f.salmonAt(60))
 	return f

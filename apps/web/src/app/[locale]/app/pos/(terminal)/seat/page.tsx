@@ -37,11 +37,9 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
 
   const clock = (iso: string) => format.dateTime(new Date(iso), { ...clockFormat, timeZone: floor.timeZone });
   const seats = (table: FloorTable) => (table.visitId ? t("occupied") : t("capacity", { count: table.capacity }));
-  const placed = floor.tables.filter((table) => table.placement);
-  const listed = floor.tables.filter((table) => !table.placement);
 
   return (
-    <div className={cn("flex flex-col gap-6", placed.length === 0 && "max-w-lg")}>
+    <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t(reservation ? "seatReservation" : "seat")}</h1>
       <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-col gap-6">
         <div className="max-w-lg">
@@ -57,15 +55,17 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
         </div>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">{t("chooseTables")}</legend>
-          {placed.length > 0 && (
+          {floor.tables.length === 0 ? (
+            <p className="text-muted-foreground">{t("noTables")}</p>
+          ) : (
             <FloorMap grid={floor.plan}>
               <Fixtures plan={floor.plan} />
-              {placed.map((table) => (
-                <div key={table.id} style={position(table.placement!, floor.plan)} className="absolute p-0.5">
+              {floor.tables.map((table) => (
+                <div key={table.id} style={position(table.placement, floor.plan)} className="absolute p-0.5">
                   <TableOption
                     table={table}
                     checked={table.id === search.table}
-                    className={cn(tableClass(table.placement!), "border-field bg-background")}
+                    className={cn(tableClass(table.placement), "border-field bg-background")}
                   >
                     <span className="text-sm font-semibold">{table.name}</span>
                     <span className="text-xs">{seats(table)}</span>
@@ -76,26 +76,6 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
                 </div>
               ))}
             </FloorMap>
-          )}
-          {listed.length > 0 && (
-            <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", placed.length > 0 && "mt-4")}>
-              {listed.map((table) => (
-                <TableOption
-                  key={table.id}
-                  table={table}
-                  checked={table.id === search.table}
-                  className="flex flex-col rounded-lg border p-3"
-                >
-                  <span className="font-medium">{table.name}</span>
-                  <span className="text-sm opacity-80">{seats(table)}</span>
-                  {table.nextReservationAt && (
-                    <span className="text-sm opacity-80">
-                      {t("reservedAt", { at: clock(table.nextReservationAt) })}
-                    </span>
-                  )}
-                </TableOption>
-              ))}
-            </div>
           )}
         </fieldset>
         <SubmitButton size="lg">{t("seat")}</SubmitButton>
