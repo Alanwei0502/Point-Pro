@@ -108,7 +108,11 @@
     "reservation_not_started": "還沒到訂位時間，不能標記未到。",
     "opening_hours_invalid": "營業時間的結束要晚於開始，同一天的各段也不能重疊。",
     "table_name_taken": "這個桌號已經有人使用。",
-    "table_in_use": "這張桌子之後還有訂位，不能移除。"
+    "table_in_use": "這張桌子之後還有訂位，不能移除。",
+    "pin_incorrect": "員工編號或 PIN 不正確。",
+    "pin_locked": "錯誤次數太多，請 15 分鐘後再試，或請店長重設 PIN。",
+    "pin_too_simple": "這個 PIN 太容易被猜到，請換一個。",
+    "employee_number_taken": "這個員工編號已經有人使用。"
   },
   "Members": {
     "title": "成員",
@@ -148,7 +152,11 @@
       "member_joined": "{member} 接受邀請，成為{role}",
       "member_role_changed": "把 {member} 的角色從{from}改成{to}",
       "member_locations_changed": "把 {member} 的門市從「{from}」改成「{to}」",
-      "member_removed": "移除 {member}（{role}）"
+      "member_removed": "移除 {member}（{role}）",
+      "staff_added": "在{location}新增店員 {member}",
+      "staff_pin_reset": "重設 {member} 的 PIN",
+      "device_bound": "在{location}綁定裝置「{device}」",
+      "device_revoked": "撤銷{location}的裝置「{device}」"
     }
   },
   "Invite": {
@@ -161,7 +169,8 @@
     "overview": "總覽",
     "menu": "供應狀態",
     "reservations": "訂位",
-    "settings": "設定"
+    "settings": "設定",
+    "team": "店員與裝置"
   },
   "Menu": {
     "title": "菜單",
@@ -274,5 +283,37 @@
     "diningMinutes": "每組客人保留桌位幾分鐘",
     "diningHint": "最後一個時段會在打烊前保留這麼長的時間。",
     "bookingDays": "最多可以提前幾天訂位"
+  },
+  "Pos": {
+    "unboundTitle": "這台裝置還沒綁定",
+    "unboundHint": "請店長在這台裝置登入後台，到門市的「店員與裝置」綁定。",
+    "employeeNumber": "員工編號",
+    "pin": "PIN（6 位數字）",
+    "enter": "開始操作",
+    "switch": "換人"
+  },
+  "Team": {
+    "staff": "店員",
+    "staffHint": "店員沒有登入帳號，在綁定過的裝置上用員工編號與 PIN 操作。",
+    "addStaff": "新增店員",
+    "editStaff": "編輯店員",
+    "pinHint": "不能是連續或全部相同的數字。連錯 5 次會鎖定 15 分鐘。",
+    "newPin": "新的 PIN",
+    "newPinHint": "不修改就留空。重設也會解除鎖定。",
+    "devices": "門市裝置",
+    "devicesHint": "綁定後的裝置不用登入帳號。",
+    "openPos": "打開門市裝置畫面",
+    "bind": "綁定這台裝置",
+    "bindHint": "會綁定你正在使用的這個瀏覽器。綁定後建議登出後台帳號。",
+    "deviceName": "裝置名稱",
+    "deviceExample": "櫃台 iPad",
+    "lastUsed": "上次使用：{at}",
+    "neverUsed": "還沒使用過",
+    "revoke": "撤銷裝置",
+    "revokeConfirm": "「{name}」會立刻無法使用，需要重新綁定。",
+    "myPin": "我的員工編號與 PIN",
+    "myPinHint": "還沒設定。要在門市裝置上操作或核准時才需要。",
+    "myNumber": "你的員工編號是 {number}。",
+    "setPin": "設定員工編號與 PIN"
   }
 }

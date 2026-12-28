@@ -23,7 +23,7 @@ export default async function proxy(request: NextRequest) {
   }
 
   let renewed: Tokens | undefined;
-  if (site.kind === "app" && !request.cookies.has(ACCESS_COOKIE)) {
+  if (site.kind === "app" && !isTerminal(pathname) && !request.cookies.has(ACCESS_COOKIE)) {
     renewed = await renew(request.cookies.get(REFRESH_COOKIE)?.value);
     if (!renewed) {
       const login = new URL("/auth/login", env.appUrl);
@@ -44,6 +44,9 @@ export default async function proxy(request: NextRequest) {
   }
   return response;
 }
+
+// 門市裝置的畫面不用帳號登入，由裝置憑證與 PIN 保護（見 lib/pos.ts）。
+const isTerminal = (pathname: string) => pathname === "/pos" || pathname.startsWith("/pos/");
 
 async function renew(refreshToken: string | undefined): Promise<Tokens | undefined> {
   if (!refreshToken) {

@@ -1,0 +1,42 @@
+import { getTranslations } from "next-intl/server";
+
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { NavLink } from "@/components/nav-link";
+import { getTerminal } from "@/lib/pos";
+
+import { endOperator } from "../actions";
+
+export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
+  const [{ brand, location, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+          <p className="font-semibold">
+            {brand.name} {location.name}
+          </p>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              {operator.displayName}（{t(`Role.${operator.role}`)}）
+            </span>
+            <LocaleSwitcher />
+            <ActionForm action={endOperator}>
+              <SubmitButton variant="outline">{t("Pos.switch")}</SubmitButton>
+            </ActionForm>
+          </div>
+        </div>
+        <nav aria-label={t("Nav.label")} className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-3 pb-2">
+          <NavLink href="/pos/reservations" segment="reservations">
+            {t("LocationNav.reservations")}
+          </NavLink>
+          <NavLink href="/pos/menu" segment="menu">
+            {t("LocationNav.menu")}
+          </NavLink>
+        </nav>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+    </div>
+  );
+}

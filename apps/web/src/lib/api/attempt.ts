@@ -10,6 +10,7 @@ import { ApiError } from "./result";
 // action 可以回傳成功後要顯示的內容。
 export async function attempt(
   action: () => Promise<Record<string, string> | void>,
+  loginPath = "/auth/login",
 ): Promise<ActionState> {
   try {
     const data = (await action()) ?? undefined;
@@ -18,7 +19,7 @@ export async function attempt(
     unstable_rethrow(error); // redirect() 與 notFound() 是用丟例外實作的，不能吃掉。
     if (error instanceof ApiError) {
       if (error.status === 401) {
-        redirect("/auth/login");
+        redirect(loginPath);
       }
       return { error: error.code };
     }

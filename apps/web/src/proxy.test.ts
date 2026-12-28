@@ -57,6 +57,11 @@ describe("proxy 保護後台", () => {
     );
   });
 
+  it("門市裝置的畫面不用帳號登入，名稱相近的品牌仍然要", async () => {
+    expect(rewrittenTo(await visit("http://app.localhost/pos/menu"))).toBe("/zh-TW/app/pos/menu");
+    expect((await visit("http://app.localhost/pos-shop")).headers.get("location")).toContain("/auth/login");
+  });
+
   it("已登入時顯示後台頁面", async () => {
     const response = await visit("http://app.localhost/sushi-go/main", "pp_access=token");
     expect(rewrittenTo(response)).toBe("/zh-TW/app/sushi-go/main");

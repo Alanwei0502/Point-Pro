@@ -120,6 +120,8 @@ type Request struct {
 	Method, Path string
 	// As 是登入的人的 email；空字串代表沒有登入。
 	As string
+	// Device、Operator 是門市裝置的憑證與操作憑證。
+	Device, Operator string
 	// Body 會轉成 JSON；nil 代表沒有內容。
 	Body any
 }
@@ -145,6 +147,12 @@ func (a *API) Do(t *testing.T, r Request) *httptest.ResponseRecorder {
 			t.Fatal(err)
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	if r.Device != "" {
+		req.Header.Set(auth.DeviceHeader, r.Device)
+	}
+	if r.Operator != "" {
+		req.Header.Set(auth.OperatorHeader, r.Operator)
 	}
 	rec := httptest.NewRecorder()
 	a.router.ServeHTTP(rec, req)

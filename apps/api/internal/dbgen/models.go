@@ -161,13 +161,27 @@ type Brand struct {
 	UpdatedAt time.Time
 }
 
+type Device struct {
+	ID                uuid.UUID
+	BrandID           uuid.UUID
+	LocationID        uuid.UUID
+	Name              string
+	TokenHash         []byte
+	CreatedAt         time.Time
+	LastUsedAt        *time.Time
+	RevokedAt         *time.Time
+	OperatorID        *uuid.UUID
+	OperatorTokenHash []byte
+	OperatorExpiresAt *time.Time
+}
+
 type DiningTable struct {
 	ID         uuid.UUID
 	BrandID    uuid.UUID
 	LocationID uuid.UUID
 	Name       string
 	Capacity   int32
-	ArchivedAt pgtype.Timestamptz
+	ArchivedAt *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
@@ -180,7 +194,7 @@ type Invitation struct {
 	DisplayName string
 	CreatedAt   time.Time
 	ExpiresAt   time.Time
-	AcceptedAt  pgtype.Timestamptz
+	AcceptedAt  *time.Time
 }
 
 type InvitationLocation struct {
@@ -211,13 +225,17 @@ type LocationMenuItem struct {
 }
 
 type Member struct {
-	ID          uuid.UUID
-	BrandID     uuid.UUID
-	CognitoSub  *string
-	Role        MemberRole
-	DisplayName string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID             uuid.UUID
+	BrandID        uuid.UUID
+	CognitoSub     *string
+	Role           MemberRole
+	DisplayName    string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	EmployeeNumber *string
+	PinHash        *string
+	PinFailures    int32
+	PinLockedUntil *time.Time
 }
 
 type MemberLocation struct {
@@ -307,7 +325,7 @@ type Reservation struct {
 	Note         string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	AnonymizedAt pgtype.Timestamptz
+	AnonymizedAt *time.Time
 }
 
 type TableHold struct {

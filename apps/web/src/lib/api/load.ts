@@ -7,6 +7,7 @@ import { ApiError, type ApiErrorBody, unwrap } from "./result";
 // 頁面讀取資料用：找不到就顯示 404 頁，登入失效就重新登入，其他錯誤交給 error.tsx。
 export async function load<T>(
   request: Promise<{ data?: T; error?: ApiErrorBody; response: Response }>,
+  loginPath = "/auth/login",
 ): Promise<T> {
   try {
     return unwrap(await request);
@@ -15,7 +16,7 @@ export async function load<T>(
       notFound();
     }
     if (error instanceof ApiError && error.status === 401) {
-      redirect("/auth/login");
+      redirect(loginPath);
     }
     throw error;
   }

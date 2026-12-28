@@ -14,6 +14,8 @@
 - **access token 的檢查**：Cognito 的 access token 沒有 `aud`，改為核對 `client_id` 與 `token_use=access`；ID token 不能拿來呼叫 API。
 - **哪些 API 要登入寫在 `openapi.yaml`**（`security: bearerAuth`），執行時依契約檢查，handler 不各自判斷。
 - **「我屬於哪些品牌」**：這時還沒有選定品牌，RLS 會擋掉所有資料。用擁有者權限的 view `my_memberships`，只回傳 `app.user_sub` 本人的資料。
+- **門市裝置的兩段憑證**（切片 4）：綁定時發一張長期的裝置憑證，只能用來輸入 PIN；PIN 正確後換到 12 小時的操作憑證，代表目前操作的人。兩張都放在 HttpOnly cookie，資料庫只存雜湊值。一台裝置同時只有一位操作者，換人時前一位的憑證立刻失效。
+- **同一組門市 API 接受兩種登入方式**：契約裡列出 `bearerAuth` 與 `operatorAuth` 的 API，後台與門市裝置都能呼叫；成員、設定、裝置管理只列 `bearerAuth`，所以在裝置上做不到。用操作憑證時只能存取裝置所在的門市，管理者也一樣。
 - **MFA 對整個 user pool 強制**：Cognito 不能依我們資料庫裡的角色決定，所以店長也需要 TOTP，不只管理者。
 
 ## Considered Options
