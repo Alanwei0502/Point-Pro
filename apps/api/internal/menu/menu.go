@@ -81,9 +81,16 @@ func orEmpty[T any](s []T) []T {
 // checkOptionGroups 檢查契約表達不了的規則：必須選得到規定的數量。
 func checkOptionGroups(groups []apigen.MenuOptionGroupInput) error {
 	for _, g := range groups {
-		if g.MinSelect > g.MaxSelect || g.MaxSelect > len(g.Options) {
-			return apierr.Invalid("option_group_range", "option group select range does not match its options")
+		if err := checkSelectRange(g.MinSelect, g.MaxSelect, len(g.Options)); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+func checkSelectRange(minSelect, maxSelect, options int) error {
+	if minSelect > maxSelect || maxSelect > options {
+		return apierr.Invalid("option_group_range", "option group select range does not match its options")
 	}
 	return nil
 }

@@ -426,6 +426,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/menu/option-group-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        /** 常用選項群組（管理者） */
+        get: operations["listOptionGroupPresets"];
+        put?: never;
+        /** 新增常用選項群組（管理者） */
+        post: operations["createOptionGroupPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/menu/option-group-presets/{preset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                preset: components["parameters"]["PresetId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 儲存常用選項群組（管理者）
+         * @description 只影響之後的選用，已經套用到餐點上的不會跟著改。
+         */
+        put: operations["updateOptionGroupPreset"];
+        post?: never;
+        /**
+         * 刪除常用選項群組（管理者）
+         * @description 已經套用到餐點上的不受影響。
+         */
+        delete: operations["deleteOptionGroupPreset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/menu/images": {
         parameters: {
             query?: never;
@@ -1749,6 +1798,24 @@ export interface components {
              */
             id?: string;
         };
+        PresetOption: {
+            name: components["schemas"]["Name"];
+            priceDelta: components["schemas"]["Price"];
+        };
+        OptionGroupPresetInput: {
+            name: components["schemas"]["Name"];
+            minSelect: number;
+            maxSelect: number;
+            options: components["schemas"]["PresetOption"][];
+        };
+        OptionGroupPreset: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            minSelect: number;
+            maxSelect: number;
+            options: components["schemas"]["PresetOption"][];
+        };
         MenuItemInput: {
             /** Format: uuid */
             categoryId: string;
@@ -2324,6 +2391,7 @@ export interface components {
         ReservationId: string;
         CategoryId: string;
         ItemId: string;
+        PresetId: string;
         MemberId: string;
         InvitationId: string;
         /** @description 品牌的網址代稱 */
@@ -2918,6 +2986,108 @@ export interface operations {
                 /** @description 品牌的網址代稱 */
                 brand: components["parameters"]["BrandSlug"];
                 item: components["parameters"]["ItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOptionGroupPresets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 依建立順序排列 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionGroupPreset"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createOptionGroupPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionGroupPresetInput"];
+            };
+        };
+        responses: {
+            /** @description 已建立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateOptionGroupPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                preset: components["parameters"]["PresetId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionGroupPresetInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteOptionGroupPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                preset: components["parameters"]["PresetId"];
             };
             cookie?: never;
         };

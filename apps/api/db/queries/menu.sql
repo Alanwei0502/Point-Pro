@@ -74,6 +74,22 @@ VALUES (@id, @brand_id, @menu_item_id, @name, @min_select, @max_select, @positio
 INSERT INTO options (id, brand_id, option_group_id, name, price_delta, position)
 VALUES (@id, @brand_id, @option_group_id, @name, @price_delta, @position);
 
+-- name: ListOptionGroupPresets :many
+SELECT * FROM option_group_presets ORDER BY id;
+
+-- name: CreateOptionGroupPreset :one
+INSERT INTO option_group_presets (brand_id, name, min_select, max_select, options)
+VALUES (@brand_id, @name, @min_select, @max_select, @options)
+RETURNING id;
+
+-- name: UpdateOptionGroupPreset :execrows
+UPDATE option_group_presets
+SET name = @name, min_select = @min_select, max_select = @max_select, options = @options, updated_at = now()
+WHERE id = @id;
+
+-- name: DeleteOptionGroupPreset :execrows
+DELETE FROM option_group_presets WHERE id = @id;
+
 -- name: ListAvailability :many
 SELECT menu_item_id, availability FROM location_menu_items WHERE location_id = @location_id;
 

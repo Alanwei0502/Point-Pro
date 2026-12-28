@@ -538,6 +538,17 @@ type OptionGroup struct {
 	Position   int32
 }
 
+type OptionGroupPreset struct {
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	Name      string
+	MinSelect int32
+	MaxSelect int32
+	Options   []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Order struct {
 	ID           uuid.UUID
 	BrandID      uuid.UUID

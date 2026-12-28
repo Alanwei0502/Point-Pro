@@ -114,6 +114,33 @@ func (q *Queries) CreateOptionGroup(ctx context.Context, arg CreateOptionGroupPa
 	return err
 }
 
+const createOptionGroupPreset = `-- name: CreateOptionGroupPreset :one
+INSERT INTO option_group_presets (brand_id, name, min_select, max_select, options)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+`
+
+type CreateOptionGroupPresetParams struct {
+	BrandID   uuid.UUID
+	Name      string
+	MinSelect int32
+	MaxSelect int32
+	Options   []byte
+}
+
+func (q *Queries) CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createOptionGroupPreset,
+		arg.BrandID,
+		arg.Name,
+		arg.MinSelect,
+		arg.MaxSelect,
+		arg.Options,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const deleteItemOptionGroups = `-- name: DeleteItemOptionGroups :exec
 DELETE FROM option_groups WHERE menu_item_id = $1
 `
@@ -141,6 +168,18 @@ DELETE FROM menu_items WHERE id = $1
 
 func (q *Queries) DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteMenuItem, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteOptionGroupPreset = `-- name: DeleteOptionGroupPreset :execrows
+DELETE FROM option_group_presets WHERE id = $1
+`
+
+func (q *Queries) DeleteOptionGroupPreset(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOptionGroupPreset, id)
 	if err != nil {
 		return 0, err
 	}
@@ -290,6 +329,39 @@ func (q *Queries) ListMenuItems(ctx context.Context) ([]MenuItem, error) {
 			&i.Price,
 			&i.ImageKey,
 			&i.Position,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOptionGroupPresets = `-- name: ListOptionGroupPresets :many
+SELECT id, brand_id, name, min_select, max_select, options, created_at, updated_at FROM option_group_presets ORDER BY id
+`
+
+func (q *Queries) ListOptionGroupPresets(ctx context.Context) ([]OptionGroupPreset, error) {
+	rows, err := q.db.Query(ctx, listOptionGroupPresets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OptionGroupPreset
+	for rows.Next() {
+		var i OptionGroupPreset
+		if err := rows.Scan(
+			&i.ID,
+			&i.BrandID,
+			&i.Name,
+			&i.MinSelect,
+			&i.MaxSelect,
+			&i.Options,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -474,6 +546,34 @@ func (q *Queries) UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) 
 		arg.Description,
 		arg.Price,
 		arg.ImageKey,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateOptionGroupPreset = `-- name: UpdateOptionGroupPreset :execrows
+UPDATE option_group_presets
+SET name = $1, min_select = $2, max_select = $3, options = $4, updated_at = now()
+WHERE id = $5
+`
+
+type UpdateOptionGroupPresetParams struct {
+	Name      string
+	MinSelect int32
+	MaxSelect int32
+	Options   []byte
+	ID        uuid.UUID
+}
+
+func (q *Queries) UpdateOptionGroupPreset(ctx context.Context, arg UpdateOptionGroupPresetParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateOptionGroupPreset,
+		arg.Name,
+		arg.MinSelect,
+		arg.MaxSelect,
+		arg.Options,
 		arg.ID,
 	)
 	if err != nil {

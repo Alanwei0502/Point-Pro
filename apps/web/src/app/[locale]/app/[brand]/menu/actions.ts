@@ -7,6 +7,7 @@ import { attempt, save, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
 import type { components } from "@/lib/api/schema";
 import { sessionApi } from "@/lib/auth/session";
+import type { OptionGroupContent } from "@/lib/option-groups";
 
 export async function createCategory(brand: string, _: ActionState, form: FormData): Promise<ActionState> {
   const api = await sessionApi();
@@ -93,6 +94,48 @@ export async function deleteItem(brand: string, item: string): Promise<ActionSta
   const api = await sessionApi();
   return save(async () => {
     unwrap(await api.DELETE("/brands/{brand}/menu/items/{item}", { params: { path: { brand, item } } }));
+  });
+}
+
+export async function createPreset(brand: string, group: OptionGroupContent): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/menu/option-group-presets", { params: { path: { brand } }, body: group }),
+    );
+  });
+}
+
+// 和餐點的 optionGroups 一樣，巢狀資料用 JSON 傳，內容由 Go API 檢查。
+export async function savePreset(
+  brand: string,
+  preset: string | null,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const group: OptionGroupContent = JSON.parse(text(form, "group"));
+  if (!preset) {
+    return createPreset(brand, group);
+  }
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/menu/option-group-presets/{preset}", {
+        params: { path: { brand, preset } },
+        body: group,
+      }),
+    );
+  });
+}
+
+export async function deletePreset(brand: string, preset: string): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/menu/option-group-presets/{preset}", {
+        params: { path: { brand, preset } },
+      }),
+    );
   });
 }
 
