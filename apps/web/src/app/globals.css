@@ -50,6 +50,8 @@
 }
 
 :root {
+  /* 日期欄位、下拉選單與捲軸由瀏覽器畫，要另外告訴它用哪一種配色。 */
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -85,6 +87,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -127,5 +130,8 @@
   }
   html {
     @apply font-sans;
+  }
+  .switching-theme * {
+    transition: none !important;
   }
 }

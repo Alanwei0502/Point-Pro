@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -51,6 +52,7 @@ export default async function HomePage() {
             <a href={other.href} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
               {other.label}
             </a>
+            <ThemeToggle />
             <StartLink variant="outline">
               {t("logIn")}
             </StartLink>

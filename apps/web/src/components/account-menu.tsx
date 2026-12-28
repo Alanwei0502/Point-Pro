@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { currentEmail } from "@/lib/auth/session";
 
@@ -11,6 +12,7 @@ export async function AccountMenu() {
     <div className="flex items-center gap-3">
       <span className="hidden text-sm text-muted-foreground sm:inline">{email}</span>
       <LocaleSwitcher />
+      <ThemeToggle />
       <form action="/auth/logout" method="post">
         <Button type="submit" variant="outline">
           {t("logout")}

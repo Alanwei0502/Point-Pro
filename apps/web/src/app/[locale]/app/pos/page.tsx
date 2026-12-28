@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getDevice, getOperator } from "@/lib/pos";
 
 import { enterPin } from "./actions";
@@ -17,8 +18,9 @@ export default async function PosPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-8 px-4 py-12">
-      <div className="self-end">
+      <div className="flex gap-2 self-end">
         <LocaleSwitcher />
+        <ThemeToggle />
       </div>
       {!device ? (
         <div className="flex flex-col gap-2">

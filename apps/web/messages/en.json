@@ -8,6 +8,9 @@
     "zh-TW": "繁體中文",
     "en": "English"
   },
+  "ThemeToggle": {
+    "label": "Toggle dark mode"
+  },
   "AppHome": {
     "logout": "Log out",
     "chooseBrand": "Choose a brand",
