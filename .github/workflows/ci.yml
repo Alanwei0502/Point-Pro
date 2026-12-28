@@ -126,7 +126,7 @@ jobs:
       - run: make lint-infra
 
   e2e:
-    name: e2e (order to checkout)
+    name: e2e
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

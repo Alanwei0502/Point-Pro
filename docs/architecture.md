@@ -629,7 +629,9 @@ stateDiagram-v2
 | 整合測試 | 真的 PostgreSQL + 完整的 API | 每個領域的 `handler_test.go`，用 `apitest` 啟動 |
 | 隔離測試 | 每張表都看不到別的品牌 | [`brand_test.go`](../apps/api/internal/platform/database/brand_test.go) |
 | 前端測試 | 購物車、網域判斷、語系是否一致 | `*.test.ts` |
-| E2E 測試 | 用真的 Chrome 從註冊、點餐走到結帳 | [`order-to-checkout.spec.ts`](../apps/web/e2e/order-to-checkout.spec.ts)，`make test-e2e` |
+| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)，`make test-e2e` |
+
+開發流程（先寫情境，再寫會失敗的測試）見 [`docs/agents/testing.md`](./agents/testing.md)。
 
 整合測試用真的資料庫，因為這個專案最重要的規則（RLS、鎖、限制）都在資料庫裡，用假的資料庫測不到。
 

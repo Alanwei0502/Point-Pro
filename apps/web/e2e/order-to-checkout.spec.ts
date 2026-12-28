@@ -1,23 +1,10 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+import { createBrand, dialog, fill, openEveryDay } from "./support";
 
 // 從註冊品牌、點餐到結帳。每次執行都建立一個新的品牌，不會動到其他資料。
 test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, browser }) => {
-  const brand = `e2e-${Date.now().toString(36)}`;
-
-  await test.step("註冊並建立品牌", async () => {
-    await page.goto("/onboarding");
-    await page.getByLabel("用其他 email 登入").fill(`${brand}@example.com`);
-    await page.getByRole("button", { name: "登入", exact: true }).click();
-    await fill(page.locator("main"), {
-      name: "測試食堂",
-      slug: brand,
-      locationName: "本店",
-      locationSlug: "main",
-      displayName: "店長",
-    });
-    await page.getByRole("button", { name: "建立品牌" }).click();
-    await page.waitForURL(`**/${brand}`);
-  });
+  const brand = await test.step("註冊並建立品牌", () => createBrand(page, "e2e"));
 
   await test.step("設定菜單、LINE Pay 與店員", async () => {
     await page.goto(`/${brand}/menu`);
@@ -60,14 +47,7 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
   });
 
   await test.step("在座位圖上選桌子訂位，再改到另一個時間", async () => {
-    await page.goto(`/${brand}/main/settings`);
-    const addHours = page.getByRole("button", { name: /新增一段營業時間/ });
-    await expect(addHours).toHaveCount(7);
-    for (let weekday = 0; weekday < 7; weekday++) {
-      await addHours.nth(weekday).click();
-    }
-    await page.getByRole("button", { name: "儲存", exact: true }).click();
-    await expect(page.getByText("已儲存")).toBeVisible();
+    await openEveryDay(page, brand);
 
     await page.goto(`/${brand}/main/reservations`);
     await page.getByRole("link", { name: "下一週" }).click();
@@ -154,21 +134,6 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
   });
 });
-
-async function fill(scope: Locator, values: Record<string, string>) {
-  for (const [name, value] of Object.entries(values)) {
-    await scope.locator(`[name="${name}"]`).fill(value);
-  }
-}
-
-// 打開對話框、填寫並送出，等它關閉才算成功。
-async function dialog(page: Page, trigger: string, values: Record<string, string>) {
-  await page.getByRole("button", { name: trigger, exact: true }).click();
-  const box = page.getByRole("dialog");
-  await fill(box, values);
-  await box.locator("button[type=submit]").click();
-  await expect(box).toBeHidden();
-}
 
 async function addToCart(page: Page) {
   await page.getByRole("button", { name: /牛肉麵/ }).click();

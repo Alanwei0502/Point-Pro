@@ -91,7 +91,8 @@ WHERE id = @id;
 DELETE FROM option_group_presets WHERE id = @id;
 
 -- name: ListAvailability :many
-SELECT menu_item_id, availability FROM location_menu_items WHERE location_id = @location_id;
+-- 恢復供應時資料還在，只是改成 available，所以要排除。
+SELECT menu_item_id, availability FROM location_menu_items WHERE location_id = @location_id AND availability <> 'available';
 
 -- name: SetAvailability :execrows
 -- 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。

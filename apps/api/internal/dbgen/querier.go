@@ -101,6 +101,7 @@ type Querier interface {
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
 	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
+	// 恢復供應時資料還在，只是改成 available，所以要排除。
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)

@@ -236,3 +236,32 @@ func TestManageMembers(t *testing.T) {
 		apitest.WantError(t, f.API, http.StatusNotFound, "not_found", apitest.Request{Method: "GET", Path: "/brands/sushi-go", As: kim})
 	})
 }
+
+func TestMyEmployeeNumber(t *testing.T) {
+	f := setup(t)
+	apitest.Want[any](t, f.API, http.StatusOK, accept(kim, f.invite(t, "Kim", "manager", "main")))
+	want := func(t *testing.T, as, expected string) {
+		t.Helper()
+		got := ""
+		if n := apitest.Want[apigen.MyPin](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: "/brands/sushi-go/pin", As: as}).EmployeeNumber; n != nil {
+			got = *n
+		}
+		if got != expected {
+			t.Errorf("%s 的員工編號：預期 %q，實際 %q", as, expected, got)
+		}
+	}
+
+	t.Run("還沒設定時沒有員工編號", func(t *testing.T) {
+		want(t, amy, "")
+	})
+
+	t.Run("設定之後每個人只看到自己的", func(t *testing.T) {
+		for as, number := range map[string]string{amy: "1", kim: "2"} {
+			apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{
+				Method: "PUT", Path: "/brands/sushi-go/pin", As: as, Body: apigen.PinCredential{EmployeeNumber: number, Pin: "274913"},
+			})
+		}
+		want(t, amy, "1")
+		want(t, kim, "2")
+	})
+}
