@@ -35,6 +35,8 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/app/
       (role && value ? roleNames[value] : value) || t("Members.noLocations");
     return t(key, {
       member: detail.member ?? "",
+      device: detail.device ?? "",
+      location: detail.location ?? "",
       role: text(detail.role, true),
       from: text(detail.from, isRole),
       to: text(detail.to, isRole),

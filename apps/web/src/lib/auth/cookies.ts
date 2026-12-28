@@ -9,6 +9,12 @@ export const ACCESS_COOKIE = "pp_access";
 export const REFRESH_COOKIE = "pp_refresh";
 export const EMAIL_COOKIE = "pp_email";
 export const LOGIN_COOKIE = "pp_login";
+// 門市裝置：綁定裝置的憑證，以及輸入 PIN 之後的操作憑證。
+export const DEVICE_COOKIE = "pp_device";
+export const OPERATOR_COOKIE = "pp_operator";
+
+export const DEVICE_MAX_AGE = 60 * 60 * 24 * 400; // 瀏覽器允許的上限
+export const OPERATOR_MAX_AGE = 60 * 60 * 12; // 和 API 的有效期限相同
 
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 

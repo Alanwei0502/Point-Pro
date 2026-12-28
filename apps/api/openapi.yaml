@@ -25,6 +25,8 @@ tags:
     description: 顧客頁面，不需要登入
   - name: reservation
     description: 營業規則、桌位與訂位
+  - name: device
+    description: 門市裝置、店員與 PIN
 paths:
   /healthz:
     get:
@@ -328,6 +330,7 @@ paths:
       tags: [menu]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       responses:
         "200":
           description: 菜單
@@ -506,6 +509,7 @@ paths:
       tags: [menu]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       responses:
         "200":
           description: 供應狀態
@@ -528,6 +532,7 @@ paths:
       tags: [menu]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       requestBody:
         required: true
         content:
@@ -619,6 +624,7 @@ paths:
       tags: [reservation]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       responses:
         "200":
           description: 桌位
@@ -695,6 +701,7 @@ paths:
       tags: [reservation]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       parameters:
         - name: date
           in: query
@@ -719,6 +726,7 @@ paths:
       tags: [reservation]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       requestBody:
         required: true
         content:
@@ -742,6 +750,7 @@ paths:
       tags: [reservation]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       responses:
         "204":
           description: 成功
@@ -758,6 +767,7 @@ paths:
       tags: [reservation]
       security:
         - bearerAuth: []
+        - operatorAuth: []
       responses:
         "204":
           description: 成功
@@ -855,8 +865,258 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/devices:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listDevices
+      summary: 綁定的裝置
+      tags: [device]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 裝置
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: bindDevice
+      summary: 綁定裝置
+      description: 憑證只在這時回傳一次。
+      tags: [device]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceInput"
+      responses:
+        "201":
+          description: 已綁定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceCredential"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/devices/{device}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/DeviceId"
+    delete:
+      operationId: revokeDevice
+      summary: 撤銷裝置
+      tags: [device]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/staff:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listStaff
+      summary: 門市的店員
+      tags: [device]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 店員
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Staff"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createStaff
+      summary: 建立店員
+      tags: [device]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewStaff"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/staff/{member}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/StaffId"
+    put:
+      operationId: updateStaff
+      summary: 修改店員
+      description: 有帶 `pin` 才會重設 PIN，並解除鎖定。
+      tags: [device]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeStaff
+      summary: 移除店員
+      tags: [device]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/pin:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: getMyPin
+      summary: 自己的員工編號
+      tags: [device]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 還沒設定時沒有 `employeeNumber`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyPin"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setMyPin
+      summary: 設定自己的員工編號與 PIN
+      description: 管理者與店長要在門市裝置上操作時才需要。
+      tags: [device]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinCredential"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /device:
+    get:
+      operationId: getDevice
+      summary: 這台裝置綁定的門市
+      tags: [device]
+      security:
+        - deviceAuth: []
+      responses:
+        "200":
+          description: 裝置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceInfo"
+        default:
+          $ref: "#/components/responses/Error"
+  /device/operator:
+    post:
+      operationId: startOperator
+      summary: 輸入員工編號與 PIN
+      description: 連錯 5 次會鎖定 15 分鐘。會取代裝置上前一位操作的人。
+      tags: [device]
+      security:
+        - deviceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinCredential"
+      responses:
+        "201":
+          description: 操作憑證，12 小時內有效
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceCredential"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: getOperator
+      summary: 目前操作的人
+      tags: [device]
+      security:
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 操作的人
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operator"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: endOperator
+      summary: 結束操作
+      tags: [device]
+      security:
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    DeviceId:
+      name: device
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StaffId:
+      name: member
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     TableId:
       name: table
       in: path
@@ -919,6 +1179,16 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Cognito 發的 access token。
+    deviceAuth:
+      type: apiKey
+      in: header
+      name: Device-Token
+      description: 門市裝置的憑證，綁定時取得。只能用來輸入 PIN。
+    operatorAuth:
+      type: apiKey
+      in: header
+      name: Operator-Token
+      description: 在門市裝置上輸入員工編號與 PIN 之後取得，代表目前操作的人。
   responses:
     Error:
       description: 失敗。前端用 `code` 對應到各語系的訊息，`message` 只給開發者看。
@@ -1601,6 +1871,106 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BookingSlot"
+    EmployeeNumber:
+      type: string
+      pattern: '^[0-9]{1,6}$'
+      example: "101"
+    Pin:
+      type: string
+      pattern: '^[0-9]{6}$'
+    Role:
+      type: string
+      enum: [admin, manager, staff]
+      x-enum-varnames: [RoleAdmin, RoleManager, RoleStaff]
+    DeviceInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+    DeviceCredential:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    Device:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+    DeviceInfo:
+      type: object
+      required: [name, brand, location]
+      properties:
+        name:
+          type: string
+        brand:
+          $ref: "#/components/schemas/Location"
+        location:
+          $ref: "#/components/schemas/Location"
+    Operator:
+      type: object
+      required: [displayName, role]
+      properties:
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    PinCredential:
+      type: object
+      required: [employeeNumber, pin]
+      properties:
+        employeeNumber:
+          $ref: "#/components/schemas/EmployeeNumber"
+        pin:
+          $ref: "#/components/schemas/Pin"
+    MyPin:
+      type: object
+      properties:
+        employeeNumber:
+          $ref: "#/components/schemas/EmployeeNumber"
+    Staff:
+      type: object
+      required: [id, displayName, employeeNumber]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        employeeNumber:
+          type: string
+    NewStaff:
+      type: object
+      required: [displayName, employeeNumber, pin]
+      properties:
+        displayName:
+          $ref: "#/components/schemas/Name"
+        employeeNumber:
+          $ref: "#/components/schemas/EmployeeNumber"
+        pin:
+          $ref: "#/components/schemas/Pin"
+    StaffInput:
+      type: object
+      required: [displayName, employeeNumber]
+      properties:
+        displayName:
+          $ref: "#/components/schemas/Name"
+        employeeNumber:
+          $ref: "#/components/schemas/EmployeeNumber"
+        pin:
+          $ref: "#/components/schemas/Pin"
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

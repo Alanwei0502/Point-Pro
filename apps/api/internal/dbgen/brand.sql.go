@@ -58,7 +58,7 @@ func (q *Queries) CreateLocation(ctx context.Context, arg CreateLocationParams) 
 const createMember = `-- name: CreateMember :one
 INSERT INTO members (brand_id, cognito_sub, role, display_name)
 VALUES ($1, $2, $3, $4)
-RETURNING id, brand_id, cognito_sub, role, display_name, created_at, updated_at
+RETURNING id, brand_id, cognito_sub, role, display_name, created_at, updated_at, employee_number, pin_hash, pin_failures, pin_locked_until
 `
 
 type CreateMemberParams struct {
@@ -84,6 +84,10 @@ func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (Mem
 		&i.DisplayName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.EmployeeNumber,
+		&i.PinHash,
+		&i.PinFailures,
+		&i.PinLockedUntil,
 	)
 	return i, err
 }

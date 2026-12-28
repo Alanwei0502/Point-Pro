@@ -5,15 +5,16 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
 import { attempt, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
-import { sessionApi } from "@/lib/auth/session";
+import { apiVia, loginPath, type Via } from "@/lib/auth/via";
 
 export async function createReservation(
+  via: Via,
   brand: string,
   location: string,
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const api = await sessionApi();
+  const api = await apiVia(via);
   return attempt(async () => {
     unwrap(
       await api.POST("/brands/{brand}/locations/{location}/reservations", {
@@ -29,11 +30,16 @@ export async function createReservation(
       }),
     );
     revalidatePath("/", "layout");
-  });
+  }, loginPath(via));
 }
 
-export async function cancelReservation(brand: string, location: string, reservation: string): Promise<ActionState> {
-  const api = await sessionApi();
+export async function cancelReservation(
+  via: Via,
+  brand: string,
+  location: string,
+  reservation: string,
+): Promise<ActionState> {
+  const api = await apiVia(via);
   return attempt(async () => {
     unwrap(
       await api.POST("/brands/{brand}/locations/{location}/reservations/{reservation}/cancel", {
@@ -41,11 +47,16 @@ export async function cancelReservation(brand: string, location: string, reserva
       }),
     );
     revalidatePath("/", "layout");
-  });
+  }, loginPath(via));
 }
 
-export async function markNoShow(brand: string, location: string, reservation: string): Promise<ActionState> {
-  const api = await sessionApi();
+export async function markNoShow(
+  via: Via,
+  brand: string,
+  location: string,
+  reservation: string,
+): Promise<ActionState> {
+  const api = await apiVia(via);
   return attempt(async () => {
     unwrap(
       await api.POST("/brands/{brand}/locations/{location}/reservations/{reservation}/no-show", {
@@ -53,5 +64,5 @@ export async function markNoShow(brand: string, location: string, reservation: s
       }),
     );
     revalidatePath("/", "layout");
-  });
+  }, loginPath(via));
 }

@@ -44,6 +44,7 @@ var businessTables = map[string]string{
 	"dining_tables":        "brand_id",
 	"reservations":         "brand_id",
 	"table_holds":          "brand_id",
+	"devices":              "brand_id",
 }
 
 func TestBrandIsolation(t *testing.T) {
@@ -269,7 +270,7 @@ func TestSchema(t *testing.T) {
 	t.Run("只有店員沒有 Cognito 帳號", func(t *testing.T) {
 		insert := func(role string, sub *string) error {
 			_, err := db.Admin.Exec(ctx,
-				"INSERT INTO members (brand_id, role, cognito_sub, display_name) VALUES ($1, $2, $3, 'x')", a.id, role, sub)
+				"INSERT INTO members (brand_id, role, cognito_sub, display_name, employee_number, pin_hash) VALUES ($1, $2, $3, 'x', '1', 'x')", a.id, role, sub)
 			return err
 		}
 		sub := "someone"
@@ -278,6 +279,8 @@ func TestSchema(t *testing.T) {
 		}
 		wantCode(t, insert("staff", &sub), codeCheckViolation)
 		wantCode(t, insert("manager", nil), codeCheckViolation)
+		_, err := db.Admin.Exec(ctx, "INSERT INTO members (brand_id, role, display_name) VALUES ($1, 'staff', 'x')", a.id)
+		wantCode(t, err, codeCheckViolation) // 店員一定要有 PIN
 	})
 
 	// 會清空資料表，要放在最後。
@@ -317,6 +320,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 		VALUES ($1, $2, $3, $4, now(), now() + interval '1 hour', 2, 'x', 'x')`, reservationID, b.id, b.locationID, []byte(slug))
 	batch.Queue(`INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period)
 		VALUES ($1, $2, $3, $4, tstzrange(now(), now() + interval '1 hour'))`, b.id, b.locationID, tableID, reservationID)
+	batch.Queue("INSERT INTO devices (brand_id, location_id, name, token_hash) VALUES ($1, $2, 'iPad', $3)", b.id, b.locationID, []byte(slug))
 	if err := admin.SendBatch(t.Context(), batch).Close(); err != nil {
 		t.Fatalf("準備品牌 %s 的資料失敗：%v", slug, err)
 	}

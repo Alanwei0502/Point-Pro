@@ -1,0 +1,231 @@
+// Package device 處理門市裝置的綁定，以及在裝置上用員工編號與 PIN 切換操作的人（ADR-0005）。
+package device
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/pin"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
+)
+
+const (
+	maxFailures = 5
+	lockFor     = 15 * time.Minute
+	// 一個班次的長度。過期後重新輸入 PIN 即可。
+	sessionFor = 12 * time.Hour
+)
+
+// Handler 處理裝置相關的 API。
+type Handler struct {
+	db database.Beginner
+}
+
+// NewHandler 建立 Handler。
+func NewHandler(db database.Beginner) *Handler { return &Handler{db: db} }
+
+// ListDevices 列出門市綁定的裝置。
+func (h *Handler) ListDevices(ctx context.Context, req apigen.ListDevicesRequestObject) (apigen.ListDevicesResponseObject, error) {
+	res := apigen.ListDevices200JSONResponse{}
+	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
+		l, err := m.Location(ctx, tx, req.Location)
+		if err != nil {
+			return err
+		}
+		rows, err := dbgen.New(tx).ListDevices(ctx, l.ID)
+		if err != nil {
+			return fmt.Errorf("查詢裝置失敗：%w", err)
+		}
+		for _, r := range rows {
+			res = append(res, apigen.Device{Id: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// BindDevice 把一台裝置綁定到門市。憑證只在這時回傳一次。
+func (h *Handler) BindDevice(ctx context.Context, req apigen.BindDeviceRequestObject) (apigen.BindDeviceResponseObject, error) {
+	var tok string
+	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
+		l, err := m.Location(ctx, tx, req.Location)
+		if err != nil {
+			return err
+		}
+		var hash []byte
+		tok, hash = token.New(m.BrandID)
+		if err := dbgen.New(tx).CreateDevice(ctx, dbgen.CreateDeviceParams{
+			BrandID: m.BrandID, LocationID: l.ID, Name: req.Body.Name, TokenHash: hash,
+		}); err != nil {
+			return fmt.Errorf("綁定裝置失敗：%w", err)
+		}
+		return audit.Record(ctx, tx, m, audit.DeviceBound, audit.Detail{"device": req.Body.Name, "location": l.Name})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.BindDevice201JSONResponse{Token: tok}, nil
+}
+
+// RevokeDevice 撤銷裝置，正在上面操作的人也會立刻失效。
+func (h *Handler) RevokeDevice(ctx context.Context, req apigen.RevokeDeviceRequestObject) (apigen.RevokeDeviceResponseObject, error) {
+	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
+		l, err := m.Location(ctx, tx, req.Location)
+		if err != nil {
+			return err
+		}
+		name, err := dbgen.New(tx).RevokeDevice(ctx, dbgen.RevokeDeviceParams{ID: req.Device, LocationID: l.ID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apierr.NotFound("device not found")
+		}
+		if err != nil {
+			return fmt.Errorf("撤銷裝置失敗：%w", err)
+		}
+		return audit.Record(ctx, tx, m, audit.DeviceRevoked, audit.Detail{"device": name, "location": l.Name})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.RevokeDevice204Response{}, nil
+}
+
+// GetDevice 回傳這台裝置綁定的門市。
+func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject) (apigen.GetDeviceResponseObject, error) {
+	var res apigen.GetDevice200JSONResponse
+	err := h.inDevice(ctx, func(_ pgx.Tx, d dbgen.GetDeviceRow) error {
+		res = apigen.GetDevice200JSONResponse{
+			Name:     d.Name,
+			Brand:    apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
+			Location: apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// StartOperator 用員工編號與 PIN 換一張操作憑證，取代裝置上前一位操作的人。
+func (h *Handler) StartOperator(ctx context.Context, req apigen.StartOperatorRequestObject) (apigen.StartOperatorResponseObject, error) {
+	var tok string
+	// PIN 錯誤時交易仍然要 commit，失敗次數才會留下來。所以結果放在 denied，不從 fn 回傳。
+	var denied error
+	err := h.inDevice(ctx, func(tx pgx.Tx, d dbgen.GetDeviceRow) error {
+		var member dbgen.LockMemberForPINRow
+		var err error
+		member, denied, err = CheckPIN(ctx, tx, d.LocationID, req.Body.EmployeeNumber, req.Body.Pin)
+		if err != nil || denied != nil {
+			return err
+		}
+		var hash []byte
+		tok, hash = token.New(d.BrandID)
+		expires := time.Now().Add(sessionFor)
+		if err := dbgen.New(tx).SetOperator(ctx, dbgen.SetOperatorParams{
+			ID: d.ID, OperatorID: &member.ID, OperatorTokenHash: hash, OperatorExpiresAt: &expires,
+		}); err != nil {
+			return fmt.Errorf("切換操作者失敗：%w", err)
+		}
+		return nil
+	})
+	if err := errors.Join(err, denied); err != nil {
+		return nil, err
+	}
+	return apigen.StartOperator201JSONResponse{Token: tok}, nil
+}
+
+// CheckPIN 檢查員工編號與 PIN。denied 是要告訴使用者的原因，這時交易仍然要 commit，才能記下失敗次數。
+func CheckPIN(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, number, code string) (m dbgen.LockMemberForPINRow, denied, err error) {
+	// 不分辨編號不存在、PIN 錯誤或沒有這家門市的權限，才不能用來試出有哪些編號。
+	wrong := apierr.Invalid("pin_incorrect", "employee number or PIN is incorrect")
+	q := dbgen.New(tx)
+	m, err = q.LockMemberForPIN(ctx, dbgen.LockMemberForPINParams{EmployeeNumber: &number, LocationID: locationID})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!m.Allowed || m.PinHash == nil)) {
+		return m, wrong, nil
+	}
+	if err != nil {
+		return m, nil, fmt.Errorf("查詢員工編號失敗：%w", err)
+	}
+	if m.Locked {
+		return m, apierr.Conflict("pin_locked", "too many failed attempts"), nil
+	}
+	ok, err := pin.Verify(*m.PinHash, code)
+	if err != nil {
+		return m, nil, err
+	}
+	if !ok {
+		err := q.RecordPINFailure(ctx, dbgen.RecordPINFailureParams{
+			ID: m.ID, MaxFailures: maxFailures, LockedUntil: time.Now().Add(lockFor),
+		})
+		if err != nil {
+			return m, nil, fmt.Errorf("記錄 PIN 錯誤失敗：%w", err)
+		}
+		return m, wrong, nil
+	}
+	if err := q.ResetPINFailures(ctx, m.ID); err != nil {
+		return m, nil, fmt.Errorf("重設 PIN 錯誤次數失敗：%w", err)
+	}
+	return m, nil, nil
+}
+
+// GetOperator 回傳目前操作的人。
+func (h *Handler) GetOperator(ctx context.Context, _ apigen.GetOperatorRequestObject) (apigen.GetOperatorResponseObject, error) {
+	m, err := h.operator(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return apigen.GetOperator200JSONResponse{DisplayName: m.DisplayName, Role: apigen.Role(m.Role)}, nil
+}
+
+// EndOperator 結束操作，讓下一位輸入 PIN。
+func (h *Handler) EndOperator(ctx context.Context, _ apigen.EndOperatorRequestObject) (apigen.EndOperatorResponseObject, error) {
+	m, err := h.operator(ctx)
+	if err != nil {
+		return nil, err
+	}
+	err = database.InBrand(ctx, h.db, m.BrandID, func(tx pgx.Tx) error { return dbgen.New(tx).ClearOperator(ctx, m.DeviceID) })
+	if err != nil {
+		return nil, fmt.Errorf("結束操作失敗：%w", err)
+	}
+	return apigen.EndOperator204Response{}, nil
+}
+
+func (h *Handler) operator(ctx context.Context) (access.Member, error) {
+	raw, _ := auth.OperatorToken(ctx)
+	return access.Operator(ctx, h.db, raw)
+}
+
+// inDevice 由裝置憑證找出裝置，再於該品牌的交易裡執行 fn。
+func (h *Handler) inDevice(ctx context.Context, fn func(tx pgx.Tx, d dbgen.GetDeviceRow) error) error {
+	unbound := apierr.Unauthorized("device is not bound")
+	raw, _ := auth.DeviceToken(ctx)
+	brandID, hash, err := token.Parse(raw)
+	if err != nil {
+		return unbound
+	}
+	return database.InBrand(ctx, h.db, brandID, func(tx pgx.Tx) error {
+		d, err := dbgen.New(tx).GetDevice(ctx, hash)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return unbound
+		}
+		if err != nil {
+			return fmt.Errorf("查詢裝置失敗：%w", err)
+		}
+		return fn(tx, d)
+	})
+}

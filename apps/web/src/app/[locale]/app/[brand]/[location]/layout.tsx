@@ -31,6 +31,9 @@ export default async function LocationLayout({
           <NavLink href={`${base}/menu`} segment="menu">
             {t("menu")}
           </NavLink>
+          <NavLink href={`${base}/team`} segment="team">
+            {t("team")}
+          </NavLink>
           <NavLink href={`${base}/settings`} segment="settings">
             {t("settings")}
           </NavLink>

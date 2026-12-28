@@ -46,20 +46,19 @@ func validateRequest(verifier *auth.Verifier, logger *slog.Logger) (gin.HandlerF
 
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
 
-		var identity *auth.Identity
+		ctx := c.Request.Context()
 		err = openapi3filter.ValidateRequest(c.Request.Context(), &openapi3filter.RequestValidationInput{
 			Request:    c.Request,
 			PathParams: params,
 			Route:      route,
 			Options: &openapi3filter.Options{
 				// 只有契約標了 security 的 API 才會呼叫。
-				AuthenticationFunc: func(_ context.Context, _ *openapi3filter.AuthenticationInput) error {
-					id, err := verifier.FromRequest(c.Request)
-					if err != nil {
-						return err
+				AuthenticationFunc: func(_ context.Context, in *openapi3filter.AuthenticationInput) error {
+					authenticated, err := verifier.Authenticate(ctx, in.SecuritySchemeName, c.Request)
+					if err == nil {
+						ctx = authenticated
 					}
-					identity = &id
-					return nil
+					return err
 				},
 			},
 		})
@@ -67,9 +66,7 @@ func validateRequest(verifier *auth.Verifier, logger *slog.Logger) (gin.HandlerF
 			apierr.Write(c, logger, toAPIError(err))
 			return
 		}
-		if identity != nil {
-			c.Request = c.Request.WithContext(auth.WithIdentity(c.Request.Context(), *identity))
-		}
+		c.Request = c.Request.WithContext(ctx)
 	}, nil
 }
 

@@ -108,7 +108,11 @@
     "reservation_not_started": "You can only mark a no-show after the start time.",
     "opening_hours_invalid": "Closing time must be after opening time, and hours on the same day cannot overlap.",
     "table_name_taken": "This table name is already in use.",
-    "table_in_use": "This table has upcoming reservations and cannot be removed."
+    "table_in_use": "This table has upcoming reservations and cannot be removed.",
+    "pin_incorrect": "Employee number or PIN is incorrect.",
+    "pin_locked": "Too many attempts. Try again in 15 minutes or ask a manager to reset your PIN.",
+    "pin_too_simple": "This PIN is too easy to guess.",
+    "employee_number_taken": "This employee number is already in use."
   },
   "Members": {
     "title": "Members",
@@ -148,7 +152,11 @@
       "member_joined": "{member} joined as {role}",
       "member_role_changed": "Changed {member} from {from} to {to}",
       "member_locations_changed": "Changed locations of {member} from “{from}” to “{to}”",
-      "member_removed": "Removed {member} ({role})"
+      "member_removed": "Removed {member} ({role})",
+      "staff_added": "Added staff member {member} at {location}",
+      "staff_pin_reset": "Reset the PIN of {member}",
+      "device_bound": "Bound device {device} at {location}",
+      "device_revoked": "Revoked device {device} at {location}"
     }
   },
   "Invite": {
@@ -161,7 +169,8 @@
     "overview": "Overview",
     "menu": "Availability",
     "reservations": "Reservations",
-    "settings": "Settings"
+    "settings": "Settings",
+    "team": "Staff & devices"
   },
   "Menu": {
     "title": "Menu",
@@ -274,5 +283,37 @@
     "diningMinutes": "Minutes each party keeps the table",
     "diningHint": "The last slot leaves this much time before closing.",
     "bookingDays": "How many days ahead guests can book"
+  },
+  "Pos": {
+    "unboundTitle": "This device is not bound",
+    "unboundHint": "Ask a manager to sign in on this device and bind it under Staff & devices.",
+    "employeeNumber": "Employee number",
+    "pin": "PIN (6 digits)",
+    "enter": "Start",
+    "switch": "Switch person"
+  },
+  "Team": {
+    "staff": "Staff",
+    "staffHint": "Staff have no account. They use an employee number and PIN on a bound device.",
+    "addStaff": "Add staff",
+    "editStaff": "Edit staff",
+    "pinHint": "No sequences or repeated digits. Five wrong attempts lock it for 15 minutes.",
+    "newPin": "New PIN",
+    "newPinHint": "Leave empty to keep the current PIN. Resetting also unlocks it.",
+    "devices": "Devices",
+    "devicesHint": "Bound devices do not need an account.",
+    "openPos": "Open the terminal",
+    "bind": "Bind this device",
+    "bindHint": "This binds the browser you are using now. Sign out of your account afterwards.",
+    "deviceName": "Device name",
+    "deviceExample": "Front desk iPad",
+    "lastUsed": "Last used: {at}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke device",
+    "revokeConfirm": "{name} will stop working immediately and must be bound again.",
+    "myPin": "My employee number and PIN",
+    "myPinHint": "Not set. You need it to work or approve actions on a device.",
+    "myNumber": "Your employee number is {number}.",
+    "setPin": "Set employee number and PIN"
   }
 }

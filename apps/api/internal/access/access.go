@@ -7,6 +7,7 @@ package access
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -25,6 +26,11 @@ type Member struct {
 	BrandName   string
 	Role        dbgen.MemberRole
 	DisplayName string
+
+	// DeviceID 在門市裝置上操作時才有值；用帳號登入後台時是零值。
+	DeviceID uuid.UUID
+	// deviceLocation 是裝置綁定的門市：在裝置上只能操作這一家，就算本人能管理更多門市。
+	deviceLocation uuid.UUID
 }
 
 // InBrand 確認登入的人是 brandSlug 的成員，再於該品牌的交易裡執行 fn。
@@ -38,6 +44,13 @@ func InBrand(ctx context.Context, db database.Beginner, brandSlug string, fn fun
 }
 
 func find(ctx context.Context, db database.Beginner, brandSlug string) (Member, error) {
+	if raw, ok := auth.OperatorToken(ctx); ok {
+		member, err := Operator(ctx, db, raw)
+		if err == nil && member.BrandSlug != brandSlug {
+			return Member{}, apierr.NotFound("brand not found")
+		}
+		return member, err
+	}
 	id, err := auth.FromContext(ctx)
 	if err != nil {
 		return Member{}, err
@@ -69,13 +82,18 @@ func (m Member) RequireAdmin() error {
 	return nil
 }
 
-// Locations 列出這個人能存取的門市：管理者是全部，其他人只有被指派的。
+// Locations 列出這個人能存取的門市：管理者是全部，其他人只有被指派的；在門市裝置上只有裝置所在的那一家。
 func (m Member) Locations(ctx context.Context, tx pgx.Tx) ([]dbgen.Location, error) {
 	q := dbgen.New(tx)
+	list := func() ([]dbgen.Location, error) { return q.ListAssignedLocations(ctx, m.ID) }
 	if m.Role == dbgen.MemberRoleAdmin {
-		return q.ListLocations(ctx)
+		list = func() ([]dbgen.Location, error) { return q.ListLocations(ctx) }
 	}
-	return q.ListAssignedLocations(ctx, m.ID)
+	locations, err := list()
+	if m.deviceLocation != uuid.Nil {
+		locations = slices.DeleteFunc(locations, func(l dbgen.Location) bool { return l.ID != m.deviceLocation })
+	}
+	return locations, err
 }
 
 // Location 取得這個人能存取的一家門市；不存在和沒有權限都回 404。

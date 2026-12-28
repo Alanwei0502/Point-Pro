@@ -19,6 +19,19 @@ sql:
         # 可以是 NULL 的欄位用指標（*string），不用 pgtype.Text。
         emit_pointers_for_null_types: true
         overrides:
+          # 可以是 NULL 的欄位用指標表示，不用 pgtype 的包裝型別。
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: UUID
+              pointer: true
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              import: time
+              type: Time
+              pointer: true
           # 和 oapi-codegen 用同一種 UUID 型別，handler 與查詢之間不用轉換。
           - db_type: uuid
             go_type: github.com/google/uuid.UUID
