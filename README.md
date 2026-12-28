@@ -2,7 +2,7 @@
 
 提供給多個餐飲品牌使用的訂位與點餐 SaaS：顧客線上訂位、入座後掃碼點餐，各門市的成員在後台接單、管理訂位與菜單並結帳。
 
-這個專案正在從 Express + Vite 重寫成 **Go + Next.js + PostgreSQL，部署在 AWS**，同時也是軟體工程的學習專案。進度見 [Roadmap issue](https://github.com/Alanwei0502/Point-Pro/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
+以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來，同時也是軟體工程的學習專案。進度見 [Roadmap issue](https://github.com/Alanwei0502/Point-Pro/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
 
 ## 目錄
 
@@ -14,7 +14,6 @@
 | [`docs/architecture.md`](docs/architecture.md) | **架構導覽**：AWS、資料庫、前後端與學習順序，想了解這個專案先讀這份 |
 | [`docs/`](docs/) | Roadmap、架構決策紀錄（`docs/adr/`）、給 AI agent 的說明（`docs/agents/`） |
 | [`GLOSSARY.md`](GLOSSARY.md) | 領域名詞：程式碼、issue、PR 都用這裡的用語 |
-| `point-pro-be/`、`point-pro-fe/` | **舊版**（Express + Vite），只當參考，新版功能對等後刪除 |
 
 ## 開發
 
@@ -56,7 +55,6 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
 - 資料庫的資料存在 Docker volume，`make down` 不會清掉；要整個重來用 `docker compose down -v`。
 - 需要本機的 80 與 5432 port 沒有被占用。兩個 port 都只開給本機（127.0.0.1），同一個區網的其他電腦連不到。
 - api 與 web 容器用你的 uid 執行，在 Linux 上寫進原始碼目錄的檔案也會是你的。請透過 `make` 啟動；直接執行 `docker compose` 時 uid 預設是 1000。目前只在 macOS（OrbStack）上實際測過。
-- 舊版（Express + Vite）的開發環境改名為 `docker-compose.legacy.yml`，只當參考。
 
 ### CI（GitHub Actions）
 
