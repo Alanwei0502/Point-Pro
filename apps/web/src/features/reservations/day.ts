@@ -62,8 +62,12 @@ export function startTime(day: Day, times: string[]): string | undefined {
   );
 }
 
-// 這張桌子在這段時間裡最早的佔用。except 是正在修改的訂位，自己的桌子不算被佔用。
+// 這張桌子在這段時間裡最早的佔用。except 是正在修改的訂位，自己的桌子不算被佔用；
+// 時間不變時，就算上一組客人坐超時還沒走，原本保留的桌子也可以留著，和 API 相同。
 export function holdOf(day: Day, table: string, period: Period, except?: Reservation): Hold | undefined {
+  if (except && ms(except.startsAt) === period.from && day.holds.some((h) => h.tableId === table && h.reservationId === except.id)) {
+    return undefined;
+  }
   return day.holds
     .filter((h) => h.tableId === table && overlaps(h, period) && (!except || h.reservationId !== except.id))
     .sort((a, b) => ms(a.startsAt) - ms(b.startsAt))

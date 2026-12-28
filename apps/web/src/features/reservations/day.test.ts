@@ -66,6 +66,14 @@ describe("一天的訂位", () => {
     expect(free("18:30", early)).toEqual(["A1"]); // 晚半小時會碰到 A2 的下一組
   });
 
+  it("上一組坐超時，修改時仍然可以留在原桌，換時間就不行", () => {
+    const overdue = { tableId: "A1", startsAt: at("17:30"), endsAt: at("20:00"), partySize: 2, visitId: "visit" };
+    const crowded = { ...day, holds: [...day.holds, overdue] };
+    const freeAt = (start: string) => freeTables(crowded, periodFrom(crowded, at(start), early), early).map((t) => t.id);
+    expect(freeAt("18:00")).toEqual(["A1", "A2"]);
+    expect(freeAt("18:30")).toEqual([]);
+  });
+
   it("併桌的客人只算一次人數，剛離開的不算", () => {
     expect(peopleAt(day, at("18:00"))).toBe(6);
     expect(peopleAt(day, at("19:30"))).toBe(2);

@@ -430,6 +430,30 @@ func (q *Queries) ListOverdueTables(ctx context.Context, arg ListOverdueTablesPa
 	return items, nil
 }
 
+const listReservationTables = `-- name: ListReservationTables :many
+SELECT table_id FROM table_holds WHERE reservation_id = $1::uuid
+`
+
+func (q *Queries) ListReservationTables(ctx context.Context, reservationID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listReservationTables, reservationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var table_id uuid.UUID
+		if err := rows.Scan(&table_id); err != nil {
+			return nil, err
+		}
+		items = append(items, table_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReservations = `-- name: ListReservations :many
 SELECT r.id, r.status, r.starts_at, r.ends_at, r.party_size, r.guest_name, r.guest_phone, r.guest_email, r.note,
        ARRAY(

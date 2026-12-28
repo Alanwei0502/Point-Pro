@@ -178,7 +178,7 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		}
 	}
 	endsAt := b.startsAt.Add(r.dining)
-	tables, err := pickTables(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining, b.party, b.tables)
+	tables, err := pickTables(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining, b.party, b.tables, nil)
 	if err != nil {
 		return res, err
 	}

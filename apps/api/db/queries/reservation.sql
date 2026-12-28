@@ -69,6 +69,9 @@ INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period
 SELECT @brand_id, @location_id, t.id, @reservation_id::uuid, tstzrange(@starts_at::timestamptz, @ends_at::timestamptz)
 FROM unnest(@table_ids::uuid[]) AS t(id);
 
+-- name: ListReservationTables :many
+SELECT table_id FROM table_holds WHERE reservation_id = @reservation_id::uuid;
+
 -- name: ReleaseReservationTables :exec
 DELETE FROM table_holds WHERE reservation_id = @reservation_id::uuid;
 

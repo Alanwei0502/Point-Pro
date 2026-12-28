@@ -360,7 +360,7 @@ func TestOverdueTableIsNotBookable(t *testing.T) {
 		}}
 	}
 	apitest.WantError(t, f.API, http.StatusConflict, "slot_full", book(soon))
-	apitest.Want[any](t, f.API, http.StatusCreated, book(later))
+	id := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, book(later)).Id
 
 	t.Run("座位圖上一直到現在都有人", func(t *testing.T) {
 		day := apitest.Want[apigen.ReservationDay](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/reservations", As: amy})
@@ -370,6 +370,19 @@ func TestOverdueTableIsNotBookable(t *testing.T) {
 		}) {
 			t.Errorf("超時的來客不見了：%+v", day.Holds)
 		}
+	})
+
+	t.Run("上一組還沒走時，修改下一組的資料可以留在原桌", func(t *testing.T) {
+		if _, err := f.DB.Admin.Exec(t.Context(), `
+			WITH h AS (UPDATE table_holds SET period = tstzrange($2, $2::timestamptz + interval '90 minutes') WHERE reservation_id = $1)
+			UPDATE reservations SET starts_at = $2, ends_at = $2::timestamptz + interval '90 minutes' WHERE id = $1`, id, soon); err != nil {
+			t.Fatal(err)
+		}
+		in := input(soon, party, seat, f.table(t, "A2"))
+		in.Phone = "0911222333"
+		apitest.Want[any](t, f.API, http.StatusNoContent, update(id, in))
+		// 別人仍然不能訂這張桌子。
+		apitest.WantError(t, f.API, http.StatusConflict, "table_unavailable", create(input(soon, 1, seat)))
 	})
 }
 

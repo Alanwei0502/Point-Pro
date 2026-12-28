@@ -52,11 +52,17 @@ func (h *Handler) UpdateReservation(ctx context.Context, req apigen.UpdateReserv
 			endsAt = b.StartsAt.Add(r.dining)
 		}
 
+		var own []uuid.UUID
+		if !moved {
+			if own, err = q.ListReservationTables(ctx, old.ID); err != nil {
+				return fmt.Errorf("查詢訂位的桌位失敗：%w", err)
+			}
+		}
 		// 先放開自己的桌子再找空桌，才能留在原桌或只換其中一張。
 		if err := q.ReleaseReservationTables(ctx, old.ID); err != nil {
 			return fmt.Errorf("釋出桌位失敗：%w", err)
 		}
-		tables, err := pickTables(ctx, tx, l.ID, b.StartsAt, endsAt, now, r.dining, b.PartySize, tableIDs(b.TableIds))
+		tables, err := pickTables(ctx, tx, l.ID, b.StartsAt, endsAt, now, r.dining, b.PartySize, tableIDs(b.TableIds), own)
 		if err != nil {
 			return err
 		}
@@ -100,12 +106,19 @@ func (h *Handler) UpdateReservation(ctx context.Context, req apigen.UpdateReserv
 }
 
 // pickTables 決定保留哪些桌子：有指定就檢查能不能用，沒有就由系統分配。呼叫前要先鎖門市。
-func pickTables(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until, now time.Time, dining time.Duration, party int, wanted []uuid.UUID) ([]uuid.UUID, error) {
+//
+// own 是這筆訂位在同一段時間原本就保留的桌子。上一組客人坐超時的話看起來有人，但只改電話時不能因此被換到別桌。
+func pickTables(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until, now time.Time, dining time.Duration, party int, wanted, own []uuid.UUID) ([]uuid.UUID, error) {
 	f, err := loadFloor(ctx, tx, locationID, from, until, now, dining)
 	if err != nil {
 		return nil, err
 	}
 	free := f.free(from, until)
+	for _, t := range f.tables {
+		if slices.Contains(own, t.id) && !slices.Contains(free, t) {
+			free = append(free, t)
+		}
+	}
 	if len(wanted) == 0 {
 		tables := assign(free, party)
 		if tables == nil {

@@ -133,6 +133,7 @@ type Querier interface {
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
 	ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error)
+	ListReservationTables(ctx context.Context, reservationID uuid.UUID) ([]uuid.UUID, error)
 	// search 是空字串時列出全部；否則只列出姓名或電話符合、還在等待的。電話只比對數字，所以要先去掉其他符號。
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
