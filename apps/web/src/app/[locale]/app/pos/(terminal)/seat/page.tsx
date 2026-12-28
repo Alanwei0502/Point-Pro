@@ -19,10 +19,11 @@ type FloorTable = components["schemas"]["FloorTable"];
 
 export const generateMetadata = titled("Floor.seat");
 
-// 入座。從訂位過來時，網址帶著訂位的 ID 與人數；從座位圖過來時帶著桌位。
+// 入座。從訂位過來時，網址帶著訂位的 ID、人數與保留的桌位；從座位圖過來時帶著桌位。
 export default async function SeatPage({ searchParams }: PageProps<"/[locale]/app/pos/seat">) {
   const [{ brand, location }, search] = await Promise.all([getTerminal(), searchParams]);
   const reservation = typeof search.reservation === "string" ? search.reservation : undefined;
+  const chosen = [search.table ?? []].flat();
   const api = await apiVia("operator");
   const [floor, t, format] = await Promise.all([
     load(
@@ -64,7 +65,7 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
                 <div key={table.id} style={position(table.placement, floor.plan)} className="absolute p-0.5">
                   <TableOption
                     table={table}
-                    checked={table.id === search.table}
+                    checked={chosen.includes(table.id)}
                     className={cn(tableClass(table.placement), "border-field bg-background")}
                   >
                     <span className="text-sm font-semibold">{table.name}</span>

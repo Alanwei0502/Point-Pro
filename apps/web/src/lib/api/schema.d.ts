@@ -682,14 +682,75 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** 某一天的訂位 */
+        /**
+         * 某一天的訂位
+         * @description 包含座位圖與整天的桌位佔用，前端可以直接算出任何時間的空桌。
+         */
         get: operations["listReservations"];
         put?: never;
         /**
          * 代顧客訂位
-         * @description 不受線上訂位的提前時間與人數限制。
+         * @description 不受線上訂位的提前時間與人數限制。`tableIds` 省略時由系統分配桌位；有指定時：
+         *
+         *     - 有桌子在這段時間已經被佔用（`table_unavailable`）。
+         *     - 桌子的總座位少於訂位人數（`tables_too_small`）。
          */
         post: operations["createReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/reservations/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 用姓名或電話找今天之後的訂位
+         * @description 姓名與電話是個資，放在內容而不是網址，才不會留在存取紀錄裡。電話可以只輸入其中幾碼，例如末三碼。
+         *     依時間排列，最多 20 筆。
+         */
+        post: operations["searchReservations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/reservations/{reservation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                reservation: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 修改訂位
+         * @description 只能修改還在等待的訂位。桌位的規則和代訂相同，自己原本保留的桌位可以繼續用。
+         *
+         *     開始時間不變時不檢查是不是時段，客人遲到或營業規則改過之後仍然可以換桌。
+         *     改了 email 會寄出新的確認信，原本的連結失效；只改時間或人數則寄出更改通知。
+         */
+        put: operations["updateReservation"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1957,6 +2018,11 @@ export interface components {
             phone: components["schemas"]["Phone"];
             note: string;
             email?: components["schemas"]["Email"];
+            /** @description 指定的桌位。省略時由系統分配。 */
+            tableIds?: string[];
+        };
+        ReservationSearch: {
+            query: string;
         };
         ReservationToken: {
             token: string;
@@ -1987,14 +2053,62 @@ export interface components {
             /** @description 保留的桌位名稱。 */
             tables: string[];
             email?: string;
+            /** @description 同一支電話在這家門市的其他訂位中，有幾次入座。 */
+            pastVisits: number;
+            /** @description 同一支電話在這家門市的其他訂位中，有幾次未到。 */
+            pastNoShows: number;
+        };
+        /** @description 一張桌子在一段時間內被一筆訂位或一組來客佔用。 */
+        TableHold: {
+            /** Format: uuid */
+            tableId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            partySize: number;
+            /**
+             * Format: uuid
+             * @description 現場客沒有。
+             */
+            reservationId?: string;
+            /**
+             * Format: uuid
+             * @description 入座之後才有。
+             */
+            visitId?: string;
+        };
+        ReservationWeekday: {
+            /** Format: date */
+            date: string;
+            /** @description 這一天有沒有時段。 */
+            open: boolean;
+            /** @description 幾組，不含取消與未到。 */
+            reservations: number;
+            people: number;
         };
         ReservationDay: {
             /** Format: date */
             date: string;
             timeZone: string;
+            /** Format: date-time */
+            now: string;
+            /**
+             * Format: date-time
+             * @description 比這個時間早的時段已經過了，不能再代訂。
+             */
+            bookableFrom: string;
+            /** @description 每組客人保留桌位幾分鐘。 */
+            diningMinutes: number;
             /** @description 這一天所有的時段，代訂時使用。 */
             slots: string[];
+            plan: components["schemas"]["FloorPlan"];
+            tables: components["schemas"]["Table"][];
+            /** @description 這一天的桌位佔用。超過預計時間還沒離席的來客，會多一筆從預計離席到現在、再加一輪用餐時間的佔用。 */
+            holds: components["schemas"]["TableHold"][];
             reservations: components["schemas"]["Reservation"][];
+            /** @description 這一天所在的那一週，從星期一開始。 */
+            week: components["schemas"]["ReservationWeekday"][];
         };
         BookingSlot: {
             /** Format: date-time */
@@ -3418,6 +3532,67 @@ export interface operations {
         responses: {
             /** @description 成功 */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    searchReservations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationSearch"];
+            };
+        };
+        responses: {
+            /** @description 訂位 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                reservation: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReservationInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -51,6 +51,16 @@ func cancellation(i mailInfo) mailer.Message {
 	}
 }
 
+// 門市改了時間或人數時通知顧客。連結只存雜湊值，沒辦法再寫一次，請顧客用原本那封信的。
+func changed(i mailInfo) mailer.Message {
+	return mailer.Message{
+		To: i.to, Subject: fmt.Sprintf("訂位已更改 Reservation updated：%s %s", i.brand, i.location),
+		Text: fmt.Sprintf("您好：\n\n您的訂位已經改為 %s，%d 位。確認信裡的連結仍然可以查看或取消訂位。有疑問請直接聯絡門市。\n\n"+
+			"Your reservation is now for %d on %s. The link in your confirmation email still works.\n",
+			zhTime(i.startsAt), i.party, i.party, i.startsAt.Format("Mon, 2 Jan 2006 15:04")),
+	}
+}
+
 func zhTime(t time.Time) string {
 	weekday := []string{"日", "一", "二", "三", "四", "五", "六"}[t.Weekday()]
 	return t.Format("2006/01/02") + "（" + weekday + "）" + t.Format("15:04")

@@ -593,21 +593,22 @@ type PublicBrand struct {
 }
 
 type Reservation struct {
-	ID           uuid.UUID
-	BrandID      uuid.UUID
-	LocationID   uuid.UUID
-	TokenHash    []byte
-	Status       ReservationStatus
-	StartsAt     time.Time
-	EndsAt       time.Time
-	PartySize    int32
-	GuestName    string
-	GuestPhone   string
-	GuestEmail   *string
-	Note         string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	AnonymizedAt *time.Time
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	TokenHash     []byte
+	Status        ReservationStatus
+	StartsAt      time.Time
+	EndsAt        time.Time
+	PartySize     int32
+	GuestName     string
+	GuestPhone    string
+	GuestEmail    *string
+	Note          string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	AnonymizedAt  *time.Time
+	GuestPhoneKey string
 }
 
 type Subscription struct {

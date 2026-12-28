@@ -97,15 +97,21 @@ func (h *Handler) ListTables(ctx context.Context, req apigen.ListTablesRequestOb
 		if err != nil {
 			return fmt.Errorf("查詢桌位失敗：%w", err)
 		}
-		for _, r := range rows {
-			res = append(res, apigen.Table{Id: r.ID, Name: r.Name, Capacity: int(r.Capacity), Placement: Placement(r)})
-		}
+		res = toTables(rows)
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return res, nil
+}
+
+func toTables(rows []dbgen.ListTablesRow) []apigen.Table {
+	tables := make([]apigen.Table, 0, len(rows))
+	for _, r := range rows {
+		tables = append(tables, apigen.Table{Id: r.ID, Name: r.Name, Capacity: int(r.Capacity), Placement: Placement(r)})
+	}
+	return tables
 }
 
 func loadRules(ctx context.Context, tx pgx.Tx, l dbgen.Location) (rules, error) {
@@ -146,13 +152,14 @@ func minutes(clock string) (int, error) {
 
 // floor 是門市的桌位，以及一段時間內的佔用情況。
 type floor struct {
+	rows   []dbgen.ListTablesRow
 	tables []table
 	holds  []dbgen.ListHoldsRow
 }
 
 // loadFloor 讀取桌位與 from 到 until 之間的佔用。
 //
-// 超過預計時間還沒離席的客人不知道會坐多久，當作從 now 起再坐一輪（dining），
+// 超過預計時間還沒離席的客人一直坐到現在，也不知道還會坐多久，當作從 now 起再坐一輪（dining），
 // 接下來的時段才不會訂到還有人坐的桌子。更晚的時段不受影響，忘記按離席也不會一直訂不到。
 func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until, now time.Time, dining time.Duration) (floor, error) {
 	q := dbgen.New(tx)
@@ -160,7 +167,7 @@ func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until
 	if err != nil {
 		return floor{}, fmt.Errorf("查詢桌位失敗：%w", err)
 	}
-	var f floor
+	f := floor{rows: rows}
 	for _, r := range rows {
 		f.tables = append(f.tables, table{id: r.ID, name: r.Name, capacity: int(r.Capacity)})
 	}
@@ -172,8 +179,14 @@ func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until
 	if err != nil {
 		return floor{}, fmt.Errorf("查詢超時的桌位失敗：%w", err)
 	}
-	for _, id := range overdue {
-		f.holds = append(f.holds, dbgen.ListHoldsRow{TableID: id, StartsAt: now, EndsAt: now.Add(dining)})
+	for _, o := range overdue {
+		h := dbgen.ListHoldsRow{
+			TableID: o.TableID, StartsAt: o.EndsAt, EndsAt: now.Add(dining),
+			VisitID: &o.VisitID, VisitReservationID: o.ReservationID, PartySize: o.PartySize,
+		}
+		if h.StartsAt.Before(until) && h.EndsAt.After(from) {
+			f.holds = append(f.holds, h)
+		}
 	}
 	return f, nil
 }

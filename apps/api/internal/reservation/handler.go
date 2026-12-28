@@ -52,7 +52,15 @@ type booking struct {
 	name, phone, note  string
 	email              *string
 	brandSlug, brand   string
-	allowedOnlineRules bool // 顧客要遵守提前時間的限制，成員不用
+	allowedOnlineRules bool        // 顧客要遵守提前時間的限制，成員不用
+	tables             []uuid.UUID // 成員指定的桌位；沒有就由系統分配
+}
+
+// booked 是訂位成立之後的結果。
+type booked struct {
+	id    uuid.UUID
+	token string
+	mail  mailInfo
 }
 
 // GetBookingDay 列出某一天的時段，以及指定人數還坐不坐得下。
@@ -101,8 +109,7 @@ func (h *Handler) GetBookingDay(ctx context.Context, req apigen.GetBookingDayReq
 
 // CreateGuestReservation 是顧客線上訂位。
 func (h *Handler) CreateGuestReservation(ctx context.Context, req apigen.CreateGuestReservationRequestObject) (apigen.CreateGuestReservationResponseObject, error) {
-	var tok string
-	var info mailInfo
+	var res booked
 	b := req.Body
 	email := b.Email
 	err := access.InShop(ctx, h.db, req.Brand, func(tx pgx.Tx, brand dbgen.PublicBrand) error {
@@ -110,7 +117,7 @@ func (h *Handler) CreateGuestReservation(ctx context.Context, req apigen.CreateG
 		if err != nil {
 			return err
 		}
-		tok, info, err = h.book(ctx, tx, location, booking{
+		res, err = h.book(ctx, tx, location, booking{
 			startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: &email, note: b.Note,
 			brandSlug: brand.Slug, brand: brand.Name, allowedOnlineRules: true,
 		})
@@ -119,18 +126,18 @@ func (h *Handler) CreateGuestReservation(ctx context.Context, req apigen.CreateG
 	if err != nil {
 		return nil, err
 	}
-	h.send(ctx, confirmation(b.Locale, info))
-	return apigen.CreateGuestReservation201JSONResponse{Token: tok}, nil
+	h.send(ctx, confirmation(b.Locale, res.mail))
+	return apigen.CreateGuestReservation201JSONResponse{Token: res.token}, nil
 }
 
 // CreateReservation 是成員代訂，例如顧客打電話來。
 func (h *Handler) CreateReservation(ctx context.Context, req apigen.CreateReservationRequestObject) (apigen.CreateReservationResponseObject, error) {
-	var info mailInfo
+	var res booked
 	b := req.Body
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) (err error) {
-		_, info, err = h.book(ctx, tx, location, booking{
+		res, err = h.book(ctx, tx, location, booking{
 			startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: b.Email, note: b.Note,
-			brandSlug: m.BrandSlug, brand: m.BrandName,
+			brandSlug: m.BrandSlug, brand: m.BrandName, tables: tableIDs(b.TableIds),
 		})
 		return err
 	})
@@ -138,46 +145,42 @@ func (h *Handler) CreateReservation(ctx context.Context, req apigen.CreateReserv
 		return nil, err
 	}
 	if b.Email != nil {
-		h.send(ctx, confirmation(apigen.ZhTW, info))
+		h.send(ctx, confirmation(apigen.ZhTW, res.mail))
 	}
-	return apigen.CreateReservation201Response{}, nil
+	return apigen.CreateReservation201JSONResponse{Id: res.id}, nil
 }
 
 // book 分配桌位並寫入訂位。
-func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, b booking) (string, mailInfo, error) {
-	var info mailInfo
+func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, b booking) (booked, error) {
+	var res booked
 	q := dbgen.New(tx)
 	// 先鎖再讀空桌：兩個人同時訂最後一張桌子時，後面的人會看到桌子已經被訂走。
 	if err := q.LockLocation(ctx, location.ID); err != nil {
-		return "", info, fmt.Errorf("鎖定門市失敗：%w", err)
+		return res, fmt.Errorf("鎖定門市失敗：%w", err)
 	}
 	r, err := loadRules(ctx, tx, location)
 	if err != nil {
-		return "", info, err
+		return res, err
 	}
 	now := h.now()
-	if !r.isSlot(b.startsAt) || b.startsAt.Before(now.Add(-r.slot)) || (b.allowedOnlineRules && !r.onlineBookable(b.startsAt, now)) {
-		return "", info, apierr.Invalid("slot_unavailable", "this time cannot be booked")
+	if !r.isSlot(b.startsAt) || b.startsAt.Before(r.staffBookableFrom(now)) || (b.allowedOnlineRules && !r.onlineBookable(b.startsAt, now)) {
+		return res, errSlotUnavailable
 	}
 	if b.allowedOnlineRules {
 		n, err := q.CountUpcomingReservations(ctx, dbgen.CountUpcomingReservationsParams{
 			LocationID: location.ID, AfterTime: now, Email: *b.email,
 		})
 		if err != nil {
-			return "", info, fmt.Errorf("查詢這個 email 的訂位失敗：%w", err)
+			return res, fmt.Errorf("查詢這個 email 的訂位失敗：%w", err)
 		}
 		if n.Active >= maxActivePerEmail || n.Total >= maxTotalPerEmail {
-			return "", info, apierr.TooManyRequests("too many upcoming reservations for this email")
+			return res, apierr.TooManyRequests("too many upcoming reservations for this email")
 		}
 	}
 	endsAt := b.startsAt.Add(r.dining)
-	f, err := loadFloor(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining)
+	tables, err := pickTables(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining, b.party, b.tables, nil)
 	if err != nil {
-		return "", info, err
-	}
-	tables := assign(f.free(b.startsAt, endsAt), b.party)
-	if tables == nil {
-		return "", info, apierr.Conflict("slot_full", "no table is available for this time")
+		return res, err
 	}
 
 	tok, hash := token.New(location.BrandID)
@@ -186,29 +189,30 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		PartySize: int32(b.party), GuestName: b.name, GuestPhone: b.phone, GuestEmail: b.email, Note: b.note,
 	})
 	if err != nil {
-		return "", info, fmt.Errorf("建立訂位失敗：%w", err)
-	}
-	ids := make([]uuid.UUID, 0, len(tables))
-	for _, t := range tables {
-		ids = append(ids, t.id)
+		return res, fmt.Errorf("建立訂位失敗：%w", err)
 	}
 	if err := q.HoldTables(ctx, dbgen.HoldTablesParams{
-		BrandID: location.BrandID, LocationID: location.ID, ReservationID: id, StartsAt: b.startsAt, EndsAt: endsAt, TableIds: ids,
+		BrandID: location.BrandID, LocationID: location.ID, ReservationID: id, StartsAt: b.startsAt, EndsAt: endsAt, TableIds: tables,
 	}); err != nil {
-		return "", info, fmt.Errorf("保留桌位失敗：%w", err)
+		return res, fmt.Errorf("保留桌位失敗：%w", err)
 	}
 	if err := live.Publish(ctx, q, location.ID); err != nil {
-		return "", info, err
+		return res, err
 	}
+	res = booked{id: id, token: tok, mail: mailInfo{
+		brand: b.brand, location: location.Name, startsAt: b.startsAt.In(r.zone), party: b.party, manageURL: h.manageURL(b.brandSlug, tok),
+	}}
 	if b.email != nil {
-		info.to = *b.email
+		res.mail.to = *b.email
 	}
-	info.brand, info.location = b.brand, location.Name
-	info.startsAt, info.party = b.startsAt.In(r.zone), b.party
-	manage := h.siteURL
-	manage.Host = b.brandSlug + "." + manage.Host
-	info.manageURL = manage.JoinPath("r", tok).String()
-	return tok, info, nil
+	return res, nil
+}
+
+// manageURL 是顧客查看與取消訂位的網址。
+func (h *Handler) manageURL(brandSlug, tok string) string {
+	u := h.siteURL
+	u.Host = brandSlug + "." + u.Host
+	return u.JoinPath("r", tok).String()
 }
 
 // LookupReservation 讓顧客用確認信的連結查看訂位。
@@ -264,42 +268,6 @@ func (h *Handler) byToken(ctx context.Context, raw string, fn func(q *dbgen.Quer
 	})
 }
 
-// ListReservations 列出某一天的訂位；沒有指定日期就是門市當地的今天。
-func (h *Handler) ListReservations(ctx context.Context, req apigen.ListReservationsRequestObject) (apigen.ListReservationsResponseObject, error) {
-	var res apigen.ListReservations200JSONResponse
-	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, location dbgen.Location) error {
-		r, err := loadRules(ctx, tx, location)
-		if err != nil {
-			return err
-		}
-		date := dayOf(h.now().In(r.zone))
-		if req.Params.Date != nil {
-			date = dayOf(req.Params.Date.Time)
-		}
-		rows, err := dbgen.New(tx).ListReservations(ctx, dbgen.ListReservationsParams{
-			LocationID: location.ID, FromTime: date.at(0, r.zone), UntilTime: date.addDays(1).at(0, r.zone),
-		})
-		if err != nil {
-			return fmt.Errorf("查詢訂位失敗：%w", err)
-		}
-		res = apigen.ListReservations200JSONResponse{
-			Date: toDate(date), TimeZone: location.Timezone,
-			Slots: append([]time.Time{}, r.slotsOn(date)...), Reservations: []apigen.Reservation{},
-		}
-		for _, x := range rows {
-			res.Reservations = append(res.Reservations, apigen.Reservation{
-				Id: x.ID, Status: apigen.ReservationStatus(x.Status), StartsAt: x.StartsAt, EndsAt: x.EndsAt,
-				PartySize: int(x.PartySize), Name: x.GuestName, Phone: x.GuestPhone, Email: x.GuestEmail, Note: x.Note, Tables: x.TableNames,
-			})
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return res, nil
-}
-
 // CancelReservation 是門市取消訂位，有留 email 的顧客會收到通知。
 func (h *Handler) CancelReservation(ctx context.Context, req apigen.CancelReservationRequestObject) (apigen.CancelReservationResponseObject, error) {
 	var info mailInfo
@@ -352,6 +320,8 @@ func (h *Handler) MarkNoShow(ctx context.Context, req apigen.MarkNoShowRequestOb
 	}
 	return apigen.MarkNoShow204Response{}, nil
 }
+
+var errSlotUnavailable = apierr.Invalid("slot_unavailable", "this time cannot be booked")
 
 var errReservationClosed = apierr.Conflict("reservation_closed", "reservation is no longer active")
 

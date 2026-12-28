@@ -14,6 +14,10 @@ export function parseDate(value: string | string[] | undefined): string | undefi
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(value) ? value : undefined;
 }
 
+// 某個時間點在當地是哪一天。瑞典的日期格式剛好是 YYYY-MM-DD。
+export const dateIn = (iso: string, timeZone: string) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short" }).format(new Date(iso));
+
 // 給 format.dateTime(calendarDate(date), dayFormat) 使用。
 export const calendarDate = (date: string) => new Date(`${date}T00:00:00Z`);
 
@@ -26,3 +30,6 @@ export const dayFormat = {
 } as const;
 
 export const clockFormat = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
+
+// 一眼看得出是哪一天，用在空間小的地方。
+export const shortDayFormat = { timeZone: "UTC", month: "numeric", day: "numeric", weekday: "short" } as const;

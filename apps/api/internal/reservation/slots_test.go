@@ -99,3 +99,15 @@ func TestOnlineBookable(t *testing.T) {
 		}
 	}
 }
+
+func TestWeekOf(t *testing.T) {
+	monday := day{2026, time.December, 28}
+	for n := range 7 {
+		if got := weekOf(monday.addDays(n)); got != monday {
+			t.Errorf("%v：預期 %v，實際 %v", monday.addDays(n), monday, got)
+		}
+	}
+	if got := weekOf(monday.addDays(-1)); got != monday.addDays(-7) {
+		t.Errorf("星期日屬於前一週：%v", got)
+	}
+}
