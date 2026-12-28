@@ -30,6 +30,8 @@ const (
 	DeviceBound            Action = "device_bound"
 	DeviceRevoked          Action = "device_revoked"
 	OrderItemCancelled     Action = "order_item_cancelled"
+	BillVoided             Action = "bill_voided"
+	VisitLeftUnpaid        Action = "visit_left_unpaid"
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。

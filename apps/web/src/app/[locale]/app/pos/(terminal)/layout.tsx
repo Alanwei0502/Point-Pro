@@ -34,6 +34,9 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
           <NavLink href="/pos/orders" segment="orders">
             {t("Pos.orders")}
           </NavLink>
+          <NavLink href="/pos/bills" segment="bills">
+            {t("Pos.bills")}
+          </NavLink>
           <NavLink href="/pos/reservations" segment="reservations">
             {t("LocationNav.reservations")}
           </NavLink>

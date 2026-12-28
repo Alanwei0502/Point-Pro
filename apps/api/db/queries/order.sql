@@ -16,11 +16,18 @@ INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_p
 VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity);
 
 -- name: ListVisitOrders :many
-SELECT * FROM orders WHERE visit_id = @visit_id::uuid ORDER BY id;
+SELECT id, number, visit_id, customer_name, placed_by, created_at FROM orders WHERE visit_id = @visit_id::uuid ORDER BY id;
+
+-- name: GetTakeoutOrder :one
+SELECT id, number FROM orders WHERE id = @id AND location_id = @location_id AND visit_id IS NULL;
 
 -- name: ListPendingOrders :many
--- 還有品項沒上完的訂單，先點的在前面。
+-- 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+-- 只看最近一天，歷史訂單再多也不會變慢。
 SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND (b.order_id = o.id OR b.visit_id = o.visit_id)
+       ) AS paid,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -28,9 +35,14 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
            ORDER BY t.name
        )::text[] AS table_names
 FROM orders o
-WHERE o.location_id = @location_id AND EXISTS (
+WHERE o.location_id = @location_id AND o.created_at > now() - interval '24 hours' AND EXISTS (
     SELECT 1 FROM order_items i
-    WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND i.served_quantity + i.cancelled_quantity < i.quantity
+    WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND (
+        i.served_quantity + i.cancelled_quantity < i.quantity
+        OR (o.visit_id IS NULL AND i.cancelled_quantity < i.quantity AND i.unit_price > 0 AND NOT EXISTS (
+            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.order_id = o.id AND b.voided_at IS NULL
+        ))
+    )
 )
 ORDER BY o.id;
 

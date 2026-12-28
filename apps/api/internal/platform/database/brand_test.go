@@ -49,6 +49,7 @@ var businessTables = map[string]string{
 	"visit_tokens":         "brand_id",
 	"orders":               "brand_id",
 	"order_items":          "brand_id",
+	"bills":                "brand_id",
 }
 
 func TestBrandIsolation(t *testing.T) {
@@ -330,6 +331,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	batch.Queue("INSERT INTO visit_tokens (token_hash, brand_id, visit_id) VALUES ($1, $2, $3)", []byte(slug), b.id, visitID)
 	batch.Queue("INSERT INTO orders (id, brand_id, location_id, number, visit_id, request_id) VALUES ($1, $2, $3, 1, $4, $1)", orderID, b.id, b.locationID, visitID)
 	batch.Queue("INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, quantity) VALUES ($1, $2, $2, 'x', '[]', 1, 1)", b.id, orderID)
+	batch.Queue("INSERT INTO bills (brand_id, location_id, visit_id, total, method, cashier) VALUES ($1, $2, $3, 1, 'cash', 'x')", b.id, b.locationID, visitID)
 	if err := admin.SendBatch(t.Context(), batch).Close(); err != nil {
 		t.Fatalf("準備品牌 %s 的資料失敗：%v", slug, err)
 	}

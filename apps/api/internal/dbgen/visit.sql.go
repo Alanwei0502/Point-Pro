@@ -70,6 +70,9 @@ func (q *Queries) EndVisit(ctx context.Context, arg EndVisitParams) error {
 
 const getVisit = `-- name: GetVisit :one
 SELECT v.id, v.party_size, v.seated_at, v.left_at, COALESCE(r.guest_name, '')::text AS guest_name,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
+       ) AS paid,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -92,6 +95,7 @@ type GetVisitRow struct {
 	SeatedAt   time.Time
 	LeftAt     *time.Time
 	GuestName  string
+	Paid       bool
 	TableNames []string
 }
 
@@ -104,6 +108,7 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 		&i.SeatedAt,
 		&i.LeftAt,
 		&i.GuestName,
+		&i.Paid,
 		&i.TableNames,
 	)
 	return i, err
@@ -173,7 +178,10 @@ func (q *Queries) HoldTableForVisit(ctx context.Context, arg HoldTableForVisitPa
 const listActiveVisits = `-- name: ListActiveVisits :many
 SELECT v.id, v.party_size, v.seated_at, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
-       COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS total
+       COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS total,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
+       ) AS paid
 FROM visits v
 LEFT JOIN reservations r ON r.brand_id = v.brand_id AND r.id = v.reservation_id
 LEFT JOIN orders o ON o.brand_id = v.brand_id AND o.visit_id = v.id
@@ -190,6 +198,7 @@ type ListActiveVisitsRow struct {
 	GuestName string
 	Pending   int32
 	Total     int32
+	Paid      bool
 }
 
 func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error) {
@@ -208,6 +217,7 @@ func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([
 			&i.GuestName,
 			&i.Pending,
 			&i.Total,
+			&i.Paid,
 		); err != nil {
 			return nil, err
 		}

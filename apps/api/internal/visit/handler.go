@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,7 +15,9 @@ import (
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/device"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
@@ -65,7 +69,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		for _, v := range visits {
 			res.Visits = append(res.Visits, apigen.VisitSummary{
 				Id: v.ID, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, GuestName: v.GuestName,
-				PendingQuantity: int(v.Pending), Total: int(v.Total),
+				PendingQuantity: int(v.Pending), Total: int(v.Total), Paid: v.Paid,
 			})
 		}
 		return nil
@@ -208,7 +212,7 @@ func (h *Handler) GetVisit(ctx context.Context, req apigen.GetVisitRequestObject
 		}
 		res = apigen.GetVisit200JSONResponse{
 			Id: v.ID, TimeZone: l.Timezone, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, LeftAt: v.LeftAt, GuestName: v.GuestName,
-			Tables: v.TableNames, Orders: orders, Total: order.Total(orders),
+			Tables: v.TableNames, Orders: orders, Total: order.Total(orders), Paid: v.Paid,
 		}
 		return nil
 	})
@@ -257,36 +261,15 @@ func (h *Handler) CreateOrderLink(ctx context.Context, req apigen.CreateOrderLin
 
 var errEnded = apierr.Conflict("visit_ended", "the visit has ended")
 
-// EndVisit 是離席：釋出桌位，點餐 QR code 失效。還有沒付的金額時不能離席。
+// EndVisit 是離席：釋出桌位，點餐 QR code 失效。還沒結帳時不能離席。
 func (h *Handler) EndVisit(ctx context.Context, req apigen.EndVisitRequestObject) (apigen.EndVisitResponseObject, error) {
 	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
-		q := dbgen.New(tx)
-		if err := q.LockLocation(ctx, l.ID); err != nil {
-			return fmt.Errorf("鎖定門市失敗：%w", err)
-		}
-		v, err := q.LockVisit(ctx, dbgen.LockVisitParams{ID: req.Visit, LocationID: l.ID})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return apierr.NotFound("visit not found")
-		}
-		if err != nil {
-			return fmt.Errorf("鎖定來客失敗：%w", err)
-		}
-		if v.LeftAt != nil {
-			return errEnded
-		}
-		orders, err := order.OfVisit(ctx, tx, v.ID)
+		unpaid, err := h.end(ctx, tx, l.ID, req.Visit)
 		if err != nil {
 			return err
 		}
-		if order.Total(orders) > 0 {
-			return apierr.Conflict("visit_unpaid", "the visit has an unpaid balance")
-		}
-		now := h.now()
-		if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: v.ID, LeftAt: now}); err != nil {
-			return fmt.Errorf("離席失敗：%w", err)
-		}
-		if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: v.ID, LeftAt: now}); err != nil {
-			return fmt.Errorf("釋出桌位失敗：%w", err)
+		if unpaid > 0 {
+			return apierr.Conflict("visit_unpaid", "the visit has an unpaid balance") // 交易會復原
 		}
 		return nil
 	})
@@ -294,6 +277,71 @@ func (h *Handler) EndVisit(ctx context.Context, req apigen.EndVisitRequestObject
 		return nil, err
 	}
 	return apigen.EndVisit204Response{}, nil
+}
+
+// LeaveUnpaid 是未付款離開：需要主管授權，並留下操作紀錄。
+func (h *Handler) LeaveUnpaid(ctx context.Context, req apigen.LeaveUnpaidRequestObject) (apigen.LeaveUnpaidResponseObject, error) {
+	var denied error
+	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		var approver string
+		var err error
+		approver, denied, err = device.Approve(ctx, tx, l.ID, *req.Body)
+		if err != nil || denied != nil {
+			return err
+		}
+		v, err := getVisit(ctx, tx, l.ID, req.Visit)
+		if err != nil {
+			return err
+		}
+		unpaid, err := h.end(ctx, tx, l.ID, v.ID)
+		if err != nil || unpaid == 0 {
+			return err
+		}
+		return audit.Record(ctx, tx, m, audit.VisitLeftUnpaid, audit.Detail{
+			"total": strconv.Itoa(unpaid), "subject": strings.Join(v.TableNames, "、"), "approver": approver, "location": l.Name,
+		})
+	})
+	if err := errors.Join(err, denied); err != nil {
+		return nil, err
+	}
+	return apigen.LeaveUnpaid204Response{}, nil
+}
+
+// end 結束來客並釋出桌位，回傳還沒付的金額，由呼叫的人決定能不能接受。
+func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (unpaid int, err error) {
+	q := dbgen.New(tx)
+	if err := q.LockLocation(ctx, locationID); err != nil {
+		return 0, fmt.Errorf("鎖定門市失敗：%w", err)
+	}
+	v, err := q.LockVisit(ctx, dbgen.LockVisitParams{ID: id, LocationID: locationID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, apierr.NotFound("visit not found")
+	}
+	if err != nil {
+		return 0, fmt.Errorf("鎖定來客失敗：%w", err)
+	}
+	if v.LeftAt != nil {
+		return 0, errEnded
+	}
+	paid, err := q.HasLiveBill(ctx, dbgen.HasLiveBillParams{VisitID: &id})
+	if err != nil {
+		return 0, fmt.Errorf("查詢帳單失敗：%w", err)
+	}
+	if !paid {
+		orders, err := order.OfVisit(ctx, tx, id)
+		if err != nil {
+			return 0, err
+		}
+		unpaid = order.Total(orders)
+	}
+	now := h.now()
+	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: now}); err != nil {
+		return 0, fmt.Errorf("離席失敗：%w", err)
+	}
+	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: now}); err != nil {
+		return 0, fmt.Errorf("釋出桌位失敗：%w", err)
+	}
+	return unpaid, nil
 }
 
 // LookupVisit 讓顧客用 QR code 查看自己這一桌點了什麼。離席後只回傳已經結束，不再顯示內容。
@@ -312,7 +360,7 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 		if err != nil {
 			return err
 		}
-		res.Tables = detail.TableNames
+		res.Tables, res.Paid = detail.TableNames, detail.Paid
 		if res.Orders, err = order.OfVisit(ctx, tx, v.ID); err != nil {
 			return err
 		}

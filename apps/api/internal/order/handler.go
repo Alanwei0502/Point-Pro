@@ -88,7 +88,7 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 		for _, r := range rows {
 			res.Orders = append(res.Orders, apigen.Order{
 				Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
-				CreatedAt: r.CreatedAt, Tables: r.TableNames,
+				CreatedAt: r.CreatedAt, Tables: r.TableNames, Paid: r.Paid,
 			})
 		}
 		return withItems(ctx, tx, res.Orders)
@@ -125,8 +125,15 @@ func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedReq
 func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestObject) (apigen.CancelItemResponseObject, error) {
 	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
+		// 和結帳用同一個鎖：不能在收錢的同時把品項取消掉。
+		if err := q.LockLocation(ctx, l.ID); err != nil {
+			return fmt.Errorf("鎖定門市失敗：%w", err)
+		}
 		item, err := getItem(ctx, q, l.ID, req.Item, req.Body.Version)
 		if err != nil {
+			return err
+		}
+		if err := requireUnpaid(ctx, q, item.VisitID, &item.OrderID); err != nil {
 			return err
 		}
 		if req.Body.Quantity > int(item.Quantity-item.CancelledQuantity-item.ServedQuantity) {

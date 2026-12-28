@@ -183,6 +183,20 @@ func CheckPIN(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, number, code
 	return m, nil, nil
 }
 
+// Approve 是主管授權：由在場的店長以上輸入自己的員工編號與 PIN 核准，回傳核准者的名稱。
+// 目前操作的人本身是店長也要重新輸入，避免別人趁裝置沒人看著時操作。
+// denied 的意義和 CheckPIN 相同：不能再做其他變更，但交易要 commit。
+func Approve(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, by apigen.PinCredential) (approver string, denied, err error) {
+	m, denied, err := CheckPIN(ctx, tx, locationID, by.EmployeeNumber, by.Pin)
+	if err != nil || denied != nil {
+		return "", denied, err
+	}
+	if m.Role == dbgen.MemberRoleStaff {
+		return "", apierr.Invalid("approver_not_manager", "approval requires a manager"), nil
+	}
+	return m.DisplayName, nil, nil
+}
+
 // GetOperator 回傳目前操作的人。
 func (h *Handler) GetOperator(ctx context.Context, _ apigen.GetOperatorRequestObject) (apigen.GetOperatorResponseObject, error) {
 	m, err := h.operator(ctx)

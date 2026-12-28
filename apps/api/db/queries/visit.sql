@@ -13,7 +13,10 @@ GROUP BY table_id;
 -- name: ListActiveVisits :many
 SELECT v.id, v.party_size, v.seated_at, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
-       COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS total
+       COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS total,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
+       ) AS paid
 FROM visits v
 LEFT JOIN reservations r ON r.brand_id = v.brand_id AND r.id = v.reservation_id
 LEFT JOIN orders o ON o.brand_id = v.brand_id AND o.visit_id = v.id
@@ -33,6 +36,9 @@ VALUES (@brand_id, @location_id, @table_id, @visit_id::uuid, tstzrange(@starts_a
 
 -- name: GetVisit :one
 SELECT v.id, v.party_size, v.seated_at, v.left_at, COALESCE(r.guest_name, '')::text AS guest_name,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
+       ) AS paid,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id

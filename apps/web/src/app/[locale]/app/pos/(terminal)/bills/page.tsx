@@ -1,0 +1,83 @@
+import { getFormatter, getTranslations } from "next-intl/server";
+
+import { DateNav } from "@/components/date-nav";
+import { FormDialog } from "@/components/forms/form-dialog";
+import { Badge } from "@/components/ui/badge";
+import { voidBill } from "@/features/checkout/actions";
+import { ApprovalFields } from "@/features/checkout/approval-fields";
+import { load } from "@/lib/api/load";
+import { apiVia } from "@/lib/auth/via";
+import { calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
+import { twd } from "@/lib/money";
+import { getTerminal } from "@/lib/pos";
+
+// 一天的帳單與實收金額，打烊時用來和錢櫃對帳。
+export default async function BillsPage({ searchParams }: PageProps<"/[locale]/app/pos/bills">) {
+  const [{ brand, location }, { date }] = await Promise.all([getTerminal(), searchParams]);
+  const api = await apiVia("operator");
+  const [day, t, format] = await Promise.all([
+    load(
+      api.GET("/brands/{brand}/locations/{location}/bills", {
+        params: { path: { brand: brand.slug, location: location.slug }, query: { date: parseDate(date) } },
+      }),
+      "/pos",
+    ),
+    getTranslations(),
+    getFormatter(),
+  ]);
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("Bills.title")}</h1>
+      <DateNav href="/pos/bills" date={day.date} />
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-semibold">{format.dateTime(calendarDate(day.date), dayFormat)}</h2>
+        <p className="text-lg font-semibold">{t("Bills.total", { total: format.number(day.total, twd) })}</p>
+      </div>
+      {day.bills.length === 0 && <p className="text-muted-foreground">{t("Bills.empty")}</p>}
+      {day.bills.length > 0 && (
+        <ul className="divide-y rounded-lg border">
+          {day.bills.map((b) => {
+            const subject = b.customerName
+              ? `#${b.orderNumber} ${t("Orders.takeout", { name: b.customerName })}`
+              : b.tables.join("、");
+            return (
+              <li key={b.id} className="flex flex-wrap items-center gap-3 p-4">
+                <div className="mr-auto">
+                  <p className="font-medium">{subject}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {[
+                      format.dateTime(new Date(b.paidAt), { ...clockFormat, timeZone: day.timeZone }),
+                      t(`PaymentMethod.${b.method}`),
+                      b.cashier,
+                    ].join(" · ")}
+                  </p>
+                </div>
+                <span className={b.voidedAt ? "text-muted-foreground line-through" : "font-medium"}>
+                  {format.number(b.total, twd)}
+                </span>
+                {b.voidedAt ? (
+                  <Badge variant="secondary">{t("Bills.voided")}</Badge>
+                ) : (
+                  <FormDialog
+                    trigger={t("Bills.void")}
+                    triggerProps={{ variant: "ghost", size: "sm" }}
+                    title={t("Bills.void")}
+                    submit={t("Bills.void")}
+                    submitProps={{ variant: "destructive" }}
+                    action={voidBill.bind(null, brand.slug, location.slug, b.id)}
+                  >
+                    <p className="text-sm">
+                      {t("Bills.voidConfirm", { subject, total: format.number(b.total, twd) })}
+                    </p>
+                    <ApprovalFields />
+                  </FormDialog>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

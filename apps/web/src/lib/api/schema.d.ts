@@ -1167,6 +1167,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/visits/{visit}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 內用結帳 */
+        post: operations["checkoutVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/leave-unpaid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 未付款離開
+         * @description 需要主管授權：店長以上的員工編號與 PIN。
+         */
+        post: operations["leaveUnpaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/orders/{order}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 外帶訂單結帳 */
+        post: operations["checkoutOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 某一天的帳單 */
+        get: operations["listBills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/bills/{bill}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                bill: components["parameters"]["BillId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 作廢帳單
+         * @description 需要主管授權：店長以上的員工編號與 PIN。
+         */
+        post: operations["voidBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1589,6 +1709,8 @@ export interface components {
             nextReservationAt?: string;
         };
         VisitSummary: {
+            /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
+            paid: boolean;
             /** Format: uuid */
             id: string;
             partySize: number;
@@ -1632,6 +1754,8 @@ export interface components {
         };
         /** @description 有 `visitId` 是內用，有 `customerName` 是外帶。 */
         Order: {
+            /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
+            paid: boolean;
             /** Format: uuid */
             id: string;
             number: number;
@@ -1651,6 +1775,8 @@ export interface components {
             orders: components["schemas"]["Order"][];
         };
         Visit: {
+            /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
+            paid: boolean;
             /** Format: uuid */
             id: string;
             timeZone: string;
@@ -1671,6 +1797,8 @@ export interface components {
             token: string;
         };
         GuestVisit: {
+            /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
+            paid: boolean;
             brand: components["schemas"]["Location"];
             location: components["schemas"]["Location"];
             ended: boolean;
@@ -1725,6 +1853,36 @@ export interface components {
             version: number;
             quantity: number;
         };
+        /** @enum {string} */
+        PaymentMethod: "cash";
+        CheckoutInput: {
+            method: components["schemas"]["PaymentMethod"];
+            /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
+            expectedTotal: number;
+        };
+        Bill: {
+            /** Format: uuid */
+            id: string;
+            total: number;
+            method: components["schemas"]["PaymentMethod"];
+            cashier: string;
+            /** Format: date-time */
+            paidAt: string;
+            tables: string[];
+            /** Format: date-time */
+            voidedAt?: string;
+            /** @description 外帶訂單的號碼。 */
+            orderNumber?: number;
+            customerName?: string;
+        };
+        BillDay: {
+            /** Format: date */
+            date: string;
+            timeZone: string;
+            /** @description 實收金額，不含已作廢的。 */
+            total: number;
+            bills: components["schemas"]["Bill"][];
+        };
         Membership: {
             /** @example sushi-go */
             brandSlug: string;
@@ -1763,6 +1921,8 @@ export interface components {
         };
     };
     parameters: {
+        OrderId: string;
+        BillId: string;
         VisitId: string;
         OrderItemId: string;
         DeviceId: string;
@@ -3522,6 +3682,154 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Created"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    checkoutVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutInput"];
+            };
+        };
+        responses: {
+            /** @description 已付清 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    leaveUnpaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinCredential"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    checkoutOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutInput"];
+            };
+        };
+        responses: {
+            /** @description 已付清 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listBills: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 新的在前面，包含已作廢的 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillDay"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    voidBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                bill: components["parameters"]["BillId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinCredential"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

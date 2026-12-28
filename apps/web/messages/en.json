@@ -122,7 +122,11 @@
     "option_selection_invalid": "The options have changed. Choose them again.",
     "quantity_exceeded": "That is more than can be changed.",
     "order_changed": "Someone else just changed this item. The latest state is shown.",
-    "duplicate_request": "This order was already placed."
+    "duplicate_request": "This order was already placed.",
+    "already_paid": "Already paid. Void the bill first to make changes.",
+    "nothing_to_pay": "There is nothing to pay.",
+    "total_changed": "The total has changed. Check the new amount before taking payment.",
+    "approver_not_manager": "Only a manager or admin can approve this."
   },
   "Members": {
     "title": "Members",
@@ -167,7 +171,9 @@
       "staff_pin_reset": "Reset the PIN of {member}",
       "device_bound": "Bound device {device} at {location}",
       "device_revoked": "Revoked device {device} at {location}",
-      "order_item_cancelled": "Cancelled {item} × {quantity} from order #{order} at {location}"
+      "order_item_cancelled": "Cancelled {item} × {quantity} from order #{order} at {location}",
+      "bill_voided": "Voided a {total} bill at {location}, approved by {approver}",
+      "visit_left_unpaid": "Guests at {subject}, {location} left without paying {total}, approved by {approver}"
     }
   },
   "Invite": {
@@ -262,9 +268,6 @@
     "add": "Add reservation",
     "email": "Email (optional)",
     "emailHint": "A confirmation is sent if provided.",
-    "previous": "Previous day",
-    "next": "Next day",
-    "go": "Go",
     "closed": "No opening hours on this day. Adjust them in Settings.",
     "empty": "No reservations on this day.",
     "guest": "{name}, party of {count}",
@@ -303,7 +306,8 @@
     "enter": "Start",
     "switch": "Switch person",
     "floor": "Floor",
-    "orders": "Orders"
+    "orders": "Orders",
+    "bills": "Bills"
   },
   "Team": {
     "staff": "Staff",
@@ -343,7 +347,8 @@
     "reservedAt": "reserved {at}",
     "partySize": "Party size",
     "chooseTables": "Tables (choose several to join them)",
-    "occupied": "Occupied"
+    "occupied": "Occupied",
+    "paid": "Paid"
   },
   "Visit": {
     "qr": "Order QR code",
@@ -354,7 +359,9 @@
     "end": "End visit",
     "endConfirm": "Have the guests left? The table is released and the QR code stops working.",
     "left": "Left",
-    "noOrders": "Nothing ordered yet."
+    "noOrders": "Nothing ordered yet.",
+    "leaveUnpaid": "Left without paying",
+    "leaveUnpaidConfirm": "The guests left without paying {total}. The table is released and this is recorded."
   },
   "Ordering": {
     "cart": "Cart",
@@ -386,13 +393,41 @@
     "undoOf": "Undo 1 {name}",
     "cancel": "Cancel item",
     "cancelOf": "Cancel {name}",
-    "cancelQuantity": "Quantity to cancel"
+    "cancelQuantity": "Quantity to cancel",
+    "paid": "Paid"
   },
   "GuestOrder": {
     "table": "Table {tables}",
     "ordered": "Your order",
     "total": "Total {total}",
     "ended": "Visit ended",
-    "endedHint": "Thank you. Ask our staff if you would like to order again."
+    "endedHint": "Thank you. Ask our staff if you would like to order again.",
+    "paid": "This table is paid. Ask our staff if you would like to order more."
+  },
+  "DateNav": {
+    "previous": "Previous day",
+    "next": "Next day",
+    "date": "Date",
+    "go": "Go"
+  },
+  "PaymentMethod": {
+    "cash": "Cash"
+  },
+  "Checkout": {
+    "checkout": "Checkout",
+    "cash": "Cash payment",
+    "received": "Cash received",
+    "receivedHint": "Optional. Used to work out the change.",
+    "change": "Change {change}",
+    "confirm": "Confirm {total} received",
+    "approval": "A manager must enter their employee number and PIN to approve."
+  },
+  "Bills": {
+    "title": "Bills",
+    "total": "Received {total}",
+    "empty": "No bills on this day.",
+    "void": "Void",
+    "voided": "Voided",
+    "voidConfirm": "Void the bill for {subject} ({total})? Refund the guest first."
   }
 }

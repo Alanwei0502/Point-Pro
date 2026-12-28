@@ -31,6 +31,8 @@ tags:
     description: 來客：入座、點餐 QR code 與離席
   - name: order
     description: 點餐與訂單
+  - name: bill
+    description: 結帳與帳單
 paths:
   /healthz:
     get:
@@ -1370,8 +1372,151 @@ paths:
                 $ref: "#/components/schemas/Created"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/checkout:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    post:
+      operationId: checkoutVisit
+      summary: 內用結帳
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "201":
+          description: 已付清
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/leave-unpaid:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    post:
+      operationId: leaveUnpaid
+      summary: 未付款離開
+      description: 需要主管授權：店長以上的員工編號與 PIN。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinCredential"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders/{order}/checkout:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      operationId: checkoutOrder
+      summary: 外帶訂單結帳
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "201":
+          description: 已付清
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/bills:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listBills
+      summary: 某一天的帳單
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: 新的在前面，包含已作廢的
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillDay"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/bills/{bill}/void:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/BillId"
+    post:
+      operationId: voidBill
+      summary: 作廢帳單
+      description: 需要主管授權：店長以上的員工編號與 PIN。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinCredential"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    OrderId:
+      name: order
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BillId:
+      name: bill
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     VisitId:
       name: visit
       in: path
@@ -2275,8 +2420,11 @@ components:
           description: 現在或接下來的訂位開始時間。
     VisitSummary:
       type: object
-      required: [id, partySize, seatedAt, guestName, pendingQuantity, total]
+      required: [id, partySize, seatedAt, guestName, pendingQuantity, total, paid]
       properties:
+        paid:
+          type: boolean
+          description: 已經結帳。結帳後不能再點餐或取消品項。
         id:
           type: string
           format: uuid
@@ -2366,8 +2514,11 @@ components:
     Order:
       type: object
       description: 有 `visitId` 是內用，有 `customerName` 是外帶。
-      required: [id, number, createdAt, tables, items]
+      required: [id, number, createdAt, tables, items, paid]
       properties:
+        paid:
+          type: boolean
+          description: 已經結帳。結帳後不能再點餐或取消品項。
         id:
           type: string
           format: uuid
@@ -2405,8 +2556,11 @@ components:
             $ref: "#/components/schemas/Order"
     Visit:
       type: object
-      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, total]
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, total, paid]
       properties:
+        paid:
+          type: boolean
+          description: 已經結帳。結帳後不能再點餐或取消品項。
         id:
           type: string
           format: uuid
@@ -2447,8 +2601,11 @@ components:
           maxLength: 200
     GuestVisit:
       type: object
-      required: [brand, location, ended, tables, orders, total]
+      required: [brand, location, ended, tables, orders, total, paid]
       properties:
+        paid:
+          type: boolean
+          description: 已經結帳。結帳後不能再點餐或取消品項。
         brand:
           $ref: "#/components/schemas/Location"
         location:
@@ -2561,6 +2718,62 @@ components:
           type: integer
           minimum: 1
           maximum: 99
+    PaymentMethod:
+      type: string
+      enum: [cash]
+    CheckoutInput:
+      type: object
+      required: [method, expectedTotal]
+      properties:
+        method:
+          $ref: "#/components/schemas/PaymentMethod"
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和目前的金額不同時會拒絕。
+    Bill:
+      type: object
+      required: [id, total, method, cashier, paidAt, tables]
+      properties:
+        id:
+          type: string
+          format: uuid
+        total:
+          type: integer
+        method:
+          $ref: "#/components/schemas/PaymentMethod"
+        cashier:
+          type: string
+        paidAt:
+          type: string
+          format: date-time
+        tables:
+          type: array
+          items:
+            type: string
+        voidedAt:
+          type: string
+          format: date-time
+        orderNumber:
+          type: integer
+          description: 外帶訂單的號碼。
+        customerName:
+          type: string
+    BillDay:
+      type: object
+      required: [date, timeZone, total, bills]
+      properties:
+        date:
+          type: string
+          format: date
+        timeZone:
+          type: string
+        total:
+          type: integer
+          description: 實收金額，不含已作廢的。
+        bills:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bill"
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

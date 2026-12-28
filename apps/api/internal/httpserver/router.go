@@ -11,6 +11,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/account"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/brand"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/device"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/health"
@@ -39,6 +40,7 @@ type (
 	deviceHandler      = device.Handler
 	visitHandler       = visit.Handler
 	orderHandler       = order.Handler
+	billHandler        = bill.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -56,6 +58,7 @@ type handlers struct {
 	*deviceHandler
 	*visitHandler
 	*orderHandler
+	*billHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -97,6 +100,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		deviceHandler:      device.NewHandler(deps.DB),
 		visitHandler:       visit.NewHandler(deps.DB, deps.SiteURL),
 		orderHandler:       order.NewHandler(deps.DB),
+		billHandler:        bill.NewHandler(deps.DB),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{
