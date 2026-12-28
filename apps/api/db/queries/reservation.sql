@@ -1,0 +1,95 @@
+-- name: ListOpeningHours :many
+SELECT weekday, to_char(opens_at, 'HH24:MI') AS opens_at, to_char(closes_at, 'HH24:MI') AS closes_at
+FROM opening_hours WHERE location_id = @location_id
+ORDER BY weekday, opens_at;
+
+-- name: UpdateBookingRules :exec
+UPDATE locations
+SET slot_minutes = @slot_minutes, dining_minutes = @dining_minutes, booking_days = @booking_days, updated_at = now()
+WHERE id = @id;
+
+-- name: ClearOpeningHours :exec
+DELETE FROM opening_hours WHERE location_id = @location_id;
+
+-- name: CreateOpeningHours :exec
+INSERT INTO opening_hours (brand_id, location_id, weekday, opens_at, closes_at)
+VALUES (@brand_id, @location_id, @weekday, CAST(@opens_at::text AS time), CAST(@closes_at::text AS time));
+
+-- name: ListTables :many
+SELECT id, name, capacity FROM dining_tables
+WHERE location_id = @location_id AND archived_at IS NULL
+ORDER BY name, id;
+
+-- name: CreateTable :one
+INSERT INTO dining_tables (brand_id, location_id, name, capacity)
+VALUES (@brand_id, @location_id, @name, @capacity)
+RETURNING id;
+
+-- name: UpdateTable :execrows
+UPDATE dining_tables SET name = @name, capacity = @capacity, updated_at = now()
+WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
+
+-- name: TableHasUpcomingHolds :one
+SELECT EXISTS (SELECT 1 FROM table_holds WHERE table_id = @table_id AND upper(period) > now());
+
+-- name: ArchiveTable :execrows
+UPDATE dining_tables SET archived_at = now(), updated_at = now()
+WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
+
+-- name: LockLocation :exec
+-- 讓同一家門市的桌位分配排隊執行：後面的人等前面的 commit，看到的才是最新的空桌。
+SELECT id FROM locations WHERE id = @id FOR UPDATE;
+
+-- name: ListHolds :many
+-- 和指定時間範圍重疊的桌位佔用。
+SELECT table_id, lower(period)::timestamptz AS starts_at, upper(period)::timestamptz AS ends_at
+FROM table_holds
+WHERE location_id = @location_id
+  AND period && tstzrange(@from_time::timestamptz, @until_time::timestamptz);
+
+-- name: CreateReservation :one
+INSERT INTO reservations (brand_id, location_id, token_hash, starts_at, ends_at, party_size,
+                          guest_name, guest_phone, guest_email, note)
+VALUES (@brand_id, @location_id, @token_hash, @starts_at, @ends_at, @party_size,
+        @guest_name, @guest_phone, @guest_email, @note)
+RETURNING id;
+
+-- name: HoldTables :exec
+INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period)
+SELECT @brand_id, @location_id, t.id, @reservation_id, tstzrange(@starts_at::timestamptz, @ends_at::timestamptz)
+FROM unnest(@table_ids::uuid[]) AS t(id);
+
+-- name: ReleaseReservationTables :exec
+DELETE FROM table_holds WHERE reservation_id = @reservation_id;
+
+-- name: ListReservations :many
+SELECT r.id, r.status, r.starts_at, r.ends_at, r.party_size, r.guest_name, r.guest_phone, r.guest_email, r.note,
+       ARRAY(
+           SELECT t.name FROM table_holds h
+           JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
+           WHERE h.brand_id = r.brand_id AND h.reservation_id = r.id
+           ORDER BY t.name
+       )::text[] AS table_names
+FROM reservations r
+WHERE r.location_id = @location_id AND r.starts_at >= @from_time AND r.starts_at < @until_time
+ORDER BY r.starts_at, r.id;
+
+-- name: GetReservationByToken :one
+SELECT r.id, r.status, r.starts_at, r.party_size, r.guest_name,
+       l.name AS location_name, l.timezone, b.name AS brand_name
+FROM reservations r
+JOIN locations l ON l.brand_id = r.brand_id AND l.id = r.location_id
+JOIN brands b ON b.id = r.brand_id
+WHERE r.token_hash = @token_hash;
+
+-- name: CloseReservation :one
+-- 只有還在等待的訂位可以取消或標記未到；重複操作不會影響任何資料。
+UPDATE reservations SET status = @status, updated_at = now()
+WHERE id = @id AND status = 'confirmed'
+RETURNING id;
+
+-- name: GetReservation :one
+SELECT id, status, starts_at, party_size, guest_name, guest_email FROM reservations WHERE id = @id AND location_id = @location_id;
+
+-- name: AnonymizeReservations :one
+SELECT anonymize_reservations(@ended_before)::bigint AS affected;

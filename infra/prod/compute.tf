@@ -99,6 +99,20 @@ resource "aws_iam_role_policy" "app_images" {
   policy = data.aws_iam_policy_document.app_images.json
 }
 
+# 訂位確認信用 SES 寄。只能用 MAIL_FROM 的網域當寄件人；網域在 S0-8 驗證之後才寄得出去。
+data "aws_iam_policy_document" "app_mail" {
+  statement {
+    actions   = ["ses:SendEmail"]
+    resources = ["arn:aws:ses:${var.region}:${var.account_id}:identity/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "app_mail" {
+  name   = "send-mail"
+  role   = aws_iam_role.app.name
+  policy = data.aws_iam_policy_document.app_mail.json
+}
+
 # EC2 不能直接掛 role，要透過 instance profile 這層包裝。
 resource "aws_iam_instance_profile" "app" {
   name = "point-pro-prod-app"

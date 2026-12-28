@@ -4,6 +4,7 @@ package httpserver
 import (
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"github.com/gin-gonic/gin"
 
@@ -18,18 +19,20 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
 )
 
 // 每個領域的型別都叫 Handler，直接嵌入會撞名，所以各取一個別名。
 type (
-	healthHandler  = health.Handler
-	accountHandler = account.Handler
-	brandHandler   = brand.Handler
-	memberHandler  = member.Handler
-	auditHandler   = audit.Handler
-	menuHandler    = menu.Handler
-	shopHandler    = shop.Handler
+	healthHandler      = health.Handler
+	accountHandler     = account.Handler
+	brandHandler       = brand.Handler
+	memberHandler      = member.Handler
+	auditHandler       = audit.Handler
+	menuHandler        = menu.Handler
+	shopHandler        = shop.Handler
+	reservationHandler = reservation.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -43,6 +46,7 @@ type handlers struct {
 	*auditHandler
 	*menuHandler
 	*shopHandler
+	*reservationHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -55,6 +59,8 @@ type Deps struct {
 	DB       database.Beginner
 	Verifier *auth.Verifier
 	Images   menu.Images
+	Mailer   reservation.Mailer
+	SiteURL  url.URL
 }
 
 // NewRouter 建立掛好 middleware 與所有 API 的 Gin engine。
@@ -71,13 +77,14 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate)
 
 	h := handlers{
-		healthHandler:  health.NewHandler(deps.Version),
-		accountHandler: account.NewHandler(deps.DB),
-		brandHandler:   brand.NewHandler(deps.DB),
-		memberHandler:  member.NewHandler(deps.DB),
-		auditHandler:   audit.NewHandler(deps.DB),
-		menuHandler:    menu.NewHandler(deps.DB, deps.Images),
-		shopHandler:    shop.NewHandler(deps.DB),
+		healthHandler:      health.NewHandler(deps.Version),
+		accountHandler:     account.NewHandler(deps.DB),
+		brandHandler:       brand.NewHandler(deps.DB),
+		memberHandler:      member.NewHandler(deps.DB),
+		auditHandler:       audit.NewHandler(deps.DB),
+		menuHandler:        menu.NewHandler(deps.DB, deps.Images),
+		shopHandler:        shop.NewHandler(deps.DB),
+		reservationHandler: reservation.NewHandler(deps.DB, deps.Mailer, deps.SiteURL),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{

@@ -72,7 +72,8 @@
   },
   "LocationHome": {
     "title": "Overview",
-    "guestMenu": "Guest menu:"
+    "guestMenu": "Guest menu:",
+    "guestBooking": "Guest booking page:"
   },
   "NotFound": {
     "title": "Page not found",
@@ -100,7 +101,14 @@
     "option_group_range": "The maximum cannot exceed the number of options or be below the minimum.",
     "invalid_image": "This photo cannot be used. Please upload it again.",
     "image_too_large": "The photo must be 5 MB or smaller.",
-    "upload_failed": "The upload failed. Please try again."
+    "upload_failed": "The upload failed. Please try again.",
+    "slot_unavailable": "This time cannot be booked. Please choose another.",
+    "slot_full": "This time has just filled up. Please choose another.",
+    "reservation_closed": "This reservation is no longer active.",
+    "reservation_not_started": "You can only mark a no-show after the start time.",
+    "opening_hours_invalid": "Closing time must be after opening time, and hours on the same day cannot overlap.",
+    "table_name_taken": "This table name is already in use.",
+    "table_in_use": "This table has upcoming reservations and cannot be removed."
   },
   "Members": {
     "title": "Members",
@@ -151,7 +159,9 @@
   "LocationNav": {
     "label": "{name} navigation",
     "overview": "Overview",
-    "menu": "Availability"
+    "menu": "Availability",
+    "reservations": "Reservations",
+    "settings": "Settings"
   },
   "Menu": {
     "title": "Menu",
@@ -198,6 +208,71 @@
     "chooseLocation": "Choose a location",
     "menu": "View menu",
     "soldOut": "Sold out",
-    "emptyMenu": "The menu is coming soon."
+    "emptyMenu": "The menu is coming soon.",
+    "book": "Book a table"
+  },
+  "ReservationStatus": {
+    "confirmed": "Confirmed",
+    "seated": "Seated",
+    "cancelled": "Cancelled",
+    "no_show": "No-show"
+  },
+  "Booking": {
+    "title": "Book a table",
+    "partySize": "Party size",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "date": "Date",
+    "time": "Time",
+    "search": "Find times",
+    "largeParty": "For more than {count} people, please contact the restaurant.",
+    "noSlots": "No times are available. Try another day or party size.",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "emailHint": "We will send a confirmation with a link to cancel.",
+    "note": "Notes",
+    "privacy": "Your name, phone and email are only used for this reservation and are erased 12 months after your visit.",
+    "submit": "Confirm reservation",
+    "cancel": "Cancel reservation",
+    "cancelConfirm": "Cancel this reservation? You will need to book again if you change your mind.",
+    "saved": "Keep this page's link. You can cancel here until the start time."
+  },
+  "Reservations": {
+    "title": "Reservations",
+    "add": "Add reservation",
+    "email": "Email (optional)",
+    "emailHint": "A confirmation is sent if provided.",
+    "previous": "Previous day",
+    "next": "Next day",
+    "go": "Go",
+    "closed": "No opening hours on this day. Adjust them in Settings.",
+    "empty": "No reservations on this day.",
+    "guest": "{name}, party of {count}",
+    "noShow": "No-show",
+    "noShowConfirm": "Mark {name} as a no-show? The table will be released.",
+    "cancelConfirm": "Cancel the reservation for {name}? They will be notified if they left an email."
+  },
+  "Settings": {
+    "tables": "Tables",
+    "addTable": "Add table",
+    "editTable": "Edit table",
+    "deleteTable": "Remove table",
+    "tableName": "Table name",
+    "capacity": "Seats",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
+    "noTables": "No tables yet. Guests can book once you add tables.",
+    "rules": "Booking rules",
+    "rulesHint": "Times are local to the location ({zone}). Changes only affect new reservations.",
+    "hours": "Opening hours",
+    "closed": "Closed",
+    "opensAt": "{day} opening time",
+    "closesAt": "{day} closing time",
+    "addHours": "Add hours on {day}",
+    "removeHours": "Remove these hours on {day}",
+    "slotMinutes": "Time between slots",
+    "minutes": "{count} minutes",
+    "diningMinutes": "Minutes each party keeps the table",
+    "diningHint": "The last slot leaves this much time before closing.",
+    "bookingDays": "How many days ahead guests can book"
   }
 }

@@ -22,9 +22,14 @@ export default async function ShopPage({ params }: Props) {
         {shop.locations.map((l) => (
           <li key={l.slug} className="flex items-center justify-between gap-4 p-4">
             <span className="font-medium">{l.name}</span>
-            <Link href={`/${l.slug}/menu`} className="text-sm underline underline-offset-4">
-              {t("menu")}
-            </Link>
+            <span className="flex gap-4 text-sm">
+              <Link href={`/${l.slug}/menu`} className="underline underline-offset-4">
+                {t("menu")}
+              </Link>
+              <Link href={`/${l.slug}/book`} className="underline underline-offset-4">
+                {t("book")}
+              </Link>
+            </span>
           </li>
         ))}
       </ul>

@@ -79,6 +79,24 @@ func (e ImageUploadInputContentType) Valid() bool {
 	}
 }
 
+// Defines values for Locale.
+const (
+	En   Locale = "en"
+	ZhTW Locale = "zh-TW"
+)
+
+// Valid indicates whether the value is a known member of the Locale enum.
+func (e Locale) Valid() bool {
+	switch e {
+	case En:
+		return true
+	case ZhTW:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LoginRole.
 const (
 	LoginRoleAdmin   LoginRole = "admin"
@@ -118,6 +136,51 @@ func (e MemberRole) Valid() bool {
 	}
 }
 
+// Defines values for ReservationStatus.
+const (
+	Cancelled ReservationStatus = "cancelled"
+	Confirmed ReservationStatus = "confirmed"
+	NoShow    ReservationStatus = "no_show"
+	Seated    ReservationStatus = "seated"
+)
+
+// Valid indicates whether the value is a known member of the ReservationStatus enum.
+func (e ReservationStatus) Valid() bool {
+	switch e {
+	case Cancelled:
+		return true
+	case Confirmed:
+		return true
+	case NoShow:
+		return true
+	case Seated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SlotMinutes.
+const (
+	N15 SlotMinutes = 15
+	N30 SlotMinutes = 30
+	N60 SlotMinutes = 60
+)
+
+// Valid indicates whether the value is a known member of the SlotMinutes enum.
+func (e SlotMinutes) Valid() bool {
+	switch e {
+	case N15:
+		return true
+	case N30:
+		return true
+	case N60:
+		return true
+	default:
+		return false
+	}
+}
+
 // AcceptedInvitation defines model for AcceptedInvitation.
 type AcceptedInvitation struct {
 	BrandSlug string `json:"brandSlug"`
@@ -145,6 +208,53 @@ type Availability string
 type AvailabilityInput struct {
 	// Availability 供應中、售完、不供應。
 	Availability Availability `json:"availability"`
+}
+
+// BookingDay defines model for BookingDay.
+type BookingDay struct {
+	BrandName    string             `json:"brandName"`
+	Date         openapi_types.Date `json:"date"`
+	FirstDate    openapi_types.Date `json:"firstDate"`
+	LastDate     openapi_types.Date `json:"lastDate"`
+	LocationName string             `json:"locationName"`
+	MaxPartySize int                `json:"maxPartySize"`
+	Slots        []BookingSlot      `json:"slots"`
+	TimeZone     string             `json:"timeZone"`
+}
+
+// BookingRules defines model for BookingRules.
+type BookingRules struct {
+	// BookingDays 最多可以提前幾天訂位。
+	BookingDays int `json:"bookingDays"`
+
+	// DiningMinutes 每組客人保留桌位幾分鐘。
+	DiningMinutes int            `json:"diningMinutes"`
+	Hours         []OpeningHours `json:"hours"`
+
+	// SlotMinutes 每隔幾分鐘一個時段。
+	SlotMinutes SlotMinutes `json:"slotMinutes"`
+
+	// TimeZone Example: Asia/Taipei
+	TimeZone string `json:"timeZone"`
+}
+
+// BookingRulesInput defines model for BookingRulesInput.
+type BookingRulesInput struct {
+	// BookingDays 最多可以提前幾天訂位。
+	BookingDays int `json:"bookingDays"`
+
+	// DiningMinutes 每組客人保留桌位幾分鐘。
+	DiningMinutes int            `json:"diningMinutes"`
+	Hours         []OpeningHours `json:"hours"`
+
+	// SlotMinutes 每隔幾分鐘一個時段。
+	SlotMinutes SlotMinutes `json:"slotMinutes"`
+}
+
+// BookingSlot defines model for BookingSlot.
+type BookingSlot struct {
+	Available bool      `json:"available"`
+	StartsAt  time.Time `json:"startsAt"`
 }
 
 // Brand defines model for Brand.
@@ -176,6 +286,9 @@ type Created struct {
 	Id openapi_types.UUID `json:"id"`
 }
 
+// Email defines model for Email.
+type Email = string
+
 // Error defines model for Error.
 type Error struct {
 	// Code Example: not_found
@@ -183,6 +296,37 @@ type Error struct {
 
 	// Message Example: brand not found
 	Message string `json:"message"`
+}
+
+// GuestReservation defines model for GuestReservation.
+type GuestReservation struct {
+	BrandName    string    `json:"brandName"`
+	Cancellable  bool      `json:"cancellable"`
+	LocationName string    `json:"locationName"`
+	Name         string    `json:"name"`
+	PartySize    int       `json:"partySize"`
+	StartsAt     time.Time `json:"startsAt"`
+
+	// Status 等待中、已入座、已取消、未到。
+	Status   ReservationStatus `json:"status"`
+	TimeZone string            `json:"timeZone"`
+}
+
+// GuestReservationInput defines model for GuestReservationInput.
+type GuestReservationInput struct {
+	Email Email `json:"email"`
+
+	// Locale 確認信使用的語系。
+	Locale Locale `json:"locale"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name      Name   `json:"name"`
+	Note      string `json:"note"`
+	PartySize int    `json:"partySize"`
+
+	// Phone Example: 0912-345-678
+	Phone    Phone     `json:"phone"`
+	StartsAt time.Time `json:"startsAt"`
 }
 
 // Health defines model for Health.
@@ -263,6 +407,9 @@ type ItemAvailability struct {
 	Availability Availability       `json:"availability"`
 	ItemId       openapi_types.UUID `json:"itemId"`
 }
+
+// Locale 確認信使用的語系。
+type Locale string
 
 // Location defines model for Location.
 type Location struct {
@@ -459,10 +606,61 @@ type NewInvitation struct {
 	Role LoginRole `json:"role"`
 }
 
+// OpeningHours defines model for OpeningHours.
+type OpeningHours struct {
+	// ClosesAt Example: 11:30
+	ClosesAt string `json:"closesAt"`
+
+	// OpensAt Example: 11:30
+	OpensAt string `json:"opensAt"`
+
+	// Weekday 0 是星期日。
+	Weekday int `json:"weekday"`
+}
+
+// Phone Example: 0912-345-678
+type Phone = string
+
 // Price 新台幣，整數元。
 //
 // Example: 120
 type Price = int
+
+// Reservation defines model for Reservation.
+type Reservation struct {
+	Email     *string            `json:"email,omitempty"`
+	EndsAt    time.Time          `json:"endsAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Note      string             `json:"note"`
+	PartySize int                `json:"partySize"`
+	Phone     string             `json:"phone"`
+	StartsAt  time.Time          `json:"startsAt"`
+
+	// Status 等待中、已入座、已取消、未到。
+	Status ReservationStatus `json:"status"`
+
+	// Tables 保留的桌位名稱。
+	Tables []string `json:"tables"`
+}
+
+// ReservationDay defines model for ReservationDay.
+type ReservationDay struct {
+	Date         openapi_types.Date `json:"date"`
+	Reservations []Reservation      `json:"reservations"`
+
+	// Slots 這一天所有的時段，代訂時使用。
+	Slots    []time.Time `json:"slots"`
+	TimeZone string      `json:"timeZone"`
+}
+
+// ReservationStatus 等待中、已入座、已取消、未到。
+type ReservationStatus string
+
+// ReservationToken defines model for ReservationToken.
+type ReservationToken struct {
+	Token string `json:"token"`
+}
 
 // Shop defines model for Shop.
 type Shop struct {
@@ -478,10 +676,42 @@ type ShopMenu struct {
 	SoldOutItemIds []openapi_types.UUID `json:"soldOutItemIds"`
 }
 
+// SlotMinutes 每隔幾分鐘一個時段。
+type SlotMinutes int
+
 // Slug 網址代稱：小寫英文、數字與連字號。
 //
 // Example: sushi-go
 type Slug = string
+
+// StaffReservationInput defines model for StaffReservationInput.
+type StaffReservationInput struct {
+	Email *Email `json:"email,omitempty"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name      Name   `json:"name"`
+	Note      string `json:"note"`
+	PartySize int    `json:"partySize"`
+
+	// Phone Example: 0912-345-678
+	Phone    Phone     `json:"phone"`
+	StartsAt time.Time `json:"startsAt"`
+}
+
+// Table defines model for Table.
+type Table struct {
+	Capacity int                `json:"capacity"`
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+}
+
+// TableInput defines model for TableInput.
+type TableInput struct {
+	Capacity int `json:"capacity"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+}
 
 // BrandSlug defines model for BrandSlug.
 type BrandSlug = string
@@ -501,6 +731,23 @@ type LocationSlug = string
 // MemberId defines model for MemberId.
 type MemberId = openapi_types.UUID
 
+// ReservationId defines model for ReservationId.
+type ReservationId = openapi_types.UUID
+
+// TableId defines model for TableId.
+type TableId = openapi_types.UUID
+
+// ListReservationsParams defines parameters for ListReservations.
+type ListReservationsParams struct {
+	Date *openapi_types.Date `form:"date,omitempty" json:"date,omitempty"`
+}
+
+// GetBookingDayParams defines parameters for GetBookingDay.
+type GetBookingDayParams struct {
+	PartySize int                 `form:"partySize" json:"partySize"`
+	Date      *openapi_types.Date `form:"date,omitempty" json:"date,omitempty"`
+}
+
 // CreateBrandJSONRequestBody defines body for CreateBrand for application/json ContentType.
 type CreateBrandJSONRequestBody = NewBrand
 
@@ -515,6 +762,18 @@ type UpdateLocationJSONRequestBody = LocationUpdate
 
 // SetAvailabilityJSONRequestBody defines body for SetAvailability for application/json ContentType.
 type SetAvailabilityJSONRequestBody = AvailabilityInput
+
+// UpdateBookingRulesJSONRequestBody defines body for UpdateBookingRules for application/json ContentType.
+type UpdateBookingRulesJSONRequestBody = BookingRulesInput
+
+// CreateReservationJSONRequestBody defines body for CreateReservation for application/json ContentType.
+type CreateReservationJSONRequestBody = StaffReservationInput
+
+// CreateTableJSONRequestBody defines body for CreateTable for application/json ContentType.
+type CreateTableJSONRequestBody = TableInput
+
+// UpdateTableJSONRequestBody defines body for UpdateTable for application/json ContentType.
+type UpdateTableJSONRequestBody = TableInput
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
@@ -542,6 +801,15 @@ type AcceptInvitationJSONRequestBody = InvitationTokenInput
 
 // PreviewInvitationJSONRequestBody defines body for PreviewInvitation for application/json ContentType.
 type PreviewInvitationJSONRequestBody = InvitationTokenInput
+
+// CancelGuestReservationJSONRequestBody defines body for CancelGuestReservation for application/json ContentType.
+type CancelGuestReservationJSONRequestBody = ReservationToken
+
+// LookupReservationJSONRequestBody defines body for LookupReservation for application/json ContentType.
+type LookupReservationJSONRequestBody = ReservationToken
+
+// CreateGuestReservationJSONRequestBody defines body for CreateGuestReservation for application/json ContentType.
+type CreateGuestReservationJSONRequestBody = GuestReservationInput
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -575,6 +843,36 @@ type ServerInterface interface {
 	// SetAvailability 設定供應狀態
 	// (PUT /brands/{brand}/locations/{location}/availability/{item})
 	SetAvailability(c *gin.Context, brand BrandSlug, location LocationSlug, item ItemId)
+	// GetBookingRules 營業規則
+	// (GET /brands/{brand}/locations/{location}/booking-rules)
+	GetBookingRules(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// UpdateBookingRules 儲存營業規則
+	// (PUT /brands/{brand}/locations/{location}/booking-rules)
+	UpdateBookingRules(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// ListReservations 某一天的訂位
+	// (GET /brands/{brand}/locations/{location}/reservations)
+	ListReservations(c *gin.Context, brand BrandSlug, location LocationSlug, params ListReservationsParams)
+	// CreateReservation 代顧客訂位
+	// (POST /brands/{brand}/locations/{location}/reservations)
+	CreateReservation(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// CancelReservation 取消訂位
+	// (POST /brands/{brand}/locations/{location}/reservations/{reservation}/cancel)
+	CancelReservation(c *gin.Context, brand BrandSlug, location LocationSlug, reservation ReservationId)
+	// MarkNoShow 標記顧客沒有到
+	// (POST /brands/{brand}/locations/{location}/reservations/{reservation}/no-show)
+	MarkNoShow(c *gin.Context, brand BrandSlug, location LocationSlug, reservation ReservationId)
+	// ListTables 桌位
+	// (GET /brands/{brand}/locations/{location}/tables)
+	ListTables(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// CreateTable 新增桌位
+	// (POST /brands/{brand}/locations/{location}/tables)
+	CreateTable(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// DeleteTable 移除桌位
+	// (DELETE /brands/{brand}/locations/{location}/tables/{table})
+	DeleteTable(c *gin.Context, brand BrandSlug, location LocationSlug, table TableId)
+	// UpdateTable 修改桌位
+	// (PUT /brands/{brand}/locations/{location}/tables/{table})
+	UpdateTable(c *gin.Context, brand BrandSlug, location LocationSlug, table TableId)
 	// ListMembers 成員列表（管理者）
 	// (GET /brands/{brand}/members)
 	ListMembers(c *gin.Context, brand BrandSlug)
@@ -623,12 +921,24 @@ type ServerInterface interface {
 	// GetMe 登入的人屬於哪些品牌
 	// (GET /me)
 	GetMe(c *gin.Context)
+	// CancelGuestReservation 顧客取消自己的訂位
+	// (POST /reservations/cancel)
+	CancelGuestReservation(c *gin.Context)
+	// LookupReservation 顧客查看自己的訂位
+	// (POST /reservations/lookup)
+	LookupReservation(c *gin.Context)
 	// GetShop 品牌與門市
 	// (GET /shops/{brand})
 	GetShop(c *gin.Context, brand BrandSlug)
+	// GetBookingDay 某一天可以訂位的時段
+	// (GET /shops/{brand}/locations/{location}/booking)
+	GetBookingDay(c *gin.Context, brand BrandSlug, location LocationSlug, params GetBookingDayParams)
 	// GetShopMenu 門市的菜單
 	// (GET /shops/{brand}/locations/{location}/menu)
 	GetShopMenu(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// CreateGuestReservation 線上訂位
+	// (POST /shops/{brand}/locations/{location}/reservations)
+	CreateGuestReservation(c *gin.Context, brand BrandSlug, location LocationSlug)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -921,6 +1231,393 @@ func (siw *ServerInterfaceWrapper) SetAvailability(c *gin.Context) {
 	}
 
 	siw.Handler.SetAvailability(c, brand, location, item)
+}
+
+// GetBookingRules operation middleware
+func (siw *ServerInterfaceWrapper) GetBookingRules(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetBookingRules(c, brand, location)
+}
+
+// UpdateBookingRules operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBookingRules(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateBookingRules(c, brand, location)
+}
+
+// ListReservations operation middleware
+func (siw *ServerInterfaceWrapper) ListReservations(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListReservationsParams
+
+	// ------------- Optional query parameter "date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "date", c.Request.URL.Query(), &params.Date, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter date: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListReservations(c, brand, location, params)
+}
+
+// CreateReservation operation middleware
+func (siw *ServerInterfaceWrapper) CreateReservation(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateReservation(c, brand, location)
+}
+
+// CancelReservation operation middleware
+func (siw *ServerInterfaceWrapper) CancelReservation(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "reservation" -------------
+	var reservation ReservationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reservation", c.Param("reservation"), &reservation, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter reservation: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CancelReservation(c, brand, location, reservation)
+}
+
+// MarkNoShow operation middleware
+func (siw *ServerInterfaceWrapper) MarkNoShow(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "reservation" -------------
+	var reservation ReservationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reservation", c.Param("reservation"), &reservation, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter reservation: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.MarkNoShow(c, brand, location, reservation)
+}
+
+// ListTables operation middleware
+func (siw *ServerInterfaceWrapper) ListTables(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListTables(c, brand, location)
+}
+
+// CreateTable operation middleware
+func (siw *ServerInterfaceWrapper) CreateTable(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateTable(c, brand, location)
+}
+
+// DeleteTable operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTable(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "table" -------------
+	var table TableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "table", c.Param("table"), &table, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter table: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteTable(c, brand, location, table)
+}
+
+// UpdateTable operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTable(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "table" -------------
+	var table TableId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "table", c.Param("table"), &table, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter table: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateTable(c, brand, location, table)
 }
 
 // ListMembers operation middleware
@@ -1329,6 +2026,32 @@ func (siw *ServerInterfaceWrapper) GetMe(c *gin.Context) {
 	siw.Handler.GetMe(c)
 }
 
+// CancelGuestReservation operation middleware
+func (siw *ServerInterfaceWrapper) CancelGuestReservation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CancelGuestReservation(c)
+}
+
+// LookupReservation operation middleware
+func (siw *ServerInterfaceWrapper) LookupReservation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LookupReservation(c)
+}
+
 // GetShop operation middleware
 func (siw *ServerInterfaceWrapper) GetShop(c *gin.Context) {
 
@@ -1352,6 +2075,59 @@ func (siw *ServerInterfaceWrapper) GetShop(c *gin.Context) {
 	}
 
 	siw.Handler.GetShop(c, brand)
+}
+
+// GetBookingDay operation middleware
+func (siw *ServerInterfaceWrapper) GetBookingDay(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBookingDayParams
+
+	// ------------- Required query parameter "partySize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "partySize", c.Request.URL.Query(), &params.PartySize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter partySize: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "date", c.Request.URL.Query(), &params.Date, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter date: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetBookingDay(c, brand, location, params)
 }
 
 // GetShopMenu operation middleware
@@ -1386,6 +2162,40 @@ func (siw *ServerInterfaceWrapper) GetShopMenu(c *gin.Context) {
 	}
 
 	siw.Handler.GetShopMenu(c, brand, location)
+}
+
+// CreateGuestReservation operation middleware
+func (siw *ServerInterfaceWrapper) CreateGuestReservation(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateGuestReservation(c, brand, location)
 }
 
 // GinServerOptions provides options for the Gin server.
@@ -1443,6 +2253,20 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/availability/:item", wrapper.SetAvailability)
 	router.GET(options.BaseURL+"/shops/:brand", wrapper.GetShop)
 	router.GET(options.BaseURL+"/shops/:brand/locations/:location/menu", wrapper.GetShopMenu)
+	router.GET(options.BaseURL+"/brands/:brand/locations/:location/booking-rules", wrapper.GetBookingRules)
+	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/booking-rules", wrapper.UpdateBookingRules)
+	router.GET(options.BaseURL+"/brands/:brand/locations/:location/tables", wrapper.ListTables)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/tables", wrapper.CreateTable)
+	router.DELETE(options.BaseURL+"/brands/:brand/locations/:location/tables/:table", wrapper.DeleteTable)
+	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/tables/:table", wrapper.UpdateTable)
+	router.GET(options.BaseURL+"/brands/:brand/locations/:location/reservations", wrapper.ListReservations)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/reservations", wrapper.CreateReservation)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/reservations/:reservation/cancel", wrapper.CancelReservation)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/reservations/:reservation/no-show", wrapper.MarkNoShow)
+	router.GET(options.BaseURL+"/shops/:brand/locations/:location/booking", wrapper.GetBookingDay)
+	router.POST(options.BaseURL+"/shops/:brand/locations/:location/reservations", wrapper.CreateGuestReservation)
+	router.POST(options.BaseURL+"/reservations/lookup", wrapper.LookupReservation)
+	router.POST(options.BaseURL+"/reservations/cancel", wrapper.CancelGuestReservation)
 }
 
 type ErrorJSONResponse Error
@@ -1817,6 +2641,379 @@ type SetAvailabilitydefaultJSONResponse struct {
 }
 
 func (response SetAvailabilitydefaultJSONResponse) VisitSetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingRulesRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+}
+
+type GetBookingRulesResponseObject interface {
+	VisitGetBookingRulesResponse(w http.ResponseWriter) error
+}
+
+type GetBookingRules200JSONResponse BookingRules
+
+func (response GetBookingRules200JSONResponse) VisitGetBookingRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingRulesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetBookingRulesdefaultJSONResponse) VisitGetBookingRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBookingRulesRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Body     *UpdateBookingRulesJSONRequestBody
+}
+
+type UpdateBookingRulesResponseObject interface {
+	VisitUpdateBookingRulesResponse(w http.ResponseWriter) error
+}
+
+type UpdateBookingRules204Response struct {
+}
+
+func (response UpdateBookingRules204Response) VisitUpdateBookingRulesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateBookingRulesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateBookingRulesdefaultJSONResponse) VisitUpdateBookingRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReservationsRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Params   ListReservationsParams
+}
+
+type ListReservationsResponseObject interface {
+	VisitListReservationsResponse(w http.ResponseWriter) error
+}
+
+type ListReservations200JSONResponse ReservationDay
+
+func (response ListReservations200JSONResponse) VisitListReservationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReservationsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListReservationsdefaultJSONResponse) VisitListReservationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReservationRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Body     *CreateReservationJSONRequestBody
+}
+
+type CreateReservationResponseObject interface {
+	VisitCreateReservationResponse(w http.ResponseWriter) error
+}
+
+type CreateReservation201Response struct {
+}
+
+func (response CreateReservation201Response) VisitCreateReservationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(201)
+	return nil
+}
+
+type CreateReservationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateReservationdefaultJSONResponse) VisitCreateReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelReservationRequestObject struct {
+	Brand       BrandSlug     `json:"brand"`
+	Location    LocationSlug  `json:"location"`
+	Reservation ReservationId `json:"reservation"`
+}
+
+type CancelReservationResponseObject interface {
+	VisitCancelReservationResponse(w http.ResponseWriter) error
+}
+
+type CancelReservation204Response struct {
+}
+
+func (response CancelReservation204Response) VisitCancelReservationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CancelReservationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CancelReservationdefaultJSONResponse) VisitCancelReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkNoShowRequestObject struct {
+	Brand       BrandSlug     `json:"brand"`
+	Location    LocationSlug  `json:"location"`
+	Reservation ReservationId `json:"reservation"`
+}
+
+type MarkNoShowResponseObject interface {
+	VisitMarkNoShowResponse(w http.ResponseWriter) error
+}
+
+type MarkNoShow204Response struct {
+}
+
+func (response MarkNoShow204Response) VisitMarkNoShowResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type MarkNoShowdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response MarkNoShowdefaultJSONResponse) VisitMarkNoShowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTablesRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+}
+
+type ListTablesResponseObject interface {
+	VisitListTablesResponse(w http.ResponseWriter) error
+}
+
+type ListTables200JSONResponse []Table
+
+func (response ListTables200JSONResponse) VisitListTablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTablesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListTablesdefaultJSONResponse) VisitListTablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTableRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Body     *CreateTableJSONRequestBody
+}
+
+type CreateTableResponseObject interface {
+	VisitCreateTableResponse(w http.ResponseWriter) error
+}
+
+type CreateTable201JSONResponse Created
+
+func (response CreateTable201JSONResponse) VisitCreateTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTabledefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateTabledefaultJSONResponse) VisitCreateTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTableRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Table    TableId      `json:"table"`
+}
+
+type DeleteTableResponseObject interface {
+	VisitDeleteTableResponse(w http.ResponseWriter) error
+}
+
+type DeleteTable204Response struct {
+}
+
+func (response DeleteTable204Response) VisitDeleteTableResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteTabledefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response DeleteTabledefaultJSONResponse) VisitDeleteTableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTableRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Table    TableId      `json:"table"`
+	Body     *UpdateTableJSONRequestBody
+}
+
+type UpdateTableResponseObject interface {
+	VisitUpdateTableResponse(w http.ResponseWriter) error
+}
+
+type UpdateTable204Response struct {
+}
+
+func (response UpdateTable204Response) VisitUpdateTableResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateTabledefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateTabledefaultJSONResponse) VisitUpdateTableResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -2404,6 +3601,78 @@ func (response GetMedefaultJSONResponse) VisitGetMeResponse(w http.ResponseWrite
 	return err
 }
 
+type CancelGuestReservationRequestObject struct {
+	Body *CancelGuestReservationJSONRequestBody
+}
+
+type CancelGuestReservationResponseObject interface {
+	VisitCancelGuestReservationResponse(w http.ResponseWriter) error
+}
+
+type CancelGuestReservation204Response struct {
+}
+
+func (response CancelGuestReservation204Response) VisitCancelGuestReservationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CancelGuestReservationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CancelGuestReservationdefaultJSONResponse) VisitCancelGuestReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LookupReservationRequestObject struct {
+	Body *LookupReservationJSONRequestBody
+}
+
+type LookupReservationResponseObject interface {
+	VisitLookupReservationResponse(w http.ResponseWriter) error
+}
+
+type LookupReservation200JSONResponse GuestReservation
+
+func (response LookupReservation200JSONResponse) VisitLookupReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LookupReservationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response LookupReservationdefaultJSONResponse) VisitLookupReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetShopRequestObject struct {
 	Brand BrandSlug `json:"brand"`
 }
@@ -2432,6 +3701,47 @@ type GetShopdefaultJSONResponse struct {
 }
 
 func (response GetShopdefaultJSONResponse) VisitGetShopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingDayRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Params   GetBookingDayParams
+}
+
+type GetBookingDayResponseObject interface {
+	VisitGetBookingDayResponse(w http.ResponseWriter) error
+}
+
+type GetBookingDay200JSONResponse BookingDay
+
+func (response GetBookingDay200JSONResponse) VisitGetBookingDayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingDaydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetBookingDaydefaultJSONResponse) VisitGetBookingDayResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -2483,6 +3793,47 @@ func (response GetShopMenudefaultJSONResponse) VisitGetShopMenuResponse(w http.R
 	return err
 }
 
+type CreateGuestReservationRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Body     *CreateGuestReservationJSONRequestBody
+}
+
+type CreateGuestReservationResponseObject interface {
+	VisitCreateGuestReservationResponse(w http.ResponseWriter) error
+}
+
+type CreateGuestReservation201JSONResponse ReservationToken
+
+func (response CreateGuestReservation201JSONResponse) VisitCreateGuestReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateGuestReservationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateGuestReservationdefaultJSONResponse) VisitCreateGuestReservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// CreateBrand 開店：建立品牌與第一家門市
@@ -2515,6 +3866,36 @@ type StrictServerInterface interface {
 	// SetAvailability 設定供應狀態
 	// (PUT /brands/{brand}/locations/{location}/availability/{item})
 	SetAvailability(ctx context.Context, request SetAvailabilityRequestObject) (SetAvailabilityResponseObject, error)
+	// GetBookingRules 營業規則
+	// (GET /brands/{brand}/locations/{location}/booking-rules)
+	GetBookingRules(ctx context.Context, request GetBookingRulesRequestObject) (GetBookingRulesResponseObject, error)
+	// UpdateBookingRules 儲存營業規則
+	// (PUT /brands/{brand}/locations/{location}/booking-rules)
+	UpdateBookingRules(ctx context.Context, request UpdateBookingRulesRequestObject) (UpdateBookingRulesResponseObject, error)
+	// ListReservations 某一天的訂位
+	// (GET /brands/{brand}/locations/{location}/reservations)
+	ListReservations(ctx context.Context, request ListReservationsRequestObject) (ListReservationsResponseObject, error)
+	// CreateReservation 代顧客訂位
+	// (POST /brands/{brand}/locations/{location}/reservations)
+	CreateReservation(ctx context.Context, request CreateReservationRequestObject) (CreateReservationResponseObject, error)
+	// CancelReservation 取消訂位
+	// (POST /brands/{brand}/locations/{location}/reservations/{reservation}/cancel)
+	CancelReservation(ctx context.Context, request CancelReservationRequestObject) (CancelReservationResponseObject, error)
+	// MarkNoShow 標記顧客沒有到
+	// (POST /brands/{brand}/locations/{location}/reservations/{reservation}/no-show)
+	MarkNoShow(ctx context.Context, request MarkNoShowRequestObject) (MarkNoShowResponseObject, error)
+	// ListTables 桌位
+	// (GET /brands/{brand}/locations/{location}/tables)
+	ListTables(ctx context.Context, request ListTablesRequestObject) (ListTablesResponseObject, error)
+	// CreateTable 新增桌位
+	// (POST /brands/{brand}/locations/{location}/tables)
+	CreateTable(ctx context.Context, request CreateTableRequestObject) (CreateTableResponseObject, error)
+	// DeleteTable 移除桌位
+	// (DELETE /brands/{brand}/locations/{location}/tables/{table})
+	DeleteTable(ctx context.Context, request DeleteTableRequestObject) (DeleteTableResponseObject, error)
+	// UpdateTable 修改桌位
+	// (PUT /brands/{brand}/locations/{location}/tables/{table})
+	UpdateTable(ctx context.Context, request UpdateTableRequestObject) (UpdateTableResponseObject, error)
 	// ListMembers 成員列表（管理者）
 	// (GET /brands/{brand}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -2563,12 +3944,24 @@ type StrictServerInterface interface {
 	// GetMe 登入的人屬於哪些品牌
 	// (GET /me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// CancelGuestReservation 顧客取消自己的訂位
+	// (POST /reservations/cancel)
+	CancelGuestReservation(ctx context.Context, request CancelGuestReservationRequestObject) (CancelGuestReservationResponseObject, error)
+	// LookupReservation 顧客查看自己的訂位
+	// (POST /reservations/lookup)
+	LookupReservation(ctx context.Context, request LookupReservationRequestObject) (LookupReservationResponseObject, error)
 	// GetShop 品牌與門市
 	// (GET /shops/{brand})
 	GetShop(ctx context.Context, request GetShopRequestObject) (GetShopResponseObject, error)
+	// GetBookingDay 某一天可以訂位的時段
+	// (GET /shops/{brand}/locations/{location}/booking)
+	GetBookingDay(ctx context.Context, request GetBookingDayRequestObject) (GetBookingDayResponseObject, error)
 	// GetShopMenu 門市的菜單
 	// (GET /shops/{brand}/locations/{location}/menu)
 	GetShopMenu(ctx context.Context, request GetShopMenuRequestObject) (GetShopMenuResponseObject, error)
+	// CreateGuestReservation 線上訂位
+	// (POST /shops/{brand}/locations/{location}/reservations)
+	CreateGuestReservation(ctx context.Context, request CreateGuestReservationRequestObject) (CreateGuestReservationResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -2977,6 +4370,353 @@ func (sh *strictHandler) SetAvailability(ctx *gin.Context, brand BrandSlug, loca
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(SetAvailabilityResponseObject); ok {
 		if err := validResponse.VisitSetAvailabilityResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBookingRules operation middleware
+func (sh *strictHandler) GetBookingRules(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request GetBookingRulesRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetBookingRules(ctx, request.(GetBookingRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBookingRules")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetBookingRulesResponseObject); ok {
+		if err := validResponse.VisitGetBookingRulesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateBookingRules operation middleware
+func (sh *strictHandler) UpdateBookingRules(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request UpdateBookingRulesRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	var body UpdateBookingRulesJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateBookingRules(ctx, request.(UpdateBookingRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateBookingRules")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateBookingRulesResponseObject); ok {
+		if err := validResponse.VisitUpdateBookingRulesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListReservations operation middleware
+func (sh *strictHandler) ListReservations(ctx *gin.Context, brand BrandSlug, location LocationSlug, params ListReservationsParams) {
+	var request ListReservationsRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListReservations(ctx, request.(ListReservationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListReservations")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListReservationsResponseObject); ok {
+		if err := validResponse.VisitListReservationsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateReservation operation middleware
+func (sh *strictHandler) CreateReservation(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request CreateReservationRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	var body CreateReservationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateReservation(ctx, request.(CreateReservationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateReservation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateReservationResponseObject); ok {
+		if err := validResponse.VisitCreateReservationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelReservation operation middleware
+func (sh *strictHandler) CancelReservation(ctx *gin.Context, brand BrandSlug, location LocationSlug, reservation ReservationId) {
+	var request CancelReservationRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Reservation = reservation
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CancelReservation(ctx, request.(CancelReservationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelReservation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CancelReservationResponseObject); ok {
+		if err := validResponse.VisitCancelReservationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MarkNoShow operation middleware
+func (sh *strictHandler) MarkNoShow(ctx *gin.Context, brand BrandSlug, location LocationSlug, reservation ReservationId) {
+	var request MarkNoShowRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Reservation = reservation
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.MarkNoShow(ctx, request.(MarkNoShowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MarkNoShow")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(MarkNoShowResponseObject); ok {
+		if err := validResponse.VisitMarkNoShowResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTables operation middleware
+func (sh *strictHandler) ListTables(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request ListTablesRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListTables(ctx, request.(ListTablesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTables")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListTablesResponseObject); ok {
+		if err := validResponse.VisitListTablesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTable operation middleware
+func (sh *strictHandler) CreateTable(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request CreateTableRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	var body CreateTableJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateTable(ctx, request.(CreateTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTable")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateTableResponseObject); ok {
+		if err := validResponse.VisitCreateTableResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTable operation middleware
+func (sh *strictHandler) DeleteTable(ctx *gin.Context, brand BrandSlug, location LocationSlug, table TableId) {
+	var request DeleteTableRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Table = table
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DeleteTable(ctx, request.(DeleteTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTable")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteTableResponseObject); ok {
+		if err := validResponse.VisitDeleteTableResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTable operation middleware
+func (sh *strictHandler) UpdateTable(ctx *gin.Context, brand BrandSlug, location LocationSlug, table TableId) {
+	var request UpdateTableRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Table = table
+
+	var body UpdateTableJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateTable(ctx, request.(UpdateTableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTable")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateTableResponseObject); ok {
+		if err := validResponse.VisitUpdateTableResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -3560,6 +5300,90 @@ func (sh *strictHandler) GetMe(ctx *gin.Context) {
 	}
 }
 
+// CancelGuestReservation operation middleware
+func (sh *strictHandler) CancelGuestReservation(ctx *gin.Context) {
+	var request CancelGuestReservationRequestObject
+
+	var body CancelGuestReservationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CancelGuestReservation(ctx, request.(CancelGuestReservationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelGuestReservation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CancelGuestReservationResponseObject); ok {
+		if err := validResponse.VisitCancelGuestReservationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LookupReservation operation middleware
+func (sh *strictHandler) LookupReservation(ctx *gin.Context) {
+	var request LookupReservationRequestObject
+
+	var body LookupReservationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.LookupReservation(ctx, request.(LookupReservationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LookupReservation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(LookupReservationResponseObject); ok {
+		if err := validResponse.VisitLookupReservationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetShop operation middleware
 func (sh *strictHandler) GetShop(ctx *gin.Context, brand BrandSlug) {
 	var request GetShopRequestObject
@@ -3579,6 +5403,34 @@ func (sh *strictHandler) GetShop(ctx *gin.Context, brand BrandSlug) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetShopResponseObject); ok {
 		if err := validResponse.VisitGetShopResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBookingDay operation middleware
+func (sh *strictHandler) GetBookingDay(ctx *gin.Context, brand BrandSlug, location LocationSlug, params GetBookingDayParams) {
+	var request GetBookingDayRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetBookingDay(ctx, request.(GetBookingDayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBookingDay")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetBookingDayResponseObject); ok {
+		if err := validResponse.VisitGetBookingDayResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -3613,85 +5465,156 @@ func (sh *strictHandler) GetShopMenu(ctx *gin.Context, brand BrandSlug, location
 	}
 }
 
+// CreateGuestReservation operation middleware
+func (sh *strictHandler) CreateGuestReservation(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request CreateGuestReservationRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	var body CreateGuestReservationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateGuestReservation(ctx, request.(CreateGuestReservationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateGuestReservation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateGuestReservationResponseObject); ok {
+		if err := validResponse.VisitCreateGuestReservationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"vuF/DAA=",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

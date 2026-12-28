@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // 正式環境的映像檔沒有時區資料庫，直接編進執行檔。
 
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/gin-gonic/gin"
@@ -20,7 +21,9 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 )
 
 // version 在建置時用 -ldflags "-X main.version=..." 注入，本機開發是 dev。
@@ -59,6 +62,11 @@ func run() error {
 		return fmt.Errorf("讀取 AWS 設定失敗：%w", err)
 	}
 
+	var mail reservation.Mailer = mailer.NewSES(awsCfg, cfg.MailFrom)
+	if cfg.SMTPAddr != "" {
+		mail = mailer.SMTP{Addr: cfg.SMTPAddr, From: cfg.MailFrom}
+	}
+
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		Logger:   logger,
 		Version:  version,
@@ -67,6 +75,8 @@ func run() error {
 		Images: objectstore.New(awsCfg, objectstore.Config{
 			Bucket: cfg.ImageBucket, PublicURL: cfg.ImageBaseURL, Endpoint: cfg.S3Endpoint,
 		}),
+		Mailer:  mail,
+		SiteURL: cfg.SiteURL,
 	})
 	if err != nil {
 		return fmt.Errorf("建立 router 失敗：%w", err)
@@ -83,6 +93,8 @@ func run() error {
 	// 收到 Ctrl+C（SIGINT）或部署時的 SIGTERM 就開始優雅關閉。
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	go reservation.AnonymizeDaily(ctx, pool, logger)
 
 	errCh := make(chan error, 1)
 	go func() {

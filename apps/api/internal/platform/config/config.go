@@ -7,6 +7,7 @@ package config
 import (
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"strconv"
 )
@@ -36,6 +37,12 @@ type Config struct {
 	ImageBaseURL string
 	// S3Endpoint 只有本機的模擬 S3 才需要。
 	S3Endpoint string
+
+	// SiteURL 是產品首頁的網址，寄給顧客的連結由它加上品牌子網域。
+	SiteURL url.URL
+	// MailFrom 是寄件人。有設定 SMTPAddr 就用 SMTP（本機的 Mailpit），否則用 Amazon SES。
+	MailFrom string
+	SMTPAddr string
 }
 
 // Load 讀取環境變數並驗證；任何一項不合法就回傳錯誤，讓程式在啟動時就失敗，
@@ -78,6 +85,7 @@ func load(getenv func(string) string) (Config, error) {
 		"OIDC_CLIENT_ID": &cfg.OIDCClientID,
 		"IMAGE_BUCKET":   &cfg.ImageBucket,
 		"IMAGE_BASE_URL": &cfg.ImageBaseURL,
+		"MAIL_FROM":      &cfg.MailFrom,
 	} {
 		if *target = getenv(name); *target == "" {
 			return Config{}, fmt.Errorf("沒有設定 %s", name)
@@ -85,6 +93,13 @@ func load(getenv func(string) string) (Config, error) {
 	}
 
 	cfg.S3Endpoint = getenv("S3_ENDPOINT")
+	cfg.SMTPAddr = getenv("SMTP_ADDR")
+
+	site, err := url.Parse(getenv("SITE_URL"))
+	if err != nil || site.Host == "" || (site.Scheme != "http" && site.Scheme != "https") {
+		return Config{}, fmt.Errorf("SITE_URL 必須是完整的網址，收到 %q", getenv("SITE_URL"))
+	}
+	cfg.SiteURL = *site
 
 	return cfg, nil
 }

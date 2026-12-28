@@ -6,6 +6,7 @@ package dbgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -13,9 +14,14 @@ import (
 type Querier interface {
 	// 檢查與標記在同一個 UPDATE 完成，兩個人同時使用同一個連結時只有一個會成功。
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
+	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
+	ArchiveTable(ctx context.Context, arg ArchiveTableParams) (int64, error)
 	AssignInvitationLocations(ctx context.Context, arg AssignInvitationLocationsParams) (int64, error)
 	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
+	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
+	// 只有還在等待的訂位可以取消或標記未到；重複操作不會影響任何資料。
+	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
@@ -26,8 +32,11 @@ type Querier interface {
 	// 新的分類排在最後。
 	CreateMenuCategory(ctx context.Context, arg CreateMenuCategoryParams) (uuid.UUID, error)
 	CreateMenuItem(ctx context.Context, arg CreateMenuItemParams) (uuid.UUID, error)
+	CreateOpeningHours(ctx context.Context, arg CreateOpeningHoursParams) error
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
+	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
+	CreateTable(ctx context.Context, arg CreateTableParams) (uuid.UUID, error)
 	DeleteItemOptionGroups(ctx context.Context, menuItemID uuid.UUID) error
 	DeleteMember(ctx context.Context, id uuid.UUID) error
 	DeleteMenuCategory(ctx context.Context, id uuid.UUID) (int64, error)
@@ -36,11 +45,16 @@ type Querier interface {
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
+	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
+	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
+	HoldTables(ctx context.Context, arg HoldTablesParams) error
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
 	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
+	// 和指定時間範圍重疊的桌位佔用。
+	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
 	// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
 	ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error)
 	ListLocations(ctx context.Context) ([]Location, error)
@@ -50,23 +64,32 @@ type Querier interface {
 	ListMenuItems(ctx context.Context) ([]MenuItem, error)
 	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
 	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
+	ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([]ListOpeningHoursRow, error)
 	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
 	ListOptions(ctx context.Context) ([]Option, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
+	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
+	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。
 	LockBrand(ctx context.Context, id uuid.UUID) error
+	// 讓同一家門市的桌位分配排隊執行：後面的人等前面的 commit，看到的才是最新的空桌。
+	LockLocation(ctx context.Context, id uuid.UUID) error
 	// 依陣列的順序重新編號。
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
 	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
 	Ping(ctx context.Context) (int32, error)
+	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
+	TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error)
+	UpdateBookingRules(ctx context.Context, arg UpdateBookingRulesParams) error
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
+	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

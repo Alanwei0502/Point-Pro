@@ -1,0 +1,28 @@
+// 日曆日期一律用 YYYY-MM-DD 字串，不含時區；計算時當成 UTC，才不會受執行環境的時區影響。
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// 網址上的日期是使用者可以亂改的值，格式不對或不存在的日期都當成沒有指定。
+export function parseDate(value: string | string[] | undefined): string | undefined {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return undefined;
+  }
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(value) ? value : undefined;
+}
+
+// 給 format.dateTime(calendarDate(date), dayFormat) 使用。
+export const calendarDate = (date: string) => new Date(`${date}T00:00:00Z`);
+
+export const dayFormat = {
+  timeZone: "UTC",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  weekday: "short",
+} as const;
+
+export const clockFormat = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
