@@ -374,12 +374,6 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
         {frame.dialog === "cash" && (
           <>
             <p className="text-3xl font-semibold tabular-nums">{money(total)}</p>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <span className="flex h-9 items-center justify-center rounded-lg border border-primary bg-primary text-primary-foreground">
-                {t("PaymentMethod.cash")}
-              </span>
-              <span className="flex h-9 items-center justify-center rounded-lg border">{t("PaymentMethod.card")}</span>
-            </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">{t("Checkout.method")}</span>
               <div className="grid grid-cols-2 gap-2">
