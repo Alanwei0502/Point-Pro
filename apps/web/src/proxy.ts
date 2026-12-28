@@ -1,11 +1,61 @@
 import createMiddleware from "next-intl/middleware";
+import { NextRequest, NextResponse } from "next/server";
 
 import { routing } from "./i18n/routing";
+import { ACCESS_COOKIE, clearTokens, REFRESH_COOKIE, saveTokens } from "./lib/auth/cookies";
+import { refreshTokens, type Tokens } from "./lib/auth/oidc";
+import { env } from "./lib/env";
+import { internalPath, siteOf } from "./lib/hosts";
+
+const localize = createMiddleware(routing);
 
 // Next.js 16 的 proxy（以前叫 middleware）：每個請求進到頁面之前先經過這裡。
-// 目前只做語系：讀 cookie / Accept-Language 決定語系，內部改寫到 /[locale]/...。
-// 之後的子網域（{brand}.pointpro.xxx）也會在這裡改寫。
-export default createMiddleware(routing);
+//   1. 依網域決定是產品首頁、後台還是某個品牌的顧客頁面
+//   2. 後台：沒有登入就跳到登入頁；access token 過期就用 refresh token 換新的
+//   3. 決定語系，內部改寫到 /[locale]/...
+export default async function proxy(request: NextRequest) {
+  const site = siteOf(request.headers.get("host") ?? "", env.rootDomain);
+  const { pathname, search } = request.nextUrl;
+
+  if (pathname === "/auth" || pathname.startsWith("/auth/")) {
+    // 登入、回跳、登出是 Route Handler，不分語系，而且只存在於後台網域。
+    return site.kind === "app" ? NextResponse.next() : new NextResponse(null, { status: 404 });
+  }
+
+  let renewed: Tokens | undefined;
+  if (site.kind === "app" && !request.cookies.has(ACCESS_COOKIE)) {
+    renewed = await renew(request.cookies.get(REFRESH_COOKIE)?.value);
+    if (!renewed) {
+      const login = new URL("/auth/login", env.appUrl);
+      login.searchParams.set("returnTo", pathname + search);
+      const response = NextResponse.redirect(login);
+      clearTokens(response.cookies);
+      return response;
+    }
+    // 這次請求的頁面也要拿得到新的 token，不能等瀏覽器下次帶上來。
+    request.cookies.set(ACCESS_COOKIE, renewed.accessToken);
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = internalPath(site, pathname);
+  const response = localize(new NextRequest(url, { headers: request.headers }));
+  if (renewed) {
+    saveTokens(response.cookies, renewed);
+  }
+  return response;
+}
+
+async function renew(refreshToken: string | undefined): Promise<Tokens | undefined> {
+  if (!refreshToken) {
+    return undefined;
+  }
+  try {
+    return await refreshTokens(refreshToken);
+  } catch {
+    // refresh token 過期、被撤銷，或本機的登入服務重新啟動過：重新登入。
+    return undefined;
+  }
+}
 
 export const config = {
   // 排除 /api、Next.js 內部檔案與有副檔名的靜態檔。

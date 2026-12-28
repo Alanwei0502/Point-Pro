@@ -25,10 +25,23 @@ func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx
 		return errors.New("沒有指定品牌")
 	}
 
+	return withSetting(ctx, db, "app.brand_id", brandID.String(), fn)
+}
+
+// AsUser 開一個交易執行 fn，交易裡可以用 my_memberships 查詢 sub 這個人屬於哪些品牌。
+// 這時還沒有選定品牌，所以看不到任何業務資料。
+func AsUser(ctx context.Context, db Beginner, sub string, fn func(tx pgx.Tx) error) error {
+	if sub == "" {
+		return errors.New("沒有指定登入的人")
+	}
+	return withSetting(ctx, db, "app.user_sub", sub, fn)
+}
+
+func withSetting(ctx context.Context, db Beginner, name, value string, fn func(tx pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		// 第三個參數 true 代表只在這個交易內有效，連線還給連線池後不會留給下一個請求。
-		if _, err := tx.Exec(ctx, "SELECT set_config('app.brand_id', $1, true)", brandID.String()); err != nil {
-			return fmt.Errorf("設定目前的品牌失敗：%w", err)
+		if _, err := tx.Exec(ctx, "SELECT set_config($1, $2, true)", name, value); err != nil {
+			return fmt.Errorf("設定 %s 失敗：%w", name, err)
 		}
 		return fn(tx)
 	})

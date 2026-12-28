@@ -19,5 +19,17 @@
     "label": "語言",
     "zh-TW": "繁體中文",
     "en": "English"
+  },
+  "AppHome": {
+    "title": "Point Pro 後台",
+    "logout": "登出",
+    "loading": "載入中⋯",
+    "signedInAs": "已登入：{email}",
+    "noBrand": "你還沒有加入任何品牌。"
+  },
+  "Role": {
+    "admin": "管理者",
+    "manager": "店長",
+    "staff": "店員"
   }
 }

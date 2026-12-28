@@ -38,7 +38,7 @@ services:
       retries: 30
 
   api:
-    build:
+    build: &api-build
       context: apps/api
       args:
         UID: ${HOST_UID:-1000}
@@ -64,8 +64,13 @@ services:
       PORT: "8080"
       HOME: /home/dev
       GOCACHE: /home/dev/.cache/go-build
-      # make migrate 用這個連資料庫；API 本身還沒有用到，之後的切片直接讀。
-      DATABASE_URL: postgres://pointpro:pointpro@db:5432/pointpro?sslmode=disable
+      # API 用權限較小的 pointpro_app，RLS 才會生效；make migrate 用資料表擁有者，
+      # 並在套用完之後把 pointpro_app 的密碼設成 APP_DATABASE_PASSWORD。
+      DATABASE_URL: postgres://pointpro_app:pointpro_app@db:5432/pointpro?sslmode=disable
+      MIGRATE_DATABASE_URL: postgres://pointpro:pointpro@db:5432/pointpro?sslmode=disable
+      APP_DATABASE_PASSWORD: pointpro_app
+      OIDC_ISSUER: http://idp:8090
+      OIDC_CLIENT_ID: point-pro
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod
@@ -79,6 +84,35 @@ services:
       timeout: 3s
       retries: 30
       # 第一次啟動要下載 Go module 並編譯，給久一點。
+      start_period: 180s
+
+  # 本機的登入服務，代替 Cognito：輸入任何 email 就能登入（見 apps/api/internal/devidp）。
+  idp:
+    build: *api-build
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /src
+    command: ["go", "run", "./cmd/devidp"]
+    environment:
+      HOME: /home/dev
+      GOCACHE: /home/dev/.cache/go-build
+      # web 與 api 在容器網路裡連 OIDC_ISSUER，瀏覽器則連 PUBLIC_URL。
+      OIDC_ISSUER: http://idp:8090
+      PUBLIC_URL: http://localhost:8090
+      OIDC_CLIENT_ID: point-pro
+      OIDC_CLIENT_SECRET: local-only
+      REDIRECT_URIS: http://app.localhost/auth/callback
+      LOGOUT_URIS: http://app.localhost/
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - ./apps/api:/src
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/home/dev/.cache/go-build
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8090/.well-known/openid-configuration"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
       start_period: 180s
 
   web:
@@ -102,6 +136,13 @@ services:
     environment:
       # 在容器網路裡用服務名稱連 Go API（Next.js 在伺服器端呼叫，見 src/lib/api/client.ts）。
       API_URL: http://api:8080
+      # 後台在 app. 子網域，各品牌的顧客頁面在自己的子網域（ADR-0008）。
+      # 瀏覽器會把 *.localhost 都指向本機，不用改 hosts 檔。
+      ROOT_DOMAIN: localhost
+      APP_URL: http://app.localhost
+      OIDC_ISSUER: http://idp:8090
+      OIDC_CLIENT_ID: point-pro
+      OIDC_CLIENT_SECRET: local-only
       HOME: /home/dev
       NEXT_TELEMETRY_DISABLED: "1"
       npm_config_store_dir: /pnpm-store

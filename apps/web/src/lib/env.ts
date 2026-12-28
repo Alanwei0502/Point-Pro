@@ -1,0 +1,30 @@
+import "server-only";
+
+// 伺服器端的設定。執行時才讀取（不是建置時），同一份映像檔才能用在不同環境。
+export const env = {
+  // 主網域：後台是 app.{rootDomain}，顧客頁面是 {brand}.{rootDomain}。
+  get rootDomain() {
+    return process.env.ROOT_DOMAIN ?? "localhost";
+  },
+  // 後台的完整網址，用來組登入後的回跳網址。
+  get appUrl() {
+    return process.env.APP_URL ?? "http://app.localhost";
+  },
+  get oidcIssuer() {
+    return required("OIDC_ISSUER");
+  },
+  get oidcClientId() {
+    return required("OIDC_CLIENT_ID");
+  },
+  get oidcClientSecret() {
+    return required("OIDC_CLIENT_SECRET");
+  },
+};
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`沒有設定環境變數 ${name}`);
+  }
+  return value;
+}

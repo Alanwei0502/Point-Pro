@@ -19,5 +19,17 @@
     "label": "Language",
     "zh-TW": "繁體中文",
     "en": "English"
+  },
+  "AppHome": {
+    "title": "Point Pro back office",
+    "logout": "Log out",
+    "loading": "Loading…",
+    "signedInAs": "Signed in as {email}",
+    "noBrand": "You are not a member of any brand yet."
+  },
+  "Role": {
+    "admin": "Admin",
+    "manager": "Manager",
+    "staff": "Staff"
   }
 }

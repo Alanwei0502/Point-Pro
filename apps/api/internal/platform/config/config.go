@@ -24,6 +24,12 @@ type Config struct {
 	Env      Env
 	Port     int
 	LogLevel slog.Level
+
+	// DatabaseURL 以 pointpro_app 角色連線，不能用資料表擁有者，否則 RLS 不會生效（ADR-0008）。
+	DatabaseURL string
+	// OIDCIssuer 與 OIDCClientID 用來驗證 access token。本機是 cmd/devidp，正式環境是 Cognito。
+	OIDCIssuer   string
+	OIDCClientID string
 }
 
 // Load 讀取環境變數並驗證；任何一項不合法就回傳錯誤，讓程式在啟動時就失敗，
@@ -57,6 +63,16 @@ func load(getenv func(string) string) (Config, error) {
 	if v := getenv("LOG_LEVEL"); v != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(v)); err != nil {
 			return Config{}, fmt.Errorf("LOG_LEVEL 必須是 debug、info、warn 或 error，收到 %q", v)
+		}
+	}
+
+	for name, target := range map[string]*string{
+		"DATABASE_URL":   &cfg.DatabaseURL,
+		"OIDC_ISSUER":    &cfg.OIDCIssuer,
+		"OIDC_CLIENT_ID": &cfg.OIDCClientID,
+	} {
+		if *target = getenv(name); *target == "" {
+			return Config{}, fmt.Errorf("沒有設定 %s", name)
 		}
 	}
 

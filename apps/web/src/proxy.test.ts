@@ -1,7 +1,11 @@
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
 
-import { config } from "./proxy";
+import { refreshTokens } from "./lib/auth/oidc";
+import proxy, { config } from "./proxy";
+
+vi.mock("./lib/auth/oidc", () => ({ refreshTokens: vi.fn() }));
 
 function runsOn(url: string) {
   return unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
@@ -21,4 +25,55 @@ describe("proxy 的 matcher", () => {
       expect(runsOn(url)).toBe(false);
     },
   );
+});
+
+function visit(url: string, cookie = "") {
+  const { host } = new URL(url);
+  return proxy(new NextRequest(url, { headers: { host, cookie, "accept-language": "zh-TW" } }));
+}
+
+// 內部改寫後的路徑；使用者看到的網址不變。
+const rewrittenTo = (response: Response) =>
+  new URL(response.headers.get("x-middleware-rewrite") ?? "http://none").pathname;
+
+describe("proxy 依網域分流", () => {
+  it.each([
+    ["http://localhost/", "/zh-TW/site"],
+    ["http://sushi-go.localhost/main/menu", "/zh-TW/shop/sushi-go/main/menu"],
+  ])("%s 改寫到 %s，不需要登入", async (url, path) => {
+    expect(rewrittenTo(await visit(url))).toBe(path);
+  });
+
+  it("登入的路徑只存在於後台網域", async () => {
+    expect((await visit("http://sushi-go.localhost/auth/login")).status).toBe(404);
+  });
+});
+
+describe("proxy 保護後台", () => {
+  it("沒有登入時跳到登入頁，並記住原本要去的頁面", async () => {
+    const response = await visit("http://app.localhost/sushi-go/main?tab=1");
+    expect(response.headers.get("location")).toBe(
+      "http://app.localhost/auth/login?returnTo=%2Fsushi-go%2Fmain%3Ftab%3D1",
+    );
+  });
+
+  it("已登入時顯示後台頁面", async () => {
+    const response = await visit("http://app.localhost/sushi-go/main", "pp_access=token");
+    expect(rewrittenTo(response)).toBe("/zh-TW/app/sushi-go/main");
+  });
+
+  it("access token 過期時換新的，這次請求就用得到，也存回瀏覽器", async () => {
+    vi.mocked(refreshTokens).mockResolvedValueOnce({ accessToken: "new-token", expiresIn: 3600 });
+    const response = await visit("http://app.localhost/", "pp_refresh=refresh");
+    expect(refreshTokens).toHaveBeenCalledWith("refresh");
+    expect(response.headers.get("x-middleware-request-cookie")).toContain("pp_access=new-token");
+    expect(response.headers.get("set-cookie")).toContain("pp_access=new-token");
+    expect(response.headers.get("set-cookie")).toContain("HttpOnly");
+  });
+
+  it("refresh token 也失效時重新登入", async () => {
+    vi.mocked(refreshTokens).mockRejectedValueOnce(new Error("invalid_grant"));
+    const response = await visit("http://app.localhost/", "pp_refresh=old");
+    expect(response.headers.get("location")).toContain("/auth/login");
+  });
 });

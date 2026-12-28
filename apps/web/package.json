@@ -20,6 +20,7 @@
     "next": "16.5.0",
     "next-intl": "4.16.3",
     "openapi-fetch": "0.17.0",
+    "openid-client": "^6.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",

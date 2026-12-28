@@ -6,3 +6,5 @@ generate:
   models: true
   gin-server: true
   strict-server: true
+  # 把契約編進執行檔，執行時依它檢查請求內容與是否要登入（internal/httpserver/validate.go）。
+  embedded-spec: true

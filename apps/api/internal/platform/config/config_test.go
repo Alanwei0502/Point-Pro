@@ -5,8 +5,21 @@ import (
 	"testing"
 )
 
+// required 是沒有預設值、一定要設定的環境變數。
+var required = map[string]string{
+	"DATABASE_URL":   "postgres://localhost/test",
+	"OIDC_ISSUER":    "http://localhost:8090",
+	"OIDC_CLIENT_ID": "point-pro",
+}
+
+// fakeEnv 以 required 為底，再用 m 覆蓋。
 func fakeEnv(m map[string]string) func(string) string {
-	return func(k string) string { return m[k] }
+	return func(k string) string {
+		if v, ok := m[k]; ok {
+			return v
+		}
+		return required[k]
+	}
 }
 
 func TestLoadDefaults(t *testing.T) {
@@ -44,6 +57,16 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if _, err := load(fakeEnv(env)); err == nil {
 				t.Error("應該要回傳錯誤")
+			}
+		})
+	}
+}
+
+func TestLoadRequiresSettings(t *testing.T) {
+	for name := range required {
+		t.Run(name, func(t *testing.T) {
+			if _, err := load(fakeEnv(map[string]string{name: ""})); err == nil {
+				t.Errorf("沒有設定 %s 應該要失敗", name)
 			}
 		})
 	}

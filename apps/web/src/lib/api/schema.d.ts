@@ -24,10 +24,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 登入的人屬於哪些品牌
+         * @description 剛註冊、還沒建立或加入任何品牌的人，`memberships` 是空的。
+         */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Error: {
+            /** @example not_found */
+            code: string;
+            /** @example brand not found */
+            message: string;
+        };
+        /**
+         * @description admin 是管理者、manager 是店長、staff 是店員。
+         * @enum {string}
+         */
+        MemberRole: "admin" | "manager" | "staff";
+        Membership: {
+            /** @example sushi-go */
+            brandSlug: string;
+            /** @example 壽司購 */
+            brandName: string;
+            role: components["schemas"]["MemberRole"];
+            /** @description 這個人在該品牌的顯示名稱。 */
+            displayName: string;
+        };
+        Me: {
+            memberships: components["schemas"]["Membership"][];
+        };
         Health: {
             /**
              * @description 目前固定回傳 ok；之後接上資料庫時，可加入相依服務的狀態。
@@ -42,7 +85,17 @@ export interface components {
             version: string;
         };
     };
-    responses: never;
+    responses: {
+        /** @description 失敗。前端用 `code` 對應到各語系的訊息，`message` 只給開發者看。 */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -68,6 +121,27 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 登入的人 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            default: components["responses"]["Error"];
         };
     };
 }

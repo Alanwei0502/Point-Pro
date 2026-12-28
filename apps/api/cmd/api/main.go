@@ -13,8 +13,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
 )
@@ -42,9 +44,26 @@ func run() error {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	// 這時還不會真的連線，第一次查詢才連；資料庫比 API 晚啟動也沒關係。
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("建立資料庫連線池失敗：%w", err)
+	}
+	defer pool.Close()
+
+	router, err := httpserver.NewRouter(httpserver.Deps{
+		Logger:   logger,
+		Version:  version,
+		DB:       pool,
+		Verifier: auth.NewVerifier(cfg.OIDCIssuer, cfg.OIDCClientID),
+	})
+	if err != nil {
+		return fmt.Errorf("建立 router 失敗：%w", err)
+	}
+
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpserver.NewRouter(httpserver.Deps{Logger: logger, Version: version}),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		// 不設 WriteTimeout：之後的 SSE 是長連線，整體寫入時間不能有上限。
 		IdleTimeout: 60 * time.Second,

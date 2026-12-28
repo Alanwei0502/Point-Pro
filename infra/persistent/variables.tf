@@ -9,3 +9,16 @@ variable "region" {
   type        = string
   default     = "ap-east-2"
 }
+
+variable "cognito_domain_prefix" {
+  description = "Cognito 登入頁網域的前綴，在同一個 region 內不能和別人重複。"
+  type        = string
+  default     = "point-pro-auth"
+}
+
+variable "app_urls" {
+  description = "後台的網址，結尾不要有斜線。除了 localhost，Cognito 都要求 HTTPS。"
+  type        = list(string)
+  # 還沒有網域。本機平常用 devidp；要在本機接真的 Cognito 測試時用 http://localhost:3000。
+  default = ["http://localhost:3000"]
+}

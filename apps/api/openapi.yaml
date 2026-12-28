@@ -11,6 +11,8 @@ servers:
 tags:
   - name: system
     description: 系統狀態
+  - name: account
+    description: 登入的人自己的資料
 paths:
   /healthz:
     get:
@@ -25,8 +27,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /me:
+    get:
+      operationId: getMe
+      summary: 登入的人屬於哪些品牌
+      description: 剛註冊、還沒建立或加入任何品牌的人，`memberships` 是空的。
+      tags: [account]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 登入的人
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Error"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito 發的 access token。
+  responses:
+    Error:
+      description: 失敗。前端用 `code` 對應到各語系的訊息，`message` 只給開發者看。
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: not_found
+        message:
+          type: string
+          example: brand not found
+    MemberRole:
+      type: string
+      enum: [admin, manager, staff]
+      description: admin 是管理者、manager 是店長、staff 是店員。
+    Membership:
+      type: object
+      required: [brandSlug, brandName, role, displayName]
+      properties:
+        brandSlug:
+          type: string
+          example: sushi-go
+        brandName:
+          type: string
+          example: 壽司購
+        role:
+          $ref: "#/components/schemas/MemberRole"
+        displayName:
+          type: string
+          description: 這個人在該品牌的顯示名稱。
+    Me:
+      type: object
+      required: [memberships]
+      properties:
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
     Health:
       type: object
       required: [status, version]
