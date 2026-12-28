@@ -2,6 +2,7 @@ package devseed
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -100,5 +101,29 @@ func TestRunLeavesNothingBehindOnFailure(t *testing.T) {
 	}
 	if _, err := s.brandID(t.Context()); !errors.Is(err, pgx.ErrNoRows) {
 		t.Errorf("失敗後不應該留下品牌：%v", err)
+	}
+}
+
+// 資料庫不限制同名，重複的分類、餐點或選項要在這裡擋下來。
+func TestSourceHasNoDuplicates(t *testing.T) {
+	var d data
+	if err := json.Unmarshal(source, &d); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	check := func(key string) {
+		if seen[key] {
+			t.Errorf("重複：%s", key)
+		}
+		seen[key] = true
+	}
+	for _, c := range d.Categories {
+		check("分類 " + c.Name)
+		for _, i := range c.Items {
+			check("餐點 " + i.Name)
+			for _, o := range i.Options {
+				check("餐點 " + i.Name + " 的選項 " + o)
+			}
+		}
 	}
 }

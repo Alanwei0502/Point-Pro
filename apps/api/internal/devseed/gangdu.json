@@ -95,7 +95,7 @@
       {"name": "杞子炒川七", "price": 160, "description": "", "photo": "https://i.imgur.com/sW8GjTg.jpeg", "options": ["不辣", "小辣", "中辣", "大辣", "少油", "少鹽", "吃素"]},
       {"name": "紅燒茄子", "price": 160, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/wgiSjYf.jpeg", "options": ["不辣", "小辣", "中辣", "大辣", "少油", "少鹽", "吃素"]},
       {"name": "皮蛋地瓜葉", "price": 195, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/YO65EOw.jpeg", "options": ["少油", "少鹽", "無味素", "不加蔥", "蛋奶素"]},
-      {"name": "燙地瓜葉", "price": 160, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/Y6d0IJA.jpeg", "options": ["不辣", "小辣", "中辣", "大辣", "少油", "少鹽", "不加蔥", "吃素", "吃素"]},
+      {"name": "燙地瓜葉", "price": 160, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/Y6d0IJA.jpeg", "options": ["不辣", "小辣", "中辣", "大辣", "少油", "少鹽", "不加蔥", "吃素"]},
       {"name": "乾煸四季豆", "price": 185, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/Ls7qekQ.jpeg", "options": ["不辣", "小辣", "中辣", "大辣", "少油", "少鹽", "不加蔥", "吃素"]},
       {"name": "炒菠菜", "price": 150, "description": "", "photo": "https://i.imgur.com/na39irO.jpeg", "options": ["不辣", "小辣", "中辣", "大辣"]}
     ]},
