@@ -61,8 +61,8 @@ resource "aws_cognito_user_pool_client" "web" {
   supported_identity_providers         = ["COGNITO"]
 
   # 只接受完全相同的網址，不支援萬用字元；所以後台與登入都集中在 app. 這個網域（ADR-0008）。
-  callback_urls = [for url in var.app_urls : "${url}/auth/callback"]
-  logout_urls   = [for url in var.app_urls : "${url}/"]
+  callback_urls = ["${local.app_url}/auth/callback"]
+  logout_urls   = ["${local.app_url}/"]
 
   access_token_validity  = 1
   id_token_validity      = 1

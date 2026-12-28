@@ -23,8 +23,9 @@ for _ in {1..30}; do
 done
 [[ $status == Online ]] || { echo "✗ 5 分鐘內沒有連上 SSM（狀態：$status）" >&2; exit 1; }
 
+echo "→ 在 EC2 上檢查 Docker 與資料庫連線"
 # 密碼由 EC2 自己從 SSM 讀取，不會出現在這裡，也不會留在 Run Command 的紀錄。
-remote=$(cat <<EOF
+./run.sh "$instance_id" <<EOF
 #!/bin/bash
 set -euo pipefail
 # 結束碼 2 代表完成但有警告，不算失敗。
@@ -36,28 +37,4 @@ export PGPASSWORD
 docker run --rm -e PGPASSWORD public.ecr.aws/docker/library/postgres:18-alpine \\
   psql "host=$db_address dbname=$db_name user=$db_username sslmode=require connect_timeout=10" -Atc 'select version()'
 EOF
-)
-
-echo "→ 在 EC2 上檢查 Docker 與資料庫連線"
-command_id=$(aws ssm send-command \
-  --instance-ids "$instance_id" \
-  --document-name AWS-RunShellScript \
-  --parameters "$(jq -n --arg script "$remote" '{commands: [$script], executionTimeout: ["300"]}')" \
-  --query Command.CommandId --output text)
-
-for _ in {1..60}; do
-  sleep 5
-  status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance_id" \
-    --query Status --output text 2>/dev/null || echo Pending)
-  case $status in Pending | InProgress | Delayed) ;; *) break ;; esac
-done
-
-aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance_id" \
-  --query StandardOutputContent --output text
-if [[ $status != Success ]]; then
-  aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance_id" \
-    --query StandardErrorContent --output text >&2
-  echo "✗ 檢查失敗（$status）" >&2
-  exit 1
-fi
 echo "✅ 正式環境可用"

@@ -42,3 +42,15 @@ Point Pro 用到的服務（EC2、RDS、Cognito、SES、ECR、Systems Manager、
 - **Oracle Cloud 永久免費 ARM VM + Cloudflare**：最接近這份 ADR 的架構，但閒置 7 天可能被回收，2026 年也有報導指出免費額度被砍半（Oracle 未公開說明）；而且練不到 AWS。
 - **Cloudflare（Workers + Containers）+ Neon**：常駐每月約 US$7–30，比台北 AWS 常駐便宜，但 Go API 需要每月 $5 起的付費方案，無法免費，也比「用完就拆」貴。Cloudflare 沒有 PostgreSQL（D1 是 SQLite，沒有 RLS），要外接資料庫；Neon 最近的 region 在新加坡，顧客資料會離開台灣，而且練不到 VPC、IAM、RDS。需要常駐時可以重新評估。
 - **Vercel Hobby**：條款限定非商業用途，Point Pro 是收費的 SaaS；也只能放 Next.js。
+
+## 2026-12 修訂：CloudFront 用 VPC origin 連到主機
+
+取代開頭「CloudFront 到 origin 之間也走 HTTPS」的部分。CloudFront 從 VPC 內部用 HTTP 連到主機，主機的安全群組只接受 CloudFront，網際網路上沒有任何 port 是開的。
+
+原本的做法要讓主機對外開 443，並由 Caddy 申請憑證。CloudFront 會轉送原本的網域，所以那張憑證必須是萬用憑證，要用 DNS 驗證，得自己編譯含 Route 53 外掛的 Caddy；而且主機常常拆掉重建，每次都要重新申請，很容易碰到 Let's Encrypt 的次數上限。
+
+- **已知的不確定**：AWS 文件描述的是放在私有子網路的主機，我們的主機在公有子網路（為了省 NAT Gateway）。第一次套用時要確認可行；不行的話，改成只對 CloudFront 的 IP 範圍開放，並用自訂標頭確認來源。
+- **圖片有自己的 distribution**（`cdn.{網域}`），和 S3 一起放在常駐的 `persistent/`。使用者上傳的檔案和後台在不同網域。
+- **網站的 distribution 在 `prod/`**，跟著主機一起建立與拆除。
+- **環境變數由擁有資源的那一層寫進 SSM**，主機部署時讀取整個路徑。密碼用 write-only 參數寫入，不會留在 Terraform state；例外是 Cognito 的 client secret，它本來就是 state 裡的屬性。
+- **沒有設定網域就不部署**：GitHub 變數 `DOMAIN` 是整個部署流程的開關。

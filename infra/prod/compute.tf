@@ -1,4 +1,4 @@
-# 跑 Docker Compose 的主機。部署的內容（Compose 檔、Caddyfile、映像檔）由 S0-9 的 CD 送上去。
+# 跑 Docker Compose 的主機。部署的內容（Compose 檔、Caddyfile、映像檔）由 GitHub Actions 送上去（deploy.sh）。
 
 # 最新的 Amazon Linux 2023（arm64）AMI ID，AWS 會持續更新這個公開參數。
 data "aws_ssm_parameter" "al2023_arm64" {
@@ -85,6 +85,20 @@ resource "aws_iam_role_policy_attachment" "app" {
   policy_arn = each.value
 }
 
+# 部署時一次讀出整組環境變數（app/up.sh）。上面的 SSM 政策只允許逐一讀取。
+data "aws_iam_policy_document" "app_settings" {
+  statement {
+    actions   = ["ssm:GetParametersByPath"]
+    resources = ["arn:aws:ssm:${var.region}:${var.account_id}:parameter/point-pro/prod/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "app_settings" {
+  name   = "read-settings"
+  role   = aws_iam_role.app.name
+  policy = data.aws_iam_policy_document.app_settings.json
+}
+
 # API 簽發的上傳網址用的是這個 role 的權限，所以 role 要能寫入圖片的 bucket。
 data "aws_iam_policy_document" "app_images" {
   statement {
@@ -99,7 +113,7 @@ resource "aws_iam_role_policy" "app_images" {
   policy = data.aws_iam_policy_document.app_images.json
 }
 
-# 訂位確認信用 SES 寄。只能用 MAIL_FROM 的網域當寄件人；網域在 S0-8 驗證之後才寄得出去。
+# 訂位確認信用 SES 寄。只能用 MAIL_FROM 的網域當寄件人；網域在 persistent/domain.tf 驗證。
 data "aws_iam_policy_document" "app_mail" {
   statement {
     actions   = ["ses:SendEmail"]

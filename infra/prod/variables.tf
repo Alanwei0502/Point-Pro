@@ -27,3 +27,19 @@ variable "alert_email" {
   type        = string
   default     = null
 }
+
+variable "domain" {
+  description = "Point Pro 的主網域，例如 pointpro.example。要先在 Route 53 註冊，註冊時會自動建立 hosted zone。"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.domain))
+    error_message = "domain 只填網域本身，不要有 https:// 或斜線。"
+  }
+}
+
+variable "line_pay_url" {
+  description = "LINE Pay API 的網址。預設是測試用的 sandbox，正式收款改成 https://api-pay.line.me。"
+  type        = string
+  default     = "https://sandbox-api-pay.line.me"
+}
