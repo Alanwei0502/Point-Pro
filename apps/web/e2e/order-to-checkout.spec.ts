@@ -59,6 +59,35 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await expect(table).toHaveText(label!); // 包含給螢幕閱讀器的位置與大小
   });
 
+  await test.step("在座位圖上選桌子訂位，再改到另一個時間", async () => {
+    await page.goto(`/${brand}/main/settings`);
+    const addHours = page.getByRole("button", { name: /新增一段營業時間/ });
+    await expect(addHours).toHaveCount(7);
+    for (let weekday = 0; weekday < 7; weekday++) {
+      await addHours.nth(weekday).click();
+    }
+    await page.getByRole("button", { name: "儲存", exact: true }).click();
+    await expect(page.getByText("已儲存")).toBeVisible();
+
+    await page.goto(`/${brand}/main/reservations`);
+    await page.getByRole("link", { name: "下一週" }).click();
+    await page.waitForURL(/\/reservations\?date=/);
+    const board = page.locator("main:visible");
+    await board.getByRole("button", { name: "18:00" }).click();
+    await board.getByRole("group", { name: "18:00 的座位圖" }).getByRole("button", { name: /^A1/ }).click();
+    await fill(board, { name: "王小明", phone: "0912345678", partySize: "3" });
+    await board.getByRole("button", { name: "新增訂位" }).click();
+    await expect(board.getByRole("heading", { name: "王小明，3 位" })).toBeVisible();
+
+    await board.getByRole("button", { name: "修改訂位" }).click();
+    await board.getByRole("button", { name: "19:00" }).click();
+    await board.getByRole("button", { name: "儲存修改" }).click();
+    await expect(board.getByText("19:00–20:30")).toBeVisible();
+    await expect(
+      board.getByRole("group", { name: "19:00 的座位圖" }).getByRole("button", { name: /A1.*王小明/ }),
+    ).toBeVisible();
+  });
+
   await test.step("店員輸入 PIN，讓客人入座", async () => {
     await page.goto("/pos");
     await fill(page.locator("main"), { employeeNumber: "101", pin: "640719" });

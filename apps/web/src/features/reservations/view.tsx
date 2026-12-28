@@ -1,17 +1,9 @@
-import { getFormatter, getTranslations } from "next-intl/server";
-
-import { ButtonLink } from "@/components/button-link";
-import { DateNav } from "@/components/date-nav";
-import { Field, nameInput } from "@/components/forms/field";
-import { FormDialog } from "@/components/forms/form-dialog";
-import { Badge } from "@/components/ui/badge";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
+import { RefreshEvery } from "@/components/refresh-every";
 import { load } from "@/lib/api/load";
 import { apiVia, loginPath, type Via } from "@/lib/auth/via";
-import { calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
+import { dateIn, parseDate } from "@/lib/date";
 
-import { cancelReservation, createReservation, markNoShow } from "./actions";
+import { Board } from "./board";
 
 type Props = {
   via: Via;
@@ -25,108 +17,19 @@ type Props = {
 
 export async function ReservationsView({ via, brand, location, date, href }: Props) {
   const api = await apiVia(via);
-  const [day, t, format] = await Promise.all([
-    load(
-      api.GET("/brands/{brand}/locations/{location}/reservations", {
-        params: { path: { brand, location }, query: { date: parseDate(date) } },
-      }),
-      loginPath(via),
-    ),
-    getTranslations(),
-    getFormatter(),
-  ]);
-  const clock = (iso: string) => format.dateTime(new Date(iso), { ...clockFormat, timeZone: day.timeZone });
+  const day = await load(
+    api.GET("/brands/{brand}/locations/{location}/reservations", {
+      params: { path: { brand, location }, query: { date: parseDate(date) } },
+    }),
+    loginPath(via),
+  );
+  const today = dateIn(day.now, day.timeZone);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Reservations.title")}</h1>
-        {day.slots.length > 0 && (
-          <FormDialog
-            trigger={t("Reservations.add")}
-            title={t("Reservations.add")}
-            submit={t("Reservations.add")}
-            action={createReservation.bind(null, via, brand, location)}
-          >
-            <p className="text-sm text-muted-foreground">{format.dateTime(calendarDate(day.date), dayFormat)}</p>
-            <Field name="startsAt" label={t("Booking.time")}>
-              <NativeSelect id="startsAt" name="startsAt">
-                {day.slots.map((s) => (
-                  <NativeSelectOption key={s} value={s}>
-                    {clock(s)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field name="partySize" label={t("Booking.partySize")} type="number" min={1} max={50} defaultValue={2} required />
-            <Field name="name" label={t("Booking.name")} {...nameInput} />
-            <Field name="phone" label={t("Booking.phone")} type="tel" pattern="[0-9+\(\) \-]{6,20}" required />
-            <Field name="email" label={t("Reservations.email")} hint={t("Reservations.emailHint")} type="email" maxLength={254} />
-            <Field name="note" label={t("Booking.note")}>
-              <Textarea id="note" name="note" maxLength={300} />
-            </Field>
-          </FormDialog>
-        )}
-      </div>
-
-      <DateNav href={href} date={day.date} />
-
-      <h2 className="text-lg font-semibold">{format.dateTime(calendarDate(day.date), dayFormat)}</h2>
-      {day.slots.length === 0 && <p className="text-muted-foreground">{t("Reservations.closed")}</p>}
-      {day.slots.length > 0 && day.reservations.length === 0 && (
-        <p className="text-muted-foreground">{t("Reservations.empty")}</p>
-      )}
-      {day.reservations.length > 0 && (
-        <ul className="divide-y rounded-lg border">
-          {day.reservations.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-              <span className="font-mono text-lg">{clock(r.startsAt)}</span>
-              <div className="mr-auto min-w-0">
-                <p className="font-medium">
-                  {t("Reservations.guest", { name: r.name, count: r.partySize })}{" "}
-                  <Badge variant={r.status === "confirmed" ? "default" : "secondary"}>
-                    {t(`ReservationStatus.${r.status}`)}
-                  </Badge>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {[r.phone, r.email, r.tables.join("、")].filter(Boolean).join(" · ")}
-                </p>
-                {r.note && <p className="text-sm whitespace-pre-line">{r.note}</p>}
-              </div>
-              {r.status === "confirmed" && (
-                <div className="flex gap-1">
-                  {via === "operator" && (
-                    <ButtonLink href={`/pos/seat?reservation=${r.id}&party=${r.partySize}`} size="sm">
-                      {t("Floor.seat")}
-                    </ButtonLink>
-                  )}
-                  <FormDialog
-                    trigger={t("Reservations.noShow")}
-                    triggerProps={{ variant: "ghost", size: "sm" }}
-                    title={t("Reservations.noShow")}
-                    submit={t("Reservations.noShow")}
-                    subject={`${clock(r.startsAt)} ${r.name}`}
-                    action={markNoShow.bind(null, via, brand, location, r.id)}
-                  >
-                    <p className="text-sm">{t("Reservations.noShowConfirm", { name: r.name })}</p>
-                  </FormDialog>
-                  <FormDialog
-                    trigger={t("Booking.cancel")}
-                    triggerProps={{ variant: "ghost", size: "sm" }}
-                    title={t("Booking.cancel")}
-                    submit={t("Booking.cancel")}
-                    submitProps={{ variant: "destructive" }}
-                    subject={`${clock(r.startsAt)} ${r.name}`}
-                    action={cancelReservation.bind(null, via, brand, location, r.id)}
-                  >
-                    <p className="text-sm">{t("Reservations.cancelConfirm", { name: r.name })}</p>
-                  </FormDialog>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <>
+      {/* 遲到與目前時間會自己改變，不是有人改了資料才更新。 */}
+      {day.date === today && <RefreshEvery seconds={60} />}
+      <Board target={{ via, brand, location }} day={day} today={today} href={href} />
+    </>
   );
 }

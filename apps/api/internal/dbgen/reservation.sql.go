@@ -62,6 +62,54 @@ func (q *Queries) CloseReservation(ctx context.Context, arg CloseReservationPara
 	return location_id, err
 }
 
+const countReservationsByDay = `-- name: CountReservationsByDay :many
+SELECT to_char(starts_at AT TIME ZONE $1::text, 'YYYY-MM-DD') AS date,
+       count(*) AS reservations, sum(party_size)::bigint AS people
+FROM reservations
+WHERE location_id = $2 AND starts_at >= $3 AND starts_at < $4
+  AND status IN ('confirmed', 'seated')
+GROUP BY 1
+`
+
+type CountReservationsByDayParams struct {
+	Timezone   string
+	LocationID uuid.UUID
+	FromTime   time.Time
+	UntilTime  time.Time
+}
+
+type CountReservationsByDayRow struct {
+	Date         string
+	Reservations int64
+	People       int64
+}
+
+// 門市當地的每一天有幾組、幾位。取消與未到的不算。
+func (q *Queries) CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error) {
+	rows, err := q.db.Query(ctx, countReservationsByDay,
+		arg.Timezone,
+		arg.LocationID,
+		arg.FromTime,
+		arg.UntilTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountReservationsByDayRow
+	for rows.Next() {
+		var i CountReservationsByDayRow
+		if err := rows.Scan(&i.Date, &i.Reservations, &i.People); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countUpcomingReservations = `-- name: CountUpcomingReservations :one
 SELECT count(*) FILTER (WHERE status = 'confirmed') AS active, count(*) AS total
 FROM reservations
@@ -151,7 +199,7 @@ func (q *Queries) CreateReservation(ctx context.Context, arg CreateReservationPa
 }
 
 const getReservation = `-- name: GetReservation :one
-SELECT id, status, starts_at, party_size, guest_name, guest_email FROM reservations WHERE id = $1 AND location_id = $2
+SELECT id, status, starts_at, ends_at, party_size, guest_name, guest_email FROM reservations WHERE id = $1 AND location_id = $2
 `
 
 type GetReservationParams struct {
@@ -163,6 +211,7 @@ type GetReservationRow struct {
 	ID         uuid.UUID
 	Status     ReservationStatus
 	StartsAt   time.Time
+	EndsAt     time.Time
 	PartySize  int32
 	GuestName  string
 	GuestEmail *string
@@ -175,6 +224,7 @@ func (q *Queries) GetReservation(ctx context.Context, arg GetReservationParams) 
 		&i.ID,
 		&i.Status,
 		&i.StartsAt,
+		&i.EndsAt,
 		&i.PartySize,
 		&i.GuestName,
 		&i.GuestEmail,
@@ -246,11 +296,15 @@ func (q *Queries) HoldTables(ctx context.Context, arg HoldTablesParams) error {
 }
 
 const listHolds = `-- name: ListHolds :many
-SELECT table_id, lower(period)::timestamptz AS starts_at, ends_at
-FROM table_holds
-WHERE location_id = $1
-  AND ends_at > $2::timestamptz
-  AND period && tstzrange($2::timestamptz, $3::timestamptz)
+SELECT h.table_id, lower(h.period)::timestamptz AS starts_at, h.ends_at, h.reservation_id, h.visit_id,
+       v.reservation_id AS visit_reservation_id, COALESCE(v.party_size, r.party_size)::integer AS party_size
+FROM table_holds h
+LEFT JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
+LEFT JOIN reservations r ON r.brand_id = h.brand_id AND r.id = h.reservation_id
+WHERE h.location_id = $1
+  AND h.ends_at > $2::timestamptz
+  AND h.period && tstzrange($2::timestamptz, $3::timestamptz)
+ORDER BY starts_at, h.id
 `
 
 type ListHoldsParams struct {
@@ -260,9 +314,13 @@ type ListHoldsParams struct {
 }
 
 type ListHoldsRow struct {
-	TableID  uuid.UUID
-	StartsAt time.Time
-	EndsAt   time.Time
+	TableID            uuid.UUID
+	StartsAt           time.Time
+	EndsAt             time.Time
+	ReservationID      *uuid.UUID
+	VisitID            *uuid.UUID
+	VisitReservationID *uuid.UUID
+	PartySize          int32
 }
 
 // 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
@@ -275,7 +333,15 @@ func (q *Queries) ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHol
 	var items []ListHoldsRow
 	for rows.Next() {
 		var i ListHoldsRow
-		if err := rows.Scan(&i.TableID, &i.StartsAt, &i.EndsAt); err != nil {
+		if err := rows.Scan(
+			&i.TableID,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.ReservationID,
+			&i.VisitID,
+			&i.VisitReservationID,
+			&i.PartySize,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -319,7 +385,7 @@ func (q *Queries) ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([
 }
 
 const listOverdueTables = `-- name: ListOverdueTables :many
-SELECT h.table_id FROM visits v
+SELECT h.table_id, h.ends_at, v.id AS visit_id, v.reservation_id, v.party_size FROM visits v
 JOIN table_holds h ON h.brand_id = v.brand_id AND h.visit_id = v.id
 WHERE v.location_id = $1 AND v.left_at IS NULL AND h.ends_at <= $2::timestamptz
 `
@@ -329,20 +395,34 @@ type ListOverdueTablesParams struct {
 	Now        time.Time
 }
 
+type ListOverdueTablesRow struct {
+	TableID       uuid.UUID
+	EndsAt        time.Time
+	VisitID       uuid.UUID
+	ReservationID *uuid.UUID
+	PartySize     int32
+}
+
 // 超過預計時間、客人還沒離席的桌位。
-func (q *Queries) ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]uuid.UUID, error) {
+func (q *Queries) ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]ListOverdueTablesRow, error) {
 	rows, err := q.db.Query(ctx, listOverdueTables, arg.LocationID, arg.Now)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []uuid.UUID
+	var items []ListOverdueTablesRow
 	for rows.Next() {
-		var table_id uuid.UUID
-		if err := rows.Scan(&table_id); err != nil {
+		var i ListOverdueTablesRow
+		if err := rows.Scan(
+			&i.TableID,
+			&i.EndsAt,
+			&i.VisitID,
+			&i.ReservationID,
+			&i.PartySize,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, table_id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -359,33 +439,58 @@ SELECT r.id, r.status, r.starts_at, r.ends_at, r.party_size, r.guest_name, r.gue
            -- 入座之後桌位改由來客佔用。
            WHERE h.brand_id = r.brand_id AND r.id IN (h.reservation_id, v.reservation_id)
            ORDER BY t.name
-       )::text[] AS table_names
+       )::text[] AS table_names,
+       (SELECT count(*) FROM reservations p
+        WHERE p.brand_id = r.brand_id AND p.location_id = r.location_id AND p.id <> r.id
+          AND p.guest_phone_key = r.guest_phone_key AND p.guest_phone_key <> '' AND p.status = 'seated') AS past_visits,
+       (SELECT count(*) FROM reservations p
+        WHERE p.brand_id = r.brand_id AND p.location_id = r.location_id AND p.id <> r.id
+          AND p.guest_phone_key = r.guest_phone_key AND p.guest_phone_key <> '' AND p.status = 'no_show') AS past_no_shows
 FROM reservations r
-WHERE r.location_id = $1 AND r.starts_at >= $2 AND r.starts_at < $3
+WHERE r.location_id = $1 AND r.starts_at >= $2
+  AND r.starts_at < COALESCE($3::timestamptz, 'infinity')
+  AND ($4::text = '' OR (r.status = 'confirmed' AND (
+      strpos(lower(r.guest_name), lower($4::text)) > 0
+      OR ($5::text <> '' AND strpos(regexp_replace(r.guest_phone, '[^0-9]', '', 'g'), $5::text) > 0)
+  )))
 ORDER BY r.starts_at, r.id
+LIMIT $6::integer
 `
 
 type ListReservationsParams struct {
 	LocationID uuid.UUID
 	FromTime   time.Time
-	UntilTime  time.Time
+	UntilTime  *time.Time
+	Search     string
+	Digits     string
+	MaxRows    *int32
 }
 
 type ListReservationsRow struct {
-	ID         uuid.UUID
-	Status     ReservationStatus
-	StartsAt   time.Time
-	EndsAt     time.Time
-	PartySize  int32
-	GuestName  string
-	GuestPhone string
-	GuestEmail *string
-	Note       string
-	TableNames []string
+	ID          uuid.UUID
+	Status      ReservationStatus
+	StartsAt    time.Time
+	EndsAt      time.Time
+	PartySize   int32
+	GuestName   string
+	GuestPhone  string
+	GuestEmail  *string
+	Note        string
+	TableNames  []string
+	PastVisits  int64
+	PastNoShows int64
 }
 
+// search 是空字串時列出全部；否則只列出姓名或電話符合、還在等待的。電話只比對數字，所以要先去掉其他符號。
 func (q *Queries) ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error) {
-	rows, err := q.db.Query(ctx, listReservations, arg.LocationID, arg.FromTime, arg.UntilTime)
+	rows, err := q.db.Query(ctx, listReservations,
+		arg.LocationID,
+		arg.FromTime,
+		arg.UntilTime,
+		arg.Search,
+		arg.Digits,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -404,6 +509,8 @@ func (q *Queries) ListReservations(ctx context.Context, arg ListReservationsPara
 			&i.GuestEmail,
 			&i.Note,
 			&i.TableNames,
+			&i.PastVisits,
+			&i.PastNoShows,
 		); err != nil {
 			return nil, err
 		}
@@ -471,6 +578,16 @@ func (q *Queries) LockLocation(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const lockReservation = `-- name: LockReservation :exec
+SELECT id FROM reservations WHERE id = $1 FOR UPDATE
+`
+
+// 修改訂位時先鎖住它，順序和取消相同（訂位、桌位佔用）；順序不同會互相等待（deadlock）。
+func (q *Queries) LockReservation(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockReservation, id)
+	return err
+}
+
 const releaseReservationTables = `-- name: ReleaseReservationTables :exec
 DELETE FROM table_holds WHERE reservation_id = $1::uuid
 `
@@ -513,6 +630,42 @@ func (q *Queries) UpdateBookingRules(ctx context.Context, arg UpdateBookingRules
 		arg.SlotMinutes,
 		arg.DiningMinutes,
 		arg.BookingDays,
+		arg.ID,
+	)
+	return err
+}
+
+const updateReservation = `-- name: UpdateReservation :exec
+UPDATE reservations
+SET starts_at = $1, ends_at = $2, party_size = $3, guest_name = $4,
+    guest_phone = $5, guest_email = $6, note = $7,
+    token_hash = COALESCE($8::bytea, token_hash), updated_at = now()
+WHERE id = $9
+`
+
+type UpdateReservationParams struct {
+	StartsAt   time.Time
+	EndsAt     time.Time
+	PartySize  int32
+	GuestName  string
+	GuestPhone string
+	GuestEmail *string
+	Note       string
+	TokenHash  []byte
+	ID         uuid.UUID
+}
+
+// token_hash 是 NULL 時沿用原本的連結。
+func (q *Queries) UpdateReservation(ctx context.Context, arg UpdateReservationParams) error {
+	_, err := q.db.Exec(ctx, updateReservation,
+		arg.StartsAt,
+		arg.EndsAt,
+		arg.PartySize,
+		arg.GuestName,
+		arg.GuestPhone,
+		arg.GuestEmail,
+		arg.Note,
+		arg.TokenHash,
 		arg.ID,
 	)
 	return err

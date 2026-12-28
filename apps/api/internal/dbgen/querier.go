@@ -32,6 +32,8 @@ type Querier interface {
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
 	CountLocations(ctx context.Context) (int32, error)
+	// 門市當地的每一天有幾組、幾位。取消與未到的不算。
+	CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
@@ -124,13 +126,14 @@ type Querier interface {
 	ListOptions(ctx context.Context) ([]Option, error)
 	ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error)
 	// 超過預計時間、客人還沒離席的桌位。
-	ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]uuid.UUID, error)
+	ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]ListOverdueTablesRow, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
 	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
 	// 只看最近一天，歷史訂單再多也不會變慢。
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
 	ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error)
+	// search 是空字串時列出全部；否則只列出姓名或電話符合、還在等待的。電話只比對數字，所以要先去掉其他符號。
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
@@ -144,6 +147,8 @@ type Querier interface {
 	LockMemberForPIN(ctx context.Context, arg LockMemberForPINParams) (LockMemberForPINRow, error)
 	// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
 	LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error)
+	// 修改訂位時先鎖住它，順序和取消相同（訂位、桌位佔用）；順序不同會互相等待（deadlock）。
+	LockReservation(ctx context.Context, id uuid.UUID) error
 	// 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
 	// 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
@@ -185,6 +190,8 @@ type Querier interface {
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
 	UpdateOptionGroupPreset(ctx context.Context, arg UpdateOptionGroupPresetParams) (int64, error)
+	// token_hash 是 NULL 時沿用原本的連結。
+	UpdateReservation(ctx context.Context, arg UpdateReservationParams) error
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
 	VoidBill(ctx context.Context, arg VoidBillParams) (int32, error)

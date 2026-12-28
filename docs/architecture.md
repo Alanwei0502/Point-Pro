@@ -232,7 +232,7 @@ erDiagram
 | `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
 | `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，使用中的桌位一定有。新增、修改與移除都在儲存座位圖時一次完成 |
 | `floor_fixtures` | 座位圖上的櫃檯、門口等固定設施，只用來認方向。每次儲存座位圖都整批換新 |
-| `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間 |
+| `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間；`guest_phone_key` 是電話數字的最後九碼，用來認出同一位顧客 |
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
@@ -537,6 +537,12 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
    4. 寫入 `reservations` 與 `table_holds`，通知門市。
 3. **交易結束後才寄確認信**。寄信失敗不會讓訂位消失，也不會在寄信時一直鎖著門市。
 4. 信裡的連結是 `/r/{token}`，顧客可以自己查看與取消。
+
+**成員在後台或門市裝置管理訂位**（[`features/reservations/`](../apps/web/src/features/reservations/)）：
+
+- `ListReservations`（[`board.go`](../apps/api/internal/reservation/board.go)）一次回傳整天的座位圖、訂位與桌位佔用。切換時間由前端計算（[`day.ts`](../apps/web/src/features/reservations/day.ts)），不用再問伺服器；換日期才重新讀取。
+- 前端算出的空桌只用來顯示。送出後 `pickTables()`（[`update.go`](../apps/api/internal/reservation/update.go)）會在鎖住門市之後重新檢查，桌子剛被訂走時回傳 `table_unavailable`。
+- 修改訂位在同一個交易裡先放開原本的桌子、再保留新的，所以可以往後延半小時而留在原桌；失敗時全部復原。鎖的順序固定是門市、訂位、桌位佔用，和取消、入座相同，才不會互相等待。
 
 ### 6.2 掃碼點餐
 

@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+
+import { bookable, type Day, freeTables, holdOf, lateness, peopleAt, periodFrom, type Reservation, startTime, timesOf } from "./day";
+
+const at = (clock: string) => `2027-01-08T${clock}:00+08:00`;
+const utc = (clock: string) => new Date(at(clock)).toISOString();
+
+const table = (id: string, capacity: number) => ({
+  id,
+  name: id,
+  capacity,
+  placement: { x: 0, y: 0, width: 1, height: 1, shape: "rectangle" as const },
+});
+
+const reservation = (id: string, start: string, end: string, partySize: number): Reservation => ({
+  id,
+  status: "confirmed",
+  startsAt: utc(start),
+  endsAt: utc(end),
+  partySize,
+  name: id,
+  phone: "",
+  note: "",
+  tables: [],
+  pastVisits: 0,
+  pastNoShows: 0,
+});
+
+const hold = (tableId: string, r: Reservation) => ({
+  tableId,
+  startsAt: r.startsAt,
+  endsAt: r.endsAt,
+  partySize: r.partySize,
+  reservationId: r.id,
+});
+
+const early = reservation("early", "18:00", "19:30", 6);
+const late = reservation("late", "19:30", "21:00", 2);
+
+const day: Day = {
+  date: "2027-01-08",
+  timeZone: "Asia/Taipei",
+  now: at("09:00"),
+  bookableFrom: at("08:30"),
+  diningMinutes: 90,
+  slots: ["18:00", "18:30", "19:00", "19:30"].map(at),
+  plan: { columns: 8, rows: 6, fixtures: [] },
+  tables: [table("A1", 2), table("A2", 4)],
+  holds: [hold("A1", early), hold("A2", early), hold("A2", late)],
+  reservations: [early, late],
+  week: [],
+};
+
+const free = (start: string, editing?: Reservation) =>
+  freeTables(day, periodFrom(day, at(start), editing), editing).map((t) => t.id);
+
+describe("一天的訂位", () => {
+  it("用餐時間會碰到下一組的桌子不算空桌", () => {
+    expect(free("18:30")).toEqual([]);
+    expect(free("19:30")).toEqual(["A1"]);
+    expect(holdOf(day, "A2", periodFrom(day, at("19:00")))?.reservationId).toBe("early");
+  });
+
+  it("修改訂位時，自己的桌子可以選", () => {
+    expect(free("18:00", early)).toEqual(["A1", "A2"]);
+    expect(free("18:30", early)).toEqual(["A1"]); // 晚半小時會碰到 A2 的下一組
+  });
+
+  it("併桌的客人只算一次人數，剛離開的不算", () => {
+    expect(peopleAt(day, at("18:00"))).toBe(6);
+    expect(peopleAt(day, at("19:30"))).toBe(2);
+  });
+
+  it("一開始看人最多的時間；今天營業中看現在", () => {
+    expect(startTime(day, timesOf(day))).toBe(at("18:00"));
+    expect(startTime({ ...day, now: at("19:10") }, timesOf(day))).toBe(at("19:00"));
+    expect(startTime({ ...day, slots: [], reservations: [] }, [])).toBeUndefined();
+  });
+
+  it("不在時段裡的訂位也看得到，但只有它自己可以留在那個時間", () => {
+    const odd = reservation("odd", "18:15", "19:45", 2);
+    const changed = { ...day, reservations: [...day.reservations, odd] };
+    expect(timesOf(changed)).toEqual([at("18:00"), odd.startsAt, at("18:30"), at("19:00"), at("19:30")]);
+    expect(bookable(changed, odd.startsAt)).toBe(false);
+    expect(bookable(changed, odd.startsAt, odd)).toBe(true);
+  });
+
+  it("已經過了的時段不能訂", () => {
+    const evening = { ...day, bookableFrom: at("18:40") };
+    expect(bookable(evening, at("18:30"))).toBe(false);
+    expect(bookable(evening, at("19:00"))).toBe(true);
+  });
+
+  it("遲到與忘記處理", () => {
+    expect(lateness(early, at("17:59"))).toBeUndefined();
+    expect(lateness(early, at("18:12"))).toBe(12);
+    expect(lateness(early, at("19:30"))).toBe("ended");
+    expect(lateness({ ...early, status: "seated" }, at("18:12"))).toBeUndefined();
+  });
+});

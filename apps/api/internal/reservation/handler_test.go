@@ -361,6 +361,16 @@ func TestOverdueTableIsNotBookable(t *testing.T) {
 	}
 	apitest.WantError(t, f.API, http.StatusConflict, "slot_full", book(soon))
 	apitest.Want[any](t, f.API, http.StatusCreated, book(later))
+
+	t.Run("座位圖上一直到現在都有人", func(t *testing.T) {
+		day := apitest.Want[apigen.ReservationDay](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/reservations", As: amy})
+		at := time.Now().Add(-10 * time.Minute) // 預計一個半小時前就該離席
+		if !slices.ContainsFunc(day.Holds, func(h apigen.TableHold) bool {
+			return h.TableId == seat && h.VisitId != nil && h.StartsAt.Before(at) && h.EndsAt.After(at)
+		}) {
+			t.Errorf("超時的來客不見了：%+v", day.Holds)
+		}
+	})
 }
 
 func TestAnonymize(t *testing.T) {

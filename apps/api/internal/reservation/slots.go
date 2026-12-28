@@ -81,3 +81,14 @@ func (r rules) onlineBookable(start, now time.Time) bool {
 	_, last := r.onlineRange(now)
 	return !start.Before(now.Add(minLead)) && !last.before(dayOf(start.In(r.zone)))
 }
+
+// staffBookableFrom 是成員現在還可以代訂的最早時間：剛開始不久的時段也可以，例如客人已經到門口才打電話。
+func (r rules) staffBookableFrom(now time.Time) time.Time {
+	return now.Add(-r.slot)
+}
+
+// weekOf 是 d 所在那一週的星期一。
+func weekOf(d day) day {
+	weekday := int(d.at(0, time.UTC).Weekday())
+	return d.addDays(-(weekday + 6) % 7)
+}
