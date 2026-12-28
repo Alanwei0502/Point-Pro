@@ -480,6 +480,7 @@
     "confirming": "Completing your payment. Please keep this page open.",
     "notAuthorized": "The payment is not complete. If you already approved it in LINE Pay, try again.",
     "retry": "Try again",
+    "back": "Back to ordering",
     "unknown": "Checking the result with LINE Pay. Please wait and do not pay again.",
     "paid": "Payment complete. Thank you! You can close this page.",
     "failed": "The payment did not go through and you were not charged. Go back and try again, or ask the staff.",

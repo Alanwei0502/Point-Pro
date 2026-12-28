@@ -138,3 +138,7 @@ coverage.out
 *.tfstate.*
 *.tfvars
 crash.log
+
+# Playwright
+test-results/
+playwright-report/

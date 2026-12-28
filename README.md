@@ -31,6 +31,7 @@ make help
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make observe` | 額外啟動 Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |
 | `make test` | 執行所有測試（Go 與 Web） |
+| `make test-e2e` | 用真的 Chrome 從註冊、點餐走到結帳（要先 `make dev`） |
 | `make lint` | 執行所有靜態檢查：golangci-lint（用 Docker）、ESLint、`tsc --noEmit`、`terraform fmt` / `validate` |
 | `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript） |
 | `make check-gen` | 確認 commit 裡產生的程式碼沒有過期（要在沒有未提交改動時跑） |
@@ -81,6 +82,7 @@ make seed
 | `codegen (no drift)` | 重新產生程式碼後不能有差異 | `make check-gen` |
 | `infra (fmt, validate)` | Terraform 格式與語法（不連 AWS） | `make lint-infra` |
 | `image (api)`、`image (web)` | 在 arm64 上建置正式環境的 Docker image（不推送） | — |
+| `e2e (order to checkout)` | 啟動整套環境，用 Chrome 從註冊走到結帳 | `make preview` 後 `make test-e2e` |
 | `ci-ok` | 上面全部通過才會通過；`main` 的必要檢查只設這一個 | — |
 
 推 PR 前先跑 `make lint test`，大部分問題在本機就能抓到。

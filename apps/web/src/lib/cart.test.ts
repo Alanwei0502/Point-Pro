@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addLine, isComplete, type MenuItem, priceCart, toggleOption, unitPrice } from "./cart";
+import { addLine, isComplete, type MenuItem, newCart, parseCart, priceCart, toggleOption, unitPrice } from "./cart";
 
 const option = (id: string, priceDelta = 0) => ({ id, name: id, priceDelta });
 const noodle = { id: "noodle", name: "麵條", minSelect: 1, maxSelect: 1, options: [option("細"), option("粗")] };
@@ -54,5 +54,21 @@ describe("購物車", () => {
     expect(priceCart([line], items, new Set(["ramen"])).orderable).toBe(false);
     expect(priceCart([line], new Map(), new Set()).orderable).toBe(false);
     expect(priceCart([], items, new Set()).orderable).toBe(false);
+  });
+});
+
+describe("保留購物車", () => {
+  const line = { itemId: "ramen", optionIds: ["細"], quantity: 2, note: "" };
+
+  it("還原後沿用同一個 requestId，重送才不會重複點餐", () => {
+    const cart = newCart([line]);
+    expect(parseCart(JSON.stringify(cart))).toEqual(cart);
+    expect(newCart([line]).requestId).not.toBe(cart.requestId);
+  });
+
+  it("沒有資料或資料損壞時是空的", () => {
+    for (const stored of [null, "", "{", "null", "[]", '{"lines":1}', '{"lines":[]}']) {
+      expect(parseCart(stored)).toEqual({ lines: [], requestId: "" });
+    }
   });
 });

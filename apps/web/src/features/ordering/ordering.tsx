@@ -23,23 +23,23 @@ import {
 } from "@/lib/cart";
 import { twd } from "@/lib/money";
 
+import { useCart } from "./use-cart";
+
 type Props = {
   menu: components["schemas"]["ShopMenu"];
   action: ComponentProps<typeof ActionForm>["action"];
   // 送出時一起填寫的欄位，例如外帶的取餐稱呼。
   children?: ReactNode;
+  // 有給的話，重新整理頁面後購物車還在。門市裝置不給：上一位客人沒點完的內容不能留給下一位。
+  storageKey?: string;
 };
 
-// 每次改變內容就換一個新的 requestId：同樣的內容重送不會重複點餐，
-// 改過的內容則是另一張訂單。
-const cartOf = (lines: CartLine[]) => ({ lines, requestId: crypto.randomUUID() });
-
 // 菜單與購物車。顧客掃 QR code 點餐與成員代點共用，差別只在 action。
-export function Ordering({ menu, action, children }: Props) {
+export function Ordering({ menu, action, children, storageKey }: Props) {
   const t = useTranslations("Ordering");
   const shop = useTranslations("Shop");
   const format = useFormatter();
-  const [cart, setCart] = useState<{ lines: CartLine[]; requestId: string }>({ lines: [], requestId: "" });
+  const [cart, setLines] = useCart(storageKey);
   const [choosing, setChoosing] = useState<MenuItem>();
   const [notice, setNotice] = useState("");
 
@@ -48,12 +48,10 @@ export function Ordering({ menu, action, children }: Props) {
   const { lines, total, orderable } = priceCart(cart.lines, items, soldOut);
   const setQuantity = (index: number, quantity: number) => {
     setNotice("");
-    setCart(
-      cartOf(
-        quantity < 1
-          ? cart.lines.filter((_, i) => i !== index)
-          : cart.lines.map((l, i) => (i === index ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)),
-      ),
+    setLines(
+      quantity < 1
+        ? cart.lines.filter((_, i) => i !== index)
+        : cart.lines.map((l, i) => (i === index ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)),
     );
   };
 
@@ -97,7 +95,7 @@ export function Ordering({ menu, action, children }: Props) {
               key={choosing.id}
               item={choosing}
               onAdd={(line) => {
-                setCart(cartOf(addLine(cart.lines, line)));
+                setLines(addLine(cart.lines, line));
                 setNotice(t("added", { name: choosing.name }));
                 setChoosing(undefined);
               }}
@@ -143,7 +141,7 @@ export function Ordering({ menu, action, children }: Props) {
           <ActionForm
             action={action}
             onSuccess={() => {
-              setCart({ lines: [], requestId: "" });
+              setLines([]);
               setNotice(t("placed"));
             }}
             className="flex flex-col gap-3 pt-3"

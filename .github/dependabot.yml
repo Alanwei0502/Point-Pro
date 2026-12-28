@@ -1,0 +1,23 @@
+# 每月檢查一次套件更新，同一類的合併成一個 PR。安全性更新不受這個時間限制，發現就會開 PR。
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /apps/api
+    schedule: { interval: monthly }
+    groups:
+      go: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: monthly }
+    groups:
+      web: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web]
+    schedule: { interval: monthly }
+    groups:
+      images: { patterns: ["*"] }
