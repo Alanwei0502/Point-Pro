@@ -3,18 +3,6 @@
     "title": "Point Pro",
     "description": "Reservations and ordering for restaurant brands"
   },
-  "HomePage": {
-    "title": "Point Pro",
-    "subtitle": "Reservations and ordering for restaurant brands. Currently being rewritten."
-  },
-  "ApiHealth": {
-    "title": "API status",
-    "checking": "Checking…",
-    "ok": "Operational",
-    "unreachable": "Unreachable",
-    "version": "Version {version}",
-    "unreachableHint": "Make sure the Go API is running (make dev or make run-api)."
-  },
   "LocaleSwitcher": {
     "label": "Language",
     "zh-TW": "繁體中文",
@@ -500,5 +488,64 @@
     "proHint": "Up to {limit} locations. The price is shown on the next page. Cancel any time.",
     "subscribe": "Subscribe",
     "confirming": "Confirming your payment. Please wait."
+  },
+  "Site": {
+    "metaTitle": "Point Pro: reservations and ordering for restaurants",
+    "navLabel": "Site",
+    "logIn": "Log in",
+    "start": "Start for free",
+    "headline": "Reservations to checkout, in one place",
+    "lead": "Guests book online, order by scanning a code and pay on their phones, while your screens update in step. For single restaurants and multi-location brands.",
+    "featuresTitle": "What a restaurant does every day",
+    "features": {
+      "reservations": {
+        "title": "Online reservations",
+        "text": "Available times come from your opening hours and tables. Guests get an email and can cancel by themselves."
+      },
+      "ordering": {
+        "title": "Order by QR code",
+        "text": "Guests scan a code at the table to order. No app and no account needed."
+      },
+      "live": {
+        "title": "Live orders",
+        "text": "Orders appear on your tablets as soon as guests send them, and guests can see what has been served."
+      },
+      "payment": {
+        "title": "Cash and LINE Pay",
+        "text": "LINE Pay money goes straight to the location's own merchant account. Voided bills are refunded automatically."
+      },
+      "locations": {
+        "title": "Multiple locations",
+        "text": "One menu for the brand. Each location decides what it serves today and when it opens."
+      },
+      "control": {
+        "title": "Roles and records",
+        "text": "Staff switch with a PIN. Voids and cancellations need a manager, and every one is recorded."
+      }
+    },
+    "plansTitle": "Plans",
+    "plans": {
+      "free": {
+        "title": "Free",
+        "limit": "1 location",
+        "text": "Every feature. No credit card required."
+      },
+      "pro": {
+        "title": "Pro",
+        "limit": "Up to 20 locations",
+        "text": "Every feature. Billed monthly, cancel any time."
+      }
+    },
+    "preview": {
+      "orders": "Orders to serve",
+      "new": "Just now",
+      "table": "Table A1",
+      "item1": "Beef noodles × 1",
+      "note1": "Extra noodles",
+      "item2": "Black tea × 2",
+      "note2": "Less ice",
+      "submit": "Send order"
+    },
+    "footer": "Point Pro is a portfolio project. The source code is on"
   }
 }

@@ -39,9 +39,22 @@ const rewrittenTo = (response: Response) =>
 describe("proxy 依網域分流", () => {
   it.each([
     ["http://localhost/", "/zh-TW/site"],
+    ["http://localhost/en", "/en/site"],
+    ["http://localhost/english", "/zh-TW/site/english"],
     ["http://sushi-go.localhost/main/menu", "/zh-TW/shop/sushi-go/main/menu"],
   ])("%s 改寫到 %s，不需要登入", async (url, path) => {
     expect(rewrittenTo(await visit(url))).toBe(path);
+  });
+
+  it("產品首頁的語系只看網址，不受 cookie 影響，也不寫入 cookie", async () => {
+    const response = await visit("http://localhost/", "NEXT_LOCALE=en");
+    expect(rewrittenTo(response)).toBe("/zh-TW/site");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("/start 轉到後台", async () => {
+    const response = await visit("http://localhost/start");
+    expect(response.headers.get("location")).toBe("http://app.localhost/");
   });
 
   it("登入的路徑只存在於後台網域", async () => {

@@ -6,6 +6,12 @@ export const env = {
   get rootDomain() {
     return process.env.ROOT_DOMAIN ?? "localhost";
   },
+  // 產品首頁的完整網址，和後台用同樣的通訊協定與 port。
+  get siteUrl() {
+    const url = new URL(env.appUrl);
+    url.hostname = env.rootDomain;
+    return url.origin;
+  },
   // 後台的完整網址，用來組登入後的回跳網址。
   get appUrl() {
     return process.env.APP_URL ?? "http://app.localhost";
