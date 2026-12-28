@@ -43,6 +43,7 @@ make help
                                    └─ 其他   → Next.js（next dev 熱更新）
 make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 連，帳號、密碼、資料庫都是 pointpro）
        → http://localhost:8090 本機的登入服務（代替 Cognito，輸入任何 email 就能登入）
+       → http://localhost:9090 本機的模擬 S3（存放餐點圖片）
 ```
 
 - 三種網址：產品首頁 http://localhost、後台 http://app.localhost、各品牌的顧客頁面 `http://{品牌}.localhost`。Chrome 與 Firefox 會自動把 `*.localhost` 指向本機，不用改 hosts 檔。

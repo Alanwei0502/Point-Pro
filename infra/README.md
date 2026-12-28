@@ -10,7 +10,7 @@
 infra/
 ├── local/       # 本機開發環境（make dev）用的 Caddyfile；docker-compose.yml 在 repo 根目錄
 ├── bootstrap/   # 常駐：Terraform state 用的 S3 bucket、預算警示、GitHub Actions OIDC role（見 bootstrap/README.md）
-├── persistent/  # 常駐：ECR（S0-8 加上 Route 53、ACM）
+├── persistent/  # 常駐：ECR、Cognito、圖片的 S3（S0-8 加上 Route 53、ACM、CloudFront）
 └── prod/        # 用完就拆：VPC、EC2、RDS（S0-8 加上 CloudFront）
 ```
 

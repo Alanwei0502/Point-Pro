@@ -33,7 +33,9 @@
   "Common": {
     "loading": "Loading…",
     "edit": "Edit",
-    "save": "Save"
+    "save": "Save",
+    "delete": "Delete",
+    "deleteConfirm": "Delete “{name}”? This cannot be undone."
   },
   "Onboarding": {
     "title": "Create your brand",
@@ -55,7 +57,8 @@
     "locations": "Locations",
     "switchBrand": "Switch brand",
     "members": "Members",
-    "activity": "Activity"
+    "activity": "Activity",
+    "menu": "Menu"
   },
   "Locations": {
     "title": "Locations",
@@ -68,7 +71,8 @@
     "empty": "You have not been assigned to a location yet. Ask an admin."
   },
   "LocationHome": {
-    "empty": "There is nothing to manage here yet."
+    "title": "Overview",
+    "guestMenu": "Guest menu:"
   },
   "NotFound": {
     "title": "Page not found",
@@ -89,7 +93,14 @@
     "last_admin": "A brand needs at least one admin. Make someone else an admin first.",
     "unknown_location": "Some locations no longer exist. Please reload.",
     "already_member": "You are already a member of this brand.",
-    "invitation_invalid": "This invitation is invalid, expired or already used. Ask for a new one."
+    "invitation_invalid": "This invitation is invalid, expired or already used. Ask for a new one.",
+    "category_not_empty": "This category still has items. Move or delete them first.",
+    "unknown_category": "This category no longer exists. Please reload.",
+    "menu_changed": "The menu has just changed. Please reload.",
+    "option_group_range": "The maximum cannot exceed the number of options or be below the minimum.",
+    "invalid_image": "This photo cannot be used. Please upload it again.",
+    "image_too_large": "The photo must be 5 MB or smaller.",
+    "upload_failed": "The upload failed. Please try again."
   },
   "Members": {
     "title": "Members",
@@ -136,5 +147,57 @@
     "title": "Join {brand}",
     "description": "You will join as {name} ({role}).",
     "accept": "Accept invitation"
+  },
+  "LocationNav": {
+    "label": "{name} navigation",
+    "overview": "Overview",
+    "menu": "Availability"
+  },
+  "Menu": {
+    "title": "Menu",
+    "empty": "Add a category first, then add items to it.",
+    "emptyCategory": "No items in this category yet.",
+    "addCategory": "Add category",
+    "editCategory": "Edit category",
+    "deleteCategory": "Delete category",
+    "categoryName": "Category name",
+    "addItem": "Add item",
+    "deleteItem": "Delete item",
+    "moveUp": "Move “{name}” up",
+    "moveDown": "Move “{name}” down",
+    "itemName": "Item name",
+    "category": "Category",
+    "price": "Price (TWD)",
+    "description": "Description",
+    "image": "Photo",
+    "imageHint": "JPEG, PNG or WebP, up to 5 MB.",
+    "uploading": "Uploading…",
+    "removeImage": "Remove photo",
+    "optionGroups": "Option groups",
+    "optionGroupsHint": "For example “Spice level”, choose exactly 1, or “Extras”, up to 3. A minimum of 0 makes it optional.",
+    "groupName": "Group name",
+    "minSelect": "Min",
+    "maxSelect": "Max",
+    "addGroup": "Add option group",
+    "removeGroup": "Remove group",
+    "optionName": "Option name",
+    "priceDelta": "Extra price (TWD)",
+    "addOption": "Add option",
+    "removeOption": "Remove"
+  },
+  "Availability": {
+    "title": "Availability",
+    "hint": "Applies to this location only. Sold-out items stay visible but cannot be ordered; hidden items are not shown to guests.",
+    "empty": "The brand menu is still empty.",
+    "of": "Availability of “{name}”",
+    "available": "Available",
+    "sold_out": "Sold out",
+    "hidden": "Hidden"
+  },
+  "Shop": {
+    "chooseLocation": "Choose a location",
+    "menu": "View menu",
+    "soldOut": "Sold out",
+    "emptyMenu": "The menu is coming soon."
   }
 }

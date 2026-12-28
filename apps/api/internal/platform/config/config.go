@@ -30,6 +30,12 @@ type Config struct {
 	// OIDCIssuer 與 OIDCClientID 用來驗證 access token。本機是 cmd/devidp，正式環境是 Cognito。
 	OIDCIssuer   string
 	OIDCClientID string
+
+	// ImageBucket 存放餐點圖片，ImageBaseURL 是讀取圖片的網址開頭（正式環境是 CloudFront）。
+	ImageBucket  string
+	ImageBaseURL string
+	// S3Endpoint 只有本機的模擬 S3 才需要。
+	S3Endpoint string
 }
 
 // Load 讀取環境變數並驗證；任何一項不合法就回傳錯誤，讓程式在啟動時就失敗，
@@ -70,11 +76,15 @@ func load(getenv func(string) string) (Config, error) {
 		"DATABASE_URL":   &cfg.DatabaseURL,
 		"OIDC_ISSUER":    &cfg.OIDCIssuer,
 		"OIDC_CLIENT_ID": &cfg.OIDCClientID,
+		"IMAGE_BUCKET":   &cfg.ImageBucket,
+		"IMAGE_BASE_URL": &cfg.ImageBaseURL,
 	} {
 		if *target = getenv(name); *target == "" {
 			return Config{}, fmt.Errorf("沒有設定 %s", name)
 		}
 	}
+
+	cfg.S3Endpoint = getenv("S3_ENDPOINT")
 
 	return cfg, nil
 }

@@ -23,26 +23,50 @@ type Querier interface {
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (Invitation, error)
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error)
 	CreateMember(ctx context.Context, arg CreateMemberParams) (Member, error)
+	// 新的分類排在最後。
+	CreateMenuCategory(ctx context.Context, arg CreateMenuCategoryParams) (uuid.UUID, error)
+	CreateMenuItem(ctx context.Context, arg CreateMenuItemParams) (uuid.UUID, error)
+	CreateOption(ctx context.Context, arg CreateOptionParams) error
+	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
+	DeleteItemOptionGroups(ctx context.Context, menuItemID uuid.UUID) error
 	DeleteMember(ctx context.Context, id uuid.UUID) error
+	DeleteMenuCategory(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
+	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
+	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
 	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
+	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
+	// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
+	ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error)
 	ListLocations(ctx context.Context) ([]Location, error)
 	// 用 Cognito 登入的成員（管理者與店長），以及被指派的門市代稱。
 	ListLoginMembers(ctx context.Context) ([]ListLoginMembersRow, error)
+	ListMenuCategories(ctx context.Context) ([]MenuCategory, error)
+	ListMenuItems(ctx context.Context) ([]MenuItem, error)
 	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
 	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
+	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
+	ListOptions(ctx context.Context) ([]Option, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。
 	LockBrand(ctx context.Context, id uuid.UUID) error
+	// 依陣列的順序重新編號。
+	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
+	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
 	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
 	Ping(ctx context.Context) (int32, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
+	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
+	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
+	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
+	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

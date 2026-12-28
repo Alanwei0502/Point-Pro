@@ -84,6 +84,24 @@ func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (Mem
 	return i, err
 }
 
+const getLocationBySlug = `-- name: GetLocationBySlug :one
+SELECT id, brand_id, slug, name, created_at, updated_at FROM locations WHERE slug = $1
+`
+
+func (q *Queries) GetLocationBySlug(ctx context.Context, slug string) (Location, error) {
+	row := q.db.QueryRow(ctx, getLocationBySlug, slug)
+	var i Location
+	err := row.Scan(
+		&i.ID,
+		&i.BrandID,
+		&i.Slug,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listAssignedLocations = `-- name: ListAssignedLocations :many
 SELECT l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at
 FROM locations l

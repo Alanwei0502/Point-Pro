@@ -10,6 +10,8 @@ var required = map[string]string{
 	"DATABASE_URL":   "postgres://localhost/test",
 	"OIDC_ISSUER":    "http://localhost:8090",
 	"OIDC_CLIENT_ID": "point-pro",
+	"IMAGE_BUCKET":   "images",
+	"IMAGE_BASE_URL": "http://localhost:9090/images",
 }
 
 // fakeEnv 以 required 為底，再用 m 覆蓋。

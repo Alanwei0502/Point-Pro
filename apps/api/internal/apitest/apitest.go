@@ -10,6 +10,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/gin-gonic/gin"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
@@ -18,6 +20,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
 )
 
 // API 是測試用的完整 API。
@@ -62,6 +65,9 @@ func build(t *testing.T, db database.Beginner) *API {
 		Version:  "test-version",
 		DB:       db,
 		Verifier: auth.NewVerifier(srv.URL, "point-pro"),
+		Images: objectstore.New(aws.Config{
+			Region: "test", Credentials: credentials.NewStaticCredentialsProvider("test", "test", ""),
+		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test"}),
 	})
 	if err != nil {
 		t.Fatal(err)

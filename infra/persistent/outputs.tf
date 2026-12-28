@@ -13,4 +13,9 @@ output "oidc_client_id" {
   value       = aws_cognito_user_pool_client.web.id
 }
 
+output "image_bucket" {
+  description = "API 的 IMAGE_BUCKET。"
+  value       = aws_s3_bucket.images.bucket
+}
+
 # 不輸出 client secret；部署時由 aws cognito-idp describe-user-pool-client 讀出來存進 SSM。

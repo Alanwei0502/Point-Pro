@@ -13,6 +13,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ItemAvailability string
+
+const (
+	ItemAvailabilityAvailable ItemAvailability = "available"
+	ItemAvailabilitySoldOut   ItemAvailability = "sold_out"
+	ItemAvailabilityHidden    ItemAvailability = "hidden"
+)
+
+func (e *ItemAvailability) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ItemAvailability(s)
+	case string:
+		*e = ItemAvailability(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ItemAvailability: %T", src)
+	}
+	return nil
+}
+
+type NullItemAvailability struct {
+	ItemAvailability ItemAvailability
+	Valid            bool // Valid is true if ItemAvailability is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullItemAvailability) Scan(value interface{}) error {
+	if value == nil {
+		ns.ItemAvailability, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ItemAvailability.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullItemAvailability) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ItemAvailability), nil
+}
+
 type MemberRole string
 
 const (
@@ -100,6 +143,14 @@ type Location struct {
 	UpdatedAt time.Time
 }
 
+type LocationMenuItem struct {
+	BrandID      uuid.UUID
+	LocationID   uuid.UUID
+	MenuItemID   uuid.UUID
+	Availability ItemAvailability
+	UpdatedAt    time.Time
+}
+
 type Member struct {
 	ID          uuid.UUID
 	BrandID     uuid.UUID
@@ -117,6 +168,28 @@ type MemberLocation struct {
 	CreatedAt  time.Time
 }
 
+type MenuCategory struct {
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	Name      string
+	Position  int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type MenuItem struct {
+	ID          uuid.UUID
+	BrandID     uuid.UUID
+	CategoryID  uuid.UUID
+	Name        string
+	Description string
+	Price       int32
+	ImageKey    *string
+	Position    int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type MyMembership struct {
 	BrandID     uuid.UUID
 	BrandSlug   string
@@ -124,4 +197,29 @@ type MyMembership struct {
 	MemberID    uuid.UUID
 	Role        MemberRole
 	DisplayName string
+}
+
+type Option struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	OptionGroupID uuid.UUID
+	Name          string
+	PriceDelta    int32
+	Position      int32
+}
+
+type OptionGroup struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	MenuItemID uuid.UUID
+	Name       string
+	MinSelect  int32
+	MaxSelect  int32
+	Position   int32
+}
+
+type PublicBrand struct {
+	ID   uuid.UUID
+	Slug string
+	Name string
 }
