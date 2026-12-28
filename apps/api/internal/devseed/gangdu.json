@@ -112,18 +112,12 @@
       {"name": "烤鮭魚頭(半顆)", "price": 350, "description": "", "photo": "https://i.imgur.com/tlDsEVz.jpeg", "options": []}
     ]},
     {"name": "火鍋類", "items": [
-      {"name": "港都海產鍋(大)", "price": 1100, "description": "使用產銷履歷鱸魚\n此餐點需要25分以上", "photo": "https://i.imgur.com/8cU1c2M.jpeg", "options": []},
-      {"name": "港都海產鍋(小)", "price": 600, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/8cU1c2M.jpeg", "options": []},
-      {"name": "生綠竹筍雞鍋(大)", "price": 800, "description": "使用產銷履歷雞肉\n生綠竹筍為季節限定", "photo": "https://i.imgur.com/43rzL41.jpeg", "options": []},
-      {"name": "生綠竹筍雞鍋(小)", "price": 480, "description": "使用產銷履歷雞肉\n生綠竹筍為季節限定", "photo": "https://i.imgur.com/43rzL41.jpeg", "options": []},
-      {"name": "鰱魚頭鍋(大)", "price": 1100, "description": "", "photo": "https://i.imgur.com/RJxF0iI.jpeg", "options": []},
-      {"name": "鰱魚頭鍋(小)", "price": 600, "description": "", "photo": "https://i.imgur.com/RJxF0iI.jpeg", "options": []},
-      {"name": "鳳梨苦瓜雞鍋(大)", "price": 800, "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/2MqFg8g.jpeg", "options": []},
-      {"name": "鳳梨苦瓜雞鍋(小)", "price": 480, "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/2MqFg8g.jpeg", "options": []},
-      {"name": "陳年菜甫雞鍋(大)", "price": 800, "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/ohplXoI.jpeg", "options": []},
-      {"name": "陳年菜甫雞鍋(小)", "price": 480, "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/ohplXoI.jpeg", "options": []},
-      {"name": "養生百菇雞鍋(大)", "price": 980, "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/6Zj8MPZ.jpeg", "options": []},
-      {"name": "養生百菇雞鍋(小)", "price": 565, "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/6Zj8MPZ.jpeg", "options": []}
+      {"name": "港都海產鍋", "description": "使用產銷履歷鱸魚\n大份需要25分以上", "photo": "https://i.imgur.com/8cU1c2M.jpeg", "sizes": [{"name": "小", "price": 600}, {"name": "大", "price": 1100}], "options": []},
+      {"name": "生綠竹筍雞鍋", "description": "使用產銷履歷雞肉\n生綠竹筍為季節限定", "photo": "https://i.imgur.com/43rzL41.jpeg", "sizes": [{"name": "小", "price": 480}, {"name": "大", "price": 800}], "options": []},
+      {"name": "鰱魚頭鍋", "description": "", "photo": "https://i.imgur.com/RJxF0iI.jpeg", "sizes": [{"name": "小", "price": 600}, {"name": "大", "price": 1100}], "options": []},
+      {"name": "鳳梨苦瓜雞鍋", "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/2MqFg8g.jpeg", "sizes": [{"name": "小", "price": 480}, {"name": "大", "price": 800}], "options": []},
+      {"name": "陳年菜甫雞鍋", "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/ohplXoI.jpeg", "sizes": [{"name": "小", "price": 480}, {"name": "大", "price": 800}], "options": []},
+      {"name": "養生百菇雞鍋", "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/6Zj8MPZ.jpeg", "sizes": [{"name": "小", "price": 565}, {"name": "大", "price": 980}], "options": []}
     ]},
     {"name": "煲類", "items": [
       {"name": "五更腸旺", "price": 250, "description": "肉品原產地：歐洲豬肉", "photo": "https://i.imgur.com/nWauxcd.jpeg", "options": ["不辣", "小辣", "中辣", "大辣"]},
@@ -132,24 +126,12 @@
       {"name": "花雕雞煲", "price": 300, "description": "", "photo": "https://i.imgur.com/BrOBoaf.jpeg", "options": []}
     ]},
     {"name": "湯類", "items": [
-      {"name": "薑絲鱸魚湯(大)", "price": 380, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/WjvaiL7.jpeg", "options": []},
-      {"name": "薑絲鱸魚湯(中)", "price": 200, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/WjvaiL7.jpeg", "options": []},
-      {"name": "薑絲鱸魚湯(小)", "price": 110, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/WjvaiL7.jpeg", "options": []},
-      {"name": "味噌鱸魚湯(大)", "price": 380, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/KUt74zI.jpeg", "options": []},
-      {"name": "味噌鱸魚湯(中)", "price": 200, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/KUt74zI.jpeg", "options": []},
-      {"name": "味噌鱸魚湯(小)", "price": 110, "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/KUt74zI.jpeg", "options": []},
-      {"name": "蛤蠣湯(大)", "price": 355, "description": "", "photo": "https://i.imgur.com/lqfRpav.jpeg", "options": []},
-      {"name": "蛤蠣湯(中)", "price": 185, "description": "", "photo": "https://i.imgur.com/lqfRpav.jpeg", "options": []},
-      {"name": "蛤蠣湯(小)", "price": 100, "description": "", "photo": "https://i.imgur.com/lqfRpav.jpeg", "options": []},
-      {"name": "蚵仔湯(大)", "price": 355, "description": "", "photo": "https://i.imgur.com/zApUg0Q.jpeg", "options": []},
-      {"name": "蚵仔湯(中)", "price": 185, "description": "", "photo": "https://i.imgur.com/zApUg0Q.jpeg", "options": []},
-      {"name": "蚵仔湯(小)", "price": 100, "description": "", "photo": "https://i.imgur.com/zApUg0Q.jpeg", "options": []},
-      {"name": "豬肝湯(大)", "price": 260, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/HKveDXB.jpeg", "options": []},
-      {"name": "豬肝湯(中)", "price": 130, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/HKveDXB.jpeg", "options": []},
-      {"name": "豬肝湯(小)", "price": 80, "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/HKveDXB.jpeg", "options": []},
-      {"name": "番茄豆腐蛋花湯(大)", "price": 260, "description": "", "photo": "https://i.imgur.com/539SUUI.jpeg", "options": []},
-      {"name": "番茄豆腐蛋花湯(中)", "price": 130, "description": "", "photo": "https://i.imgur.com/539SUUI.jpeg", "options": []},
-      {"name": "番茄豆腐蛋花湯(小)", "price": 80, "description": "", "photo": "https://i.imgur.com/539SUUI.jpeg", "options": []}
+      {"name": "薑絲鱸魚湯", "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/WjvaiL7.jpeg", "sizes": [{"name": "小", "price": 110}, {"name": "中", "price": 200}, {"name": "大", "price": 380}], "options": []},
+      {"name": "味噌鱸魚湯", "description": "使用產銷履歷鱸魚", "photo": "https://i.imgur.com/KUt74zI.jpeg", "sizes": [{"name": "小", "price": 110}, {"name": "中", "price": 200}, {"name": "大", "price": 380}], "options": []},
+      {"name": "蛤蠣湯", "description": "", "photo": "https://i.imgur.com/lqfRpav.jpeg", "sizes": [{"name": "小", "price": 100}, {"name": "中", "price": 185}, {"name": "大", "price": 355}], "options": []},
+      {"name": "蚵仔湯", "description": "", "photo": "https://i.imgur.com/zApUg0Q.jpeg", "sizes": [{"name": "小", "price": 100}, {"name": "中", "price": 185}, {"name": "大", "price": 355}], "options": []},
+      {"name": "豬肝湯", "description": "肉品原產地：臺灣豬肉", "photo": "https://i.imgur.com/HKveDXB.jpeg", "sizes": [{"name": "小", "price": 80}, {"name": "中", "price": 130}, {"name": "大", "price": 260}], "options": []},
+      {"name": "番茄豆腐蛋花湯", "description": "", "photo": "https://i.imgur.com/539SUUI.jpeg", "sizes": [{"name": "小", "price": 80}, {"name": "中", "price": 130}, {"name": "大", "price": 260}], "options": []}
     ]},
     {"name": "單點及無酒精飲料", "items": [
       {"name": "白飯", "price": 20, "description": "168g，每滿＄200有贈送1碗白飯(不包含炒飯麵、白飯及運費)，請再結帳頁面的附註上說明。這邊提供額外加點的服務", "photo": "https://i.imgur.com/hoVBigZ.jpeg", "options": []},
@@ -165,8 +147,7 @@
       {"name": "優鮮沛蔓越莓", "price": 60, "description": "900ml", "photo": "https://i.imgur.com/wsZ64Po.jpeg", "options": []},
       {"name": "Sunkist芭樂汁", "price": 60, "description": "900ml", "photo": "https://i.imgur.com/RFlw1nq.jpeg", "options": []},
       {"name": "Sunkist柳橙汁", "price": 60, "description": "900ml", "photo": "https://i.imgur.com/XmLOAMv.jpeg", "options": []},
-      {"name": "蜂蜜檸檬(小)", "price": 130, "description": "500ml", "photo": "https://i.imgur.com/qHyHAiJ.jpeg", "options": []},
-      {"name": "蜂蜜檸檬(大)", "price": 200, "description": "800ml", "photo": "https://i.imgur.com/4xf2wX4.jpeg", "options": []}
+      {"name": "蜂蜜檸檬", "description": "", "photo": "https://i.imgur.com/qHyHAiJ.jpeg", "sizes": [{"name": "小（500ml）", "price": 130}, {"name": "大（800ml）", "price": 200}], "options": []}
     ]}
   ],
   "guests": [

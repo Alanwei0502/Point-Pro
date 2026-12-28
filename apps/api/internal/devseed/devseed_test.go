@@ -55,25 +55,28 @@ func TestRun(t *testing.T) {
 	if err := s.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if got := uploads.Load(); got != 122 {
-		t.Errorf("第一次上傳了 %d 張照片，應該是 122 張", got)
+	if got := uploads.Load(); got != 121 {
+		t.Errorf("第一次上傳了 %d 張照片，應該是 121 張", got)
 	}
 	// 第二次只補上缺少的照片，其他資料不能重複建立。
 	broken.Store(false)
 	if err := s.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if got := uploads.Load(); got != 123 {
-		t.Errorf("總共上傳了 %d 張照片，應該是 123 張", got)
+	if got := uploads.Load(); got != 122 {
+		t.Errorf("總共上傳了 %d 張照片，應該是 122 張", got)
 	}
 
 	// 用擁有者查詢，確認真正寫進資料庫的數量。
 	for query, want := range map[string]int{
 		"SELECT count(*) FROM menu_categories":                    13,
-		"SELECT count(*) FROM menu_items":                         142,
+		"SELECT count(*) FROM menu_items":                         123,
 		"SELECT count(*) FROM menu_items WHERE image_key IS NULL": 0,
 		"SELECT count(*) FROM option_groups WHERE name = '辣度'":    57,
-		"SELECT count(*) FROM options WHERE price_delta > 0":      16,
+		"SELECT count(*) FROM options WHERE price_delta > 0":      35,
+		"SELECT price FROM menu_items WHERE name = '蛤蠣湯'":         100,
+		"SELECT price_delta FROM options JOIN option_groups g ON g.id = option_group_id JOIN menu_items i ON i.id = menu_item_id WHERE i.name = '蛤蠣湯' AND options.name = '大'": 255,
+		"SELECT count(*) FROM option_groups WHERE name = '份量'":    13,
 		"SELECT count(*) FROM dining_tables":                      21,
 		"SELECT count(*) FROM members WHERE pin_hash IS NOT NULL": 3,
 		"SELECT count(*) FROM reservations":                       72,
@@ -121,6 +124,9 @@ func TestSourceHasNoDuplicates(t *testing.T) {
 		check("分類 " + c.Name)
 		for _, i := range c.Items {
 			check("餐點 " + i.Name)
+			for _, o := range i.Sizes {
+				check("餐點 " + i.Name + " 的份量 " + o.Name)
+			}
 			for _, o := range i.Options {
 				check("餐點 " + i.Name + " 的選項 " + o)
 			}

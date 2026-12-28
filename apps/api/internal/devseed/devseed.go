@@ -67,7 +67,12 @@ type data struct {
 type item struct {
 	Name, Description, Photo string
 	Price                    int
-	Options                  []string
+	// Sizes 是分大、中、小的餐點每一種份量的價格，由小到大。有 Sizes 就不用 Price。
+	Sizes []struct {
+		Name  string
+		Price int
+	}
+	Options []string
 }
 
 type guest struct {
@@ -222,6 +227,15 @@ func (i item) input(category openapi_types.UUID) *apigen.MenuItemInput {
 	in := &apigen.MenuItemInput{
 		CategoryId: category, Name: i.Name, Description: i.Description, Price: i.Price,
 		OptionGroups: []apigen.MenuOptionGroupInput{},
+	}
+	if len(i.Sizes) > 0 {
+		// 選項只能加價，所以餐點的價格是最小份，其他份量再補差額。
+		in.Price = i.Sizes[0].Price
+		sizes := apigen.MenuOptionGroupInput{Name: "份量", MinSelect: 1, MaxSelect: 1}
+		for _, size := range i.Sizes {
+			sizes.Options = append(sizes.Options, apigen.MenuOptionInput{Name: size.Name, PriceDelta: size.Price - in.Price})
+		}
+		in.OptionGroups = append(in.OptionGroups, sizes)
 	}
 	for _, g := range optionGroups {
 		var options []apigen.MenuOptionInput
