@@ -27,6 +27,10 @@ tags:
     description: 營業規則、桌位與訂位
   - name: device
     description: 門市裝置、店員與 PIN
+  - name: visit
+    description: 來客：入座、點餐 QR code 與離席
+  - name: order
+    description: 點餐與訂單
 paths:
   /healthz:
     get:
@@ -1101,8 +1105,287 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/floor:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getFloor
+      summary: 桌位與用餐中的來客
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 目前的狀態
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Floor"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    post:
+      operationId: seatVisit
+      summary: 入座
+      description: 現場客不帶 `reservationId`。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeatInput"
+      responses:
+        "201":
+          description: 已入座
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    get:
+      operationId: getVisit
+      summary: 來客與訂單
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 來客
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Visit"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/order-link:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    post:
+      operationId: createOrderLink
+      summary: 產生點餐 QR code 的網址
+      description: 可以重複產生，先前的仍然有效。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "201":
+          description: 網址
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderLink"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/end:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    post:
+      operationId: endVisit
+      summary: 離席
+      description: 釋出桌位，點餐 QR code 失效。還有沒付的金額時不能離席。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/orders:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    post:
+      operationId: placeVisitOrder
+      summary: 替來客點餐
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: 已成立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listOrders
+      summary: 還沒上完的訂單
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 先點的在前面
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingOrders"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: placeTakeoutOrder
+      summary: 建立外帶訂單
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TakeoutOrderInput"
+      responses:
+        "201":
+          description: 已成立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/order-items/{item}/served:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderItemId"
+    put:
+      operationId: setItemServed
+      summary: 設定已經上了幾份
+      description: 用總數，按錯時可以改回來。
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServedInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/order-items/{item}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderItemId"
+    post:
+      operationId: cancelItem
+      summary: 取消還沒上菜的份數
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /visits/lookup:
+    post:
+      operationId: lookupVisit
+      summary: 顧客查看自己這一桌
+      description: token 放在內容而不是網址，才不會留在存取紀錄裡。
+      tags: [shop]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisitToken"
+      responses:
+        "200":
+          description: 離席後 `ended` 是 true，不再回傳內容
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestVisit"
+        default:
+          $ref: "#/components/responses/Error"
+  /visits/orders:
+    post:
+      operationId: placeGuestOrder
+      summary: 顧客點餐
+      tags: [shop]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestOrderInput"
+      responses:
+        "201":
+          description: 已成立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    VisitId:
+      name: visit
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrderItemId:
+      name: item
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     DeviceId:
       name: device
       in: path
@@ -1971,6 +2254,313 @@ components:
           $ref: "#/components/schemas/EmployeeNumber"
         pin:
           $ref: "#/components/schemas/Pin"
+    FloorTable:
+      type: object
+      required: [id, name, capacity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        capacity:
+          type: integer
+        visitId:
+          type: string
+          format: uuid
+          description: 有人坐才有。
+        nextReservationAt:
+          type: string
+          format: date-time
+          description: 現在或接下來的訂位開始時間。
+    VisitSummary:
+      type: object
+      required: [id, partySize, seatedAt, guestName, pendingQuantity, total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        partySize:
+          type: integer
+        seatedAt:
+          type: string
+          format: date-time
+        guestName:
+          type: string
+          description: 由訂位轉成的才有，否則是空字串。
+        pendingQuantity:
+          type: integer
+          description: 還沒上的份數。
+        total:
+          type: integer
+    Floor:
+      type: object
+      required: [timeZone, tables, visits]
+      properties:
+        timeZone:
+          type: string
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/FloorTable"
+        visits:
+          type: array
+          items:
+            $ref: "#/components/schemas/VisitSummary"
+    SeatInput:
+      type: object
+      required: [partySize, tableIds]
+      properties:
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        tableIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        reservationId:
+          type: string
+          format: uuid
+    OrderItemOption:
+      type: object
+      required: [group, name, priceDelta]
+      properties:
+        group:
+          type: string
+        name:
+          type: string
+        priceDelta:
+          type: integer
+    OrderItem:
+      type: object
+      required: [id, name, options, unitPrice, note, quantity, servedQuantity, cancelledQuantity, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemOption"
+        unitPrice:
+          type: integer
+          description: 含選項加價。
+        note:
+          type: string
+        quantity:
+          type: integer
+        servedQuantity:
+          type: integer
+        cancelledQuantity:
+          type: integer
+        version:
+          type: integer
+          description: 修改時要帶回來；不符合代表別人先改過了。
+    Order:
+      type: object
+      description: 有 `visitId` 是內用，有 `customerName` 是外帶。
+      required: [id, number, createdAt, tables, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        tables:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        visitId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+          description: 外帶的取餐稱呼。
+        placedBy:
+          type: string
+          description: 成員的名稱；顧客自己點的沒有。
+    PendingOrders:
+      type: object
+      required: [timeZone, orders]
+      properties:
+        timeZone:
+          type: string
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+    Visit:
+      type: object
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        timeZone:
+          type: string
+        partySize:
+          type: integer
+        seatedAt:
+          type: string
+          format: date-time
+        guestName:
+          type: string
+        tables:
+          type: array
+          items:
+            type: string
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        total:
+          type: integer
+        leftAt:
+          type: string
+          format: date-time
+    OrderLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+    VisitToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+    GuestVisit:
+      type: object
+      required: [brand, location, ended, tables, orders, total]
+      properties:
+        brand:
+          $ref: "#/components/schemas/Location"
+        location:
+          $ref: "#/components/schemas/Location"
+        ended:
+          type: boolean
+        tables:
+          type: array
+          items:
+            type: string
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        total:
+          type: integer
+    OrderLineInput:
+      type: object
+      required: [itemId, quantity, optionIds, note]
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        optionIds:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+        note:
+          type: string
+          maxLength: 100
+    OrderInput:
+      type: object
+      required: [requestId, expectedTotal, items]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+          description: 每次送出產生一個；重送時用同一個，不會重複點餐。
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderLineInput"
+    GuestOrderInput:
+      type: object
+      required: [token, requestId, expectedTotal, items]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        requestId:
+          type: string
+          format: uuid
+          description: 每次送出產生一個；重送時用同一個，不會重複點餐。
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderLineInput"
+    TakeoutOrderInput:
+      type: object
+      required: [customerName, requestId, expectedTotal, items]
+      properties:
+        customerName:
+          $ref: "#/components/schemas/Name"
+        requestId:
+          type: string
+          format: uuid
+          description: 每次送出產生一個；重送時用同一個，不會重複點餐。
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderLineInput"
+    ServedInput:
+      type: object
+      required: [version, servedQuantity]
+      properties:
+        version:
+          type: integer
+        servedQuantity:
+          type: integer
+          minimum: 0
+          maximum: 99
+    CancelInput:
+      type: object
+      required: [version, quantity]
+      properties:
+        version:
+          type: integer
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

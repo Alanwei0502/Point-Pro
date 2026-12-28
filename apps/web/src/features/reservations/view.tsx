@@ -110,6 +110,14 @@ export async function ReservationsView({ via, brand, location, date, href }: Pro
               </div>
               {r.status === "confirmed" && (
                 <div className="flex gap-1">
+                  {via === "operator" && (
+                    <Link
+                      href={`/pos/seat?reservation=${r.id}&party=${r.partySize}`}
+                      className={buttonVariants({ size: "sm" })}
+                    >
+                      {t("Floor.seat")}
+                    </Link>
+                  )}
                   <FormDialog
                     trigger={t("Reservations.noShow")}
                     triggerProps={{ variant: "ghost", size: "sm" }}

@@ -61,7 +61,7 @@ type CloseReservationParams struct {
 	ID     uuid.UUID
 }
 
-// 只有還在等待的訂位可以取消或標記未到；重複操作不會影響任何資料。
+// 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 func (q *Queries) CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, closeReservation, arg.Status, arg.ID)
 	var id uuid.UUID
@@ -227,7 +227,7 @@ func (q *Queries) GetReservationByToken(ctx context.Context, tokenHash []byte) (
 
 const holdTables = `-- name: HoldTables :exec
 INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period)
-SELECT $1, $2, t.id, $3, tstzrange($4::timestamptz, $5::timestamptz)
+SELECT $1, $2, t.id, $3::uuid, tstzrange($4::timestamptz, $5::timestamptz)
 FROM unnest($6::uuid[]) AS t(id)
 `
 
@@ -329,7 +329,9 @@ SELECT r.id, r.status, r.starts_at, r.ends_at, r.party_size, r.guest_name, r.gue
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
-           WHERE h.brand_id = r.brand_id AND h.reservation_id = r.id
+           LEFT JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
+           -- 入座之後桌位改由來客佔用。
+           WHERE h.brand_id = r.brand_id AND r.id IN (h.reservation_id, v.reservation_id)
            ORDER BY t.name
        )::text[] AS table_names
 FROM reservations r
@@ -430,7 +432,7 @@ func (q *Queries) LockLocation(ctx context.Context, id uuid.UUID) error {
 }
 
 const releaseReservationTables = `-- name: ReleaseReservationTables :exec
-DELETE FROM table_holds WHERE reservation_id = $1
+DELETE FROM table_holds WHERE reservation_id = $1::uuid
 `
 
 func (q *Queries) ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error {
@@ -439,7 +441,11 @@ func (q *Queries) ReleaseReservationTables(ctx context.Context, reservationID uu
 }
 
 const tableHasUpcomingHolds = `-- name: TableHasUpcomingHolds :one
-SELECT EXISTS (SELECT 1 FROM table_holds WHERE table_id = $1 AND upper(period) > now())
+SELECT EXISTS (
+    SELECT 1 FROM table_holds h
+    LEFT JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
+    WHERE h.table_id = $1 AND (upper(h.period) > now() OR (v.id IS NOT NULL AND v.left_at IS NULL))
+)
 `
 
 func (q *Queries) TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error) {

@@ -30,7 +30,11 @@ UPDATE dining_tables SET name = @name, capacity = @capacity, updated_at = now()
 WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
 
 -- name: TableHasUpcomingHolds :one
-SELECT EXISTS (SELECT 1 FROM table_holds WHERE table_id = @table_id AND upper(period) > now());
+SELECT EXISTS (
+    SELECT 1 FROM table_holds h
+    LEFT JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
+    WHERE h.table_id = @table_id AND (upper(h.period) > now() OR (v.id IS NOT NULL AND v.left_at IS NULL))
+);
 
 -- name: ArchiveTable :execrows
 UPDATE dining_tables SET archived_at = now(), updated_at = now()
@@ -56,18 +60,20 @@ RETURNING id;
 
 -- name: HoldTables :exec
 INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period)
-SELECT @brand_id, @location_id, t.id, @reservation_id, tstzrange(@starts_at::timestamptz, @ends_at::timestamptz)
+SELECT @brand_id, @location_id, t.id, @reservation_id::uuid, tstzrange(@starts_at::timestamptz, @ends_at::timestamptz)
 FROM unnest(@table_ids::uuid[]) AS t(id);
 
 -- name: ReleaseReservationTables :exec
-DELETE FROM table_holds WHERE reservation_id = @reservation_id;
+DELETE FROM table_holds WHERE reservation_id = @reservation_id::uuid;
 
 -- name: ListReservations :many
 SELECT r.id, r.status, r.starts_at, r.ends_at, r.party_size, r.guest_name, r.guest_phone, r.guest_email, r.note,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
-           WHERE h.brand_id = r.brand_id AND h.reservation_id = r.id
+           LEFT JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
+           -- 入座之後桌位改由來客佔用。
+           WHERE h.brand_id = r.brand_id AND r.id IN (h.reservation_id, v.reservation_id)
            ORDER BY t.name
        )::text[] AS table_names
 FROM reservations r
@@ -83,7 +89,7 @@ JOIN brands b ON b.id = r.brand_id
 WHERE r.token_hash = @token_hash;
 
 -- name: CloseReservation :one
--- 只有還在等待的訂位可以取消或標記未到；重複操作不會影響任何資料。
+-- 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 UPDATE reservations SET status = @status, updated_at = now()
 WHERE id = @id AND status = 'confirmed'
 RETURNING id;

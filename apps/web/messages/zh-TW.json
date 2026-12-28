@@ -112,7 +112,17 @@
     "pin_incorrect": "員工編號或 PIN 不正確。",
     "pin_locked": "錯誤次數太多，請 15 分鐘後再試，或請店長重設 PIN。",
     "pin_too_simple": "這個 PIN 太容易被猜到，請換一個。",
-    "employee_number_taken": "這個員工編號已經有人使用。"
+    "employee_number_taken": "這個員工編號已經有人使用。",
+    "table_occupied": "有桌子剛剛被使用了，請重新選擇。",
+    "table_reserved": "這張桌子正保留給訂位的客人。",
+    "visit_ended": "這組客人已經離席。",
+    "visit_unpaid": "還有沒付的金額，不能離席。",
+    "item_unavailable": "有餐點剛剛售完或下架，請移除後再送出。",
+    "price_changed": "菜單價格剛剛更新，請確認新的金額後再送出。",
+    "option_selection_invalid": "餐點的選項有變動，請重新選擇。",
+    "quantity_exceeded": "數量超過可以處理的份數。",
+    "order_changed": "這個餐點剛剛被別人改過，已經更新成最新狀態。",
+    "duplicate_request": "這張訂單已經送出過。"
   },
   "Members": {
     "title": "成員",
@@ -156,7 +166,8 @@
       "staff_added": "在{location}新增店員 {member}",
       "staff_pin_reset": "重設 {member} 的 PIN",
       "device_bound": "在{location}綁定裝置「{device}」",
-      "device_revoked": "撤銷{location}的裝置「{device}」"
+      "device_revoked": "撤銷{location}的裝置「{device}」",
+      "order_item_cancelled": "取消{location}訂單 #{order} 的 {item} × {quantity}"
     }
   },
   "Invite": {
@@ -290,7 +301,9 @@
     "employeeNumber": "員工編號",
     "pin": "PIN（6 位數字）",
     "enter": "開始操作",
-    "switch": "換人"
+    "switch": "換人",
+    "floor": "現場",
+    "orders": "待出餐"
   },
   "Team": {
     "staff": "店員",
@@ -315,5 +328,71 @@
     "myPinHint": "還沒設定。要在門市裝置上操作或核准時才需要。",
     "myNumber": "你的員工編號是 {number}。",
     "setPin": "設定員工編號與 PIN"
+  },
+  "Floor": {
+    "visits": "用餐中",
+    "noVisits": "目前沒有客人。",
+    "seat": "入座",
+    "seatReservation": "訂位客人入座",
+    "free": "空桌",
+    "noTables": "還沒有桌位，請店長到後台的「設定」新增。",
+    "pending": "{count} 份未上",
+    "people": "{count} 位",
+    "since": "{at} 入座",
+    "capacity": "{count} 人桌",
+    "reservedAt": "{at} 有訂位",
+    "partySize": "人數",
+    "chooseTables": "桌位（可以選多張併桌）",
+    "occupied": "使用中"
+  },
+  "Visit": {
+    "qr": "點餐 QR code",
+    "qrTitle": "掃描點餐",
+    "qrHint": "可以給同桌的每一位掃描，離席後失效。",
+    "openLink": "在這台裝置打開",
+    "order": "點餐",
+    "end": "離席",
+    "endConfirm": "確定客人已經離開嗎？桌位會釋出，點餐 QR code 會失效。",
+    "left": "已離席",
+    "noOrders": "還沒有點餐。"
+  },
+  "Ordering": {
+    "cart": "購物車",
+    "removed": "已下架的餐點",
+    "unavailable": "請移除",
+    "submit": "送出訂單 {total}",
+    "add": "加入 {total}",
+    "chooseOne": "必選 1 項",
+    "chooseRange": "可選 {min}–{max} 項",
+    "note": "備註",
+    "quantity": "數量",
+    "less": "減少{name}",
+    "more": "增加{name}"
+  },
+  "Orders": {
+    "title": "待出餐",
+    "empty": "目前沒有要出的餐點。",
+    "newTakeout": "新增外帶",
+    "takeout": "外帶 {name}",
+    "customerName": "取餐稱呼",
+    "byGuest": "顧客點餐",
+    "served": "已上 {served}/{ordered}",
+    "cancelled": "取消 {count}",
+    "serve": "上菜",
+    "serveOf": "{name} 上菜",
+    "serveOne": "上 1 份",
+    "serveOneOf": "{name} 上 1 份",
+    "undo": "退回 1 份",
+    "undoOf": "{name} 退回 1 份",
+    "cancel": "取消餐點",
+    "cancelOf": "取消 {name}",
+    "cancelQuantity": "取消幾份"
+  },
+  "GuestOrder": {
+    "table": "桌位 {tables}",
+    "ordered": "已經點的",
+    "total": "合計 {total}",
+    "ended": "用餐已結束",
+    "endedHint": "謝謝光臨。需要再點餐時，請找店員。"
   }
 }

@@ -112,7 +112,17 @@
     "pin_incorrect": "Employee number or PIN is incorrect.",
     "pin_locked": "Too many attempts. Try again in 15 minutes or ask a manager to reset your PIN.",
     "pin_too_simple": "This PIN is too easy to guess.",
-    "employee_number_taken": "This employee number is already in use."
+    "employee_number_taken": "This employee number is already in use.",
+    "table_occupied": "A table was just taken. Choose again.",
+    "table_reserved": "This table is held for a reservation.",
+    "visit_ended": "This visit has ended.",
+    "visit_unpaid": "There is an unpaid balance.",
+    "item_unavailable": "An item is no longer available. Remove it and try again.",
+    "price_changed": "Prices have changed. Check the new total and try again.",
+    "option_selection_invalid": "The options have changed. Choose them again.",
+    "quantity_exceeded": "That is more than can be changed.",
+    "order_changed": "Someone else just changed this item. The latest state is shown.",
+    "duplicate_request": "This order was already placed."
   },
   "Members": {
     "title": "Members",
@@ -156,7 +166,8 @@
       "staff_added": "Added staff member {member} at {location}",
       "staff_pin_reset": "Reset the PIN of {member}",
       "device_bound": "Bound device {device} at {location}",
-      "device_revoked": "Revoked device {device} at {location}"
+      "device_revoked": "Revoked device {device} at {location}",
+      "order_item_cancelled": "Cancelled {item} × {quantity} from order #{order} at {location}"
     }
   },
   "Invite": {
@@ -290,7 +301,9 @@
     "employeeNumber": "Employee number",
     "pin": "PIN (6 digits)",
     "enter": "Start",
-    "switch": "Switch person"
+    "switch": "Switch person",
+    "floor": "Floor",
+    "orders": "Orders"
   },
   "Team": {
     "staff": "Staff",
@@ -315,5 +328,71 @@
     "myPinHint": "Not set. You need it to work or approve actions on a device.",
     "myNumber": "Your employee number is {number}.",
     "setPin": "Set employee number and PIN"
+  },
+  "Floor": {
+    "visits": "Seated",
+    "noVisits": "No guests right now.",
+    "seat": "Seat",
+    "seatReservation": "Seat reservation",
+    "free": "Free tables",
+    "noTables": "No tables yet. Ask a manager to add them in Settings.",
+    "pending": "{count} to serve",
+    "people": "{count, plural, one {# guest} other {# guests}}",
+    "since": "seated {at}",
+    "capacity": "Seats {count}",
+    "reservedAt": "reserved {at}",
+    "partySize": "Party size",
+    "chooseTables": "Tables (choose several to join them)",
+    "occupied": "Occupied"
+  },
+  "Visit": {
+    "qr": "Order QR code",
+    "qrTitle": "Scan to order",
+    "qrHint": "Everyone at the table can scan it. It stops working after they leave.",
+    "openLink": "Open on this device",
+    "order": "Order",
+    "end": "End visit",
+    "endConfirm": "Have the guests left? The table is released and the QR code stops working.",
+    "left": "Left",
+    "noOrders": "Nothing ordered yet."
+  },
+  "Ordering": {
+    "cart": "Cart",
+    "removed": "Removed item",
+    "unavailable": "Remove",
+    "submit": "Place order {total}",
+    "add": "Add {total}",
+    "chooseOne": "Choose 1",
+    "chooseRange": "Choose {min}–{max}",
+    "note": "Note",
+    "quantity": "Quantity",
+    "less": "Fewer {name}",
+    "more": "More {name}"
+  },
+  "Orders": {
+    "title": "Orders to serve",
+    "empty": "Nothing to serve.",
+    "newTakeout": "New takeout",
+    "takeout": "Takeout {name}",
+    "customerName": "Pickup name",
+    "byGuest": "by guest",
+    "served": "Served {served}/{ordered}",
+    "cancelled": "{count} cancelled",
+    "serve": "Serve",
+    "serveOf": "Serve {name}",
+    "serveOne": "Serve 1",
+    "serveOneOf": "Serve 1 {name}",
+    "undo": "Undo 1",
+    "undoOf": "Undo 1 {name}",
+    "cancel": "Cancel item",
+    "cancelOf": "Cancel {name}",
+    "cancelQuantity": "Quantity to cancel"
+  },
+  "GuestOrder": {
+    "table": "Table {tables}",
+    "ordered": "Your order",
+    "total": "Total {total}",
+    "ended": "Visit ended",
+    "endedHint": "Thank you. Ask our staff if you would like to order again."
   }
 }

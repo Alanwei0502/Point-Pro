@@ -204,16 +204,17 @@ type InvitationLocation struct {
 }
 
 type Location struct {
-	ID            uuid.UUID
-	BrandID       uuid.UUID
-	Slug          string
-	Name          string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	Timezone      string
-	SlotMinutes   int32
-	DiningMinutes int32
-	BookingDays   int32
+	ID              uuid.UUID
+	BrandID         uuid.UUID
+	Slug            string
+	Name            string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Timezone        string
+	SlotMinutes     int32
+	DiningMinutes   int32
+	BookingDays     int32
+	LastOrderNumber int32
 }
 
 type LocationMenuItem struct {
@@ -304,6 +305,33 @@ type OptionGroup struct {
 	Position   int32
 }
 
+type Order struct {
+	ID           uuid.UUID
+	BrandID      uuid.UUID
+	LocationID   uuid.UUID
+	Number       int32
+	VisitID      *uuid.UUID
+	CustomerName *string
+	PlacedBy     *string
+	RequestID    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type OrderItem struct {
+	ID                uuid.UUID
+	BrandID           uuid.UUID
+	OrderID           uuid.UUID
+	MenuItemID        uuid.UUID
+	Name              string
+	Options           []byte
+	UnitPrice         int32
+	Note              string
+	Quantity          int32
+	ServedQuantity    int32
+	CancelledQuantity int32
+	Version           int32
+}
+
 type PublicBrand struct {
 	ID   uuid.UUID
 	Slug string
@@ -333,6 +361,24 @@ type TableHold struct {
 	BrandID       uuid.UUID
 	LocationID    uuid.UUID
 	TableID       uuid.UUID
-	ReservationID uuid.UUID
+	ReservationID *uuid.UUID
 	Period        pgtype.Range[pgtype.Timestamptz]
+	VisitID       *uuid.UUID
+}
+
+type Visit struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	ReservationID *uuid.UUID
+	PartySize     int32
+	SeatedAt      time.Time
+	LeftAt        *time.Time
+}
+
+type VisitToken struct {
+	TokenHash []byte
+	BrandID   uuid.UUID
+	VisitID   uuid.UUID
+	CreatedAt time.Time
 }

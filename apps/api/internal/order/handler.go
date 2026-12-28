@@ -1,0 +1,185 @@
+package order
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+)
+
+// Handler 處理訂單的 API。
+type Handler struct {
+	db database.Beginner
+}
+
+// NewHandler 建立 Handler。
+func NewHandler(db database.Beginner) *Handler { return &Handler{db: db} }
+
+// PlaceGuestOrder 是顧客掃 QR code 點餐。
+func (h *Handler) PlaceGuestOrder(ctx context.Context, req apigen.PlaceGuestOrderRequestObject) (apigen.PlaceGuestOrderResponseObject, error) {
+	var id uuid.UUID
+	b := req.Body
+	err := access.InVisit(ctx, h.db, b.Token, func(tx pgx.Tx, brandID uuid.UUID, v dbgen.GetVisitByTokenRow) (err error) {
+		id, err = place(ctx, tx, placement{
+			brandID: brandID, locationID: v.LocationID, visitID: &v.ID,
+			requestID: b.RequestId, lines: b.Items, expectedTotal: b.ExpectedTotal,
+		})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.PlaceGuestOrder201JSONResponse{Id: id}, nil
+}
+
+// PlaceVisitOrder 是成員替來客點餐。
+func (h *Handler) PlaceVisitOrder(ctx context.Context, req apigen.PlaceVisitOrderRequestObject) (apigen.PlaceVisitOrderResponseObject, error) {
+	var id uuid.UUID
+	b := req.Body
+	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+		id, err = place(ctx, tx, placement{
+			brandID: m.BrandID, locationID: l.ID, visitID: &req.Visit, placedBy: &m.DisplayName,
+			requestID: b.RequestId, lines: b.Items, expectedTotal: b.ExpectedTotal,
+		})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.PlaceVisitOrder201JSONResponse{Id: id}, nil
+}
+
+// PlaceTakeoutOrder 是成員建立外帶訂單。
+func (h *Handler) PlaceTakeoutOrder(ctx context.Context, req apigen.PlaceTakeoutOrderRequestObject) (apigen.PlaceTakeoutOrderResponseObject, error) {
+	var id uuid.UUID
+	b := req.Body
+	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+		id, err = place(ctx, tx, placement{
+			brandID: m.BrandID, locationID: l.ID, customerName: &b.CustomerName, placedBy: &m.DisplayName,
+			requestID: b.RequestId, lines: b.Items, expectedTotal: b.ExpectedTotal,
+		})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.PlaceTakeoutOrder201JSONResponse{Id: id}, nil
+}
+
+// ListOrders 列出還沒上完的訂單。
+func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestObject) (apigen.ListOrdersResponseObject, error) {
+	res := apigen.ListOrders200JSONResponse{Orders: []apigen.Order{}}
+	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+		rows, err := dbgen.New(tx).ListPendingOrders(ctx, l.ID)
+		if err != nil {
+			return fmt.Errorf("查詢訂單失敗：%w", err)
+		}
+		res.TimeZone = l.Timezone
+		for _, r := range rows {
+			res.Orders = append(res.Orders, apigen.Order{
+				Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
+				CreatedAt: r.CreatedAt, Tables: r.TableNames,
+			})
+		}
+		return withItems(ctx, tx, res.Orders)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// SetItemServed 設定品項已經上了幾份。用總數而不是增加的數量，按錯時可以改回來。
+func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedRequestObject) (apigen.SetItemServedResponseObject, error) {
+	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
+		item, err := getItem(ctx, q, l.ID, req.Item, req.Body.Version)
+		if err != nil {
+			return err
+		}
+		if req.Body.ServedQuantity > int(item.Quantity-item.CancelledQuantity) {
+			return apierr.Invalid("quantity_exceeded", "quantity exceeds what was ordered")
+		}
+		n, err := q.SetItemServed(ctx, dbgen.SetItemServedParams{
+			ID: item.ID, Version: item.Version, ServedQuantity: int32(req.Body.ServedQuantity),
+		})
+		return changed(n, err)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.SetItemServed204Response{}, nil
+}
+
+// CancelItem 取消還沒上菜的份數。
+func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestObject) (apigen.CancelItemResponseObject, error) {
+	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
+		item, err := getItem(ctx, q, l.ID, req.Item, req.Body.Version)
+		if err != nil {
+			return err
+		}
+		if req.Body.Quantity > int(item.Quantity-item.CancelledQuantity-item.ServedQuantity) {
+			return apierr.Invalid("quantity_exceeded", "only items that are not served can be cancelled")
+		}
+		n, err := q.CancelItem(ctx, dbgen.CancelItemParams{ID: item.ID, Version: item.Version, Quantity: int32(req.Body.Quantity)})
+		if err := changed(n, err); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, m, audit.OrderItemCancelled, audit.Detail{
+			"item": item.Name, "quantity": strconv.Itoa(req.Body.Quantity), "order": strconv.Itoa(int(item.Number)), "location": l.Name,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.CancelItem204Response{}, nil
+}
+
+var errOrderChanged = apierr.Conflict("order_changed", "the order was changed by someone else")
+
+// getItem 讀取品項並核對版本。之後的 UPDATE 會再比對一次版本：
+// 讀取之後、更新之前別人仍然可能先改掉。
+func getItem(ctx context.Context, q *dbgen.Queries, locationID, id uuid.UUID, version int) (dbgen.GetOrderItemRow, error) {
+	item, err := q.GetOrderItem(ctx, dbgen.GetOrderItemParams{ID: id, LocationID: locationID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return item, apierr.NotFound("order item not found")
+	}
+	if err != nil {
+		return item, fmt.Errorf("查詢訂單品項失敗：%w", err)
+	}
+	if int(item.Version) != version {
+		return item, errOrderChanged
+	}
+	return item, nil
+}
+
+func changed(n int64, err error) error {
+	if err != nil {
+		return fmt.Errorf("更新訂單品項失敗：%w", err)
+	}
+	if n == 0 {
+		return errOrderChanged
+	}
+	return nil
+}
+
+func (h *Handler) inLocation(ctx context.Context, brand, location string, fn func(tx pgx.Tx, m access.Member, l dbgen.Location) error) error {
+	return access.InBrand(ctx, h.db, brand, func(tx pgx.Tx, m access.Member) error {
+		l, err := m.Location(ctx, tx, location)
+		if err != nil {
+			return err
+		}
+		return fn(tx, m, l)
+	})
+}

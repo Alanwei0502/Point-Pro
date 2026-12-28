@@ -28,6 +28,12 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
           </div>
         </div>
         <nav aria-label={t("Nav.label")} className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-3 pb-2">
+          <NavLink href="/pos/floor" segment="floor">
+            {t("Pos.floor")}
+          </NavLink>
+          <NavLink href="/pos/orders" segment="orders">
+            {t("Pos.orders")}
+          </NavLink>
           <NavLink href="/pos/reservations" segment="reservations">
             {t("LocationNav.reservations")}
           </NavLink>

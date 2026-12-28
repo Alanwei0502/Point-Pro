@@ -1,0 +1,183 @@
+package order
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+)
+
+func loadCatalog(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) (catalog, error) {
+	c := catalog{
+		items: map[uuid.UUID]dbgen.MenuItem{}, groups: map[uuid.UUID][]dbgen.OptionGroup{},
+		options: map[uuid.UUID][]dbgen.Option{}, unavailable: map[uuid.UUID]bool{},
+	}
+	items, err := q.ListMenuItems(ctx)
+	if err != nil {
+		return c, fmt.Errorf("查詢餐點失敗：%w", err)
+	}
+	groups, err := q.ListOptionGroups(ctx)
+	if err != nil {
+		return c, fmt.Errorf("查詢選項群組失敗：%w", err)
+	}
+	options, err := q.ListOptions(ctx)
+	if err != nil {
+		return c, fmt.Errorf("查詢選項失敗：%w", err)
+	}
+	availability, err := q.ListAvailability(ctx, locationID)
+	if err != nil {
+		return c, fmt.Errorf("查詢供應狀態失敗：%w", err)
+	}
+	for _, i := range items {
+		c.items[i.ID] = i
+	}
+	for _, g := range groups {
+		c.groups[g.MenuItemID] = append(c.groups[g.MenuItemID], g)
+	}
+	for _, o := range options {
+		c.options[o.OptionGroupID] = append(c.options[o.OptionGroupID], o)
+	}
+	for _, a := range availability {
+		c.unavailable[a.MenuItemID] = a.Availability != dbgen.ItemAvailabilityAvailable
+	}
+	return c, nil
+}
+
+// placement 是成立一張訂單需要的資料。visitID 與 customerName 剛好有一個。
+type placement struct {
+	brandID, locationID uuid.UUID
+	visitID             *uuid.UUID
+	customerName        *string
+	placedBy            *string // 顧客自己點的是 nil
+	requestID           uuid.UUID
+	lines               []apigen.OrderLineInput
+	expectedTotal       int
+}
+
+// place 成立訂單。同一個 requestID 重送時回傳原本那一張，不會重複點餐。
+func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
+	q := dbgen.New(tx)
+	// 取號會鎖住門市，之後的檢查與寫入都是排隊執行。鎖的順序：先門市，再來客。
+	number, err := q.NextOrderNumber(ctx, p.locationID)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("取得訂單號碼失敗：%w", err)
+	}
+	if p.visitID != nil {
+		v, err := q.LockVisit(ctx, dbgen.LockVisitParams{ID: *p.visitID, LocationID: p.locationID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil, apierr.NotFound("visit not found")
+		}
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("鎖定來客失敗：%w", err)
+		}
+		if v.LeftAt != nil {
+			return uuid.Nil, apierr.Conflict("visit_ended", "the visit has ended")
+		}
+	}
+
+	switch existing, err := q.FindOrderByRequest(ctx, p.requestID); {
+	case err == nil && equal(existing.VisitID, p.visitID):
+		return existing.ID, nil
+	case err == nil:
+		return uuid.Nil, apierr.Conflict("duplicate_request", "request ID was used for another order")
+	case !errors.Is(err, pgx.ErrNoRows):
+		return uuid.Nil, fmt.Errorf("查詢訂單失敗：%w", err)
+	}
+
+	c, err := loadCatalog(ctx, q, p.locationID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	lines, err := c.price(p.lines, p.expectedTotal)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	id, err := q.CreateOrder(ctx, dbgen.CreateOrderParams{
+		BrandID: p.brandID, LocationID: p.locationID, Number: number, VisitID: p.visitID,
+		CustomerName: p.customerName, PlacedBy: p.placedBy, RequestID: p.requestID,
+	})
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("建立訂單失敗：%w", err)
+	}
+	for _, l := range lines {
+		options, err := json.Marshal(l.options)
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("轉換選項失敗：%w", err)
+		}
+		if err := q.CreateOrderItem(ctx, dbgen.CreateOrderItemParams{
+			BrandID: p.brandID, OrderID: id, MenuItemID: l.itemID, Name: l.name, Options: options,
+			UnitPrice: int32(l.unitPrice), Note: l.note, Quantity: int32(l.quantity),
+		}); err != nil {
+			return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)
+		}
+	}
+	return id, nil
+}
+
+func equal(a, b *uuid.UUID) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+// OfVisit 列出來客的所有訂單。要在品牌的交易裡執行。
+func OfVisit(ctx context.Context, tx pgx.Tx, visitID uuid.UUID) ([]apigen.Order, error) {
+	rows, err := dbgen.New(tx).ListVisitOrders(ctx, visitID)
+	if err != nil {
+		return nil, fmt.Errorf("查詢訂單失敗：%w", err)
+	}
+	orders := make([]apigen.Order, 0, len(rows))
+	for _, r := range rows {
+		orders = append(orders, apigen.Order{
+			Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
+			CreatedAt: r.CreatedAt, Tables: []string{},
+		})
+	}
+	return orders, withItems(ctx, tx, orders)
+}
+
+// Total 是訂單中沒有取消的品項的總額。
+func Total(orders []apigen.Order) int {
+	total := 0
+	for _, o := range orders {
+		for _, i := range o.Items {
+			total += i.UnitPrice * (i.Quantity - i.CancelledQuantity)
+		}
+	}
+	return total
+}
+
+// withItems 一次查出所有訂單的品項再分配，不會每張訂單各查一次。
+func withItems(ctx context.Context, tx pgx.Tx, orders []apigen.Order) error {
+	ids := make([]uuid.UUID, 0, len(orders))
+	index := map[uuid.UUID]int{}
+	for i, o := range orders {
+		ids = append(ids, o.Id)
+		index[o.Id] = i
+		orders[i].Items = []apigen.OrderItem{}
+	}
+	rows, err := dbgen.New(tx).ListOrderItems(ctx, ids)
+	if err != nil {
+		return fmt.Errorf("查詢訂單品項失敗：%w", err)
+	}
+	for _, r := range rows {
+		item := apigen.OrderItem{
+			Id: r.ID, Name: r.Name, UnitPrice: int(r.UnitPrice), Note: r.Note, Quantity: int(r.Quantity),
+			ServedQuantity: int(r.ServedQuantity), CancelledQuantity: int(r.CancelledQuantity), Version: int(r.Version),
+		}
+		if err := json.Unmarshal(r.Options, &item.Options); err != nil {
+			return fmt.Errorf("訂單品項 %s 的選項不正確：%w", r.ID, err)
+		}
+		o := &orders[index[r.OrderID]]
+		o.Items = append(o.Items, item)
+	}
+	return nil
+}
