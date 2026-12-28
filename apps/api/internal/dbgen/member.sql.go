@@ -302,7 +302,7 @@ SELECT id FROM brands WHERE id = $1 FOR UPDATE
 `
 
 // 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
-// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。
+// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。新增門市檢查數量上限時也一樣。
 func (q *Queries) LockBrand(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockBrand, id)
 	return err
