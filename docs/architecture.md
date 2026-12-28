@@ -1,0 +1,667 @@
+# Point Pro 架構導覽
+
+這份文件從外到內說明整個系統：AWS、資料庫、後端、前端，最後用幾個真實流程把它們串起來。目的是讓你讀完之後，知道每一段程式在哪裡、為什麼這樣設計，而不只是知道用了什麼技術。
+
+- 名詞的定義在 [`GLOSSARY.md`](../GLOSSARY.md)，例如「來客」和「訂位」的差別。
+- 每個重大決定的理由與替代方案在 [`docs/adr/`](./adr/)。這裡只講結論，並附上對應的 ADR。
+- 指令與本機環境的說明在 [`README.md`](../README.md)，AWS 的操作步驟在 [`infra/README.md`](../infra/README.md)。
+
+**目錄**
+
+1. [先看全貌](#1-先看全貌)
+2. [AWS 架構](#2-aws-架構)
+3. [資料庫](#3-資料庫)
+4. [後端（Go）](#4-後端go)
+5. [前端（Next.js）](#5-前端nextjs)
+6. [跟著四個流程走一遍](#6-跟著四個流程走一遍)
+7. [開發、測試與部署](#7-開發測試與部署)
+8. [還沒完成與還沒驗證的部分](#8-還沒完成與還沒驗證的部分)
+9. [建議的學習順序與練習](#9-建議的學習順序與練習)
+
+---
+
+## 1. 先看全貌
+
+Point Pro 是給餐飲品牌用的 SaaS。一個品牌可以有多家門市，顧客線上訂位、入座後掃碼點餐、用手機付款，門市在平板上接單與結帳。
+
+```mermaid
+flowchart LR
+    guest["顧客的手機<br/>sushi-go.網域"] --> web
+    staff["門市平板、後台<br/>app.網域"] --> web
+    visitor["訪客<br/>網域"] --> web
+    subgraph server["伺服器"]
+        web["Next.js<br/>apps/web"] -->|HTTP + JSON| api["Go API<br/>apps/api"]
+    end
+    api --> db[(PostgreSQL)]
+    api --> ext["LINE Pay、Stripe<br/>SES 寄信、S3 圖片"]
+    web -->|登入| cognito["Cognito"]
+```
+
+三個最重要的觀念，後面會一直出現：
+
+| 觀念 | 意思 | 為什麼 |
+|---|---|---|
+| **瀏覽器不直接呼叫 Go API** | 畫面由 Next.js 產生，資料由 Next.js 在伺服器端向 Go 拿。這種做法叫 BFF（Backend for Frontend） | 登入憑證只存在伺服器與 httpOnly cookie，網頁上的 JavaScript 拿不到 |
+| **每一筆資料都屬於某個品牌** | 資料表都有 `brand_id`，由資料庫本身保證看不到別的品牌 | 就算程式漏寫 `WHERE brand_id = ...`，也不會外洩 |
+| **契約先行** | 先改 [`openapi.yaml`](../apps/api/openapi.yaml)，再由工具產生 Go 介面與 TypeScript 型別 | 前後端對不起來時，編譯就會失敗，不用等到執行 |
+
+### 網址決定看到什麼
+
+整個前端是**同一個** Next.js 程式，依網域決定顯示哪一組頁面（[`lib/hosts.ts`](../apps/web/src/lib/hosts.ts)）：
+
+| 網址 | 給誰 | 本機 |
+|---|---|---|
+| `網域/`、`網域/en` | 產品首頁 | `http://localhost` |
+| `app.網域/` | 後台（帳號登入） | `http://app.localhost` |
+| `app.網域/pos` | 門市裝置（綁定裝置 + PIN） | `http://app.localhost/pos` |
+| `app.網域/platform` | 平台管理者 | `http://app.localhost/platform` |
+| `{品牌}.網域/` | 顧客：看菜單、訂位 | `http://sushi-go.localhost` |
+| `{品牌}.網域/o/{token}` | 掃碼點餐 | |
+| `{品牌}.網域/r/{token}` | 查看或取消訂位 | |
+| `{品牌}.網域/pay/{token}` | LINE Pay 付款結果 | |
+
+### Repo 的結構
+
+```text
+apps/api/        Go 後端
+apps/web/        Next.js 前端
+infra/           Terraform 與部署用的檔案
+docs/            roadmap、ADR 與這份文件
+docker-compose.yml   本機環境（make dev）
+Makefile             所有常用指令
+```
+
+`point-pro-be/`、`point-pro-fe/` 是改寫之前的舊程式，和新版沒有關係。
+
+---
+
+## 2. AWS 架構
+
+> 相關決定：[ADR-0007](./adr/0007-ec2-compose-and-rds-deployment.md)。目前 AWS 上**沒有**正式環境在執行，原因見[第 8 節](#8-還沒完成與還沒驗證的部分)。
+
+### 2.1 一個請求怎麼走
+
+```mermaid
+flowchart TB
+    browser["瀏覽器"]
+    browser -->|"1. 查網域"| r53["Route 53<br/>DNS"]
+    browser -->|"2. HTTPS"| cf["CloudFront<br/>CDN 與 HTTPS 憑證（ACM）"]
+    browser -->|"圖片 cdn.網域"| cf2["CloudFront（圖片）"] --> s3[("S3<br/>圖片")]
+
+    subgraph vpc["VPC 10.0.0.0/16（台北 ap-east-2）"]
+        subgraph pub["公有子網路"]
+            ec2["EC2 t4g.small<br/>Caddy → Next.js / Go API<br/>（Docker Compose）"]
+        end
+        subgraph priv["私有子網路 × 2"]
+            rds[("RDS PostgreSQL 18<br/>db.t4g.micro")]
+        end
+    end
+
+    cf -->|"3. VPC origin，只有 port 80"| ec2
+    ec2 -->|"4. 只有 EC2 能連 5432"| rds
+    ec2 --> ssm["SSM<br/>設定、密鑰、遠端指令"]
+    ec2 --> cw["CloudWatch<br/>log 與告警"]
+    ec2 --> ses["SES 寄信"]
+    ec2 -.->|"拉映像檔"| ecr["ECR"]
+```
+
+一步一步看：
+
+1. **Route 53** 把網域翻譯成 CloudFront 的位址。
+2. **CloudFront** 是 AWS 分布在各地的節點，負責 HTTPS，並快取 JS、CSS 這類檔名帶雜湊的檔案。頁面與 API 一律不快取，因為內容依登入者與品牌而不同。
+3. CloudFront 用 **VPC origin** 從 VPC 內部連到主機。主機不對網際網路開任何 port，掃描 IP 的攻擊連不到它。
+4. 主機上的 **Caddy** 依路徑分流：`/api/*` 給 Go，其他給 Next.js。`/api` 主要留給 LINE Pay、Stripe 這種一定要直接呼叫 Go 的外部服務。
+5. **RDS** 在私有子網路，路由表沒有通往網際網路的路，安全群組也只接受 EC2。
+
+### 2.2 每個服務在做什麼
+
+| 服務 | 用途 | 設定檔 |
+|---|---|---|
+| VPC、子網路、安全群組 | 隔離的私有網路，以及每台機器的防火牆 | [`prod/network.tf`](../infra/prod/network.tf) |
+| EC2 | 跑三個容器：Caddy、Next.js、Go API | [`prod/compute.tf`](../infra/prod/compute.tf) |
+| RDS | 代管的 PostgreSQL | [`prod/database.tf`](../infra/prod/database.tf) |
+| CloudFront | 網站的入口 | [`prod/cdn.tf`](../infra/prod/cdn.tf) |
+| CloudWatch、SNS | 收 log、錯誤太多時寄信 | [`prod/monitoring.tf`](../infra/prod/monitoring.tf) |
+| SSM Parameter Store | 環境變數與密鑰 | [`prod/settings.tf`](../infra/prod/settings.tf)、[`persistent/settings.tf`](../infra/persistent/settings.tf) |
+| SSM Session Manager、Run Command | 不開 SSH 就能管理主機與部署 | [`prod/run.sh`](../infra/prod/run.sh) |
+| Route 53、ACM、SES | 網域、HTTPS 憑證、寄信網域 | [`persistent/domain.tf`](../infra/persistent/domain.tf) |
+| Cognito | 後台帳號的註冊、登入與兩步驟驗證 | [`persistent/cognito.tf`](../infra/persistent/cognito.tf) |
+| S3 + CloudFront | 餐點圖片 | [`persistent/images.tf`](../infra/persistent/images.tf) |
+| ECR | 存放 Docker 映像檔 | [`persistent/ecr.tf`](../infra/persistent/ecr.tf) |
+| IAM | 每個角色能做什麼 | 分散在各檔案 |
+| Budgets | 花費超過 US$10 / 20 / 30 時寄信 | [`bootstrap/budgets.tf`](../infra/bootstrap/budgets.tf) |
+
+### 2.3 為什麼 Terraform 分成三個目錄
+
+依**生命週期**分，每個目錄有自己的 state（Terraform 記錄「我建過什麼」的檔案），刪除一個不會影響其他的。
+
+| 目錄 | 什麼時候建 | 為什麼分開 |
+|---|---|---|
+| `bootstrap/` | 一次 | 存放 state 的 bucket 必須先存在，其他目錄的 state 才有地方放 |
+| `persistent/` | 一次，常駐 | 幾乎免費，但重建很麻煩：刪掉 Cognito，所有人的帳號就沒了 |
+| `prod/` | 需要時建，用完就拆 | EC2 與 RDS 按小時計費，整組每小時約 US$0.05 |
+
+### 2.4 權限與密鑰
+
+這裡沒有任何長期的 AWS 密鑰，全部用臨時憑證：
+
+- **GitHub Actions 部署**：GitHub 發一個 JWT 證明「我是這個 repo 的 main 分支」，AWS 驗證後給一小時的憑證（OIDC）。它只能推映像檔，以及對正式主機執行指令（[`deploy_role.tf`](../infra/persistent/deploy_role.tf)）。
+- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳圖片、寄信、寫 log、讀自己的設定。
+- **密碼**：由 Terraform 產生後直接寫進 SSM，用 write-only 參數，所以 state 裡也看不到。
+
+環境變數的流向：
+
+```text
+Terraform ──寫入──► SSM  /point-pro/prod/api/DATABASE_URL
+                         /point-pro/prod/web/APP_URL ...
+部署時主機 ──讀出整個路徑──► api.env、web.env ──► 容器的環境變數
+```
+
+程式只認環境變數，不知道 SSM 的存在（[`config.go`](../apps/api/internal/platform/config/config.go)），所以本機用 Docker Compose 提供同樣的變數就能執行。
+
+---
+
+## 3. 資料庫
+
+> 相關決定：[ADR-0004](./adr/0004-sqlc-instead-of-orm.md)（不用 ORM）、[ADR-0006](./adr/0006-separate-reservation-and-visit.md)（訂位與來客分開）、[ADR-0008](./adr/0008-multi-tenant-brand-with-rls.md)（多租戶）。
+> 資料表定義在 [`db/migrations/`](../apps/api/db/migrations)，查詢在 [`db/queries/`](../apps/api/db/queries)。
+
+### 3.1 資料表的關係
+
+共 25 張業務資料表。每一張都有 `brand_id` 指向 `brands`，圖上省略不畫。
+
+**品牌、門市與成員**
+
+```mermaid
+erDiagram
+    brands ||--o{ locations : "有"
+    brands ||--o{ members : "有"
+    brands ||--o| subscriptions : "訂閱"
+    brands ||--o{ audit_logs : "操作紀錄"
+    members ||--o{ member_locations : "被指派"
+    locations ||--o{ member_locations : ""
+    brands ||--o{ invitations : "發出"
+    invitations ||--o{ invitation_locations : "加入後指派"
+    locations ||--o{ invitation_locations : ""
+    locations ||--o{ devices : "綁定"
+    members |o--o{ devices : "目前操作的人"
+```
+
+**菜單**
+
+```mermaid
+erDiagram
+    menu_categories ||--o{ menu_items : "分類"
+    menu_items ||--o{ option_groups : "例如辣度"
+    option_groups ||--o{ options : "例如小辣"
+    menu_items ||--o{ location_menu_items : "各門市供應狀態"
+    locations ||--o{ location_menu_items : ""
+```
+
+**訂位、入座、點餐與結帳**
+
+```mermaid
+erDiagram
+    locations ||--o{ opening_hours : "營業時間"
+    locations ||--o{ dining_tables : "桌位"
+    dining_tables ||--o{ table_holds : "被佔用的時段"
+    reservations |o--o{ table_holds : "預先保留"
+    visits |o--o{ table_holds : "正在使用"
+    reservations |o--o| visits : "入座後成為"
+    visits ||--o{ visit_tokens : "點餐 QR code"
+    visits |o--o{ orders : "內用"
+    orders ||--|{ order_items : "品項"
+    visits |o--o{ bills : "內用結帳"
+    orders |o--o{ bills : "外帶結帳"
+    line_pay_accounts ||--o{ line_payments : "收款帳戶"
+    line_payments |o--o| bills : "付清後成立"
+```
+
+### 3.2 每張表存什麼
+
+| 資料表 | 內容與值得注意的欄位 |
+|---|---|
+| `brands` | 品牌。`slug` 是網址代稱，全平台唯一；`suspended_at` 有值代表被停用 |
+| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機 |
+| `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
+| `member_locations` | 成員可以進入哪些門市 |
+| `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
+| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`） |
+| `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
+| `location_menu_items` | 某門市的某道菜是售完還是不供應。沒有紀錄就是供應中 |
+| `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
+| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷 |
+| `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間 |
+| `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用 |
+| `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
+| `visit_tokens` | 點餐 QR code 的雜湊值 |
+| `orders` | 一次送出的點餐。`request_id` 防止重複送出 |
+| `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
+| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除 |
+| `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存 |
+| `line_payments` | 每一次 LINE Pay 付款的狀態 |
+| `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
+| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
+
+### 3.3 最重要的設計：RLS 隔離品牌
+
+RLS（Row-Level Security）是 PostgreSQL 的功能，讓資料庫自動替每個查詢加上條件。每張表都有同一條規則：
+
+```sql
+CREATE POLICY brand_isolation ON orders
+    TO pointpro_app
+    USING (brand_id = current_brand_id());
+```
+
+`current_brand_id()` 讀取這個**交易**設定的品牌。所以所有存取都要經過 [`database.InBrand`](../apps/api/internal/platform/database/brand.go)：
+
+```go
+database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
+    // 開始交易時已執行 SELECT enter_brand($1)
+    // 這裡的任何查詢都只看得到、也只改得到這個品牌
+})
+```
+
+幾個容易忽略的細節：
+
+- **忘記設定品牌時查不到任何資料**，而不是查到全部。出錯時往安全的方向倒。
+- **API 用 `pointpro_app` 這個角色連線**，它不是資料表的擁有者。擁有者不受 RLS 限制，所以只用來跑 migration。
+- **外鍵是 `(brand_id, id)` 兩個欄位**。PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 的話，A 品牌的訂單可以指向 B 品牌的來客。
+- **停用品牌也由資料庫執行**：`enter_brand` 發現品牌已停用，就把交易改成唯讀，不必在每支 API 檢查。
+
+少數情況需要跨品牌，例如「這個人屬於哪些品牌」，做法是提供範圍很小的 view 或函式：
+
+| 名稱 | 用途 |
+|---|---|
+| `my_memberships` | 登入的人屬於哪些品牌 |
+| `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
+| `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
+| `anonymize_reservations()` | 清除 12 個月前的個資 |
+| `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
+| `save_subscription()` | 寫入 Stripe 的訂閱結果 |
+
+函式用 `SECURITY DEFINER`，以擁有者的權限執行，但只能做函式裡寫好的那件事。
+
+### 3.4 讓資料庫保證正確
+
+程式的檢查可能漏掉，也擋不住兩個人同時操作。所以重要的規則都寫成資料庫限制：
+
+| 規則 | 怎麼保證 |
+|---|---|
+| 同一張桌子同一時間只給一組人 | `EXCLUDE USING gist (table_id WITH =, period WITH &&)`：同桌且時間重疊就拒絕 |
+| 一個來客只能有一張有效的帳單 | 部分唯一索引：`UNIQUE (brand_id, visit_id) WHERE voided_at IS NULL` |
+| 同一次點餐不會成立兩次 | `UNIQUE (brand_id, request_id)` |
+| 訂單不是內用就是外帶 | `CHECK (num_nonnulls(visit_id, customer_name) = 1)` |
+| 上菜加取消不超過點的數量 | `CHECK (served_quantity + cancelled_quantity <= quantity)` |
+| 店員一定有 PIN、不會有登入帳號 | `CHECK` 比對 `role` 與欄位是否為空 |
+
+其他慣例：
+
+- **金額用整數**（新台幣沒有小數），不用浮點數。
+- **時間用 `timestamptz`**，資料庫存絕對時間，顯示時才換成門市的時區。
+- **秘密只存雜湊**：連結的 token 用 SHA-256（本身是夠長的亂數），PIN 用 argon2id（只有 6 位數，要故意算得慢才擋得住猜測）。
+
+### 3.5 migration 與查詢
+
+- **migration**：`00001` 到 `00012` 的 SQL 檔依序執行，資料庫會記得跑到哪裡（goose）。已合併的檔案不修改，要改就新增一個。
+- **查詢**：在 `.sql` 檔寫 SQL，由 sqlc 產生有型別的 Go 函式。
+
+```sql
+-- name: FindOrderByRequest :one
+SELECT id, visit_id FROM orders WHERE request_id = @request_id;
+```
+
+```go
+row, err := q.FindOrderByRequest(ctx, requestID) // 產生的，SQL 寫錯會在產生時就失敗
+```
+
+---
+
+## 4. 後端（Go）
+
+> 相關決定：[ADR-0002](./adr/0002-package-by-domain-with-ports-at-edges.md)（依領域分套件）、[ADR-0003](./adr/0003-spec-first-openapi.md)（契約先行）。
+
+### 4.1 目錄怎麼分
+
+依**業務領域**分，不是依技術分成 controllers、services、models。要改訂位就只看 `reservation/`。
+
+```text
+apps/api/
+├── openapi.yaml          API 的契約，所有改動從這裡開始
+├── cmd/
+│   ├── api/              程式的進入點，把所有東西組裝起來
+│   ├── migrate/          執行 migration
+│   └── dev*/             本機用的模擬登入、LINE Pay、Stripe
+├── db/                   migration 與查詢
+└── internal/
+    ├── brand/ member/ menu/ reservation/ device/
+    │   visit/ order/ bill/ subscription/ ...     業務領域
+    ├── access/           誰能進入哪個品牌與門市
+    ├── live/             即時更新
+    ├── audit/            操作紀錄
+    ├── httpserver/       組裝 router 與 middleware
+    ├── platform/         和業務無關的工具：資料庫、設定、log、外部服務
+    ├── apitest/          整合測試的工具
+    └── apigen/ dbgen/    產生的程式，不要手動修改
+```
+
+### 4.2 一個請求經過什麼
+
+```mermaid
+flowchart LR
+    req[請求] --> trace["建立 trace"] --> log["記錄 log"] --> rec["攔截 panic"] --> val["依 openapi.yaml 檢查<br/>格式與登入身分"] --> h["領域的 Handler"] --> acc["access：檢查權限<br/>並進入品牌的交易"] --> sql["sqlc 查詢"]
+```
+
+組裝在 [`httpserver/router.go`](../apps/api/internal/httpserver/router.go)。Handler 不處理 HTTP 細節，只收有型別的輸入、回傳有型別的輸出：
+
+```go
+func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestObject) (apigen.ListOrdersResponseObject, error)
+```
+
+這個介面由契約產生。`openapi.yaml` 新增一支 API 但沒有實作時，程式編譯不過。
+
+**錯誤**統一用 `apierr`：`apierr.Conflict("already_paid", ...)` 會變成 409 與 `{"code": "already_paid"}`。前端用 `code` 找對應語系的訊息，`message` 只給開發者看。其他沒預期的錯誤一律回 500，詳細內容只進 log。
+
+### 4.3 四種身分
+
+| 身分 | 憑證 | 權限入口 |
+|---|---|---|
+| 管理者、店長（後台） | Cognito 的 access token（JWT） | `access.InBrand` |
+| 門市裝置上的操作者 | 輸入 PIN 後取得的操作憑證，12 小時有效 | `access.InBrand`（自動辨識），範圍限制在裝置所在的門市 |
+| 顧客 | 不用登入 | 看菜單、訂位用 `access.InShop`；點餐用連結裡的 token，`access.InVisit` |
+| 平台管理者 | Cognito token，並屬於 `platform-admin` 群組 | `database.AsPlatformAdmin`，看不到業務資料 |
+
+角色的差別：管理者能進所有門市，店長與店員只能進被指派的。沒有權限和不存在都回 404，不透露資料是否存在。
+
+作廢帳單與「未付款離開」需要**主管授權**：在場的店長以上重新輸入自己的員工編號與 PIN。PIN 連續錯 5 次鎖 15 分鐘。取消品項不需要授權，但和前兩者一樣會寫入操作紀錄。
+
+**token 裡的品牌**：打開連結的人沒有登入，API 不知道要設定哪個品牌，而沒有品牌就什麼都查不到。所以 token 的前 16 bytes 是品牌 ID，後面是 32 bytes 亂數（[`platform/token`](../apps/api/internal/platform/token/token.go)）。
+
+### 4.4 同時操作怎麼處理
+
+| 做法 | 用在哪裡 |
+|---|---|
+| **鎖**：先鎖門市，再檢查，再寫入 | 訂位、點餐、結帳。兩個人搶最後一桌時，後面的人會等前面的人完成，然後看到桌子已經沒了 |
+| **固定的鎖順序**：先門市、再來客 | 避免兩個交易各拿一個鎖互相等待（死鎖） |
+| **樂觀鎖**：更新時比對 `version` | 上菜、取消品項。別人先改過就回傳衝突，請使用者看最新的內容 |
+| **冪等鍵**：`request_id` | 點餐。網路不穩重送時，回傳原本那一張訂單 |
+| **資料庫限制** | 最後一道防線，見 3.4 |
+
+### 4.5 即時更新
+
+顧客點餐後，門市平板幾乎立刻更新：
+
+```mermaid
+sequenceDiagram
+    participant A as 改資料的請求
+    participant DB as PostgreSQL
+    participant Hub as live.Hub（Go）
+    participant N as Next.js
+    participant B as 門市平板
+    B->>N: 開啟 EventSource
+    N->>Hub: 轉送（帶上憑證）
+    A->>DB: 寫入訂單 + NOTIFY（同一個交易）
+    DB-->>Hub: commit 之後才送出
+    Hub-->>N: event: changed
+    N-->>B: event: changed
+    B->>N: router.refresh()，重新讀取畫面
+```
+
+事件只說「有變動」，**不帶資料**。平板收到後走原本的流程重新讀取，所以權限檢查與資料格式都只有一份。通知和寫入在同一個交易，交易失敗就不會通知。
+
+技術是 SSE（Server-Sent Events），一條單向的 HTTP 長連線。每 15 秒送一次 heartbeat，避免被 CloudFront 當成閒置切斷；每小時主動斷線一次，讓瀏覽器重連並重新檢查權限。
+
+### 4.6 外部服務
+
+領域程式只認介面，不知道實際是誰。例如結帳定義了自己需要的 `Gateway`，由 `platform/linepay` 實作。本機把網址換成模擬服務，業務程式完全不用改。
+
+| 服務 | 本機 | 正式環境 |
+|---|---|---|
+| 登入 | `cmd/devidp` | Cognito |
+| LINE Pay | `cmd/devlinepay` | LINE Pay（預設 sandbox） |
+| Stripe | `cmd/devstripe` | Stripe |
+| 寄信 | Mailpit | SES |
+| 圖片 | S3Mock | S3 |
+
+處理金流的三個原則：
+
+1. **不在資料庫交易裡呼叫外部服務**。對方可能要等幾十秒，這段時間門市會一直被鎖住。
+2. **先記錄「正要做什麼」，再去做**。程式中途當掉時，才知道有哪些付款要追。
+3. **結果不明時以對方的紀錄為準**。逾時不代表沒扣款，要再查詢一次。
+
+### 4.7 可觀測性
+
+- **log**：JSON 格式，每一行都有 `trace_id`，可以找出同一個請求的所有紀錄。
+- **trace**：一個請求花的時間分在哪裡，包含每個 SQL 與外部呼叫。只記錄 SQL，不記錄參數，因為裡面有顧客的姓名與電話。
+- **指標與告警**：延遲、連線池與付款狀態。
+
+本機執行 `make observe`，到 `http://localhost:16686`（Jaeger）看 trace，`http://localhost:9091`（Prometheus）看指標。正式環境用 CloudWatch。
+
+---
+
+## 5. 前端（Next.js）
+
+> 相關決定：[ADR-0001](./adr/0001-rewrite-as-go-nextjs-monorepo.md)、[ADR-0005](./adr/0005-staff-auth-via-cognito.md)（登入）。
+
+### 5.1 目錄怎麼分
+
+```text
+apps/web/
+├── messages/{zh-TW,en}.json     所有介面文字
+└── src/
+    ├── proxy.ts                 每個請求最先經過的地方
+    ├── app/[locale]/
+    │   ├── site/                產品首頁
+    │   ├── app/                 後台、/pos 門市裝置、/platform
+    │   └── shop/[brand]/        顧客頁
+    ├── app/auth/                登入、回跳、登出
+    ├── features/                多個頁面共用的功能：點餐、訂單、結帳、訂位
+    ├── components/              共用元件，ui/ 是 shadcn 的基本元件
+    └── lib/                     呼叫 API、cookie、日期、金額
+```
+
+資料夾名稱和網址的關係由 `proxy.ts` 決定。瀏覽器看到 `sushi-go.網域/o/abc`，內部其實是 `app/[locale]/shop/sushi-go/o/abc`。
+
+### 5.2 proxy.ts 做三件事
+
+[`proxy.ts`](../apps/web/src/proxy.ts) 在頁面之前執行：
+
+1. 依網域決定是首頁、後台還是顧客頁。
+2. 後台沒有登入就轉去登入；token 過期就用 refresh token 換新的，使用者不會察覺。
+3. 決定語系。產品首頁看網址（`/en`），其他頁面看 cookie。
+
+這裡的檢查是為了體驗，**不是安全的依據**。真正的權限檢查在 Go API。
+
+### 5.3 讀取與修改資料
+
+Next.js 有兩種元件：
+
+- **Server Component**（預設）：只在伺服器執行，可以直接呼叫 API，瀏覽器只收到 HTML。
+- **Client Component**（檔案開頭有 `"use client"`）：在瀏覽器執行，用在購物車、對話框這類需要互動的地方。
+
+**讀取**：頁面在伺服器端呼叫 Go，用 `load()` 統一處理找不到、登入過期等情況。
+
+```tsx
+const orders = await load(api.GET("/brands/{brand}/locations/{location}/orders", { params }));
+//                                ▲ 路徑、參數與回傳型別都由 openapi.yaml 產生，打錯字編譯不過
+```
+
+**修改**：用 Server Action，也就是可以直接給表單使用的伺服器函式。
+
+```ts
+"use server";
+export async function placeOrder(token: string, _: ActionState, form: FormData) {
+  const state = await attempt(async () => {
+    unwrap(await api.POST("/visits/orders", { body: { token, ...orderFrom(form) } }));
+  });
+  revalidatePath("/", "layout"); // 重新讀取畫面
+  return state;                  // 失敗時是 { error: "already_paid" }，由表單翻譯成訊息
+}
+```
+
+所以這個專案**沒有**用 Redux 或 React Query：伺服器資料每次都由伺服器產生，瀏覽器只保存購物車這種還沒送出的狀態。
+
+### 5.4 登入與 cookie
+
+| Cookie | 內容 | 有效期 |
+|---|---|---|
+| `pp_access` | access token | 比 token 早一分鐘到期 |
+| `pp_refresh` | 換新 token 用 | 30 天 |
+| `pp_device` | 這台平板綁定哪家門市 | 400 天 |
+| `pp_operator` | 目前輸入 PIN 的人 | 12 小時 |
+
+都是 `httpOnly`（JavaScript 讀不到）、`SameSite=Lax`（擋掉多數跨站請求偽造），而且只屬於 `app.` 網域，顧客頁拿不到。
+
+### 5.5 語系
+
+所有文字放在 `messages/`，程式裡用 `t("features.ordering.title")`。有測試確認中英文的項目一致，漏翻會失敗。
+
+---
+
+## 6. 跟著四個流程走一遍
+
+建議打開編輯器，邊看邊找到對應的檔案。
+
+### 6.1 顧客線上訂位
+
+1. 顧客選日期與人數。`GetBookingDay` 由營業時間算出時段（[`slots.go`](../apps/api/internal/reservation/slots.go)），再看每個時段還有沒有桌子。
+2. 送出後，`book()`（[`handler.go`](../apps/api/internal/reservation/handler.go)）在一個交易裡：
+   1. 鎖住門市。
+   2. 重新檢查這個時間真的可以訂。不能相信前端傳來的時間。
+   3. `assign()`（[`assign.go`](../apps/api/internal/reservation/assign.go)）挑桌子：先求桌數最少，再求總座位最少，把大桌留給大組。
+   4. 寫入 `reservations` 與 `table_holds`，通知門市。
+3. **交易結束後才寄確認信**。寄信失敗不會讓訂位消失，也不會在寄信時一直鎖著門市。
+4. 信裡的連結是 `/r/{token}`，顧客可以自己查看與取消。
+
+### 6.2 掃碼點餐
+
+```mermaid
+sequenceDiagram
+    participant G as 顧客手機
+    participant W as Next.js
+    participant A as Go API
+    participant D as PostgreSQL
+    G->>W: 開啟 /o/{token}
+    W->>A: POST /visits/lookup
+    A->>D: token → 品牌 → 來客
+    W-->>G: 菜單與已點的餐
+    G->>W: 送出（Server Action，帶 requestId 與預期總額）
+    W->>A: POST /visits/orders
+    A->>D: 取號（同時鎖門市）→ 鎖來客
+    A->>D: 送過了？結帳了？餐點還有嗎？
+    A->>A: 用資料庫的價格重新計算
+    A->>D: 寫入訂單與品項快照、NOTIFY
+    A-->>G: 完成，門市平板同時更新
+```
+
+主要在 [`order.go`](../apps/api/internal/order/order.go) 的 `place()`，值得逐行讀。兩個重點：
+
+- **價格由伺服器計算**。前端只傳「我看到的總額」，不一樣就代表剛剛改價，請顧客重新確認。
+- **品名與價格存成快照**，之後改菜單不會影響已經成立的訂單。
+
+### 6.3 LINE Pay 付款
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: 建立付款，把顧客帶到 LINE Pay
+    pending --> confirming: 顧客授權後回來
+    pending --> failed: 顧客取消，或金額已經改變
+    confirming --> paid: 扣款成功，成立帳單
+    confirming --> failed: 確定沒有扣款
+    confirming --> pending: 顧客其實還沒授權
+    paid --> refunding: 帳單作廢
+    refunding --> refunded: 退款完成
+```
+
+在 [`line_pay.go`](../apps/api/internal/bill/line_pay.go)。`confirm()` 分成三段：
+
+1. 短交易：確認金額沒變，把狀態改成 `confirming`。
+2. **不在交易裡**：呼叫 LINE Pay 扣款，最久等 45 秒。
+3. 短交易：依結果寫入 `paid` 或 `failed`，並建立帳單。
+
+第 2 步之後程式當掉或逾時的話，狀態會停在 `confirming`。`SettleLoop` 每 30 秒找出這些付款，向 LINE Pay 查詢真正的結果。這段期間不能用現金重複結帳，由部分唯一索引與程式一起擋下。
+
+### 6.4 後台登入
+
+1. 開啟 `app.網域`，`proxy.ts` 發現沒有 `pp_access`，轉到 `/auth/login`。
+2. 產生 state、nonce 與 PKCE 的亂數存進 cookie，轉到 Cognito 的登入頁。密碼從頭到尾不經過我們的伺服器。
+3. Cognito 帶著一次性的 code 回到 `/auth/callback`，Next.js 在伺服器端用它換 token，存進 cookie。
+4. 之後每次呼叫 Go 都帶 `Authorization: Bearer ...`。Go 用 Cognito 的公開金鑰驗證簽章，取出使用者 ID，再查 `members` 決定角色。**角色不在 token 裡**，所以改了權限立刻生效。
+
+---
+
+## 7. 開發、測試與部署
+
+### 7.1 本機
+
+`make dev` 啟動所有服務，改程式會自動重新載入。常用的網址：
+
+| 網址 | 內容 |
+|---|---|
+| `http://app.localhost` | 後台 |
+| `http://localhost:8025` | 寄出的信（Mailpit） |
+
+改了某個東西之後要執行什麼：
+
+| 改了 | 執行 |
+|---|---|
+| `openapi.yaml` | `make gen-api gen-web` |
+| `db/queries/*.sql` | `make gen-sql` |
+| 新增 migration | `make migrate`，再 `make gen-sql` |
+| 介面文字 | 兩個語系都要改 |
+
+### 7.2 測試的分工
+
+| 種類 | 測什麼 | 例子 |
+|---|---|---|
+| 單元測試 | 純計算 | 時段、分配桌位、訂單金額 |
+| 整合測試 | 真的 PostgreSQL + 完整的 API | 每個領域的 `handler_test.go`，用 `apitest` 啟動 |
+| 隔離測試 | 每張表都看不到別的品牌 | [`brand_test.go`](../apps/api/internal/platform/database/brand_test.go) |
+| 前端測試 | 購物車、網域判斷、語系是否一致 | `*.test.ts` |
+
+整合測試用真的資料庫，因為這個專案最重要的規則（RLS、鎖、限制）都在資料庫裡，用假的資料庫測不到。
+
+### 7.3 CI 與部署
+
+```text
+開 PR ──► CI：lint、測試、產生的程式碼是否最新、Terraform 格式、建置映像檔
+  │
+合併到 main ──► 再跑一次 CI ──► Deploy
+                                 ├─ 沒有設定網域或主機沒在執行：略過
+                                 └─ 建置 → 推到 ECR → 主機更新 → 從外面檢查
+```
+
+主機更新的步驟在 [`up.sh`](../infra/prod/app/up.sh)：讀設定、跑 migration、換上新版本、檢查。**先改資料庫再換程式**，所以 migration 必須讓舊程式也能執行。例如要刪欄位，得先部署不再使用它的程式，下一次才刪。
+
+---
+
+## 8. 還沒完成與還沒驗證的部分
+
+| 項目 | 狀態 |
+|---|---|
+| 正式環境（網域、CloudFront、自動部署） | 程式寫好、語法檢查通過，正式環境的 compose 也在本機跑過。**沒有在 AWS 上套用**，要先買網域。最不確定的是 VPC origin 能不能連到公有子網路的主機，備案寫在 ADR-0007 |
+| VPC、EC2、RDS | 2026-12 在 AWS 建立並測試過，之後拆掉 |
+| Cognito、S3、SES | 只用本機的模擬服務測過 |
+| LINE Pay | 只用自己寫的模擬服務測過，沒有接過 LINE Pay 的 sandbox |
+| Stripe | 同上。另外要先確認 Stripe 是否支援台灣的商家，不支援的話要換金流 |
+| CloudWatch 告警 | 沒有實際觸發過 |
+| 用真的手機掃 QR code | 沒有測過 |
+
+---
+
+## 9. 建議的學習順序與練習
+
+一次只讀一個主題，並且實際改改看。做練習時開一個分支，不要直接改 `main`。
+
+| 順序 | 讀什麼 | 練習 |
+|---|---|---|
+| 1 | 執行 `make dev`，自己開一個品牌，從訂位走到結帳 | 用兩個瀏覽器視窗，看顧客點餐時門市畫面怎麼更新 |
+| 2 | 第 6.2 節與 `order.go` 的 `place()` | 在 `price.go` 故意拿掉「總額不同就拒絕」的檢查，先猜哪個測試會失敗，再執行看看 |
+| 3 | 第 3.3 節與 `00002_brands_locations_members.sql` | 用 `psql` 以 `pointpro_app` 登入，不設定品牌直接 `SELECT * FROM orders`，看看結果；再執行 `enter_brand` 試一次 |
+| 4 | 第 4.2、5.3 節 | 替餐點加一個「熱量」欄位，從 migration、`openapi.yaml`、API 一路做到畫面。這個練習會碰到整個專案的每一層 |
+| 5 | 第 4.4 節與 `table_holds` | 在 `book()` 暫時拿掉 `LockLocation`，執行 `reservation` 的測試，說明資料庫的限制怎麼接手、回傳的錯誤又差在哪裡 |
+| 6 | 第 4.7 節 | 執行 `make observe`，點一次餐，在 Jaeger 找出最慢的 SQL |
+| 7 | 第 6.3 節與 `line_pay.go` | 想一想：在三個步驟中的任何一行當機，結果分別是什麼？ |
+| 8 | 第 2 節與 `infra/prod/network.tf` | 對照圖找出每個資源，說明為什麼 RDS 從網際網路連不到 |
+
+看不懂某個決定時，先查 ADR；看不懂某個名詞時，先查 GLOSSARY。
