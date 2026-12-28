@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountMenu } from "@/components/account-menu";
+import { Link } from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { getMe } from "@/lib/brand";
 import { titled } from "@/lib/page-title";

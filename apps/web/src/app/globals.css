@@ -151,6 +151,26 @@
   }
 }
 
+/* 換頁時的進度條（components/link.tsx）。等 100 ms 才出現，很快就好的頁面不會閃一下。 */
+.link-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 3px;
+  background: var(--foreground);
+  transform-origin: left;
+  pointer-events: none;
+  animation: link-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) 100ms both;
+}
+@keyframes link-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
 /* 系統設定了「減少動態效果」的人。 */
 @media (prefers-reduced-motion: reduce) {
   *,

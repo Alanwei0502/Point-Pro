@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
+
+import { Link } from "./link";
 
 // 導覽連結，目前所在的頁面會標示出來。
 // 用 layout 的下一段路徑判斷，不用 usePathname：網址會被 proxy 改寫，

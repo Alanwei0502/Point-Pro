@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 
 import { AccountMenu } from "@/components/account-menu";
+import { Link } from "@/components/link";
 import { NavLink } from "@/components/nav-link";
 import { SkipLink } from "@/components/skip-link";
 import { SuspendedNotice } from "@/components/suspended-notice";

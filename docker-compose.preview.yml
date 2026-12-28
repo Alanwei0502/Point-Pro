@@ -1,0 +1,11 @@
+# make preview：網站改用正式環境的映像檔，其他服務不變。
+# next dev 每一頁都要當場編譯，比正式環境慢很多；要感受實際速度或示範時用這個。
+# 改了程式不會自動更新，要重新執行 make preview；回到開發模式用 make dev。
+services:
+  web:
+    image: point-pro-web-preview
+    build: !override
+      context: apps/web
+    user: !reset null
+    command: !reset null
+    volumes: !reset []

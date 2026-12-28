@@ -1,8 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import Link from "next/link";
 
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Link } from "@/components/link";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
