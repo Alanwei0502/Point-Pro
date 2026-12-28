@@ -1,0 +1,84 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { type ComponentProps, useState } from "react";
+
+import type { ActionForm } from "@/components/forms/action-form";
+import { Field } from "@/components/forms/field";
+import { FormDialog } from "@/components/forms/form-dialog";
+import type { Button } from "@/components/ui/button";
+import type { components } from "@/lib/api/schema";
+import { twd } from "@/lib/money";
+
+type Props = {
+  total: number;
+  action: ComponentProps<typeof ActionForm>["action"];
+  triggerProps?: ComponentProps<typeof Button>;
+};
+
+const methods: components["schemas"]["CheckoutInput"]["method"][] = ["cash", "card"];
+
+// 店員當面收款：現金或刷卡。
+// 刷卡機沒有連線，店員在刷卡機上收款成功後才按確認，這裡只留下紀錄。
+export function CheckoutDialog({ total, action, triggerProps }: Props) {
+  const t = useTranslations("Checkout");
+  const name = useTranslations("PaymentMethod");
+  const format = useFormatter();
+  const [method, setMethod] = useState(methods[0]);
+  // 收到的現金只用來算找零，不會存起來。
+  const [received, setReceived] = useState("");
+  const change = Number(received) - total;
+
+  return (
+    <FormDialog
+      trigger={t("checkout")}
+      triggerProps={triggerProps}
+      title={t(method)}
+      submit={t("confirm", { total: format.number(total, twd) })}
+      action={action}
+    >
+      <p className="text-3xl font-semibold tabular-nums">{format.number(total, twd)}</p>
+      <input type="hidden" name="total" value={total} />
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">{t("method")}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {methods.map((m) => (
+            <label
+              key={m}
+              className="flex min-h-11 items-center justify-center rounded-lg border text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            >
+              <input
+                type="radio"
+                name="method"
+                value={m}
+                checked={method === m}
+                onChange={() => setMethod(m)}
+                className="sr-only"
+              />
+              {name(m)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {method === "card" ? (
+        <p className="text-sm">{t("cardHint", { total: format.number(total, twd) })}</p>
+      ) : (
+        <>
+          <Field
+            name="received"
+            label={t("received")}
+            hint={t("receivedHint")}
+            type="number"
+            inputMode="numeric"
+            min={total}
+            value={received}
+            onChange={(event) => setReceived(event.target.value)}
+          />
+          {received !== "" && change >= 0 && (
+            <p className="text-lg">{t("change", { change: format.number(change, twd) })}</p>
+          )}
+        </>
+      )}
+    </FormDialog>
+  );
+}

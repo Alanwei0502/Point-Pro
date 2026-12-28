@@ -79,8 +79,12 @@ func (f fixture) auditDetail(t *testing.T, action, key string) (actor, value str
 	return actor, value
 }
 
-func cash(total int) apigen.ExpectedTotalInput {
-	return apigen.ExpectedTotalInput{ExpectedTotal: total}
+func cash(total int) apigen.CheckoutInput {
+	return apigen.CheckoutInput{ExpectedTotal: total, Method: apigen.CheckoutInputMethodCash}
+}
+
+func card(total int) apigen.CheckoutInput {
+	return apigen.CheckoutInput{ExpectedTotal: total, Method: apigen.CheckoutInputMethodCard}
 }
 
 func TestCheckoutVisit(t *testing.T) {
@@ -140,6 +144,30 @@ func TestCheckoutVisit(t *testing.T) {
 		}
 		apitest.Want[any](t, f.API, http.StatusNoContent, f.post(visit+"/end", nil))
 	})
+}
+
+// 刷卡只留下紀錄，規則和現金相同；作廢時由店員自己在刷卡機上退刷，系統沒有要等的退款。
+func TestCheckoutByCard(t *testing.T) {
+	f := setup(t)
+	visit := f.seat(t)
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(2)))
+
+	// LINE Pay 帳單只能由付款流程建立，不能由店員宣告已付清。
+	apitest.WantError(t, f.API, http.StatusBadRequest, "invalid_request",
+		f.post(visit+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "line_pay"}))
+	apitest.WantError(t, f.API, http.StatusConflict, "total_changed", f.post(visit+"/checkout", card(60)))
+	id := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(visit+"/checkout", card(120))).Id
+	apitest.WantError(t, f.API, http.StatusConflict, "already_paid", f.post(visit+"/checkout", cash(120)))
+	if day := f.bills(t); day.Total != 120 || day.Bills[0].Method != apigen.PaymentMethodCard || *day.Bills[0].Cashier != "小陳" {
+		t.Errorf("應該有一張信用卡帳單：%+v", day)
+	}
+
+	apitest.Want[any](t, f.API, http.StatusNoContent,
+		f.post(main+"/bills/"+id.String()+"/void", apigen.PinCredential{EmployeeNumber: "1", Pin: good}))
+	if day := f.bills(t); day.Total != 0 || day.Bills[0].VoidedAt == nil || day.Bills[0].Refunding {
+		t.Errorf("作廢後不計入實收，也沒有處理中的退款：%+v", day)
+	}
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/checkout", cash(120)))
 }
 
 func TestLeaveUnpaid(t *testing.T) {

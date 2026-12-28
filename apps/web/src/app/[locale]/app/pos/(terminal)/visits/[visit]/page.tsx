@@ -6,7 +6,7 @@ import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
 import { checkoutVisit, leaveUnpaid } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
-import { CashDialog } from "@/features/checkout/cash-dialog";
+import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import { OrderCard } from "@/features/orders/order-card";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
@@ -64,7 +64,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
               </>
             )}
             {unpaid ? (
-              <CashDialog
+              <CheckoutDialog
                 key={visit.total}
                 total={visit.total}
                 action={checkoutVisit.bind(null, brand.slug, location.slug, id)}

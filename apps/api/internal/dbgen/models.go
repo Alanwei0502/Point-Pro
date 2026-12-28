@@ -150,6 +150,7 @@ type PaymentMethod string
 const (
 	PaymentMethodCash    PaymentMethod = "cash"
 	PaymentMethodLinePay PaymentMethod = "line_pay"
+	PaymentMethodCard    PaymentMethod = "card"
 )
 
 func (e *PaymentMethod) Scan(src interface{}) error {
