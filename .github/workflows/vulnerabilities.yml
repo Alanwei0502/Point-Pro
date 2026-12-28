@@ -1,0 +1,32 @@
+# 掃描 Go 程式碼實際會執行到的已知漏洞（前端套件由 Dependabot 警示負責）。
+# 不放進 ci.yml：漏洞是別人公布的，和 PR 改了什麼無關，不應該讓所有 PR 突然都不能合併。
+name: Vulnerabilities
+
+on:
+  schedule:
+    - cron: "0 1 * * 1" # 每週一台北時間早上 9 點
+  pull_request:
+    paths: [apps/api/go.mod, apps/api/go.sum, .github/workflows/vulnerabilities.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          # 標準函式庫的漏洞由 Go 的小版本修正。映像檔用 golang:1.27，重建時就是最新的小版本，這裡也要一致。
+          check-latest: true
+          cache-dependency-path: apps/api/go.sum
+
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

@@ -7,3 +7,7 @@ Dockerfile
 .dockerignore
 README.md
 AGENTS.md
+e2e
+playwright.config.ts
+playwright-report
+test-results

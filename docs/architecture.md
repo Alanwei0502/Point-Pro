@@ -622,13 +622,14 @@ stateDiagram-v2
 | 整合測試 | 真的 PostgreSQL + 完整的 API | 每個領域的 `handler_test.go`，用 `apitest` 啟動 |
 | 隔離測試 | 每張表都看不到別的品牌 | [`brand_test.go`](../apps/api/internal/platform/database/brand_test.go) |
 | 前端測試 | 購物車、網域判斷、語系是否一致 | `*.test.ts` |
+| E2E 測試 | 用真的 Chrome 從註冊、點餐走到結帳 | [`order-to-checkout.spec.ts`](../apps/web/e2e/order-to-checkout.spec.ts)，`make test-e2e` |
 
 整合測試用真的資料庫，因為這個專案最重要的規則（RLS、鎖、限制）都在資料庫裡，用假的資料庫測不到。
 
 ### 7.3 CI 與部署
 
 ```text
-開 PR ──► CI：lint、測試、產生的程式碼是否最新、Terraform 格式、建置映像檔
+開 PR ──► CI：lint、測試、E2E、產生的程式碼是否最新、Terraform 格式、建置映像檔
   │
 合併到 main ──► 再跑一次 CI ──► Deploy
                                  ├─ 沒有設定網域或主機沒在執行：略過
