@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
+import { twd } from "@/lib/money";
 
 export default async function ActivityPage({ params }: PageProps<"/[locale]/app/[brand]/activity">) {
   const { brand: slug } = await params;
@@ -40,6 +41,9 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/app/
       item: detail.item ?? "",
       quantity: detail.quantity ?? "",
       order: detail.order ?? "",
+      subject: detail.subject ?? "",
+      approver: detail.approver ?? "",
+      total: format.number(Number(detail.total ?? 0), twd),
       role: text(detail.role, true),
       from: text(detail.from, isRole),
       to: text(detail.to, isRole),

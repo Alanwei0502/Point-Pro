@@ -1,8 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 
+import { ButtonLink } from "@/components/button-link";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { clockFormat } from "@/lib/date";
@@ -35,9 +35,9 @@ export default async function FloorPage() {
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">{t("visits")}</h1>
-          <Link href="/pos/seat" className={buttonVariants()}>
+          <ButtonLink href="/pos/seat">
             {t("seat")}
-          </Link>
+          </ButtonLink>
         </div>
         {visits.length === 0 && <p className="text-muted-foreground">{t("noVisits")}</p>}
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -49,7 +49,10 @@ export default async function FloorPage() {
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-lg font-semibold">{v.tables.join("、")}</span>
-                  {v.pendingQuantity > 0 && <Badge>{t("pending", { count: v.pendingQuantity })}</Badge>}
+                  <span className="flex gap-1">
+                    {v.pendingQuantity > 0 && <Badge>{t("pending", { count: v.pendingQuantity })}</Badge>}
+                    {v.paid && <Badge variant="secondary">{t("paid")}</Badge>}
+                  </span>
                 </span>
                 <span className="text-sm text-muted-foreground">
                   {[v.guestName, t("people", { count: v.partySize }), t("since", { at: clock(v.seatedAt) })]

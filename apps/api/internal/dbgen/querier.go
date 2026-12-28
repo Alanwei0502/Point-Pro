@@ -28,6 +28,7 @@ type Querier interface {
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
+	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (Invitation, error)
@@ -64,9 +65,11 @@ type Querier interface {
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
 	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
+	GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams) (GetTakeoutOrderRow, error)
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
 	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
+	HasLiveBill(ctx context.Context, arg HasLiveBillParams) (bool, error)
 	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
 	HoldTables(ctx context.Context, arg HoldTablesParams) error
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
@@ -74,6 +77,7 @@ type Querier interface {
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
 	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
+	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
 	// 和指定時間範圍重疊的桌位佔用。
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
@@ -95,12 +99,13 @@ type Querier interface {
 	ListOptions(ctx context.Context) ([]Option, error)
 	ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
-	// 還有品項沒上完的訂單，先點的在前面。
+	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+	// 只看最近一天，歷史訂單再多也不會變慢。
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
-	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]Order, error)
+	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。
 	LockBrand(ctx context.Context, id uuid.UUID) error
@@ -138,6 +143,7 @@ type Querier interface {
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
+	VoidBill(ctx context.Context, arg VoidBillParams) (int32, error)
 }
 
 var _ Querier = (*Queries)(nil)

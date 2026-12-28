@@ -51,10 +51,14 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
               <p className="text-right font-medium">{t("total", { total: format.number(visit.total, twd) })}</p>
             </section>
           )}
-          <Ordering
-            menu={await getShopMenu(visit.brand.slug, visit.location.slug)}
-            action={placeOrder.bind(null, token)}
-          />
+          {visit.paid ? (
+            <p className="text-muted-foreground">{t("paid")}</p>
+          ) : (
+            <Ordering
+              menu={await getShopMenu(visit.brand.slug, visit.location.slug)}
+              action={placeOrder.bind(null, token)}
+            />
+          )}
         </>
       )}
     </main>

@@ -3,11 +3,11 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ButtonLink } from "@/components/button-link";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { MenuImage } from "@/components/menu-image";
-import { buttonVariants } from "@/components/ui/button";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
@@ -44,9 +44,9 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
             <Field name="name" label={t("Menu.categoryName")} {...nameInput} />
           </FormDialog>
           {categories.length > 0 && (
-            <Link href={`/${slug}/menu/new`} className={buttonVariants()}>
+            <ButtonLink href={`/${slug}/menu/new`}>
               {t("Menu.addItem")}
-            </Link>
+            </ButtonLink>
           )}
         </div>
       </div>

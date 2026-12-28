@@ -3,6 +3,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Badge } from "@/components/ui/badge";
+import { checkoutOrder } from "@/features/checkout/actions";
+import { CashDialog } from "@/features/checkout/cash-dialog";
 import type { components } from "@/lib/api/schema";
 import { clockFormat } from "@/lib/date";
 
@@ -16,11 +19,13 @@ type Props = {
   order: components["schemas"]["Order"];
 };
 
-// 門市裝置上的一張訂單：上菜與取消品項。
+// 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
 export function OrderCard({ brand, location, timeZone, order }: Props) {
   const t = useTranslations("Orders");
   const format = useFormatter();
   const where = order.customerName ? t("takeout", { name: order.customerName }) : order.tables.join("、");
+
+  const total = order.items.reduce((sum, i) => sum + i.unitPrice * (i.quantity - i.cancelledQuantity), 0);
 
   return (
     <article className="rounded-lg border">
@@ -52,24 +57,26 @@ export function OrderCard({ brand, location, timeZone, order }: Props) {
                 )}
                 {remaining > 0 && (
                   <>
-                    <FormDialog
-                      trigger={t("cancel")}
-                      triggerProps={{ variant: "ghost", size: "sm", "aria-label": t("cancelOf", { name: item.name }) }}
-                      title={t("cancelOf", { name: item.name })}
-                      submit={t("cancel")}
-                      submitProps={{ variant: "destructive" }}
-                      action={cancelItem.bind(null, brand, location, item.id, item.version)}
-                    >
-                      <Field
-                        name="quantity"
-                        label={t("cancelQuantity")}
-                        type="number"
-                        min={1}
-                        max={remaining}
-                        defaultValue={remaining}
-                        required
-                      />
-                    </FormDialog>
+                    {!order.paid && (
+                      <FormDialog
+                        trigger={t("cancel")}
+                        triggerProps={{ variant: "ghost", size: "sm", "aria-label": t("cancelOf", { name: item.name }) }}
+                        title={t("cancelOf", { name: item.name })}
+                        submit={t("cancel")}
+                        submitProps={{ variant: "destructive" }}
+                        action={cancelItem.bind(null, brand, location, item.id, item.version)}
+                      >
+                        <Field
+                          name="quantity"
+                          label={t("cancelQuantity")}
+                          type="number"
+                          min={1}
+                          max={remaining}
+                          defaultValue={remaining}
+                          required
+                        />
+                      </FormDialog>
+                    )}
                     {remaining > 1 && (
                       <ActionForm action={serve(1)}>
                         <SubmitButton variant="outline" size="sm" aria-label={t("serveOneOf", { name: item.name })}>
@@ -89,6 +96,22 @@ export function OrderCard({ brand, location, timeZone, order }: Props) {
           );
         })}
       </ul>
+      {order.customerName && (
+        <footer className="flex items-center justify-end border-t p-3">
+          {order.paid ? (
+            <Badge variant="secondary">{t("paid")}</Badge>
+          ) : (
+            total > 0 && (
+              <CashDialog
+                key={total}
+                total={total}
+                triggerProps={{ variant: "outline" }}
+                action={checkoutOrder.bind(null, brand, location, order.id)}
+              />
+            )
+          )}
+        </footer>
+      )}
     </article>
   );
 }

@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { ButtonLink } from "@/components/button-link";
 import { OrderCard } from "@/features/orders/order-card";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
@@ -25,9 +24,9 @@ export default async function OrdersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <Link href="/pos/takeout" className={buttonVariants()}>
+        <ButtonLink href="/pos/takeout">
           {t("newTakeout")}
-        </Link>
+        </ButtonLink>
       </div>
       {orders.length === 0 && <p className="text-muted-foreground">{t("empty")}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-2">

@@ -1,8 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import Link from "next/link";
 
+import { ButtonLink } from "@/components/button-link";
 import { FormDialog } from "@/components/forms/form-dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { checkoutVisit, leaveUnpaid } from "@/features/checkout/actions";
+import { ApprovalFields } from "@/features/checkout/approval-fields";
+import { CashDialog } from "@/features/checkout/cash-dialog";
 import { OrderCard } from "@/features/orders/order-card";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
@@ -26,6 +29,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
     getTranslations(),
     getFormatter(),
   ]);
+  const unpaid = !visit.paid && visit.total > 0;
   const seatedAt = format.dateTime(new Date(visit.seatedAt), { ...clockFormat, timeZone: visit.timeZone });
 
   return (
@@ -43,19 +47,30 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
           <p>{t("Visit.left")}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <QrDialog action={createOrderLink.bind(null, brand.slug, location.slug, id)} />
-            <Link href={`/pos/visits/${id}/order`} className={buttonVariants()}>
-              {t("Visit.order")}
-            </Link>
-            <FormDialog
-              trigger={t("Visit.end")}
-              triggerProps={{ variant: "outline" }}
-              title={t("Visit.end")}
-              submit={t("Visit.end")}
-              action={endVisit.bind(null, brand.slug, location.slug, id)}
-            >
-              <p className="text-sm">{t("Visit.endConfirm")}</p>
-            </FormDialog>
+            {!visit.paid && (
+              <>
+                <QrDialog action={createOrderLink.bind(null, brand.slug, location.slug, id)} />
+                <ButtonLink href={`/pos/visits/${id}/order`} variant="outline">
+                  {t("Visit.order")}
+                </ButtonLink>
+              </>
+            )}
+            {unpaid ? (
+              <CashDialog
+                key={visit.total}
+                total={visit.total}
+                action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
+              />
+            ) : (
+              <FormDialog
+                trigger={t("Visit.end")}
+                title={t("Visit.end")}
+                submit={t("Visit.end")}
+                action={endVisit.bind(null, brand.slug, location.slug, id)}
+              >
+                <p className="text-sm">{t("Visit.endConfirm")}</p>
+              </FormDialog>
+            )}
           </div>
         )}
       </div>
@@ -66,8 +81,24 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
       ))}
       {visit.orders.length > 0 && (
         <p className="text-right text-lg font-semibold">
-          {t("GuestOrder.total", { total: format.number(visit.total, twd) })}
+          {t("GuestOrder.total", { total: format.number(visit.total, twd) })}{" "}
+          {visit.paid && <Badge variant="secondary">{t("Floor.paid")}</Badge>}
         </p>
+      )}
+      {unpaid && !visit.leftAt && (
+        <div className="self-end">
+          <FormDialog
+            trigger={t("Visit.leaveUnpaid")}
+            triggerProps={{ variant: "ghost", size: "sm" }}
+            title={t("Visit.leaveUnpaid")}
+            submit={t("Visit.leaveUnpaid")}
+            submitProps={{ variant: "destructive" }}
+            action={leaveUnpaid.bind(null, brand.slug, location.slug, id)}
+          >
+            <p className="text-sm">{t("Visit.leaveUnpaidConfirm", { total: format.number(visit.total, twd) })}</p>
+            <ApprovalFields />
+          </FormDialog>
+        </div>
       )}
     </div>
   );

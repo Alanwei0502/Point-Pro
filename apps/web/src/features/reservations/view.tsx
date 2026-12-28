@@ -1,16 +1,15 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import Link from "next/link";
 
+import { ButtonLink } from "@/components/button-link";
+import { DateNav } from "@/components/date-nav";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { load } from "@/lib/api/load";
 import { apiVia, loginPath, type Via } from "@/lib/auth/via";
-import { addDays, calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
+import { calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
 
 import { cancelReservation, createReservation, markNoShow } from "./actions";
 
@@ -70,21 +69,7 @@ export async function ReservationsView({ via, brand, location, date, href }: Pro
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href={`${href}?date=${addDays(day.date, -1)}`} className={buttonVariants({ variant: "outline" })}>
-          {t("Reservations.previous")}
-        </Link>
-        <Link href={`${href}?date=${addDays(day.date, 1)}`} className={buttonVariants({ variant: "outline" })}>
-          {t("Reservations.next")}
-        </Link>
-        <form className="flex gap-2">
-          {/* key 讓換日期之後，輸入框跟著顯示新的日期。 */}
-          <Input key={day.date} type="date" name="date" aria-label={t("Booking.date")} defaultValue={day.date} required />
-          <Button type="submit" variant="outline">
-            {t("Reservations.go")}
-          </Button>
-        </form>
-      </div>
+      <DateNav href={href} date={day.date} />
 
       <h2 className="text-lg font-semibold">{format.dateTime(calendarDate(day.date), dayFormat)}</h2>
       {day.slots.length === 0 && <p className="text-muted-foreground">{t("Reservations.closed")}</p>}
@@ -111,12 +96,9 @@ export async function ReservationsView({ via, brand, location, date, href }: Pro
               {r.status === "confirmed" && (
                 <div className="flex gap-1">
                   {via === "operator" && (
-                    <Link
-                      href={`/pos/seat?reservation=${r.id}&party=${r.partySize}`}
-                      className={buttonVariants({ size: "sm" })}
-                    >
+                    <ButtonLink href={`/pos/seat?reservation=${r.id}&party=${r.partySize}`} size="sm">
                       {t("Floor.seat")}
-                    </Link>
+                    </ButtonLink>
                   )}
                   <FormDialog
                     trigger={t("Reservations.noShow")}

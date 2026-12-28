@@ -99,6 +99,47 @@ func (ns NullMemberRole) Value() (driver.Value, error) {
 	return string(ns.MemberRole), nil
 }
 
+type PaymentMethod string
+
+const (
+	PaymentMethodCash PaymentMethod = "cash"
+)
+
+func (e *PaymentMethod) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentMethod(s)
+	case string:
+		*e = PaymentMethod(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentMethod: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentMethod struct {
+	PaymentMethod PaymentMethod
+	Valid         bool // Valid is true if PaymentMethod is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentMethod) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentMethod, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentMethod.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentMethod) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentMethod), nil
+}
+
 type ReservationStatus string
 
 const (
@@ -151,6 +192,19 @@ type AuditLog struct {
 	Action        string
 	Detail        []byte
 	CreatedAt     time.Time
+}
+
+type Bill struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	VisitID    *uuid.UUID
+	OrderID    *uuid.UUID
+	Total      int32
+	Method     PaymentMethod
+	Cashier    string
+	PaidAt     time.Time
+	VoidedAt   *time.Time
 }
 
 type Brand struct {

@@ -149,6 +149,27 @@ func (q *Queries) GetOrderItem(ctx context.Context, arg GetOrderItemParams) (Get
 	return i, err
 }
 
+const getTakeoutOrder = `-- name: GetTakeoutOrder :one
+SELECT id, number FROM orders WHERE id = $1 AND location_id = $2 AND visit_id IS NULL
+`
+
+type GetTakeoutOrderParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+type GetTakeoutOrderRow struct {
+	ID     uuid.UUID
+	Number int32
+}
+
+func (q *Queries) GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams) (GetTakeoutOrderRow, error) {
+	row := q.db.QueryRow(ctx, getTakeoutOrder, arg.ID, arg.LocationID)
+	var i GetTakeoutOrderRow
+	err := row.Scan(&i.ID, &i.Number)
+	return i, err
+}
+
 const listOrderItems = `-- name: ListOrderItems :many
 SELECT id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, cancelled_quantity, version FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id
 `
@@ -188,6 +209,9 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]O
 
 const listPendingOrders = `-- name: ListPendingOrders :many
 SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND (b.order_id = o.id OR b.visit_id = o.visit_id)
+       ) AS paid,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -195,9 +219,14 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
            ORDER BY t.name
        )::text[] AS table_names
 FROM orders o
-WHERE o.location_id = $1 AND EXISTS (
+WHERE o.location_id = $1 AND o.created_at > now() - interval '24 hours' AND EXISTS (
     SELECT 1 FROM order_items i
-    WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND i.served_quantity + i.cancelled_quantity < i.quantity
+    WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND (
+        i.served_quantity + i.cancelled_quantity < i.quantity
+        OR (o.visit_id IS NULL AND i.cancelled_quantity < i.quantity AND i.unit_price > 0 AND NOT EXISTS (
+            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.order_id = o.id AND b.voided_at IS NULL
+        ))
+    )
 )
 ORDER BY o.id
 `
@@ -209,10 +238,12 @@ type ListPendingOrdersRow struct {
 	CustomerName *string
 	PlacedBy     *string
 	CreatedAt    time.Time
+	Paid         bool
 	TableNames   []string
 }
 
-// 還有品項沒上完的訂單，先點的在前面。
+// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+// 只看最近一天，歷史訂單再多也不會變慢。
 func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error) {
 	rows, err := q.db.Query(ctx, listPendingOrders, locationID)
 	if err != nil {
@@ -229,6 +260,7 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 			&i.CustomerName,
 			&i.PlacedBy,
 			&i.CreatedAt,
+			&i.Paid,
 			&i.TableNames,
 		); err != nil {
 			return nil, err
@@ -242,27 +274,33 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 }
 
 const listVisitOrders = `-- name: ListVisitOrders :many
-SELECT id, brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, created_at FROM orders WHERE visit_id = $1::uuid ORDER BY id
+SELECT id, number, visit_id, customer_name, placed_by, created_at FROM orders WHERE visit_id = $1::uuid ORDER BY id
 `
 
-func (q *Queries) ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]Order, error) {
+type ListVisitOrdersRow struct {
+	ID           uuid.UUID
+	Number       int32
+	VisitID      *uuid.UUID
+	CustomerName *string
+	PlacedBy     *string
+	CreatedAt    time.Time
+}
+
+func (q *Queries) ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error) {
 	rows, err := q.db.Query(ctx, listVisitOrders, visitID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Order
+	var items []ListVisitOrdersRow
 	for rows.Next() {
-		var i Order
+		var i ListVisitOrdersRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.BrandID,
-			&i.LocationID,
 			&i.Number,
 			&i.VisitID,
 			&i.CustomerName,
 			&i.PlacedBy,
-			&i.RequestID,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

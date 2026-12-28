@@ -91,6 +91,12 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 		return uuid.Nil, fmt.Errorf("查詢訂單失敗：%w", err)
 	}
 
+	if p.visitID != nil {
+		if err := requireUnpaid(ctx, q, p.visitID, nil); err != nil {
+			return uuid.Nil, err
+		}
+	}
+
 	c, err := loadCatalog(ctx, q, p.locationID)
 	if err != nil {
 		return uuid.Nil, err
@@ -121,6 +127,18 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	return id, nil
 }
 
+// requireUnpaid 確認還沒結帳。結帳之後金額就固定了，要改訂單得先作廢帳單。
+func requireUnpaid(ctx context.Context, q *dbgen.Queries, visitID, orderID *uuid.UUID) error {
+	paid, err := q.HasLiveBill(ctx, dbgen.HasLiveBillParams{VisitID: visitID, OrderID: orderID})
+	if err != nil {
+		return fmt.Errorf("查詢帳單失敗：%w", err)
+	}
+	if paid {
+		return apierr.Conflict("already_paid", "already paid")
+	}
+	return nil
+}
+
 func equal(a, b *uuid.UUID) bool {
 	if a == nil || b == nil {
 		return a == b
@@ -142,6 +160,22 @@ func OfVisit(ctx context.Context, tx pgx.Tx, visitID uuid.UUID) ([]apigen.Order,
 		})
 	}
 	return orders, withItems(ctx, tx, orders)
+}
+
+// Takeout 查出一張外帶訂單。要在品牌的交易裡執行。
+func Takeout(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (apigen.Order, error) {
+	row, err := dbgen.New(tx).GetTakeoutOrder(ctx, dbgen.GetTakeoutOrderParams{ID: id, LocationID: locationID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apigen.Order{}, apierr.NotFound("order not found")
+	}
+	if err != nil {
+		return apigen.Order{}, fmt.Errorf("查詢訂單失敗：%w", err)
+	}
+	orders := []apigen.Order{{Id: row.ID, Number: int(row.Number)}}
+	if err := withItems(ctx, tx, orders); err != nil {
+		return apigen.Order{}, err
+	}
+	return orders[0], nil
 }
 
 // Total 是訂單中沒有取消的品項的總額。

@@ -136,6 +136,21 @@ func (e MemberRole) Valid() bool {
 	}
 }
 
+// Defines values for PaymentMethod.
+const (
+	Cash PaymentMethod = "cash"
+)
+
+// Valid indicates whether the value is a known member of the PaymentMethod enum.
+func (e PaymentMethod) Valid() bool {
+	switch e {
+	case Cash:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReservationStatus.
 const (
 	Cancelled ReservationStatus = "cancelled"
@@ -231,6 +246,31 @@ type AvailabilityInput struct {
 	Availability Availability `json:"availability"`
 }
 
+// Bill defines model for Bill.
+type Bill struct {
+	Cashier      string             `json:"cashier"`
+	CustomerName *string            `json:"customerName,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
+	Method       PaymentMethod      `json:"method"`
+
+	// OrderNumber 外帶訂單的號碼。
+	OrderNumber *int       `json:"orderNumber,omitempty"`
+	PaidAt      time.Time  `json:"paidAt"`
+	Tables      []string   `json:"tables"`
+	Total       int        `json:"total"`
+	VoidedAt    *time.Time `json:"voidedAt,omitempty"`
+}
+
+// BillDay defines model for BillDay.
+type BillDay struct {
+	Bills    []Bill             `json:"bills"`
+	Date     openapi_types.Date `json:"date"`
+	TimeZone string             `json:"timeZone"`
+
+	// Total 實收金額，不含已作廢的。
+	Total int `json:"total"`
+}
+
 // BookingDay defines model for BookingDay.
 type BookingDay struct {
 	BrandName    string             `json:"brandName"`
@@ -306,6 +346,13 @@ type CancelInput struct {
 type CategoryInput struct {
 	// Name 顯示名稱，不能只有空白。
 	Name Name `json:"name"`
+}
+
+// CheckoutInput defines model for CheckoutInput.
+type CheckoutInput struct {
+	// ExpectedTotal 畫面上顯示的總額。和目前的金額不同時會拒絕。
+	ExpectedTotal int           `json:"expectedTotal"`
+	Method        PaymentMethod `json:"method"`
 }
 
 // Created defines model for Created.
@@ -422,8 +469,11 @@ type GuestVisit struct {
 	Ended    bool     `json:"ended"`
 	Location Location `json:"location"`
 	Orders   []Order  `json:"orders"`
-	Tables   []string `json:"tables"`
-	Total    int      `json:"total"`
+
+	// Paid 已經結帳。結帳後不能再點餐或取消品項。
+	Paid   bool     `json:"paid"`
+	Tables []string `json:"tables"`
+	Total  int      `json:"total"`
 }
 
 // Health defines model for Health.
@@ -747,6 +797,9 @@ type Order struct {
 	Items        []OrderItem        `json:"items"`
 	Number       int                `json:"number"`
 
+	// Paid 已經結帳。結帳後不能再點餐或取消品項。
+	Paid bool `json:"paid"`
+
 	// PlacedBy 成員的名稱；顧客自己點的沒有。
 	PlacedBy *string             `json:"placedBy,omitempty"`
 	Tables   []string            `json:"tables"`
@@ -799,6 +852,9 @@ type OrderLineInput struct {
 type OrderLink struct {
 	Url string `json:"url"`
 }
+
+// PaymentMethod defines model for PaymentMethod.
+type PaymentMethod string
 
 // PendingOrders defines model for PendingOrders.
 type PendingOrders struct {
@@ -963,11 +1019,14 @@ type Visit struct {
 	Id        openapi_types.UUID `json:"id"`
 	LeftAt    *time.Time         `json:"leftAt,omitempty"`
 	Orders    []Order            `json:"orders"`
-	PartySize int                `json:"partySize"`
-	SeatedAt  time.Time          `json:"seatedAt"`
-	Tables    []string           `json:"tables"`
-	TimeZone  string             `json:"timeZone"`
-	Total     int                `json:"total"`
+
+	// Paid 已經結帳。結帳後不能再點餐或取消品項。
+	Paid      bool      `json:"paid"`
+	PartySize int       `json:"partySize"`
+	SeatedAt  time.Time `json:"seatedAt"`
+	Tables    []string  `json:"tables"`
+	TimeZone  string    `json:"timeZone"`
+	Total     int       `json:"total"`
 }
 
 // VisitSummary defines model for VisitSummary.
@@ -975,7 +1034,10 @@ type VisitSummary struct {
 	// GuestName 由訂位轉成的才有，否則是空字串。
 	GuestName string             `json:"guestName"`
 	Id        openapi_types.UUID `json:"id"`
-	PartySize int                `json:"partySize"`
+
+	// Paid 已經結帳。結帳後不能再點餐或取消品項。
+	Paid      bool `json:"paid"`
+	PartySize int  `json:"partySize"`
 
 	// PendingQuantity 還沒上的份數。
 	PendingQuantity int       `json:"pendingQuantity"`
@@ -987,6 +1049,9 @@ type VisitSummary struct {
 type VisitToken struct {
 	Token string `json:"token"`
 }
+
+// BillId defines model for BillId.
+type BillId = openapi_types.UUID
 
 // BrandSlug defines model for BrandSlug.
 type BrandSlug = string
@@ -1009,6 +1074,9 @@ type LocationSlug = string
 // MemberId defines model for MemberId.
 type MemberId = openapi_types.UUID
 
+// OrderId defines model for OrderId.
+type OrderId = openapi_types.UUID
+
 // OrderItemId defines model for OrderItemId.
 type OrderItemId = openapi_types.UUID
 
@@ -1023,6 +1091,11 @@ type TableId = openapi_types.UUID
 
 // VisitId defines model for VisitId.
 type VisitId = openapi_types.UUID
+
+// ListBillsParams defines parameters for ListBills.
+type ListBillsParams struct {
+	Date *openapi_types.Date `form:"date,omitempty" json:"date,omitempty"`
+}
 
 // ListReservationsParams defines parameters for ListReservations.
 type ListReservationsParams struct {
@@ -1050,6 +1123,9 @@ type UpdateLocationJSONRequestBody = LocationUpdate
 // SetAvailabilityJSONRequestBody defines body for SetAvailability for application/json ContentType.
 type SetAvailabilityJSONRequestBody = AvailabilityInput
 
+// VoidBillJSONRequestBody defines body for VoidBill for application/json ContentType.
+type VoidBillJSONRequestBody = PinCredential
+
 // UpdateBookingRulesJSONRequestBody defines body for UpdateBookingRules for application/json ContentType.
 type UpdateBookingRulesJSONRequestBody = BookingRulesInput
 
@@ -1064,6 +1140,9 @@ type SetItemServedJSONRequestBody = ServedInput
 
 // PlaceTakeoutOrderJSONRequestBody defines body for PlaceTakeoutOrder for application/json ContentType.
 type PlaceTakeoutOrderJSONRequestBody = TakeoutOrderInput
+
+// CheckoutOrderJSONRequestBody defines body for CheckoutOrder for application/json ContentType.
+type CheckoutOrderJSONRequestBody = CheckoutInput
 
 // CreateReservationJSONRequestBody defines body for CreateReservation for application/json ContentType.
 type CreateReservationJSONRequestBody = StaffReservationInput
@@ -1082,6 +1161,12 @@ type UpdateTableJSONRequestBody = TableInput
 
 // SeatVisitJSONRequestBody defines body for SeatVisit for application/json ContentType.
 type SeatVisitJSONRequestBody = SeatInput
+
+// CheckoutVisitJSONRequestBody defines body for CheckoutVisit for application/json ContentType.
+type CheckoutVisitJSONRequestBody = CheckoutInput
+
+// LeaveUnpaidJSONRequestBody defines body for LeaveUnpaid for application/json ContentType.
+type LeaveUnpaidJSONRequestBody = PinCredential
 
 // PlaceVisitOrderJSONRequestBody defines body for PlaceVisitOrder for application/json ContentType.
 type PlaceVisitOrderJSONRequestBody = OrderInput
@@ -1166,6 +1251,12 @@ type ServerInterface interface {
 	// SetAvailability 設定供應狀態
 	// (PUT /brands/{brand}/locations/{location}/availability/{item})
 	SetAvailability(c *gin.Context, brand BrandSlug, location LocationSlug, item ItemId)
+	// ListBills 某一天的帳單
+	// (GET /brands/{brand}/locations/{location}/bills)
+	ListBills(c *gin.Context, brand BrandSlug, location LocationSlug, params ListBillsParams)
+	// VoidBill 作廢帳單
+	// (POST /brands/{brand}/locations/{location}/bills/{bill}/void)
+	VoidBill(c *gin.Context, brand BrandSlug, location LocationSlug, bill BillId)
 	// GetBookingRules 營業規則
 	// (GET /brands/{brand}/locations/{location}/booking-rules)
 	GetBookingRules(c *gin.Context, brand BrandSlug, location LocationSlug)
@@ -1196,6 +1287,9 @@ type ServerInterface interface {
 	// PlaceTakeoutOrder 建立外帶訂單
 	// (POST /brands/{brand}/locations/{location}/orders)
 	PlaceTakeoutOrder(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// CheckoutOrder 外帶訂單結帳
+	// (POST /brands/{brand}/locations/{location}/orders/{order}/checkout)
+	CheckoutOrder(c *gin.Context, brand BrandSlug, location LocationSlug, order OrderId)
 	// ListReservations 某一天的訂位
 	// (GET /brands/{brand}/locations/{location}/reservations)
 	ListReservations(c *gin.Context, brand BrandSlug, location LocationSlug, params ListReservationsParams)
@@ -1238,9 +1332,15 @@ type ServerInterface interface {
 	// GetVisit 來客與訂單
 	// (GET /brands/{brand}/locations/{location}/visits/{visit})
 	GetVisit(c *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId)
+	// CheckoutVisit 內用結帳
+	// (POST /brands/{brand}/locations/{location}/visits/{visit}/checkout)
+	CheckoutVisit(c *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId)
 	// EndVisit 離席
 	// (POST /brands/{brand}/locations/{location}/visits/{visit}/end)
 	EndVisit(c *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId)
+	// LeaveUnpaid 未付款離開
+	// (POST /brands/{brand}/locations/{location}/visits/{visit}/leave-unpaid)
+	LeaveUnpaid(c *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId)
 	// CreateOrderLink 產生點餐 QR code 的網址
 	// (POST /brands/{brand}/locations/{location}/visits/{visit}/order-link)
 	CreateOrderLink(c *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId)
@@ -1631,6 +1731,94 @@ func (siw *ServerInterfaceWrapper) SetAvailability(c *gin.Context) {
 	siw.Handler.SetAvailability(c, brand, location, item)
 }
 
+// ListBills operation middleware
+func (siw *ServerInterfaceWrapper) ListBills(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBillsParams
+
+	// ------------- Optional query parameter "date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "date", c.Request.URL.Query(), &params.Date, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter date: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListBills(c, brand, location, params)
+}
+
+// VoidBill operation middleware
+func (siw *ServerInterfaceWrapper) VoidBill(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "bill" -------------
+	var bill BillId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bill", c.Param("bill"), &bill, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter bill: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.VoidBill(c, brand, location, bill)
+}
+
 // GetBookingRules operation middleware
 func (siw *ServerInterfaceWrapper) GetBookingRules(c *gin.Context) {
 
@@ -1996,6 +2184,49 @@ func (siw *ServerInterfaceWrapper) PlaceTakeoutOrder(c *gin.Context) {
 	}
 
 	siw.Handler.PlaceTakeoutOrder(c, brand, location)
+}
+
+// CheckoutOrder operation middleware
+func (siw *ServerInterfaceWrapper) CheckoutOrder(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "order" -------------
+	var order OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "order", c.Param("order"), &order, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter order: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CheckoutOrder(c, brand, location, order)
 }
 
 // ListReservations operation middleware
@@ -2548,6 +2779,49 @@ func (siw *ServerInterfaceWrapper) GetVisit(c *gin.Context) {
 	siw.Handler.GetVisit(c, brand, location, visit)
 }
 
+// CheckoutVisit operation middleware
+func (siw *ServerInterfaceWrapper) CheckoutVisit(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "visit" -------------
+	var visit VisitId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "visit", c.Param("visit"), &visit, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter visit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CheckoutVisit(c, brand, location, visit)
+}
+
 // EndVisit operation middleware
 func (siw *ServerInterfaceWrapper) EndVisit(c *gin.Context) {
 
@@ -2589,6 +2863,49 @@ func (siw *ServerInterfaceWrapper) EndVisit(c *gin.Context) {
 	}
 
 	siw.Handler.EndVisit(c, brand, location, visit)
+}
+
+// LeaveUnpaid operation middleware
+func (siw *ServerInterfaceWrapper) LeaveUnpaid(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "visit" -------------
+	var visit VisitId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "visit", c.Param("visit"), &visit, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter visit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LeaveUnpaid(c, brand, location, visit)
 }
 
 // CreateOrderLink operation middleware
@@ -3477,6 +3794,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/brands/:brand/locations/:location/order-items/:item/cancel", wrapper.CancelItem)
 	router.POST(options.BaseURL+"/visits/lookup", wrapper.LookupVisit)
 	router.POST(options.BaseURL+"/visits/orders", wrapper.PlaceGuestOrder)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/visits/:visit/checkout", wrapper.CheckoutVisit)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/visits/:visit/leave-unpaid", wrapper.LeaveUnpaid)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/orders/:order/checkout", wrapper.CheckoutOrder)
+	router.GET(options.BaseURL+"/brands/:brand/locations/:location/bills", wrapper.ListBills)
+	router.POST(options.BaseURL+"/brands/:brand/locations/:location/bills/:bill/void", wrapper.VoidBill)
 }
 
 type ErrorJSONResponse Error
@@ -3862,6 +4184,83 @@ func (response SetAvailabilitydefaultJSONResponse) VisitSetAvailabilityResponse(
 	return err
 }
 
+type ListBillsRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Params   ListBillsParams
+}
+
+type ListBillsResponseObject interface {
+	VisitListBillsResponse(w http.ResponseWriter) error
+}
+
+type ListBills200JSONResponse BillDay
+
+func (response ListBills200JSONResponse) VisitListBillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBillsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListBillsdefaultJSONResponse) VisitListBillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VoidBillRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Bill     BillId       `json:"bill"`
+	Body     *VoidBillJSONRequestBody
+}
+
+type VoidBillResponseObject interface {
+	VisitVoidBillResponse(w http.ResponseWriter) error
+}
+
+type VoidBill204Response struct {
+}
+
+func (response VoidBill204Response) VisitVoidBillResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type VoidBilldefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response VoidBilldefaultJSONResponse) VisitVoidBillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBookingRulesRequestObject struct {
 	Brand    BrandSlug    `json:"brand"`
 	Location LocationSlug `json:"location"`
@@ -4235,6 +4634,48 @@ type PlaceTakeoutOrderdefaultJSONResponse struct {
 }
 
 func (response PlaceTakeoutOrderdefaultJSONResponse) VisitPlaceTakeoutOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckoutOrderRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Order    OrderId      `json:"order"`
+	Body     *CheckoutOrderJSONRequestBody
+}
+
+type CheckoutOrderResponseObject interface {
+	VisitCheckoutOrderResponse(w http.ResponseWriter) error
+}
+
+type CheckoutOrder201JSONResponse Created
+
+func (response CheckoutOrder201JSONResponse) VisitCheckoutOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckoutOrderdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CheckoutOrderdefaultJSONResponse) VisitCheckoutOrderResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -4778,6 +5219,48 @@ func (response GetVisitdefaultJSONResponse) VisitGetVisitResponse(w http.Respons
 	return err
 }
 
+type CheckoutVisitRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Visit    VisitId      `json:"visit"`
+	Body     *CheckoutVisitJSONRequestBody
+}
+
+type CheckoutVisitResponseObject interface {
+	VisitCheckoutVisitResponse(w http.ResponseWriter) error
+}
+
+type CheckoutVisit201JSONResponse Created
+
+func (response CheckoutVisit201JSONResponse) VisitCheckoutVisitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckoutVisitdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CheckoutVisitdefaultJSONResponse) VisitCheckoutVisitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type EndVisitRequestObject struct {
 	Brand    BrandSlug    `json:"brand"`
 	Location LocationSlug `json:"location"`
@@ -4802,6 +5285,42 @@ type EndVisitdefaultJSONResponse struct {
 }
 
 func (response EndVisitdefaultJSONResponse) VisitEndVisitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LeaveUnpaidRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Visit    VisitId      `json:"visit"`
+	Body     *LeaveUnpaidJSONRequestBody
+}
+
+type LeaveUnpaidResponseObject interface {
+	VisitLeaveUnpaidResponse(w http.ResponseWriter) error
+}
+
+type LeaveUnpaid204Response struct {
+}
+
+func (response LeaveUnpaid204Response) VisitLeaveUnpaidResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LeaveUnpaiddefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response LeaveUnpaiddefaultJSONResponse) VisitLeaveUnpaidResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -6035,6 +6554,12 @@ type StrictServerInterface interface {
 	// SetAvailability 設定供應狀態
 	// (PUT /brands/{brand}/locations/{location}/availability/{item})
 	SetAvailability(ctx context.Context, request SetAvailabilityRequestObject) (SetAvailabilityResponseObject, error)
+	// ListBills 某一天的帳單
+	// (GET /brands/{brand}/locations/{location}/bills)
+	ListBills(ctx context.Context, request ListBillsRequestObject) (ListBillsResponseObject, error)
+	// VoidBill 作廢帳單
+	// (POST /brands/{brand}/locations/{location}/bills/{bill}/void)
+	VoidBill(ctx context.Context, request VoidBillRequestObject) (VoidBillResponseObject, error)
 	// GetBookingRules 營業規則
 	// (GET /brands/{brand}/locations/{location}/booking-rules)
 	GetBookingRules(ctx context.Context, request GetBookingRulesRequestObject) (GetBookingRulesResponseObject, error)
@@ -6065,6 +6590,9 @@ type StrictServerInterface interface {
 	// PlaceTakeoutOrder 建立外帶訂單
 	// (POST /brands/{brand}/locations/{location}/orders)
 	PlaceTakeoutOrder(ctx context.Context, request PlaceTakeoutOrderRequestObject) (PlaceTakeoutOrderResponseObject, error)
+	// CheckoutOrder 外帶訂單結帳
+	// (POST /brands/{brand}/locations/{location}/orders/{order}/checkout)
+	CheckoutOrder(ctx context.Context, request CheckoutOrderRequestObject) (CheckoutOrderResponseObject, error)
 	// ListReservations 某一天的訂位
 	// (GET /brands/{brand}/locations/{location}/reservations)
 	ListReservations(ctx context.Context, request ListReservationsRequestObject) (ListReservationsResponseObject, error)
@@ -6107,9 +6635,15 @@ type StrictServerInterface interface {
 	// GetVisit 來客與訂單
 	// (GET /brands/{brand}/locations/{location}/visits/{visit})
 	GetVisit(ctx context.Context, request GetVisitRequestObject) (GetVisitResponseObject, error)
+	// CheckoutVisit 內用結帳
+	// (POST /brands/{brand}/locations/{location}/visits/{visit}/checkout)
+	CheckoutVisit(ctx context.Context, request CheckoutVisitRequestObject) (CheckoutVisitResponseObject, error)
 	// EndVisit 離席
 	// (POST /brands/{brand}/locations/{location}/visits/{visit}/end)
 	EndVisit(ctx context.Context, request EndVisitRequestObject) (EndVisitResponseObject, error)
+	// LeaveUnpaid 未付款離開
+	// (POST /brands/{brand}/locations/{location}/visits/{visit}/leave-unpaid)
+	LeaveUnpaid(ctx context.Context, request LeaveUnpaidRequestObject) (LeaveUnpaidResponseObject, error)
 	// CreateOrderLink 產生點餐 QR code 的網址
 	// (POST /brands/{brand}/locations/{location}/visits/{visit}/order-link)
 	CreateOrderLink(ctx context.Context, request CreateOrderLinkRequestObject) (CreateOrderLinkResponseObject, error)
@@ -6621,6 +7155,80 @@ func (sh *strictHandler) SetAvailability(ctx *gin.Context, brand BrandSlug, loca
 	}
 }
 
+// ListBills operation middleware
+func (sh *strictHandler) ListBills(ctx *gin.Context, brand BrandSlug, location LocationSlug, params ListBillsParams) {
+	var request ListBillsRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListBills(ctx, request.(ListBillsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBills")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListBillsResponseObject); ok {
+		if err := validResponse.VisitListBillsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VoidBill operation middleware
+func (sh *strictHandler) VoidBill(ctx *gin.Context, brand BrandSlug, location LocationSlug, bill BillId) {
+	var request VoidBillRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Bill = bill
+
+	var body VoidBillJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.VoidBill(ctx, request.(VoidBillRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VoidBill")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(VoidBillResponseObject); ok {
+		if err := validResponse.VisitVoidBillResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetBookingRules operation middleware
 func (sh *strictHandler) GetBookingRules(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
 	var request GetBookingRulesRequestObject
@@ -6977,6 +7585,52 @@ func (sh *strictHandler) PlaceTakeoutOrder(ctx *gin.Context, brand BrandSlug, lo
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PlaceTakeoutOrderResponseObject); ok {
 		if err := validResponse.VisitPlaceTakeoutOrderResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckoutOrder operation middleware
+func (sh *strictHandler) CheckoutOrder(ctx *gin.Context, brand BrandSlug, location LocationSlug, order OrderId) {
+	var request CheckoutOrderRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Order = order
+
+	var body CheckoutOrderJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CheckoutOrder(ctx, request.(CheckoutOrderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckoutOrder")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CheckoutOrderResponseObject); ok {
+		if err := validResponse.VisitCheckoutOrderResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -7478,6 +8132,52 @@ func (sh *strictHandler) GetVisit(ctx *gin.Context, brand BrandSlug, location Lo
 	}
 }
 
+// CheckoutVisit operation middleware
+func (sh *strictHandler) CheckoutVisit(ctx *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId) {
+	var request CheckoutVisitRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Visit = visit
+
+	var body CheckoutVisitJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CheckoutVisit(ctx, request.(CheckoutVisitRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckoutVisit")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CheckoutVisitResponseObject); ok {
+		if err := validResponse.VisitCheckoutVisitResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // EndVisit operation middleware
 func (sh *strictHandler) EndVisit(ctx *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId) {
 	var request EndVisitRequestObject
@@ -7499,6 +8199,52 @@ func (sh *strictHandler) EndVisit(ctx *gin.Context, brand BrandSlug, location Lo
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(EndVisitResponseObject); ok {
 		if err := validResponse.VisitEndVisitResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LeaveUnpaid operation middleware
+func (sh *strictHandler) LeaveUnpaid(ctx *gin.Context, brand BrandSlug, location LocationSlug, visit VisitId) {
+	var request LeaveUnpaidRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Visit = visit
+
+	var body LeaveUnpaidJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.LeaveUnpaid(ctx, request.(LeaveUnpaidRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LeaveUnpaid")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(LeaveUnpaidResponseObject); ok {
+		if err := validResponse.VisitLeaveUnpaidResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -8639,149 +9385,158 @@ func (sh *strictHandler) PlaceGuestOrder(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"zb4U/KYxl1p5gScxIZ2D/38A",
+	"7H1bVxtHuuhf0dLZDzNnxCDsOCfD03YuO+Oz7YRtnNlr7YQJbVSGHkvdGqmFTTisJTAXyUAgMWALZGNu",
+	"toxtwDcsi4t/jFXd0hN/4ayq6ntXt1qXFvIkeQmY7q6q7/vqu1+G/X18JMpzgBPi/s5hf5SJMREggBj+",
+	"7XM2HL4QQj+xnL/TH2WEAX/AzzER4O/0X2XDYX/AHwP/TLAxEPJ3CrEECPjjfQMgwqB3rvGxCCP4O/2J",
+	"BBvyB/zCUBS9FxdiLNfvHxkJ+D+PMVyoO5zoR4+HQLwvxkYFlkdrwTujUnpGWh6X9l/C+8niwYaUe+EP",
+	"UDeCvuK4E+vKXzAC6OdjQ7an65MfqPOEX4JBtg/YrhLCf65zjQvcICswCG6267DqI/WuJYCI/SoCiNT5",
+	"/Yt8H94mnSjKS0mYH3NFFGH5Q1XSxSUQuQpitieM4D/XecZvYyGHJfhYqEEreIyqyyAOYoPOdBfTnqlz",
+	"tW6BuXbNW7xcYa6G7a+qgP5a5wp/Y+OsYLvCIPprXSuMoJfjUZ6LA8y/v4rF+Bj6oY/nBMAJ6EcmGg2z",
+	"5G60/yOOrtWwboV/i4Fr/k7//2rXxEI7+Wu8nXwNr2Li1ZsvxMW7H5JjMD0rPd2VFnK+3j4+BHp9cG9W",
+	"nErD1B6cHy9tP5BeHUjL46XcbXF09+RwpjcC4nGmHz03ty29eVRempYyh6XkhJSd/pAcwyCTF0d7O9/X",
+	"B6ICCGn8Dv1rNMZHQUxgyYmv6iWKFQEaaL/XPdqjQpK/+g/QJ/hHAv7z8Tjbz4GQwpDiVm5UWn8qzkyJ",
+	"r4+l5XHCmQhD+pAck3bWpPnJUnKidOsIPr8H55bEdFLMpsljJ4cz5WSmtLEm3tuVnhSk5XF02gC+lHHK",
+	"xgP+CHPzAvnjmWBQ3S0TizFDeLOJECtc5Put8GD6FDiBm0wkGtYuy48xPgx+7BtguH5AoaUAepWPWU8t",
+	"3pktHmWl5fFioSAt7osZxI/h/Cw5OPVDgoF2Q4wA2gQ2AmjPhoDAsGG881CIRUsy4S7DiSyvWFDHhtzd",
+	"Rj0x4EcYwa8cO6BATt0SlUgGGTbMXGXDrDBkhVTxeEWcShfzzz8kR+HCDtyZ+ZAcLeZnyb8TYAEuEUHr",
+	"M+RLmMPE+XDoRz6BNjPAhkKA8/dYtm9c+wIXTQgU5Ju253S5DUcxQ8fwIRogkKJoXb+PiQ+wIEbFWl8i",
+	"LvAREPsG8z7KA66wGPBHgDDAhyqdrosZigBOuEQeHgkQKftNAksNq+65uQTz+6XcGFzaQfwqsyqtHxqI",
+	"m+UE0A9i6EtRhg2dr4LCsRzB4LG/7ub7LfACE9Y9qVt+kGdDoIoN0OiefF6FZUBFnHo6ddt2yP+SGaIw",
+	"YzYcNp7UCUfoM7TDo8NYTkeFLBsB/8NzdHJSQWhC9e4jcWG/PPVLeW325HCmmJ+F80/h25fFoyw8WFc5",
+	"sxnuJigqO1I2oIGUgIAKNZ6/znL9dMAh0WR7M1wD5Bobiwtfun06zFTzsCwWbTcZYW52MTFhqJv9CdAp",
+	"Nx7mhSqog4CrO8wL1Btij3ua2MfbNp3CgD/D9gMKGDSA6sClnMQByZcT8pU3oVklAYp2IWaTcHMZzu0W",
+	"D7bEuXmYnoXvjuHmk1JurHg0S8gywtxkI0iAnP30XMAfYTnyWweNT4VYjuX6L7FcQgC05XbnpDfjcGe9",
+	"WCgU39+XFjPi2kzxCC+amizP3zOt+MlnQd2KZ4O0JQf4RMw9hr+NArTDv+KXDDrPOYrKg2CuO4zTh7t1",
+	"j5pIRVOKzsdZpv0Kw0YBW5Fp6uhEvw0zjAMGBCvgqEQmNrL8d1ppPq2Y0N5QXKOFbDW2sJ6PXeX5MGA4",
+	"fBCBiQnxmoW9+npAtxB1j9ijZtldiI1Hw8yQwvONRCFlDuDEFrELYDZXTmZgclr14pXXdqXNgqOZENZb",
+	"Wq6oQLHNaAKBkzfp9D4+CIIRH674LHEMXUZPYopK9Fd6A5uWVhpK9CsWv7xwwABXPRxoqPmC4fpA2IZJ",
+	"/DPBcIKs7Ku37y9/qXTdB0EsLluJFRQd5cmAthR9k7J3lb5N97gxLY9fpC44APqu8wnBZkFwMwr6BBC6",
+	"QlcCpcWn5fvrxfxtQqXIv5g/Kq8hxgl/nZFWdpBfY3mcaIlYRZwRM2Ni9pY4/av0ZtHOMqjJNDGdWFXJ",
+	"jUegwiAGGAFQrm2N9jBtDeLOti7RR9auxg5yad8hNeu7eHWf5uhKKc30kS+itn/7U38RAyHACSxDsXQF",
+	"/jrgKi9JHrNf4gJ3jbexBqrhharvu4p33MFMBpcScVEXcjpSk1jAVxHZcRRhbl4EXL8w4O88c+4TZMIK",
+	"Aohx/k7/37//+7//8EO850//rvzwbzTy+SoSDfNDAGjuAU1N7Ah2+I2fDLb9pWe4I/DpCP1bigfWdF/4",
+	"kEn/5Hjhx2t8grNxcmA/qfENjAQfxws+m/dMkMNrat+iwfA/wjxttxSXhRPe8FewM71KSy1AXODuV8L+",
+	"9O5EJMLEhqxr2Wvt8oHU9WxhcUXRxcyOrSjTJ8tZK993ydk4O9OZAzcFXXDlvECRWHPHMJsTU0viz1vF",
+	"/HTxeBL71ZG2X16aho+nxcxYeekOkUzumOagFpswGxdppNLdnxfTs2I2bfqme++qwmoV2NGA/nUCxAUS",
+	"vfJAkpfmssijp8hzeOud+PDQvTxXSdKdiYJOcZHlZA5oMVIiLCf/1mG9JAh4IE5Hx+6c+GytnByFUwVp",
+	"YV1aWC3mkzA5fXK4Up6aLSdHkUd+IQfnZ5R/R14tMXurPDVb2pwqHzwob867QmJAE2t6nhoMWp6kijn9",
+	"Kcz6iwJMWxrQ0X+17rE+rCE7WFEVfVe2NzNawaNVpXmG3xASFUlJB4xu8oIHHi+dcRjVeb7kWytv1Ahd",
+	"N9izu8eKtHYMOOKHZIyFgRt1hsicaow/jheAicTPUkjchHzVuuo4U8m6ig7wXMXddOGHGmriU7BIthKQ",
+	"oS+fXQWvLTqxmG2AXgq4ELFP7O9kNZ/DMZwqGTJNI0ExDkpk4O1Laf+O9GYe5l+hiC7+AR4jZoqCupOz",
+	"hJOKqSUU3d1PwTuj5YcTBtmhO19Doz60+63XxhVI6xQdGVZaYAIfmobxvwImLAxYsa2xKpPIxeIUrhTg",
+	"zjJceQDHXvn46yeHK8V30/B4Busnt0uvpsSlDCw8FTMo+A3nduHth8hbtJIvHt8Xs7NwOoNk9XRSnJg2",
+	"Bkb562iXmtbLX7fcgYD/Zht6vG2QiSFCj6P3yDEIu/z2P/09RjeHSaQ+34DZHFx9W1rDGWfplJh9dnKY",
+	"ggcF6WgHqQavcnBi6+RwRsw+E5+skjwFaazgC4HBk0MllKvuMQQG3VxUwlCVXdFwcSHC9IPvomGeoZn1",
+	"6I//CSiBZzj+Ej6/V96cLx88EDNjML9fzN9GCk/y0Mb3hr/1XSxMpcsE3gD9r6ZTaY8GtP3pPl/hkDbC",
+	"Qs5euYLfHFZJA3+1/R9R0K8s0R7ltJ9vgKtRauQ8LvNwExFsL4hrKbj5GO7NnRymrg4JIH5ymMZIR951",
+	"3znfpc9Nju1zZz4589lnQWcJYDHDtMPIe6FCxSHJxeSHdSPlwM0oGwNxLxw0eretY4aBJaPGpev1It/P",
+	"csTzSrMrKjhR9Wd3BnRXDAyy4Ea1+qZTylHAjCvL3+sDgF610/ZBhYnz2a8omr7F3KqWbKpyhblHDt6g",
+	"DX+oy0yhLiuAiDm3p1GpNcT0uVCLT5a8F6icjnNR1ZdNsnq9UNqeLb5fKx69lxZy0rKclGcUuT8NtF35",
+	"b/y7v8eVrP2fAfz8V5y/R16czreqUcsbEmGxgw3a3ndRJY/Ca8+kdn2tCFnIwfwrlGCkRM9Kj38tpV8i",
+	"f0XhLryzBue2UTANpw2WNu5LRztIlC/kfF0XvpHzVXCsrbSxZkQiE4qwHJZVHIPEkDtMqls9L7+u/sMl",
+	"5Ts4SdoKNpJUGB9go+418kvqOxWdd/rP02BMPtUQUelS7rHxSxX8C60rEfHe7cFIp1VMUT6Usqokt35I",
+	"jsrkhf4ZFu6WF99+SI7GUaq2/C/wTgW6xBbvtWtURY3sxu6i1oDa08RMDbFe3f1w1kk00wNuHMG5fOnV",
+	"IY1kDZqK9k48ER9g2/p52iuOIX8S4yfx/tKTl9UE+6sNudvmbgcMOpBLvecS4BI0rz6OWrOgGg7GJZRg",
+	"d0Uepvu+3abUb9UWxK3WR42WRLqOUwKFe8++vUtXXcd6ifUEVXsWsN4Wrs64tfX18nhTX8f4RLQ6gH6r",
+	"vUj1NsXkCLqjOxA/5ARsPeCUj5o27YQJO0vbUBZXEewm7OnU73NUF6oeTRV09eqcuI1AFiVOcybYUPzp",
+	"oNsIPH4bpavZ9cYf8Sa+BGGBqZ9Mdd9yPga5L7WeJcLc7AZh9FFqYCbCck5/rsADaqGoisJADyRte/qT",
+	"aMu7gJzNfaY6tn9eFbNpaXncd+HLk8MVcWkPrj9AeXv5WWyO7LsMDhpgrrnEgpXiIQZk0N+jZohWzw9q",
+	"QVz10Vp6ikx9OD0FdFYD3no5RBXMAQdtKsgpS74CzO/DvRfivd3S9ntx8bWci5qaLK89gIXFYn4aKanY",
+	"PY7cuy9/Ra/onidPuoQbGzKSmZt7o5BS0FLMF/AnOPafCSA/IcQSwMo5bKhnqIulufAs2UzOIVfD0yO0",
+	"+jobY0Cn9J8cKmGyuW1EnE8KUuZI9Z1rOgK+JsqvHfq8qh9+6KbB7htww11ucjXWYC1pck1zYdlZjFQS",
+	"+AbcaHDc4COzmL8BN3CheEPOXt/NCfijbEXSQjfWfGzjeU2bIF+lHd1QEmFlmGE+rvjxddmMHZ1ng8Z8",
+	"xj98H+zowUmN/+/M98G2sz1/7Pw+2HaO/BM1xZGPAs6bL98A4HqIoQQ4g8i7JN5bFbOr4t0tU1DuU2dF",
+	"wgRtZQ3tHAENWDZwjjECX9nXWJPPg3oRjBSBP0PdmSIrLfLQ1ytn9/Vit9zEY2khhwObaV+vvhCX/BlX",
+	"vxKg1p3lbS7zpRXaosj03FJ5c17KvYC/2IaovXCAqI0yqB4Q9d7Tq369zhmJhpk+EPqcQv9iah7eWVPr",
+	"7lHq39pjuLNemtqGb1+UD5D+R9QaG2DWko6iSxCtJftT4V8aEenSU8guHLJSfs8JbY2cULOIrinDU7t1",
+	"FMUepxeC0H/pSpk8SLHmBfofqjUc1aPYmf0BQ1GW9SQoUbLSaRMcK3QpbicTx5l/Wh7Nlx9OoISqW+/s",
+	"yNQ29an4fkdceCdmxkqPRpHVtPKgeDyJsrfys9KzR3A+VTzYKK3lYGoLufknUuLCu/Loz8XCpKu6eL2T",
+	"Q4Gs/jhqBqIKIwtAAhSScE6aMqPEQmP9iqupVpdYhVOT77t1gZl4gtXmd5stQE1l7aC6VgkuLtRuudKq",
+	"bGsqPrRLcdARhLZZ+YROULxuBWDCVeKaTXKasTpPl3yGWmRQg5ZdgAuxXP+3anKqcTeNSlp1n/6tPqlm",
+	"gVIPOmApiQ/+peNM29lPzrV9+n8+sxY9/ekPf/S19Qx/GjgTpJc+Kd4Ic63Up7aPO1XYnZIx5tr8suHP",
+	"yB03twffbSB1e/G1uJiHE7dM+aIdKMygJZQH8X+VvKGOBRJqdr0FyoALeZEEWL2grVBKoSbN00ommlhk",
+	"oerJZrGJuh4gLZs0PtCFut0q1DRRqSYF69L4ZYw55vPLUtShR4/udNSOM657yug6+rnnYrrVabxM7QRj",
+	"SS9A6urmE9I7DUE7MybuvEHa68FGKTcmZsZIIpsJ8u7IonaOam33Q05ggk4FPHTbJdQ/T8PjCblt2NuX",
+	"cGILFh7LP2Or8UNyVMxuw9SeMbOmj+eusbEIzvuPk1JwnfKEqeTH+AB/gyq1dPuySQVteJKlkmVUdWYQ",
+	"NXNNn7Smz1cjvxGnIMpd6waMXZcAeoFP5YBWzNwIs3JdHek0WbP6dcbRVnQRQ9DzEnUzNCR1Y23cBmBW",
+	"24Wu9wUb1XTCtCB1wwM8JYzsTW8RV7Xyzg5rtF16NlKlIscG5yq5KItEfQm/TQikr2yVtOso+xwKFHXn",
+	"tGyACk9jqx+Lm6S8vKB2KSK+ECJTDKy041zgbDDwabCHRrf0zsT6hsQnh8twbw7uPi1NvxCXphC7XszD",
+	"53dLqalycgP9kFk1lwzpcvAMhYiGCNlZoxLOtP2EFOo//aFN/fGP/5uqW7uLiVhes+rctemHNFXHMcpB",
+	"xSxuAExnRP8iwR3bYze6nraJ9bGVxWcL1sfauhlOoR9Era0USDdruzQ/bb9VYKq+0oiK+70O+IRj8wdz",
+	"MMll4dvvwYHTCQ4Y0FVrNwib2vN+9Kl6eweHwTWhGkfCx1RwXqlVRdWR3Joq2F115HUTRNDZ2nq+Hddi",
+	"iRpF1FT2bmgl5Exu5hKuF6TxTukoLabmkZcC98lBde7zj2B6ijR5h8/vFvMv64tttwDdRIl3W2/zmZw2",
+	"YyjyTOrNiwdH4mLejjvWQILVUIwLMjEfxi2ZNMdDgkHUl4ixwlA34iiyWQiYGIidTwgD2m//oUDv//73",
+	"Fb95OMMXfD/HCrwPdSxYHvcxfX0gHvfhRQlmMLvCVIA/pgF+QBCiJMsfNXJTlqRNZCGViYj0J38pPUek",
+	"L+2Pwp1l1Hxgbgke49kQc9ulW0fSQq54PFk6zMOJLVTDSLbAok8NAIZMPiFqhtw/ru2KXCis8JYoiwoI",
+	"SN4RTsShb8xaNUkWRTWVb7ekt7lSZrWUmkJ78JFWFWSnsnNxLUekvn7agcNelaQgu90iZLJycz/jPrt4",
+	"lhN8XTHeB49npKe7vvNdF3xI19j6RXqNuo8jL+jBEelOgLJzFnaL+STSU7KrcPdR8XhSLMyfHKbOf3m5",
+	"LRgMnsUtC5Z/4MSFd/hTCAUkbIuLRBFXmpwlrS58vRHmOvD1A67XV56aFZf2iHrg+5r3FQ+my/fXS6kp",
+	"MtIDPpiGKZRo9QM+HCuEgWHv57su6KKynf7gnzv+HJSRxDFR1t/pP/vn4J/PkjDSAKbkdmz24x+jfFxw",
+	"7iiLdK3UvDRWMPWV1dUijvkVmpAdcXJHzM9146FAXPicDw01bCSKmo86YrzV2OdmGsZyJthBZd6oy8jT",
+	"aXLRrjGJsGC3qPo1dRKLxiH8nd8becP3PSM9AX9cEWh+1BaucBe5JvByBICl1JT07BlS+3b2yW3BwrM/",
+	"rrWV6UGryKhqH8b/H8ESEdAwpmBDyk7D47swtWcaewIn9osHSyiVYG5bfcY6R4WGzK+BoGHSANZgw9Cp",
+	"wyVtGpnXOCKrfEiOkjwuVA1eeApTk6XUlDpHRoURBVMBw/i27+k71B5p18avjfRYsdzOoKkybWG+P65D",
+	"uBEpF9m4oAyfideLGVdKtbIaxalowZqUOxIf5qXXyfLMOIq/Lu0hxprNwfSs16gUs8nS+18QgzLsIaXe",
+	"kJPDtA6DGNSNx6A29s0ZhRd0zzUDidp6btBYHkuWmsAgieKqNMYgi9pjTJ44Vh/KAjaSD648EKfSpQ2U",
+	"4klUNR+upLiFTPi5YxIYFZ+t2Qu9C+aBfx5IPj0WXYu/hixu7ltD49hNE6yYUEhGrgtycb6l7cPaLyOE",
+	"LsKA+F+NWL4MBvnrZiwboP0JPW349qrnrO/XzfLtt824P4GKDxtGY1JZpCEy2IibTLuNF/k+L++i+vkm",
+	"X0PjutbEp/UHmrbiNdHh5RQ9047o7FVajQ7ah5UfR+oiicrEaZh1ikmIEfoGnGOLxKlDsnaRPr3yUBor",
+	"wJ1bSDbM7iGjFxcCIN06tacOSkWG7n9d9qEO4L5i/jZNbJAuK00iVLKYO3INNoVcCUSRCd4siiUrkrWU",
+	"Mo4G0W27uTsZ1VhDraVSd+FUAXn77+2q0wrV2lgbK8zQzqwp2qK5G5sLnZGchjQU9QCTgWGT+8lqbsuT",
+	"ig0b0Ys/LuG18DPxl1qIp30YYai5jNCFVCdZ4phlJihCt5tCpI1nZtYBnK74WTP1sopkWso9hzvLzjTq",
+	"lm7UaY+2Zubn+AkLzWOP6j8TIDakOVTlFEvK6GN6Yio6lnduIXnAJV3NUX0K5fvrSCTPTJhGSJ4GYsXV",
+	"eZI7i3aXfwWXdvTihA2HW5T5YCJqH0b/G2lHs01bjPUgUrgQMij8JmdFNll6NFrMH0g7a+LPKfHZbeRz",
+	"xa3xigdbch9mawyCJmv/xrMhtJ5H/MtYcPHx8S5yv+yI2zXBkXF8bTFlRCeVeyHns36Up5fMRr8Ozak5",
+	"tSpuPS89moPpKa91VMNaGoj1U/2by0ZUgW9VZY9elFffk0ieOgvH3tCxYLPx98s61LPl7pgx+oC7xrtC",
+	"udvLRSLHzkrBl/IzzbAkyFpu7AcSNfb8fuEoOSJXspwGbwK55t8uqkwjUX25FXEyg0LKeNCDvRP6c5YL",
+	"ycD25nLph8s12etlmQZI9z4T3DaHguzJp8qb2j5MfnDhe9aht5X8zi1xkyo/L9NvqArV+JoynM9OQyHT",
+	"+zxUTcgCNJ1EyZA9PYcLKcRECQ0LufLmPPFjFY8n4c66jhhwD5MWNX1wrmIblmOy26WdVO+1mAmk9lcw",
+	"2UGmwAeZUyyAiEcSQD8I+eMzXkgqpposWZrLqvmSOnLFJFEFF6eQECmZa3USoin1KA6fRwBBqRsz6fLM",
+	"Lk4nxDPuF96RTiU03aMb4AoxUrnoEfHpyyI/Vq8fyRsu5m8XC5Pw3XHx4KheynNW9OWOGB7KJ2PrDZpa",
+	"NpEizbFUh92pxAaUWw93ZFPV6MFQYH86qr8RcV2oB5m+NMejC2Wt/mmyVq9MT6cr8yj39Omp6DVyuiZu",
+	"lGdLKdXd0vZh/P+R9j55an5LSgdH5ULeuJcUqazRgtRYPLgn5idOhRp1dEgKTWr3vJo7idgKjsv6B2uL",
+	"HtGKFqTFfZhF0Rvx7paYXT05nCk/nC/lnqNY+MFtuPmEMj27yYEnU9cWmp8K+zlPO8Ik76JFPMRUHxaq",
+	"2py7K71dRto23i7C/Nw8qvHAs9JLqSlUZ7CYL2fmYWrfPrVShxSvtEtqzXetJQanGKE52JD7kjrTRy0c",
+	"o31Y91uLWsqXDY1hHPyr2bS0mPHhGn4fnp+EgIZKXhb2YWqvnFyWVreoBIlPbSbIVrd6vacGjm/DnY4+",
+	"FnIwYvUSE7v+Dd+NDtDa6BRzmVLunkytZIpCaq9uvMaVZiW2CgHmj00JGJGVXMSLyKg774u45KwyebmW",
+	"iRfR5KSGJU+qD2TUtJJe3pyCA9kitKWAqu5Z+zBJxK8Q8Inwg8Dm1p1avEd6fFDObLbETaj8POle5ODt",
+	"JFNrfL1Rluv1iWml/0buuTrp9VHp8UY5s1n+eQnuLNtnNnh57XQ9mFo7l0FO5677jmhNL2yF0RXySDOk",
+	"EV7KjTQiwbDTC8O1mCVIk04Ell45M9XWS79B+URKcSoQQnUXsH0Y/98kpEwGPk79Qr71bFoz8PEuSNEM",
+	"kRc0xvkl/qRGEa0k31rnQlV+ntC9Q2I+kVCtdPVOWUI16JbgtIZ408vV6F075o7hw9dwZx153JBGY2iP",
+	"20uP2DIC6fPlVbSWaUU3PunsfCp+GLKyNS+mOoJrH8b/H3FKStLw6pGPnCxALQHDyT+n4ffEK6OuHeaA",
+	"3SnkH1V+/m/yYCf3qUpG9LdqHFE7V6U4opfM5/c4IpUBoRF09UYQTWQIuNBHQIGmUOTUNJwqEDUARSBx",
+	"qz61VhtuvhAXU6gJGFZrUdbIwT0UIJj6pbyG4lZEsy2vrMP8c5pk/YoL2TDglnIkkwM0TB61hwEzCNoS",
+	"nNIw8eMiicZVkF1EcPiOgOH3IjJ6n6ZtxAWfHZdX1stL040jQZKKGVYmUn1MBEhyLEn3X9IREHduS5EU",
+	"7+LBrDS+j7jRYopGc0TkaPO4PJRu2iK0nHTc+eI0aIrAzMTK1V4cDSax+EendOGUQvyYl+lbv2cSWljd",
+	"yntimBDKdJdGSKJD8cpNRFAH8fyrUmZV7dqp9jJBXUSx+KKKKDYuXJIXaYYPnazlyomOW3p57i3Fq8DU",
+	"3dJazuNuc/borSIKKMOv5dykbvuveWp5E+BU9oDqgNh4zkc+Xk2LpdN2girTrEuPfy2lX6IxORX6eDl1",
+	"04vI05TsHFJ42pKH/ij8fVqmJp4lcSqMf/F18eBIXr+RLYh6bMDfbpxO5VVXPcNAK6+KzMjnf+PBPDQv",
+	"a+2B03206xRkIof2YfnnIUdRQwJyFvy2SJ+E1DYSODjfjTRKQwa5Owh5Kn1UYnWQP5cBx0Ra9OacdrYI",
+	"RmGlVnwVSJ2NMP2N43qWgkhf13dXfOLt22QcACohG3sFU3u+RDTMM6HvYuGTw5kvCPrargxFgQ+Ndf91",
+	"hvT+l0cALY9LK3k4P+PQPBgd4jv8SY+oQ7dCFQQS9GJ9augIA5bY6yeHM+d8ZGAgnHhM/B6esxg8igJm",
+	"l6T0FHK5GLZTK2Uq1pGX4tjDem/l879xUUwkTn1UoOvqWFkCqyhtJenrEgre9pauUL9eHs2XH05Ix5vS",
+	"m3Exewu5VJOjxeNJpC1MPIY778TF19KbcTi3VDzYsM/nbL1rdcodquq8AcTZVS8fpOlW2OWompfeoAqv",
+	"0eJoKm2/Fxdflx9OwsJcLWiSR6vaGvBDXSznqQU/RCa3UgZRoMJ90j0BzX/EJoCv1zjFtddz8CrDYfRB",
+	"wAYnwNv25LD4dJGCaRm1RaZmIRClZ0k406ZRh4bL31xoktKRg4pZObxrl8Uu/+JwX+wadQUb3oztGu9t",
+	"Kz39IDpLCkEyA+f2yFpqWz3LpCQK6NoV55mTOvQVF1JGvDVZF6oQanwzL95fJdeNzgLsqML+OI2jC3UN",
+	"WnRFN1ivCXCyDPOzYZj0jIzkRnlm13fOJz5bQ3U5uALH16GYhR+SaBQw0eNUFgjTs8V8snhEmSBo4oIC",
+	"EzNioyVYYXP7JcoCQ5ke2XHGB/fm8OjCBlrcTuzDdjikHfMYAExYGPjJfhTem0ellw9Lh2n47lVpbQ1m",
+	"ch+So+VbOenoZWnilZh9hlrVrWyIPz+W1gul7Vky9zE3DQtzaMrj/CPx+QbM58uj08WjrM0khr/Ke/Dw",
+	"CpMlaChD+9XvkcBb09VHt2Dhrbi9Lq5u6WAYH4oLICLDUD/4CM0ljQr6YZDG457Hf/d8rJVpstSpOKfI",
+	"UUFI24ud3+H2Qzix5bnf4ectOHdXmec0Q8ZwysFxm5CcHrHRGBhkwQ37MZ9kvpm4cIyacmHDuJScITNJ",
+	"VA+ciLgpqomUFjPoMTIKEQ/VK21QO9B2kWV/EwSj7UE+tf0UPQJgz0lmdUvKThtWtKGUCLBPLUmvlHIH",
+	"cPI2YpzY8iJ+NjTIGhN+8eCgeLSojoItFgonhzO95PPxATYa7/WR2dvS8rgNB70EvA0FUxPTdGNtPU+O",
+	"0K0FXzwTlw7hne1iYYUATYcUpq+PT3BKMpqhtYautYpDp8+v0c3yvjWObgXd6L+m23Wa2YGbX8h9TdSp",
+	"reYGJ/EBPkoDbZjnryeizWaNF/GqrYqrxl0/C0k2vH+WiQwI23NFBuhH2jxlC4fqRu94CCT8/YZPPDaN",
+	"NFZTeqzAqDf9xABIxxEfLoZ7oCZrrhrMRZmYMNTN/gT8ZoLWd52LMDfZSCLi7+w4E/BHWE7+RU09ZDkB",
+	"9GN3buBfu4+dDrw04y8zJu68qZvU1IZ0JH9dqwEnn28k5dXUA9wFpVbKXUOX1ev8NXWNhuewWdsYWXLS",
+	"Whc15m6VrdLHokl6l3mZU4nC0xUKmkAnWfYnhzPEuVJ8j/x2cHcc5crgNnt107C+kyRdxMvVGqep43lZ",
+	"14q/fXp6nW3ZN6klhMczvl7AhUAIG4E+tCfcRWkWTs6S6TX1mcIOqp88nn1txpEudNU79mUy+Khelslo",
+	"C/zL1cqYMGSpelFQgp4FsUGFk5vbcj0Tn6yWl6alzKE/4E/Ewv5O/4AgRDvbsZwID/BxofOz4GdBzKnl",
+	"b1ucwa8OpDcv1AGbsnYn+0JHApbHdVa7Zk28mhKXMtrbisVufd2qc8uvYPlGeYE489AL2GOjvRBRimUs",
+	"O8wdiQ/zhAPptpQIsbQNETGPGuwaB42qq3AJylsy2h6OkrmaxbwcSibQ0YERWzDWLeoGmX1IjqrzYVSW",
+	"Lb8e0xuIAbqKTaI6H5KjpKOYFhpQ9HRlrtgwtQcFqt/FHTeQJ8tYFoiArhQ/yx8bJJzNuhX8pr6rhPwC",
+	"T3JCrBDA5fUoUp9/ZXgBl9mP9Iz8/wEA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
