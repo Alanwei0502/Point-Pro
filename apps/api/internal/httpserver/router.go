@@ -130,7 +130,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		subscriptionHandler: subscription.NewHandler(deps.DB, deps.Stripe, deps.SiteURL, deps.Logger),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
-	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{
+	strict := apigen.NewStrictHandlerWithOptions(h, []apigen.StrictMiddlewareFunc{ownContext}, apigen.StrictGinServerOptions{
 		RequestErrorHandlerFunc:  writeError,
 		HandlerErrorFunc:         writeError,
 		ResponseErrorHandlerFunc: writeError,
@@ -146,4 +146,12 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 	r.POST("/webhooks/stripe", h.Webhook)
 
 	return r, nil
+}
+
+// ownContext 讓領域程式拿到自己的一份 context。
+// Gin 會把 *gin.Context 回收給下一個請求，但逾時的計時器在回應之後可能還在用它，就會讀到別人的請求。
+func ownContext(next apigen.StrictHandlerFunc, _ string) apigen.StrictHandlerFunc {
+	return func(c *gin.Context, request any) (any, error) {
+		return next(c.Copy(), request)
+	}
 }
