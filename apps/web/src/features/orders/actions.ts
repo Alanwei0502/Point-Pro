@@ -1,19 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
 import type { ActionState } from "@/lib/action-state";
-import { attempt, text } from "@/lib/api/attempt";
+import { change, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
 import type { components } from "@/lib/api/schema";
-import { apiVia, loginPath } from "@/lib/auth/via";
-
-// 失敗時也重新讀取：最常見的原因是別人先改過，畫面要換成最新的內容才能再試一次。
-async function change(action: () => Promise<void>): Promise<ActionState> {
-  const state = await attempt(action, loginPath("operator"));
-  revalidatePath("/", "layout");
-  return state;
-}
+import { apiVia } from "@/lib/auth/via";
 
 export async function setItemServed(
   brand: string,
@@ -29,7 +20,7 @@ export async function setItemServed(
         body,
       }),
     );
-  });
+  }, "/pos");
 }
 
 export async function cancelItem(
@@ -48,5 +39,5 @@ export async function cancelItem(
         body: { version, quantity: Number(text(form, "quantity")) },
       }),
     );
-  });
+  }, "/pos");
 }
