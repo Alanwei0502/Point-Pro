@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { type ComponentProps, useState } from "react";
-import { encode } from "uqr";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
+import { QrCode } from "@/components/qr-code";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Props = {
@@ -38,16 +38,5 @@ export function QrDialog({ trigger, title, hint, action }: Props) {
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function QrCode({ value, label }: { value: string; label: string }) {
-  const { data, size } = encode(value, { border: 4 });
-  const path = data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x} ${y}h1v1h-1z`] : []))).join("");
-  return (
-    // 固定白底黑字：深色模式下反過來，有些手機會掃不到。
-    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges" className="w-full bg-white">
-      <path d={path} fill="#000" />
-    </svg>
   );
 }
