@@ -29,6 +29,17 @@ export default async function BrandLayout({ children, params }: LayoutProps<"/[l
           <NavLink href={`/${slug}`} segment={null}>
             {t("Nav.locations")}
           </NavLink>
+          {brand.role === "admin" && (
+            <>
+              <NavLink href={`/${slug}/members`} segment="members">
+                {t("Nav.members")}
+              </NavLink>
+              <NavLink href={`/${slug}/activity`} segment="activity">
+                {t("Nav.activity")}
+              </NavLink>
+            </>
+          )}
+          {brand.locations.length > 0 && <span aria-hidden className="my-1.5 border-l" />}
           {brand.locations.map((l) => (
             <NavLink key={l.slug} href={`/${slug}/${l.slug}`} segment={l.slug}>
               {l.name}

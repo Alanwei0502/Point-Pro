@@ -31,7 +31,9 @@
     "staff": "店員"
   },
   "Common": {
-    "loading": "載入中⋯"
+    "loading": "載入中⋯",
+    "edit": "編輯",
+    "save": "儲存"
   },
   "Onboarding": {
     "title": "建立你的品牌",
@@ -51,7 +53,9 @@
   "Nav": {
     "label": "主選單",
     "locations": "門市",
-    "switchBrand": "切換品牌"
+    "switchBrand": "切換品牌",
+    "members": "成員",
+    "activity": "操作紀錄"
   },
   "Locations": {
     "title": "門市",
@@ -81,6 +85,56 @@
     "not_found": "找不到資料，可能已經被刪除。",
     "forbidden": "你沒有權限執行這個操作。",
     "slug_taken": "這個網址代稱已經有人使用。",
-    "slug_reserved": "這個網址代稱是系統保留的，請換一個。"
+    "slug_reserved": "這個網址代稱是系統保留的，請換一個。",
+    "last_admin": "品牌至少要有一位管理者，請先指定另一位管理者。",
+    "unknown_location": "有門市已經不存在，請重新整理。",
+    "already_member": "你已經是這個品牌的成員。",
+    "invitation_invalid": "邀請連結無效、過期或已經使用過，請對方重新邀請。"
+  },
+  "Members": {
+    "title": "成員",
+    "invite": "邀請成員",
+    "createLink": "產生邀請連結",
+    "linkTitle": "邀請連結",
+    "linkHint": "把連結傳給對方。7 天內有效，只能使用一次，關閉後就看不到了。",
+    "copy": "複製連結",
+    "copied": "已複製",
+    "name": "名稱",
+    "role": "角色",
+    "roleHint": {
+      "admin": "可以管理所有門市、菜單與成員。",
+      "manager": "只能管理被指派的門市。"
+    },
+    "locations": "門市",
+    "allLocations": "所有門市",
+    "noLocations": "沒有門市",
+    "me": "你",
+    "edit": "編輯成員",
+    "remove": "移除",
+    "removeConfirm": "{name} 會立刻失去這個品牌的權限。",
+    "pending": "還沒使用的邀請",
+    "expiresAt": "有效期限",
+    "revoke": "撤銷",
+    "revokeConfirm": "撤銷後，給 {name} 的連結就不能使用。"
+  },
+  "Activity": {
+    "title": "操作紀錄",
+    "empty": "還沒有紀錄。",
+    "at": "時間",
+    "actor": "操作的人",
+    "what": "內容",
+    "action": {
+      "member_invited": "邀請 {member} 成為{role}",
+      "invitation_revoked": "撤銷給 {member} 的邀請",
+      "member_joined": "{member} 接受邀請，成為{role}",
+      "member_role_changed": "把 {member} 的角色從{from}改成{to}",
+      "member_locations_changed": "把 {member} 的門市從「{from}」改成「{to}」",
+      "member_removed": "移除 {member}（{role}）"
+    }
+  },
+  "Invite": {
+    "title": "加入 {brand}",
+    "description": "你會以「{name}」的名稱成為{role}。",
+    "accept": "接受邀請"
   }
 }

@@ -11,6 +11,8 @@ Point Pro 是多品牌 SaaS，租戶是**品牌**（不是門市）：品牌是�
 - **不用 `FORCE ROW LEVEL SECURITY`**：它會讓資料表擁有者也受限制，之後補資料的 migration 會查不到任何一列，卻不會報錯。
 - **跨表參照用 `(brand_id, id)` 複合外鍵**：PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 參照的話，A 品牌的成員可以被指派到 B 品牌的門市。
 
+- **給沒有登入的人用的連結**（邀請、點餐 QR code）：打開連結的人還不屬於任何品牌，RLS 會讓他查不到資料。所以 token 的前 16 bytes 是品牌 ID，後面是 32 bytes 亂數：先解出品牌，再到那個品牌裡比對 token 的 SHA-256。不需要另外開一個繞過 RLS 的入口，資料庫也只存雜湊值（`internal/platform/token`）。
+
 ## Considered Options
 
 - **每個品牌一個 schema / 一個資料庫**：隔離更強，但 migration 要對每個租戶跑、連線數與成本隨租戶線性成長，對這個規模不划算。

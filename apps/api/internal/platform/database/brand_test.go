@@ -28,10 +28,13 @@ type brand struct {
 
 // businessTables 是有 brand_id 的資料表，以及用來比對品牌的欄位。
 var businessTables = map[string]string{
-	"brands":           "id",
-	"locations":        "brand_id",
-	"members":          "brand_id",
-	"member_locations": "brand_id",
+	"brands":               "id",
+	"locations":            "brand_id",
+	"members":              "brand_id",
+	"member_locations":     "brand_id",
+	"invitations":          "brand_id",
+	"invitation_locations": "brand_id",
+	"audit_logs":           "brand_id",
 }
 
 func TestBrandIsolation(t *testing.T) {
@@ -115,6 +118,16 @@ func TestBrandIsolation(t *testing.T) {
 			return err
 		})
 		wantCode(t, err, codeForeignKeyViolation)
+	})
+
+	t.Run("稽核紀錄不能修改也不能刪除", func(t *testing.T) {
+		for _, sql := range []string{"UPDATE audit_logs SET action = 'y'", "DELETE FROM audit_logs"} {
+			err := database.InBrand(ctx, db.App, a.id, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, sql)
+				return err
+			})
+			wantCode(t, err, codeInsufficientPrivilege)
+		}
 	})
 
 	t.Run("可以用新的 ID 建立品牌", func(t *testing.T) {
@@ -278,6 +291,10 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	// 兩個品牌用同一個 cognito_sub：同一個人可以是多個品牌的成員。
 	batch.Queue("INSERT INTO members (id, brand_id, cognito_sub, role, display_name) VALUES ($1, $2, 'same-person', 'admin', 'Admin')", b.memberID, b.id)
 	batch.Queue("INSERT INTO member_locations (brand_id, member_id, location_id) VALUES ($1, $2, $3)", b.id, b.memberID, b.locationID)
+	batch.Queue("INSERT INTO audit_logs (brand_id, actor_member_id, actor_name, action) VALUES ($1, $2, 'Admin', 'x')", b.id, b.memberID)
+	invitationID := uuid.New()
+	batch.Queue("INSERT INTO invitations (id, brand_id, token_hash, role, display_name, expires_at) VALUES ($1, $2, $3, 'manager', 'x', now())", invitationID, b.id, []byte(slug))
+	batch.Queue("INSERT INTO invitation_locations (brand_id, invitation_id, location_id) VALUES ($1, $2, $3)", b.id, invitationID, b.locationID)
 	if err := admin.SendBatch(t.Context(), batch).Close(); err != nil {
 		t.Fatalf("準備品牌 %s 的資料失敗：%v", slug, err)
 	}
