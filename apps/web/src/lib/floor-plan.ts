@@ -46,12 +46,26 @@ export function freeSpot(size: Pick<Rect, "width" | "height">, taken: Rect[], gr
   return { ...size, x: 0, y: 0 };
 }
 
-// 剛擺上去的桌子有多大。
-export function tableSize(capacity: number): Pick<Rect, "width" | "height"> {
-  if (capacity <= 2) return { width: 2, height: 2 };
-  if (capacity <= 4) return { width: 3, height: 2 };
-  if (capacity <= 6) return { width: 4, height: 2 };
-  return { width: 3, height: 3 };
+// 把拿掉的桌子放回原位；原位已經有別的桌子或不在場地裡時，另外找空位。
+export function putBack<T extends Rect>(item: T, tables: Rect[], grid: Grid): T {
+  const fits = item.x + item.width <= grid.columns && item.y + item.height <= grid.rows;
+  if (fits && !tables.some((t) => overlaps(t, item))) {
+    return item;
+  }
+  const size = { width: Math.min(item.width, grid.columns), height: Math.min(item.height, grid.rows) };
+  return { ...item, ...freeSpot(size, tables, grid) };
+}
+
+// 照店家自己的編法接著編桌號：A6 之後是 A7，「包廂」之後是「包廂2」。跳過已經有的。
+export function nextName(previous: string | undefined, taken: string[]): string {
+  const [, prefix, digits] = /^(.*?)(\d{0,9})$/.exec(previous ?? "")!;
+  for (let n = Number(digits || (prefix ? 1 : 0)) + 1; ; n++) {
+    // 保留補零的寫法，例如 01 之後是 02。
+    const name = prefix.slice(0, 40) + String(n).padStart(digits.length, "0");
+    if (!taken.includes(name)) {
+      return name;
+    }
+  }
 }
 
 // 能縮到多小：不能把已經擺好的東西切掉。

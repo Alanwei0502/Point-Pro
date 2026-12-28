@@ -22,7 +22,7 @@ export async function attempt(
       if (error.status === 401) {
         redirect(loginPath);
       }
-      return { error: error.code };
+      return { error: error.code, subject: error.subject };
     }
     logError("server action failed", error);
     return { error: "internal" };

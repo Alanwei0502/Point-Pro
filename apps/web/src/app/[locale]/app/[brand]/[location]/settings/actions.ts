@@ -31,45 +31,6 @@ export async function saveRules(
   });
 }
 
-// table 是 null 時新增，否則修改。
-export async function saveTable(
-  brand: string,
-  location: string,
-  table: string | null,
-  _: ActionState,
-  form: FormData,
-): Promise<ActionState> {
-  const api = await sessionApi();
-  return attempt(async () => {
-    const body = { name: text(form, "name"), capacity: Number(text(form, "capacity")) };
-    if (table) {
-      unwrap(
-        await api.PUT("/brands/{brand}/locations/{location}/tables/{table}", {
-          params: { path: { brand, location, table } },
-          body,
-        }),
-      );
-    } else {
-      unwrap(
-        await api.POST("/brands/{brand}/locations/{location}/tables", { params: { path: { brand, location } }, body }),
-      );
-    }
-    revalidatePath("/", "layout");
-  });
-}
-
-export async function deleteTable(brand: string, location: string, table: string): Promise<ActionState> {
-  const api = await sessionApi();
-  return attempt(async () => {
-    unwrap(
-      await api.DELETE("/brands/{brand}/locations/{location}/tables/{table}", {
-        params: { path: { brand, location, table } },
-      }),
-    );
-    revalidatePath("/", "layout");
-  });
-}
-
 export async function saveLinePay(
   brand: string,
   location: string,

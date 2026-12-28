@@ -36,7 +36,7 @@ func setup(t *testing.T) fixture {
 	apitest.Want[any](t, f.API, http.StatusCreated, as("POST", "/brands", apigen.NewBrand{
 		Slug: "sushi-go", Name: "壽司購", DisplayName: "Owner", Location: apigen.Location{Slug: "main", Name: "總店"},
 	}))
-	f.table = create(main+"/tables", apigen.TableInput{Name: "A1", Capacity: 4})
+	f.table = f.AddTable(t, main, amy, "A1", 4)
 	category := create("/brands/sushi-go/menu/categories", apigen.CategoryInput{Name: "壽司"})
 	f.salmon = create("/brands/sushi-go/menu/items", apigen.MenuItemInput{CategoryId: category, Name: "鮭魚", Price: 60, OptionGroups: []apigen.MenuOptionGroupInput{}})
 

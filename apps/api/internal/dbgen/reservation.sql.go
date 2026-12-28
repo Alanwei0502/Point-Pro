@@ -34,24 +34,6 @@ func (q *Queries) AnonymizeReservations(ctx context.Context, endedBefore time.Ti
 	return affected, err
 }
 
-const archiveTable = `-- name: ArchiveTable :execrows
-UPDATE dining_tables SET archived_at = now(), updated_at = now()
-WHERE id = $1 AND location_id = $2 AND archived_at IS NULL
-`
-
-type ArchiveTableParams struct {
-	ID         uuid.UUID
-	LocationID uuid.UUID
-}
-
-func (q *Queries) ArchiveTable(ctx context.Context, arg ArchiveTableParams) (int64, error) {
-	result, err := q.db.Exec(ctx, archiveTable, arg.ID, arg.LocationID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const clearOpeningHours = `-- name: ClearOpeningHours :exec
 DELETE FROM opening_hours WHERE location_id = $1
 `
@@ -162,31 +144,6 @@ func (q *Queries) CreateReservation(ctx context.Context, arg CreateReservationPa
 		arg.GuestPhone,
 		arg.GuestEmail,
 		arg.Note,
-	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
-const createTable = `-- name: CreateTable :one
-INSERT INTO dining_tables (brand_id, location_id, name, capacity)
-VALUES ($1, $2, $3, $4)
-RETURNING id
-`
-
-type CreateTableParams struct {
-	BrandID    uuid.UUID
-	LocationID uuid.UUID
-	Name       string
-	Capacity   int32
-}
-
-func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, createTable,
-		arg.BrandID,
-		arg.LocationID,
-		arg.Name,
-		arg.Capacity,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -559,29 +516,4 @@ func (q *Queries) UpdateBookingRules(ctx context.Context, arg UpdateBookingRules
 		arg.ID,
 	)
 	return err
-}
-
-const updateTable = `-- name: UpdateTable :execrows
-UPDATE dining_tables SET name = $1, capacity = $2, updated_at = now()
-WHERE id = $3 AND location_id = $4 AND archived_at IS NULL
-`
-
-type UpdateTableParams struct {
-	Name       string
-	Capacity   int32
-	ID         uuid.UUID
-	LocationID uuid.UUID
-}
-
-func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error) {
-	result, err := q.db.Exec(ctx, updateTable,
-		arg.Name,
-		arg.Capacity,
-		arg.ID,
-		arg.LocationID,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
 }

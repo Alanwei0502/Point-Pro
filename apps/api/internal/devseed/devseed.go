@@ -176,23 +176,14 @@ func (s *Seeder) createBrand(ctx context.Context, tx pgx.Tx) error {
 		{"G", 10, 3, apigen.ShapeRound, [][2]int{{20, 3}, {20, 7}, {20, 11}}},
 	} {
 		for n, at := range area.at {
-			res, err := r.CreateTable(ctx, apigen.CreateTableRequestObject{
-				Brand: Brand, Location: Location,
-				Body: &apigen.TableInput{Name: fmt.Sprintf("%s%d", area.name, n+1), Capacity: area.capacity},
+			plan.Tables = append(plan.Tables, apigen.Table{
+				Id: uuid.New(), Name: fmt.Sprintf("%s%d", area.name, n+1), Capacity: area.capacity,
+				Placement: apigen.TablePlacement{X: at[0], Y: at[1], Width: area.size, Height: area.size, Shape: area.shape},
 			})
-			if err != nil {
-				return fmt.Errorf("建立桌位失敗：%w", err)
-			}
-			plan.Tables = append(plan.Tables, struct {
-				Id        uuid.UUID             `json:"id"`
-				Placement apigen.TablePlacement `json:"placement"`
-			}{res.(apigen.CreateTable201JSONResponse).Id, apigen.TablePlacement{
-				X: at[0], Y: at[1], Width: area.size, Height: area.size, Shape: area.shape,
-			}})
 		}
 	}
 	if _, err := r.UpdateFloorPlan(ctx, apigen.UpdateFloorPlanRequestObject{Brand: Brand, Location: Location, Body: &plan}); err != nil {
-		return fmt.Errorf("擺放座位圖失敗：%w", err)
+		return fmt.Errorf("建立座位圖失敗：%w", err)
 	}
 
 	m := member.NewHandler(tx)

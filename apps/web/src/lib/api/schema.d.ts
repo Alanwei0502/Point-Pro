@@ -584,8 +584,12 @@ export interface paths {
         get: operations["getFloorPlan"];
         /**
          * 儲存座位圖
-         * @description 整份取代：沒有列出的桌位會變成「還沒擺放」。
-         *     桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；已經移除的桌位會略過。
+         * @description 整份取代，桌位也在這裡新增、修改與移除：`tables` 是儲存之後所有的桌位，沒看過的 `id` 是新增；
+         *     要移除的另外列在 `removedTables`。重送同樣的內容結果不變。
+         *
+         *     - 桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；桌號不能重複（`table_name_taken`）。
+         *     - 還有客人或之後還有訂位的桌位不能移除（`table_in_use`）。
+         *     - 有桌位兩邊都沒列出，或列出的已經被移除（`floor_plan_outdated`）：編輯途中別人改過，要重新載入。
          */
         put: operations["updateFloorPlan"];
         post?: never;
@@ -610,36 +614,8 @@ export interface paths {
         /** 桌位 */
         get: operations["listTables"];
         put?: never;
-        /** 新增桌位 */
-        post: operations["createTable"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/brands/{brand}/locations/{location}/tables/{table}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-                table: components["parameters"]["TableId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** 修改桌位 */
-        put: operations["updateTable"];
         post?: never;
-        /**
-         * 移除桌位
-         * @description 之後還有訂位的桌位不能移除。
-         */
-        delete: operations["deleteTable"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1590,6 +1566,11 @@ export interface components {
             code: string;
             /** @example brand not found */
             message: string;
+            /**
+             * @description 是哪一個造成的，例如桌號。放得進訊息裡時才有。
+             * @example A1
+             */
+            subject?: string;
         };
         /**
          * @description 網址代稱：小寫英文、數字與連字號。
@@ -1851,16 +1832,12 @@ export interface components {
             bookingDays: number;
             hours: components["schemas"]["OpeningHours"][];
         };
-        TableInput: {
-            name: components["schemas"]["Name"];
-            capacity: number;
-        };
         Table: {
             /** Format: uuid */
             id: string;
-            name: string;
+            name: components["schemas"]["Name"];
             capacity: number;
-            placement?: components["schemas"]["TablePlacement"];
+            placement: components["schemas"]["TablePlacement"];
         };
         /** @description 從左上角算起，第幾格開始（從 0 起算）。 */
         GridStart: number;
@@ -1892,11 +1869,8 @@ export interface components {
         };
         FloorPlanInput: {
             plan: components["schemas"]["FloorPlan"];
-            tables: {
-                /** Format: uuid */
-                id: string;
-                placement: components["schemas"]["TablePlacement"];
-            }[];
+            tables: components["schemas"]["Table"][];
+            removedTables: string[];
         };
         GuestReservationInput: {
             /** Format: date-time */
@@ -2032,7 +2006,7 @@ export interface components {
             id: string;
             name: string;
             capacity: number;
-            placement?: components["schemas"]["TablePlacement"];
+            placement: components["schemas"]["TablePlacement"];
             /**
              * Format: uuid
              * @description 有人坐才有。
@@ -2338,7 +2312,6 @@ export interface components {
         OrderItemId: string;
         DeviceId: string;
         StaffId: string;
-        TableId: string;
         ReservationId: string;
         CategoryId: string;
         ItemId: string;
@@ -3214,90 +3187,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Table"][];
                 };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    createTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TableInput"];
-            };
-        };
-        responses: {
-            /** @description 已建立 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Created"];
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    updateTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-                table: components["parameters"]["TableId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TableInput"];
-            };
-        };
-        responses: {
-            /** @description 成功 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    deleteTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-                table: components["parameters"]["TableId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 成功 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             default: components["responses"]["Error"];
         };

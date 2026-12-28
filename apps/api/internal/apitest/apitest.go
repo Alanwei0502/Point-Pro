@@ -21,6 +21,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
@@ -160,6 +161,21 @@ func (a *API) Subscribe(t *testing.T, brand, admin string) (customer string) {
 	}
 	a.Stripe.Subscribe(customer)
 	return customer
+}
+
+// AddTable 在門市的座位圖加一張桌子，location 是門市的路徑。
+func (a *API) AddTable(t *testing.T, location, as, name string, capacity int) uuid.UUID {
+	t.Helper()
+	plan := Want[apigen.FloorPlan](t, a, http.StatusOK, Request{Method: "GET", Path: location + "/floor-plan", As: as})
+	tables := Want[[]apigen.Table](t, a, http.StatusOK, Request{Method: "GET", Path: location + "/tables", As: as})
+	id, n := uuid.New(), len(tables)
+	tables = append(tables, apigen.Table{Id: id, Name: name, Capacity: capacity, Placement: apigen.TablePlacement{
+		X: n % plan.Columns, Y: n / plan.Columns, Width: 1, Height: 1, Shape: apigen.ShapeRectangle,
+	}})
+	Want[any](t, a, http.StatusNoContent, Request{Method: "PUT", Path: location + "/floor-plan", As: as, Body: apigen.FloorPlanInput{
+		Plan: plan, Tables: tables, RemovedTables: []uuid.UUID{},
+	}})
+	return id
 }
 
 // ImageBucket 代替 S3，記下被刪除的圖片。

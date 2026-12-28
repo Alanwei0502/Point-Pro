@@ -11,14 +11,26 @@ import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { components } from "@/lib/api/schema";
-import { freeSpot, type Grid, move, overlapping, position, type Rect, resize, smallest, tableSize } from "@/lib/floor-plan";
+import {
+  freeSpot,
+  type Grid,
+  move,
+  nextName,
+  overlapping,
+  position,
+  putBack,
+  type Rect,
+  resize,
+  smallest,
+} from "@/lib/floor-plan";
 
 import { saveFloorPlan } from "./actions";
 
 type Schemas = components["schemas"];
 type Shape = Schemas["TablePlacement"]["shape"];
-type TableItem = Rect & { kind: "table"; key: string; shape: Shape };
-type FixtureItem = Rect & { kind: "fixture"; key: string; label: string };
+// 桌位的 key 就是它的 id，新增的也一樣，重送同一次儲存才不會變成兩張桌子。
+type TableItem = Rect & { kind: "table"; key: string; name: string; capacity: number; shape: Shape };
+type FixtureItem = Rect & { kind: "fixture"; key: string; name: string };
 type Item = TableItem | FixtureItem;
 type Layout = { grid: Grid; items: Item[] };
 
@@ -37,21 +49,31 @@ function toLayout(plan: Schemas["FloorPlan"], tables: Schemas["Table"][]): Layou
   return {
     grid: { columns: plan.columns, rows: plan.rows },
     items: [
-      ...plan.fixtures.map((f, i): Item => ({ ...f, kind: "fixture", key: `fixture-${i}` })),
-      ...tables.flatMap((t): Item[] => (t.placement ? [{ ...t.placement, kind: "table", key: t.id }] : [])),
+      ...plan.fixtures.map(
+        ({ label, ...rect }, i): Item => ({ ...rect, kind: "fixture", key: `fixture-${i}`, name: label }),
+      ),
+      ...tables.map(
+        (t): Item => ({ ...t.placement, kind: "table", key: t.id, name: t.name, capacity: t.capacity }),
+      ),
     ],
   };
 }
 
-function toInput({ grid, items }: Layout): Schemas["FloorPlanInput"] {
+function toInput({ grid, items }: Layout, saved: Layout): Schemas["FloorPlanInput"] {
   const rect = ({ x, y, width, height }: Item) => ({ x, y, width, height });
   return {
-    plan: { ...grid, fixtures: items.flatMap((i) => (isTable(i) ? [] : [{ ...rect(i), label: i.label.trim() }])) },
-    tables: items.filter(isTable).map((i) => ({ id: i.key, placement: { ...rect(i), shape: i.shape } })),
+    plan: { ...grid, fixtures: items.flatMap((i) => (isTable(i) ? [] : [{ ...rect(i), label: i.name.trim() }])) },
+    tables: items.filter(isTable).map((i) => ({
+      id: i.key,
+      name: i.name.trim(),
+      capacity: i.capacity,
+      placement: { ...rect(i), shape: i.shape },
+    })),
+    removedTables: saved.items.filter((i) => isTable(i) && !items.some((now) => now.key === i.key)).map((i) => i.key),
   };
 }
 
-// 座位圖編輯器。滑鼠與手指用拖的，鍵盤用方向鍵；改完按「儲存」才會一次送出。
+// 座位圖編輯器，桌位也在這裡新增、修改與刪除。滑鼠與手指用拖的，鍵盤用方向鍵；改完按「儲存」才會一次送出。
 export function Editor({
   brand,
   location,
@@ -83,46 +105,63 @@ export function Editor({
     }
   });
 
-  const byId = new Map(tables.map((table) => [table.id, table]));
-  // 編輯途中被別人移除的桌位就不顯示了。
-  const items = layout.items.filter((i) => !isTable(i) || byId.has(i.key));
-  const { grid } = layout;
+  const { grid, items } = layout;
+  const placed = items.filter(isTable);
   const selected = items.find((i) => i.key === selectedKey);
-  const unplaced = tables.filter((table) => !items.some((i) => i.key === table.id));
-  const crowded = overlapping(items.filter(isTable));
-  const unnamed = items.some((i) => !isTable(i) && !i.label.trim());
+  const crowded = overlapping(placed);
+  const unnamed = items.some((i) => !i.name.trim());
+  const names = placed.map((i) => i.name.trim());
+  const duplicate = names.find((name, i) => names.indexOf(name) !== i);
   const dirty = layout !== saved;
   useLeaveWarning(dirty, t("leave"));
 
-  const nameOf = (item: Item) => (isTable(item) ? (byId.get(item.key)?.name ?? "") : item.label);
   const describe = (item: Item) =>
     t("position", { x: item.x + 1, y: item.y + 1, width: item.width, height: item.height });
   const setItems = (next: Item[]) => setLayout({ grid, items: next });
   const replace = (next: Item) => setItems(items.map((i) => (i.key === next.key ? next : i)));
 
-  function placeTables(list: Schemas["Table"][]) {
-    const next = [...items];
-    for (const table of list) {
-      const spot = freeSpot(tableSize(table.capacity), next, grid);
-      next.push({ ...spot, kind: "table", key: table.id, shape: "rectangle" });
-    }
-    setItems(next);
-    const last = next[next.length - 1];
-    setSelectedKey(last.key);
-    focusNext.current = last.key;
+  function add(item: Item) {
+    setItems([...items, item]);
+    setSelectedKey(item.key);
+    focusNext.current = item.key;
+  }
+
+  // 照著選到的（沒有就是最後一張）桌子再加一張：同一區的桌子通常一樣，桌號也接著編。
+  function addTable() {
+    const like = selected && isTable(selected) ? selected : placed.at(-1);
+    add({
+      ...freeSpot(like ?? { width: 2, height: 2 }, items, grid),
+      kind: "table",
+      key: crypto.randomUUID(),
+      name: nextName(like?.name.trim(), names),
+      capacity: like?.capacity ?? 4,
+      shape: like?.shape ?? "rectangle",
+    });
   }
 
   function addFixture(preset: (typeof PRESETS)[number]) {
     const key = `added-${added.current++}`;
-    setItems([...items, { ...freeSpot({ width: 3, height: 1 }, items, grid), kind: "fixture", key, label: t(preset) }]);
-    setSelectedKey(key);
-    focusNext.current = key;
+    add({ ...freeSpot({ width: 3, height: 1 }, items, grid), kind: "fixture", key, name: t(preset) });
+  }
+
+  async function save() {
+    submitted.current = layout;
+    const result = await saveFloorPlan(brand, location, toInput(layout, saved));
+    // 還有人要用的桌子不能刪除，放回來讓使用者繼續編輯。
+    const kept =
+      result.error === "table_in_use" && saved.items.find((i) => isTable(i) && i.name.trim() === result.subject);
+    if (kept) {
+      setLayout((now) => ({ ...now, items: [...now.items, putBack(kept, now.items.filter(isTable), now.grid)] }));
+      setSelectedKey(kept.key);
+      setAnnouncement("");
+    }
+    return result;
   }
 
   function remove(item: Item) {
     setItems(items.filter((i) => i.key !== item.key));
     setSelectedKey(undefined);
-    setAnnouncement(t("removed", { name: nameOf(item) }));
+    setAnnouncement(t("removed", { name: item.name }));
     map.current?.focus();
   }
 
@@ -162,7 +201,7 @@ export function Editor({
       const next = (event.shiftKey ? resize : move)(item, ...arrow, grid);
       setSelectedKey(item.key);
       replace(next);
-      setAnnouncement(`${nameOf(next)} ${describe(next)}`);
+      setAnnouncement(`${next.name} ${describe(next)}`);
     } else if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       remove(item);
@@ -170,7 +209,14 @@ export function Editor({
   }
 
   const min = smallest(items);
-  const problem = crowded.size > 0 ? t("overlap") : unnamed ? t("unnamed") : undefined;
+  const problem =
+    crowded.size > 0
+      ? t("overlap")
+      : unnamed
+        ? t("unnamed")
+        : duplicate !== undefined
+          ? t("duplicate", { name: duplicate })
+          : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -192,10 +238,7 @@ export function Editor({
           />
         </div>
         <ActionForm
-          action={() => {
-            submitted.current = layout;
-            return saveFloorPlan(brand, location, toInput({ grid, items }));
-          }}
+          action={save}
           onSuccess={() => setSaved(submitted.current)}
           className="flex flex-wrap items-center gap-3"
         >
@@ -209,31 +252,14 @@ export function Editor({
         </ActionForm>
       </div>
 
-      {unplaced.length > 0 && (
-        <section aria-label={t("unplaced")} className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-medium">{t("unplaced")}</h2>
-          {unplaced.map((table) => (
-            <Button
-              key={table.id}
-              variant="outline"
-              size="sm"
-              aria-label={t("place", { name: table.name })}
-              onClick={() => placeTables([table])}
-            >
-              <Plus aria-hidden />
-              {table.name}
-            </Button>
-          ))}
-          {unplaced.length > 1 && (
-            <Button size="sm" variant="secondary" onClick={() => placeTables(unplaced)}>
-              {t("placeAll")}
-            </Button>
-          )}
-        </section>
-      )}
+      {placed.length === 0 && <p className="text-muted-foreground">{t("noTables")}</p>}
 
-      <section aria-label={t("fixtures")} className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-medium">{t("fixtures")}</h2>
+      <section aria-label={t("add")} className="flex flex-wrap items-center gap-2">
+        <h2 className="text-sm font-medium">{t("add")}</h2>
+        <Button size="sm" aria-label={t("place", { name: t("table") })} onClick={addTable}>
+          <Plus aria-hidden />
+          {t("table")}
+        </Button>
         {PRESETS.map((preset) => (
           <Button
             key={preset}
@@ -287,10 +313,10 @@ export function Editor({
                   isTable(item) && crowded.has(item) && "border-destructive bg-destructive/20",
                 )}
               >
-                <span className="text-sm font-medium">{nameOf(item)}</span>
+                <span className="text-sm font-medium">{item.name}</span>
                 {isTable(item) && (
                   <span className="text-xs text-muted-foreground">
-                    {t("seats", { count: byId.get(item.key)?.capacity ?? 0 })}
+                    {t("seats", { count: item.capacity })}
                   </span>
                 )}
                 <span className="sr-only">{describe(item)}</span>
@@ -300,7 +326,7 @@ export function Editor({
                   {/* 貼著上緣或右緣時往內收，才不會被座位圖的邊界切掉。 */}
                   <Button
                     size="icon-xs"
-                    aria-label={t("remove", { name: nameOf(item) })}
+                    aria-label={t("remove", { name: item.name })}
                     onClick={() => remove(item)}
                     className={cn(
                       "absolute rounded-full border-2 border-background bg-destructive text-background hover:bg-destructive/80",
@@ -332,12 +358,26 @@ export function Editor({
 
       {selected && (
         <section
-          aria-label={t("selected", { name: nameOf(selected) })}
+          aria-label={t("selected", { name: selected.name })}
           className="flex flex-wrap items-end gap-4 rounded-lg border p-4"
         >
-          {isTable(selected) ? (
+          <Field
+            name="name"
+            label={t(isTable(selected) ? "tableName" : "label")}
+            value={selected.name}
+            maxLength={isTable(selected) ? 50 : 20}
+            autoComplete="off"
+            onChange={(event) => replace({ ...selected, name: event.target.value })}
+          />
+          {isTable(selected) && (
             <>
-              <p className="self-center text-lg font-semibold">{nameOf(selected)}</p>
+              <Stepper
+                label={t("capacity")}
+                value={selected.capacity}
+                min={1}
+                max={50}
+                onChange={(capacity) => replace({ ...selected, capacity })}
+              />
               <Field name="shape" label={t("shape")}>
                 <NativeSelect
                   id="shape"
@@ -349,15 +389,6 @@ export function Editor({
                 </NativeSelect>
               </Field>
             </>
-          ) : (
-            <Field
-              name="label"
-              label={t("label")}
-              value={selected.label}
-              maxLength={20}
-              autoComplete="off"
-              onChange={(event) => replace({ ...selected, label: event.target.value })}
-            />
           )}
           <Stepper
             label={t("width")}

@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 
-import { ButtonLink } from "@/components/button-link";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
@@ -25,14 +24,7 @@ export default async function FloorPlanPage({ params }: PageProps<"/[locale]/app
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("hint")}</p>
       </div>
-      {tables.length === 0 ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-muted-foreground">{t("noTables")}</p>
-          <ButtonLink href={`/${brand}/${location}/settings`}>{t("goToSettings")}</ButtonLink>
-        </div>
-      ) : (
-        <Editor brand={brand} location={location} plan={plan} tables={tables} />
-      )}
+      <Editor brand={brand} location={location} plan={plan} tables={tables} />
     </div>
   );
 }
