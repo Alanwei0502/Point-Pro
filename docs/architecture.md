@@ -592,7 +592,7 @@ stateDiagram-v2
 
 ### 7.1 本機
 
-`make dev` 啟動所有服務，改程式會自動重新載入。常用的網址：
+`make dev` 啟動所有服務，改程式會自動重新載入。第一次使用再執行 `make seed`，建立示範品牌「港都熱炒」（[`internal/devseed`](../apps/api/internal/devseed/devseed.go)，直接呼叫 API 的 handler，所以資料一定合法）。常用的網址：
 
 | 網址 | 內容 |
 |---|---|
@@ -653,7 +653,7 @@ stateDiagram-v2
 
 | 順序 | 讀什麼 | 練習 |
 |---|---|---|
-| 1 | 執行 `make dev`，自己開一個品牌，從訂位走到結帳 | 用兩個瀏覽器視窗，看顧客點餐時門市畫面怎麼更新 |
+| 1 | 執行 `make dev` 與 `make seed`，用「港都熱炒」從訂位走到結帳，再自己開一個品牌 | 用兩個瀏覽器視窗，看顧客點餐時門市畫面怎麼更新 |
 | 2 | 第 6.2 節與 `order.go` 的 `place()` | 在 `price.go` 故意拿掉「總額不同就拒絕」的檢查，先猜哪個測試會失敗，再執行看看 |
 | 3 | 第 3.3 節與 `00002_brands_locations_members.sql` | 用 `psql` 以 `pointpro_app` 登入，不設定品牌直接 `SELECT * FROM orders`，看看結果；再執行 `enter_brand` 試一次 |
 | 4 | 第 4.2、5.3 節 | 替餐點加一個「熱量」欄位，從 migration、`openapi.yaml`、API 一路做到畫面。這個練習會碰到整個專案的每一層 |

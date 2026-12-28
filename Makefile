@@ -23,7 +23,7 @@ TF_DIRS := infra/bootstrap infra/persistent infra/prod
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev observe down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new infra-up infra-check infra-down
+.PHONY: help dev observe down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -35,6 +35,7 @@ dev: ## 啟動本機開發環境（PostgreSQL、API、Web、Caddy）並跑 migra
 	$(MAKE) migrate
 	@echo
 	@echo "✅ 開發環境已啟動：http://localhost（make logs 看 log，make down 停止）"
+	@echo "   第一次使用：make seed 建立示範品牌「港都熱炒」"
 
 observe: ## 額外啟動 Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev
 	OTEL_TRACES=http://jaeger:4318/v1/traces OTEL_METRICS=http://prometheus:9090/api/v1/otlp/v1/metrics \
@@ -104,6 +105,9 @@ run-web: ## 在本機執行 Next.js 開發伺服器（http://localhost:3000）
 # 不會因為 shell 剛好 export 了別的 DATABASE_URL 就對其他資料庫跑 migration。
 migrate: ## 對本機資料庫套用所有尚未執行的 migration（goose；make dev 要先啟動）
 	docker compose exec -T api go run ./cmd/migrate up
+
+seed: ## 在本機建立示範品牌「港都熱炒」（菜單、桌位、訂位與帳號），要先 make dev；重複執行不會覆蓋資料
+	docker compose exec -T -e SEED_S3_ENDPOINT=http://s3:9090 api go run ./cmd/devseed
 
 migrate-new: ## 新增一個 migration 檔，例如 make migrate-new name=add_menu_items
 	cd $(API_DIR) && go run ./cmd/migrate create '$(name)'

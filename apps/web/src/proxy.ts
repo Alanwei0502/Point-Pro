@@ -1,7 +1,8 @@
+import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 
-import { routing } from "./i18n/routing";
+import { LOCALE_MAX_AGE, routing } from "./i18n/routing";
 import { ACCESS_COOKIE, clearTokens, REFRESH_COOKIE, saveTokens } from "./lib/auth/cookies";
 import { refreshTokens, type Tokens } from "./lib/auth/oidc";
 import { env } from "./lib/env";
@@ -32,6 +33,18 @@ export default async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = `/${page.locale}${internalPath(site, page.pathname)}`;
     return NextResponse.rewrite(url);
+  }
+
+  // 切換語系時，next-intl 會前往 /{語系}/...，預期由這裡拿掉語系並記住選擇。
+  // 要在加上 /app、/shop 之前處理，否則語系會被當成品牌或門市的代稱，變成 404。
+  // 代稱至少 3 個字、只有小寫，所以不會和 en、zh-TW 相同。
+  const [, first, ...rest] = pathname.split("/");
+  if (hasLocale(routing.locales, first)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${rest.join("/")}`;
+    const response = NextResponse.redirect(url);
+    response.cookies.set("NEXT_LOCALE", first, { maxAge: LOCALE_MAX_AGE, path: "/", sameSite: "lax" });
+    return response;
   }
 
   let renewed: Tokens | undefined;

@@ -1,5 +1,8 @@
 import { defineRouting } from "next-intl/routing";
 
+// 語系的 cookie 預設關掉瀏覽器就忘記；記住一年。
+export const LOCALE_MAX_AGE = 60 * 60 * 24 * 365;
+
 // 支援的語系與預設語系，全專案只在這裡定義。
 export const routing = defineRouting({
   locales: ["zh-TW", "en"],
@@ -9,8 +12,7 @@ export const routing = defineRouting({
   // proxy.ts 會在內部把請求改寫到 app/[locale]/...，使用者看不到。
   localePrefix: "never",
   localeCookie: {
-    // 預設是 session cookie，關掉瀏覽器就忘記；記住一年。
-    maxAge: 60 * 60 * 24 * 365,
+    maxAge: LOCALE_MAX_AGE,
   },
 });
 
