@@ -13,6 +13,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
@@ -113,7 +114,10 @@ func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedReq
 		n, err := q.SetItemServed(ctx, dbgen.SetItemServedParams{
 			ID: item.ID, Version: item.Version, ServedQuantity: int32(req.Body.ServedQuantity),
 		})
-		return changed(n, err)
+		if err := changed(n, err); err != nil {
+			return err
+		}
+		return live.Publish(ctx, q, l.ID)
 	})
 	if err != nil {
 		return nil, err
@@ -141,6 +145,9 @@ func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestOb
 		}
 		n, err := q.CancelItem(ctx, dbgen.CancelItemParams{ID: item.ID, Version: item.Version, Quantity: int32(req.Body.Quantity)})
 		if err := changed(n, err); err != nil {
+			return err
+		}
+		if err := live.Publish(ctx, q, l.ID); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, m, audit.OrderItemCancelled, audit.Detail{

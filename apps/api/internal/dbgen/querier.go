@@ -118,6 +118,8 @@ type Querier interface {
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
 	// 更新門市這一列也等於鎖住它：同一家門市的訂單一張一張成立。
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
+	// 交易 commit 之後才會送出；同一個交易裡相同的通知只會送一次。
+	NotifyLocationChanged(ctx context.Context, locationID uuid.UUID) error
 	// 依陣列的順序重新編號。
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)

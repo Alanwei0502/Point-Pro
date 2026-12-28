@@ -21,6 +21,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
@@ -35,6 +36,7 @@ type API struct {
 	// Mail 收集 API 寄出的信。
 	Mail   *Mailbox
 	router *gin.Engine
+	live   *live.Hub
 	idp    *devidp.Server
 }
 
@@ -44,6 +46,13 @@ func New(t *testing.T) *API {
 	db := dbtest.New(t)
 	api := build(t, db.App)
 	api.DB = db
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		api.live.Listen(ctx, db.App, slog.New(slog.DiscardHandler))
+	}()
+	t.Cleanup(func() { stop(); <-done })
 	return api
 }
 
@@ -66,7 +75,7 @@ func build(t *testing.T, db database.Beginner) *API {
 		t.Fatal(err)
 	}
 
-	mail := &Mailbox{}
+	mail, hub := &Mailbox{}, live.NewHub()
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		// 500 的細節只寫在 log，測試失敗時要看得到；一般請求的 log 不輸出。
 		Logger:   slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError})),
@@ -78,11 +87,12 @@ func build(t *testing.T, db database.Beginner) *API {
 		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test"}),
 		Mailer:  mail,
 		SiteURL: url.URL{Scheme: "http", Host: "pointpro.test"},
+		Live:    hub,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &API{router: router, idp: idp, Mail: mail}
+	return &API{router: router, idp: idp, Mail: mail, live: hub}
 }
 
 // Mailbox 代替真的寄信，把信留下來給測試檢查。
@@ -129,6 +139,31 @@ type Request struct {
 // Do 送出請求。
 func (a *API) Do(t *testing.T, r Request) *httptest.ResponseRecorder {
 	t.Helper()
+	rec := httptest.NewRecorder()
+	a.router.ServeHTTP(rec, a.request(t, r))
+	return rec
+}
+
+// Stream 送出請求，回傳還沒讀完的回應，用來測試長連線。用完要關閉 Body。
+func (a *API) Stream(t *testing.T, r Request) *http.Response {
+	t.Helper()
+	srv := httptest.NewServer(a.router)
+	t.Cleanup(srv.Close)
+	req := a.request(t, r)
+	target, err := url.Parse(srv.URL + r.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.URL, req.RequestURI = target, ""
+	res, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+func (a *API) request(t *testing.T, r Request) *http.Request {
+	t.Helper()
 	var body io.Reader
 	if r.Body != nil {
 		raw, err := json.Marshal(r.Body)
@@ -154,9 +189,7 @@ func (a *API) Do(t *testing.T, r Request) *httptest.ResponseRecorder {
 	if r.Operator != "" {
 		req.Header.Set(auth.OperatorHeader, r.Operator)
 	}
-	rec := httptest.NewRecorder()
-	a.router.ServeHTTP(rec, req)
-	return rec
+	return req
 }
 
 // Want 送出請求並確認狀態碼，回傳解析後的內容。沒有內容時回傳零值。

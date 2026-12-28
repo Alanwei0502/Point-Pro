@@ -11,6 +11,7 @@ import (
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 )
 
@@ -124,7 +125,7 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 			return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)
 		}
 	}
-	return id, nil
+	return id, live.Publish(ctx, q, p.locationID)
 }
 
 // requireUnpaid 確認還沒結帳。結帳之後金額就固定了，要改訂單得先作廢帳單。

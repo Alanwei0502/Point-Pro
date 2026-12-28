@@ -92,7 +92,7 @@ WHERE r.token_hash = @token_hash;
 -- 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 UPDATE reservations SET status = @status, updated_at = now()
 WHERE id = @id AND status = 'confirmed'
-RETURNING id;
+RETURNING location_id;
 
 -- name: GetReservation :one
 SELECT id, status, starts_at, party_size, guest_name, guest_email FROM reservations WHERE id = @id AND location_id = @location_id;

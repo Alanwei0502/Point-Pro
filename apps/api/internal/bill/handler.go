@@ -17,6 +17,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/device"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
@@ -83,7 +84,7 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 		if err != nil {
 			return fmt.Errorf("建立帳單失敗：%w", err)
 		}
-		return nil
+		return live.Publish(ctx, q, l.ID)
 	})
 	return id, err
 }
@@ -159,12 +160,16 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 		if err != nil || denied != nil {
 			return err
 		}
-		total, err := dbgen.New(tx).VoidBill(ctx, dbgen.VoidBillParams{ID: req.Bill, LocationID: l.ID})
+		q := dbgen.New(tx)
+		total, err := q.VoidBill(ctx, dbgen.VoidBillParams{ID: req.Bill, LocationID: l.ID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apierr.NotFound("bill not found or already voided")
 		}
 		if err != nil {
 			return fmt.Errorf("作廢帳單失敗：%w", err)
+		}
+		if err := live.Publish(ctx, q, l.ID); err != nil {
+			return err
 		}
 		return audit.Record(ctx, tx, m, audit.BillVoided, audit.Detail{
 			"total": strconv.Itoa(int(total)), "approver": approver, "location": l.Name,
