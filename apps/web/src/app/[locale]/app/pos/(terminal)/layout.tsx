@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
+import { LiveUpdates } from "@/components/live-updates";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavLink } from "@/components/nav-link";
 import { getTerminal } from "@/lib/pos";
@@ -45,6 +46,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
           </NavLink>
         </nav>
       </header>
+      <LiveUpdates url="/pos/live" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </div>
   );

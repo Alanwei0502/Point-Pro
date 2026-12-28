@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
@@ -67,6 +68,7 @@ func run() error {
 		mail = mailer.SMTP{Addr: cfg.SMTPAddr, From: cfg.MailFrom}
 	}
 
+	hub := live.NewHub()
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		Logger:   logger,
 		Version:  version,
@@ -77,6 +79,7 @@ func run() error {
 		}),
 		Mailer:  mail,
 		SiteURL: cfg.SiteURL,
+		Live:    hub,
 	})
 	if err != nil {
 		return fmt.Errorf("建立 router 失敗：%w", err)
@@ -86,15 +89,19 @@ func run() error {
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
-		// 不設 WriteTimeout：之後的 SSE 是長連線，整體寫入時間不能有上限。
+		// 不設 WriteTimeout：即時更新的 SSE 是長連線，整體寫入時間不能有上限。
 		IdleTimeout: 60 * time.Second,
 	}
+
+	// Shutdown 會等所有連線結束，所以要先讓 SSE 的長連線停下來。
+	srv.RegisterOnShutdown(hub.Close)
 
 	// 收到 Ctrl+C（SIGINT）或部署時的 SIGTERM 就開始優雅關閉。
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	go reservation.AnonymizeDaily(ctx, pool, logger)
+	go hub.Listen(ctx, pool, logger)
 
 	errCh := make(chan error, 1)
 	go func() {

@@ -33,6 +33,8 @@ tags:
     description: 點餐與訂單
   - name: bill
     description: 結帳與帳單
+  - name: live
+    description: 即時更新
 paths:
   /healthz:
     get:
@@ -1499,6 +1501,27 @@ paths:
       responses:
         "204":
           description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/events:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: watchLocation
+      summary: 訂閱門市的變動
+      description: SSE 長連線。訂位、來客、訂單、帳單或供應狀態有變動時送出 `changed` 事件，不帶資料，收到後重新讀取。
+      tags: [live]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 事件
+          content:
+            text/event-stream:
+              schema:
+                type: string
         default:
           $ref: "#/components/responses/Error"
 components:

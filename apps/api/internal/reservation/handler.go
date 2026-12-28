@@ -15,6 +15,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
@@ -177,6 +178,9 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		BrandID: location.BrandID, LocationID: location.ID, ReservationID: id, StartsAt: b.startsAt, EndsAt: endsAt, TableIds: ids,
 	}); err != nil {
 		return "", info, fmt.Errorf("保留桌位失敗：%w", err)
+	}
+	if err := live.Publish(ctx, q, location.ID); err != nil {
+		return "", info, err
 	}
 	if b.email != nil {
 		info.to = *b.email
@@ -346,7 +350,8 @@ func getReservation(ctx context.Context, q *dbgen.Queries, locationID, id uuid.U
 
 // closeReservation 結束還在等待的訂位並釋出桌位。
 func closeReservation(ctx context.Context, q *dbgen.Queries, id uuid.UUID, status dbgen.ReservationStatus) error {
-	if _, err := q.CloseReservation(ctx, dbgen.CloseReservationParams{ID: id, Status: status}); err != nil {
+	locationID, err := q.CloseReservation(ctx, dbgen.CloseReservationParams{ID: id, Status: status})
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errReservationClosed
 		}
@@ -355,7 +360,7 @@ func closeReservation(ctx context.Context, q *dbgen.Queries, id uuid.UUID, statu
 	if err := q.ReleaseReservationTables(ctx, id); err != nil {
 		return fmt.Errorf("釋出桌位失敗：%w", err)
 	}
-	return nil
+	return live.Publish(ctx, q, locationID)
 }
 
 // inLocation 確認成員能存取這家門市，再執行 fn。

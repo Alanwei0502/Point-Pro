@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { LiveUpdates } from "@/components/live-updates";
 import { NavLink } from "@/components/nav-link";
 import { getBrand } from "@/lib/brand";
 
@@ -19,6 +20,7 @@ export default async function LocationLayout({
 
   return (
     <div className="flex flex-col gap-6">
+      <LiveUpdates url={`${base}/live`} />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <p className="text-lg font-semibold">{location.name}</p>
         <nav aria-label={t("label", { name: location.name })} className="flex gap-1 overflow-x-auto">

@@ -18,6 +18,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/device"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
@@ -138,7 +139,7 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 				return fmt.Errorf("佔用桌位失敗：%w", err)
 			}
 		}
-		return nil
+		return live.Publish(ctx, q, l.ID)
 	})
 	if err != nil {
 		return nil, err
@@ -341,7 +342,7 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: now}); err != nil {
 		return 0, fmt.Errorf("釋出桌位失敗：%w", err)
 	}
-	return unpaid, nil
+	return unpaid, live.Publish(ctx, q, locationID)
 }
 
 // LookupVisit 讓顧客用 QR code 查看自己這一桌點了什麼。離席後只回傳已經結束，不再顯示內容。

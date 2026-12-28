@@ -11,6 +11,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
@@ -222,10 +223,14 @@ func (h *Handler) SetAvailability(ctx context.Context, req apigen.SetAvailabilit
 		if err != nil {
 			return err
 		}
-		n, err := dbgen.New(tx).SetAvailability(ctx, dbgen.SetAvailabilityParams{
+		q := dbgen.New(tx)
+		n, err := q.SetAvailability(ctx, dbgen.SetAvailabilityParams{
 			LocationID: location.ID, MenuItemID: req.Item, Availability: dbgen.ItemAvailability(req.Body.Availability),
 		})
-		return mustAffect(n, err, "item not found")
+		if err := mustAffect(n, err, "item not found"); err != nil {
+			return err
+		}
+		return live.Publish(ctx, q, location.ID)
 	})
 	if err != nil {
 		return nil, err

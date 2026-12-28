@@ -53,7 +53,7 @@ func (q *Queries) ClearOpeningHours(ctx context.Context, locationID uuid.UUID) e
 const closeReservation = `-- name: CloseReservation :one
 UPDATE reservations SET status = $1, updated_at = now()
 WHERE id = $2 AND status = 'confirmed'
-RETURNING id
+RETURNING location_id
 `
 
 type CloseReservationParams struct {
@@ -64,9 +64,9 @@ type CloseReservationParams struct {
 // 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 func (q *Queries) CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, closeReservation, arg.Status, arg.ID)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	var location_id uuid.UUID
+	err := row.Scan(&location_id)
+	return location_id, err
 }
 
 const createOpeningHours = `-- name: CreateOpeningHours :exec
