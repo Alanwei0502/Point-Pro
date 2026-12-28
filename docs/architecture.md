@@ -495,13 +495,13 @@ const orders = await load(api.GET("/brands/{brand}/locations/{location}/orders",
 ```ts
 "use server";
 export async function placeOrder(token: string, _: ActionState, form: FormData) {
-  const state = await attempt(async () => {
+  return change(async () => {
     unwrap(await api.POST("/visits/orders", { body: { token, ...orderFrom(form) } }));
-  });
-  revalidatePath("/", "layout"); // 重新讀取畫面
-  return state;                  // 失敗時是 { error: "already_paid" }，由表單翻譯成訊息
+  }); // 失敗時是 { error: "already_paid" }，由表單翻譯成訊息
 }
 ```
+
+[`attempt.ts`](../apps/web/src/lib/api/attempt.ts) 有三種包裝，差別在什麼時候重新讀取畫面：`save` 是成功才讀，`change` 是失敗也讀（別人可能剛改過），`attempt` 都不讀。
 
 所以這個專案**沒有**用 Redux 或 React Query：伺服器資料每次都由伺服器產生，瀏覽器只保存購物車這種還沒送出的狀態。
 

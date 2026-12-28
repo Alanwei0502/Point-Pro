@@ -1,9 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import { Minus, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { fixtureClass, FloorMap, tableClass } from "@/components/floor-map";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
@@ -11,28 +11,15 @@ import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { components } from "@/lib/api/schema";
-import {
-  freeSpot,
-  type Grid,
-  move,
-  nextName,
-  overlapping,
-  position,
-  putBack,
-  type Rect,
-  resize,
-  smallest,
-} from "@/lib/floor-plan";
+import { freeSpot, move, nextName, overlapping, position, putBack, resize, smallest } from "@/lib/floor-plan";
 
 import { saveFloorPlan } from "./actions";
+import { isTable, type Item, type Shape, toInput, toLayout } from "./plan-layout";
+import { Stepper } from "./stepper";
+import { useDrag } from "./use-drag";
+import { useLeaveWarning } from "./use-leave-warning";
 
 type Schemas = components["schemas"];
-type Shape = Schemas["TablePlacement"]["shape"];
-// 桌位的 key 就是它的 id，新增的也一樣，重送同一次儲存才不會變成兩張桌子。
-type TableItem = Rect & { kind: "table"; key: string; name: string; capacity: number; shape: Shape };
-type FixtureItem = Rect & { kind: "fixture"; key: string; name: string };
-type Item = TableItem | FixtureItem;
-type Layout = { grid: Grid; items: Item[] };
 
 const PRESETS = ["door", "counter", "kitchen", "restroom", "wall", "other"] as const;
 const ARROWS: Record<string, [number, number]> = {
@@ -42,36 +29,7 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
-const isTable = (item: Item): item is TableItem => item.kind === "table";
 const domId = (key: string) => `plan-${key}`;
-
-function toLayout(plan: Schemas["FloorPlan"], tables: Schemas["Table"][]): Layout {
-  return {
-    grid: { columns: plan.columns, rows: plan.rows },
-    items: [
-      ...plan.fixtures.map(
-        ({ label, ...rect }, i): Item => ({ ...rect, kind: "fixture", key: `fixture-${i}`, name: label }),
-      ),
-      ...tables.map(
-        (t): Item => ({ ...t.placement, kind: "table", key: t.id, name: t.name, capacity: t.capacity }),
-      ),
-    ],
-  };
-}
-
-function toInput({ grid, items }: Layout, saved: Layout): Schemas["FloorPlanInput"] {
-  const rect = ({ x, y, width, height }: Item) => ({ x, y, width, height });
-  return {
-    plan: { ...grid, fixtures: items.flatMap((i) => (isTable(i) ? [] : [{ ...rect(i), label: i.name.trim() }])) },
-    tables: items.filter(isTable).map((i) => ({
-      id: i.key,
-      name: i.name.trim(),
-      capacity: i.capacity,
-      placement: { ...rect(i), shape: i.shape },
-    })),
-    removedTables: saved.items.filter((i) => isTable(i) && !items.some((now) => now.key === i.key)).map((i) => i.key),
-  };
-}
 
 // 座位圖編輯器，桌位也在這裡新增、修改與刪除。滑鼠與手指用拖的，鍵盤用方向鍵；改完按「儲存」才會一次送出。
 export function Editor({
@@ -93,7 +51,6 @@ export function Editor({
   const [selectedKey, setSelectedKey] = useState<string>();
   const [announcement, setAnnouncement] = useState("");
   const map = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ item: Item; mode: "move" | "resize"; x: number; y: number }>(undefined);
   const submitted = useRef(layout);
   const added = useRef(0);
   // 剛擺上去的東西要等畫出來才能移動焦點。
@@ -119,6 +76,12 @@ export function Editor({
     t("position", { x: item.x + 1, y: item.y + 1, width: item.width, height: item.height });
   const setItems = (next: Item[]) => setLayout({ grid, items: next });
   const replace = (next: Item) => setItems(items.map((i) => (i.key === next.key ? next : i)));
+  const draggable = useDrag({
+    map,
+    grid,
+    onStart: (item) => setSelectedKey(item.key),
+    onChange: (key, rect) => setItems(items.map((i) => (i.key === key ? { ...i, ...rect } : i))),
+  });
 
   function add(item: Item) {
     setItems([...items, item]);
@@ -164,35 +127,6 @@ export function Editor({
     setAnnouncement(t("removed", { name: item.name }));
     map.current?.focus();
   }
-
-  function onPointerDown(event: PointerEvent, item: Item, mode: "move" | "resize") {
-    if (event.button !== 0) {
-      return;
-    }
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { item, mode, x: event.clientX, y: event.clientY };
-    setSelectedKey(item.key);
-  }
-
-  function onPointerMove(event: PointerEvent) {
-    if (!drag.current || !map.current) {
-      return;
-    }
-    const { item, mode, x, y } = drag.current;
-    const box = map.current.getBoundingClientRect();
-    const dx = Math.round(((event.clientX - x) / box.width) * grid.columns);
-    const dy = Math.round(((event.clientY - y) / box.height) * grid.rows);
-    // 從按下去的位置算起，不是從上一次移動算起，才不會越拖越偏。
-    const next = (mode === "move" ? move : resize)(item, dx, dy, grid);
-    const now = items.find((i) => i.key === item.key);
-    if (now && (now.x !== next.x || now.y !== next.y || now.width !== next.width || now.height !== next.height)) {
-      replace({ ...now, x: next.x, y: next.y, width: next.width, height: next.height });
-    }
-  }
-
-  const endDrag = () => {
-    drag.current = undefined;
-  };
 
   function onKeyDown(event: KeyboardEvent, item: Item) {
     const arrow = ARROWS[event.key];
@@ -290,7 +224,6 @@ export function Editor({
       >
         {items.map((item) => {
           const active = item.key === selectedKey;
-          const handlers = { onPointerMove, onPointerUp: endDrag, onPointerCancel: endDrag };
           return (
             <div
               key={item.key}
@@ -304,8 +237,7 @@ export function Editor({
                 aria-pressed={active}
                 onClick={() => setSelectedKey(item.key)}
                 onKeyDown={(event) => onKeyDown(event, item)}
-                onPointerDown={(event) => onPointerDown(event, item, "move")}
-                {...handlers}
+                {...draggable(item, "move")}
                 className={cn(
                   isTable(item) ? cn(tableClass(item), "border-field bg-background") : fixtureClass,
                   "touch-none outline-none select-none not-disabled:cursor-grab focus-visible:ring-3 focus-visible:ring-ring active:cursor-grabbing",
@@ -339,8 +271,7 @@ export function Editor({
                   {/* 只給滑鼠與手指；鍵盤用 Shift 加方向鍵，或下面的按鈕。 */}
                   <span
                     aria-hidden
-                    onPointerDown={(event) => onPointerDown(event, item, "resize")}
-                    {...handlers}
+                    {...draggable(item, "resize")}
                     className="absolute -right-1.5 -bottom-1.5 size-4 cursor-nwse-resize touch-none rounded-full border-2 border-background bg-foreground pointer-coarse:-right-3 pointer-coarse:-bottom-3 pointer-coarse:size-6"
                   />
                 </>
@@ -408,71 +339,4 @@ export function Editor({
       )}
     </div>
   );
-}
-
-function Stepper({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}) {
-  const t = useTranslations("FloorPlan");
-  return (
-    <div role="group" aria-label={label} className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{label}</span>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t("decrease", { label })}
-          disabled={value <= min}
-          focusableWhenDisabled
-          onClick={() => onChange(value - 1)}
-        >
-          <Minus aria-hidden />
-        </Button>
-        <output className="w-8 text-center tabular-nums">{value}</output>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t("increase", { label })}
-          disabled={value >= max}
-          focusableWhenDisabled
-          onClick={() => onChange(value + 1)}
-        >
-          <Plus aria-hidden />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// 還沒儲存就要離開時先問一聲：關閉分頁由瀏覽器處理，站內連結要自己攔。
-function useLeaveWarning(active: boolean, message: string) {
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest?.("a[href]:not([target=_blank], [href^='#'])");
-      if (link && !event.metaKey && !event.ctrlKey && !window.confirm(message)) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-    window.addEventListener("beforeunload", onUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [active, message]);
 }

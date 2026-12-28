@@ -1,11 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { orderFrom } from "@/features/ordering/order-form";
 import type { ActionState } from "@/lib/action-state";
-import { attempt, text } from "@/lib/api/attempt";
+import { attempt, change, save, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
 import { apiVia } from "@/lib/auth/via";
 
@@ -17,7 +16,7 @@ export async function seat(
   form: FormData,
 ): Promise<ActionState> {
   const api = await apiVia("operator");
-  const state = await attempt(async () => {
+  return change(async () => {
     const { id } = unwrap(
       await api.POST("/brands/{brand}/locations/{location}/visits", {
         params: { path: { brand, location } },
@@ -28,11 +27,8 @@ export async function seat(
         },
       }),
     );
-    revalidatePath("/", "layout");
     redirect(`/pos/visits/${id}`);
   }, "/pos");
-  revalidatePath("/", "layout"); // 失敗通常是桌子剛被佔用，要顯示最新的狀態。
-  return state;
 }
 
 export async function createOrderLink(brand: string, location: string, visit: string): Promise<ActionState> {
@@ -49,13 +45,12 @@ export async function createOrderLink(brand: string, location: string, visit: st
 
 export async function endVisit(brand: string, location: string, visit: string): Promise<ActionState> {
   const api = await apiVia("operator");
-  return attempt(async () => {
+  return save(async () => {
     unwrap(
       await api.POST("/brands/{brand}/locations/{location}/visits/{visit}/end", {
         params: { path: { brand, location, visit } },
       }),
     );
-    revalidatePath("/", "layout");
     redirect("/pos/floor");
   }, "/pos");
 }
@@ -68,18 +63,15 @@ export async function placeVisitOrder(
   form: FormData,
 ): Promise<ActionState> {
   const api = await apiVia("operator");
-  const state = await attempt(async () => {
+  return change(async () => {
     unwrap(
       await api.POST("/brands/{brand}/locations/{location}/visits/{visit}/orders", {
         params: { path: { brand, location, visit } },
         body: orderFrom(form),
       }),
     );
-    revalidatePath("/", "layout");
     redirect(`/pos/visits/${visit}`);
   }, "/pos");
-  revalidatePath("/", "layout"); // 失敗可能是剛剛改價或售完，要換成最新的菜單。
-  return state;
 }
 
 export async function placeTakeoutOrder(
@@ -89,16 +81,13 @@ export async function placeTakeoutOrder(
   form: FormData,
 ): Promise<ActionState> {
   const api = await apiVia("operator");
-  const state = await attempt(async () => {
+  return change(async () => {
     unwrap(
       await api.POST("/brands/{brand}/locations/{location}/orders", {
         params: { path: { brand, location } },
         body: { customerName: text(form, "customerName"), ...orderFrom(form) },
       }),
     );
-    revalidatePath("/", "layout");
     redirect("/pos/orders");
   }, "/pos");
-  revalidatePath("/", "layout");
-  return state;
 }
