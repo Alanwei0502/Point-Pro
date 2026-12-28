@@ -16,12 +16,14 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/health"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/member"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/menu"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/visit"
 )
 
 // 每個領域的型別都叫 Handler，直接嵌入會撞名，所以各取一個別名。
@@ -35,6 +37,8 @@ type (
 	shopHandler        = shop.Handler
 	reservationHandler = reservation.Handler
 	deviceHandler      = device.Handler
+	visitHandler       = visit.Handler
+	orderHandler       = order.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -50,6 +54,8 @@ type handlers struct {
 	*shopHandler
 	*reservationHandler
 	*deviceHandler
+	*visitHandler
+	*orderHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -89,6 +95,8 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		shopHandler:        shop.NewHandler(deps.DB),
 		reservationHandler: reservation.NewHandler(deps.DB, deps.Mailer, deps.SiteURL),
 		deviceHandler:      device.NewHandler(deps.DB),
+		visitHandler:       visit.NewHandler(deps.DB, deps.SiteURL),
+		orderHandler:       order.NewHandler(deps.DB),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{

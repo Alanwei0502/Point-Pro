@@ -29,6 +29,7 @@ const (
 	StaffPINReset          Action = "staff_pin_reset"
 	DeviceBound            Action = "device_bound"
 	DeviceRevoked          Action = "device_revoked"
+	OrderItemCancelled     Action = "order_item_cancelled"
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。

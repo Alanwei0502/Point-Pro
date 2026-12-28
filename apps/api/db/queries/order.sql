@@ -1,0 +1,52 @@
+-- name: NextOrderNumber :one
+-- 更新門市這一列也等於鎖住它：同一家門市的訂單一張一張成立。
+UPDATE locations SET last_order_number = last_order_number % 999 + 1 WHERE id = @id
+RETURNING last_order_number;
+
+-- name: FindOrderByRequest :one
+SELECT id, visit_id FROM orders WHERE request_id = @request_id;
+
+-- name: CreateOrder :one
+INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id)
+VALUES (@brand_id, @location_id, @number, @visit_id, @customer_name, @placed_by, @request_id)
+RETURNING id;
+
+-- name: CreateOrderItem :exec
+INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity)
+VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity);
+
+-- name: ListVisitOrders :many
+SELECT * FROM orders WHERE visit_id = @visit_id::uuid ORDER BY id;
+
+-- name: ListPendingOrders :many
+-- 還有品項沒上完的訂單，先點的在前面。
+SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+       ARRAY(
+           SELECT t.name FROM table_holds h
+           JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
+           WHERE h.brand_id = o.brand_id AND h.visit_id = o.visit_id
+           ORDER BY t.name
+       )::text[] AS table_names
+FROM orders o
+WHERE o.location_id = @location_id AND EXISTS (
+    SELECT 1 FROM order_items i
+    WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND i.served_quantity + i.cancelled_quantity < i.quantity
+)
+ORDER BY o.id;
+
+-- name: ListOrderItems :many
+SELECT * FROM order_items WHERE order_id = ANY(@order_ids::uuid[]) ORDER BY id;
+
+-- name: GetOrderItem :one
+SELECT i.id, i.name, i.version, i.quantity, i.served_quantity, i.cancelled_quantity, o.id AS order_id, o.number, o.visit_id
+FROM order_items i
+JOIN orders o ON o.brand_id = i.brand_id AND o.id = i.order_id
+WHERE i.id = @id AND o.location_id = @location_id;
+
+-- name: SetItemServed :execrows
+UPDATE order_items SET served_quantity = @served_quantity, version = version + 1
+WHERE id = @id AND version = @version;
+
+-- name: CancelItem :execrows
+UPDATE order_items SET cancelled_quantity = cancelled_quantity + @quantity, version = version + 1
+WHERE id = @id AND version = @version;

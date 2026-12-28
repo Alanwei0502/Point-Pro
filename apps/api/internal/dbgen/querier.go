@@ -19,10 +19,11 @@ type Querier interface {
 	AssignInvitationLocations(ctx context.Context, arg AssignInvitationLocationsParams) (int64, error)
 	AssignMemberLocation(ctx context.Context, arg AssignMemberLocationParams) error
 	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
+	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
 	ClearOperator(ctx context.Context, id uuid.UUID) error
-	// 只有還在等待的訂位可以取消或標記未到；重複操作不會影響任何資料。
+	// 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
@@ -38,14 +39,20 @@ type Querier interface {
 	CreateOpeningHours(ctx context.Context, arg CreateOpeningHoursParams) error
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
+	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
+	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) error
 	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
 	CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.UUID, error)
 	CreateTable(ctx context.Context, arg CreateTableParams) (uuid.UUID, error)
+	CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error)
+	CreateVisitToken(ctx context.Context, arg CreateVisitTokenParams) error
 	DeleteItemOptionGroups(ctx context.Context, menuItemID uuid.UUID) error
 	DeleteMember(ctx context.Context, id uuid.UUID) error
 	DeleteMenuCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
+	EndVisit(ctx context.Context, arg EndVisitParams) error
+	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
@@ -53,11 +60,16 @@ type Querier interface {
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
 	// 操作憑證對應的成員與裝置。裝置被撤銷、過期或換人之後就查不到。
 	GetOperator(ctx context.Context, operatorTokenHash []byte) (GetOperatorRow, error)
+	GetOrderItem(ctx context.Context, arg GetOrderItemParams) (GetOrderItemRow, error)
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
 	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
+	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
+	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
+	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
 	HoldTables(ctx context.Context, arg HoldTablesParams) error
+	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
 	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
@@ -74,13 +86,21 @@ type Querier interface {
 	ListMenuItems(ctx context.Context) ([]MenuItem, error)
 	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
 	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
+	// 每張桌子現在或接下來的訂位。
+	ListNextReservations(ctx context.Context, arg ListNextReservationsParams) ([]ListNextReservationsRow, error)
+	// 還在用餐的來客佔用的桌位。不看佔用時間：超過預計時間還沒離開，桌子一樣有人坐。
+	ListOccupiedTables(ctx context.Context, locationID uuid.UUID) ([]ListOccupiedTablesRow, error)
 	ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([]ListOpeningHoursRow, error)
 	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
 	ListOptions(ctx context.Context) ([]Option, error)
+	ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
+	// 還有品項沒上完的訂單，先點的在前面。
+	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
+	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]Order, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。
 	LockBrand(ctx context.Context, id uuid.UUID) error
@@ -88,6 +108,11 @@ type Querier interface {
 	LockLocation(ctx context.Context, id uuid.UUID) error
 	// 鎖住這位成員：同時送出很多個 PIN 時要一個一個檢查，否則會來不及累計失敗次數。
 	LockMemberForPIN(ctx context.Context, arg LockMemberForPINParams) (LockMemberForPINRow, error)
+	// 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
+	// 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
+	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
+	// 更新門市這一列也等於鎖住它：同一家門市的訂單一張一張成立。
+	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
 	// 依陣列的順序重新編號。
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
@@ -95,12 +120,15 @@ type Querier interface {
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
+	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
+	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
+	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
