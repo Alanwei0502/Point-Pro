@@ -43,6 +43,7 @@ make help
                                    └─ 其他   → Next.js（next dev 熱更新）
 make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 連，帳號、密碼、資料庫都是 pointpro）
        → http://localhost:8090 本機的登入服務（代替 Cognito，輸入任何 email 就能登入）
+       → http://localhost:8091 模擬的 LINE Pay、http://localhost:8092 模擬的 Stripe（都不會真的付款）
        → http://localhost:9090 本機的模擬 S3（存放餐點圖片）
        → http://localhost:8025 本機的收信匣（API 寄出的信都在這裡）
 ```

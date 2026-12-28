@@ -27,6 +27,7 @@ type Querier interface {
 	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
+	CountLocations(ctx context.Context) (int32, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
@@ -46,9 +47,12 @@ type Querier interface {
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) error
 	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
 	CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.UUID, error)
+	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
+	CreateSubscriptionCustomer(ctx context.Context, arg CreateSubscriptionCustomerParams) error
 	CreateTable(ctx context.Context, arg CreateTableParams) (uuid.UUID, error)
 	CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error)
 	CreateVisitToken(ctx context.Context, arg CreateVisitTokenParams) error
+	DatabaseTime(ctx context.Context) (time.Time, error)
 	DeleteItemOptionGroups(ctx context.Context, menuItemID uuid.UUID) error
 	DeleteMember(ctx context.Context, id uuid.UUID) error
 	DeleteMenuCategory(ctx context.Context, id uuid.UUID) (int64, error)
@@ -73,6 +77,7 @@ type Querier interface {
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
 	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
+	GetSubscription(ctx context.Context, brandID uuid.UUID) (GetSubscriptionRow, error)
 	GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams) (GetTakeoutOrderRow, error)
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
@@ -143,6 +148,8 @@ type Querier interface {
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
+	// 要在沒有設定品牌的情況下執行，見 migration 的說明。
+	SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (bool, error)
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)

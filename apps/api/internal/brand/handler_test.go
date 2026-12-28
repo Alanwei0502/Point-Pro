@@ -63,6 +63,7 @@ func TestBrands(t *testing.T) {
 	})
 
 	t.Run("管理者新增與改名門市", func(t *testing.T) {
+		api.Subscribe(t, "sushi-go", amy) // 免費方案只能有一家門市
 		add := apitest.Request{Method: "POST", Path: "/brands/sushi-go/locations", As: amy, Body: apigen.Location{Slug: "taipei", Name: "台北店"}}
 		apitest.Want[apigen.Location](t, api, http.StatusCreated, add)
 		apitest.WantError(t, api, http.StatusConflict, "slug_taken", add)

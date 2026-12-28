@@ -75,6 +75,7 @@ func TestSuspendBrand(t *testing.T) {
 	apitest.WantError(t, api, http.StatusForbidden, "brand_suspended", apitest.Request{Method: "GET", Path: "/shops/sushi-go"})
 	apitest.WantError(t, api, http.StatusForbidden, "brand_suspended", apitest.Request{Method: "POST", Path: "/visits/lookup", Body: apigen.VisitToken{Token: path.Base(link)}})
 	apitest.Want[any](t, api, http.StatusOK, apitest.Request{Method: "GET", Path: "/shops/ramen-go"})
+	api.Subscribe(t, "ramen-go", other)
 	apitest.Want[any](t, api, http.StatusCreated, as(other, "POST", "/brands/ramen-go/locations", apigen.Location{Slug: "taipei", Name: "台北店"}))
 
 	// 重新啟用後恢復正常，稽核紀錄看得到停用與啟用各一次。

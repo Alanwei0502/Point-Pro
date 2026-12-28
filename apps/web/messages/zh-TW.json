@@ -60,7 +60,8 @@
     "switchBrand": "切換品牌",
     "members": "成員",
     "activity": "操作紀錄",
-    "menu": "菜單"
+    "menu": "菜單",
+    "plan": "方案"
   },
   "Locations": {
     "title": "門市",
@@ -132,7 +133,10 @@
     "brand_suspended": "這個品牌已被停用，目前不能修改。",
     "payment_in_progress": "LINE Pay 付款正在確認中，請稍候再試。",
     "line_pay_unavailable": "這家門市目前沒有提供 LINE Pay。",
-    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試或改用現金。"
+    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試或改用現金。",
+    "location_limit_reached": "已達到方案的門市數量上限。請到「方案」升級。",
+    "already_subscribed": "這個品牌已經訂閱了。請重新整理頁面。",
+    "not_subscribed": "這個品牌還沒有訂閱過。"
   },
   "Members": {
     "title": "成員",
@@ -183,7 +187,9 @@
       "brand_suspended": "停用品牌",
       "brand_resumed": "重新啟用品牌",
       "line_pay_set": "設定{location}的 LINE Pay（{channel}）",
-      "line_pay_removed": "停止使用{location}的 LINE Pay"
+      "line_pay_removed": "停止使用{location}的 LINE Pay",
+      "plan_upgraded": "升級為專業方案",
+      "plan_downgraded": "回到免費方案"
     }
   },
   "Invite": {
@@ -479,5 +485,20 @@
     "failed": "付款沒有完成，也沒有扣款。請回到點餐頁再試一次，或請店員協助。",
     "refunding": "這筆付款正在退款。",
     "refunded": "這筆付款已退款。"
+  },
+  "Plan": {
+    "title": "方案",
+    "free": "免費方案",
+    "pro": "專業方案",
+    "usage": "門市：{count} / {limit} 家",
+    "renews": "下次續訂：{date}",
+    "ends": "已取消，可以用到 {date}。",
+    "paymentFailed": "扣款失敗",
+    "paymentFailedHint": "請更新付款方式。如果一直無法扣款，會回到免費方案。",
+    "overLimit": "現有的門市都可以繼續使用，但不能再新增。",
+    "manage": "管理訂閱",
+    "proHint": "最多 {limit} 家門市。價格會顯示在下一頁，隨時可以取消。",
+    "subscribe": "訂閱",
+    "confirming": "正在確認付款，請稍候。"
   }
 }

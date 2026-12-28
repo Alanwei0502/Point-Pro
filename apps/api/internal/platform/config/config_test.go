@@ -16,6 +16,11 @@ var required = map[string]string{
 	"SITE_URL":       "http://localhost",
 	"LINE_PAY_URL":   "http://localhost:8091",
 	"SECRET_KEY":     "test",
+
+	"STRIPE_URL":            "http://localhost:8092",
+	"STRIPE_SECRET_KEY":     "test",
+	"STRIPE_WEBHOOK_SECRET": "test",
+	"STRIPE_PRICE_ID":       "test",
 }
 
 // fakeEnv 以 required 為底，再用 m 覆蓋。

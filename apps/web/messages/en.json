@@ -60,7 +60,8 @@
     "switchBrand": "Switch brand",
     "members": "Members",
     "activity": "Activity",
-    "menu": "Menu"
+    "menu": "Menu",
+    "plan": "Plan"
   },
   "Locations": {
     "title": "Locations",
@@ -132,7 +133,10 @@
     "brand_suspended": "This brand is suspended and cannot be changed.",
     "payment_in_progress": "A LINE Pay payment is being confirmed. Try again shortly.",
     "line_pay_unavailable": "LINE Pay is not available at this location.",
-    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or pay with cash."
+    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or pay with cash.",
+    "location_limit_reached": "You have reached the location limit of your plan. Upgrade on the Plan page.",
+    "already_subscribed": "This brand is already subscribed. Refresh the page.",
+    "not_subscribed": "This brand has never had a subscription."
   },
   "Members": {
     "title": "Members",
@@ -183,7 +187,9 @@
       "brand_suspended": "Suspended the brand",
       "brand_resumed": "Resumed the brand",
       "line_pay_set": "Set up LINE Pay at {location} ({channel})",
-      "line_pay_removed": "Stopped using LINE Pay at {location}"
+      "line_pay_removed": "Stopped using LINE Pay at {location}",
+      "plan_upgraded": "Upgraded to the Pro plan",
+      "plan_downgraded": "Returned to the Free plan"
     }
   },
   "Invite": {
@@ -479,5 +485,20 @@
     "failed": "The payment did not go through and you were not charged. Go back and try again, or ask the staff.",
     "refunding": "This payment is being refunded.",
     "refunded": "This payment has been refunded."
+  },
+  "Plan": {
+    "title": "Plan",
+    "free": "Free",
+    "pro": "Pro",
+    "usage": "Locations: {count} of {limit}",
+    "renews": "Renews on {date}",
+    "ends": "Cancelled. Available until {date}.",
+    "paymentFailed": "Payment failed",
+    "paymentFailedHint": "Update your payment method. If payment keeps failing, the brand returns to the Free plan.",
+    "overLimit": "Existing locations keep working, but you cannot add more.",
+    "manage": "Manage subscription",
+    "proHint": "Up to {limit} locations. The price is shown on the next page. Cancel any time.",
+    "subscribe": "Subscribe",
+    "confirming": "Confirming your payment. Please wait."
   }
 }

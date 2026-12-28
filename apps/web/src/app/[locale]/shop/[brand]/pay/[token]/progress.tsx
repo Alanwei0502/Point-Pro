@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -31,15 +30,4 @@ export function Confirm({ action }: { action: () => Promise<ActionState> }) {
       <Button onClick={confirm}>{t("retry")}</Button>
     </div>
   );
-}
-
-// 結果還不確定時，每隔幾秒重新讀取。
-export function Waiting() {
-  const t = useTranslations("Payment");
-  const router = useRouter();
-  useEffect(() => {
-    const timer = setInterval(() => router.refresh(), 5_000);
-    return () => clearInterval(timer);
-  }, [router]);
-  return <p role="status">{t("unknown")}</p>;
 }

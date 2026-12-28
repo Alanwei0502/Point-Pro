@@ -1465,6 +1465,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        /** 目前的方案與用量（管理者） */
+        get: operations["getSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/subscription/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 建立訂閱的付款頁（管理者）
+         * @description 已經訂閱時回 409 already_subscribed。
+         */
+        post: operations["startSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/subscription/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 建立管理訂閱的頁面（管理者）
+         * @description 換信用卡、看發票與取消訂閱。從來沒有訂閱過時回 409 not_subscribed。
+         */
+        post: operations["manageSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2108,6 +2174,34 @@ export interface components {
             locationName: string;
             total: number;
             status: components["schemas"]["LinePaymentStatus"];
+        };
+        /** @enum {string} */
+        Plan: "free" | "pro";
+        Subscription: {
+            plan: components["schemas"]["Plan"];
+            /** @description 目前的門市數量 */
+            locations: number;
+            /** @description 目前方案最多可以有幾家門市 */
+            locationLimit: number;
+            /** @description 付費方案最多可以有幾家門市 */
+            proLocationLimit: number;
+            /** @description 續訂扣款失敗，Stripe 還在重試 */
+            paymentFailed: boolean;
+            /** @description 訂閱過，可以開啟管理頁 */
+            manageable: boolean;
+            /**
+             * Format: date-time
+             * @description 下次續訂的時間
+             */
+            renewsAt?: string;
+            /**
+             * Format: date-time
+             * @description 已經取消，用到這個時間為止
+             */
+            endsAt?: string;
+        };
+        StripePage: {
+            url: string;
         };
         Membership: {
             /** @example sushi-go */
@@ -4314,6 +4408,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuestPayment"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    startSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stripe 付款頁的網址 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    manageSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stripe 管理頁的網址 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripePage"];
                 };
             };
             default: components["responses"]["Error"];

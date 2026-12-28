@@ -187,6 +187,48 @@ func (ns NullPaymentMethod) Value() (driver.Value, error) {
 	return string(ns.PaymentMethod), nil
 }
 
+type Plan string
+
+const (
+	PlanFree Plan = "free"
+	PlanPro  Plan = "pro"
+)
+
+func (e *Plan) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = Plan(s)
+	case string:
+		*e = Plan(s)
+	default:
+		return fmt.Errorf("unsupported scan type for Plan: %T", src)
+	}
+	return nil
+}
+
+type NullPlan struct {
+	Plan  Plan
+	Valid bool // Valid is true if Plan is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPlan) Scan(value interface{}) error {
+	if value == nil {
+		ns.Plan, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.Plan.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPlan) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.Plan), nil
+}
+
 type ReservationStatus string
 
 const (
@@ -494,6 +536,16 @@ type Reservation struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	AnonymizedAt *time.Time
+}
+
+type Subscription struct {
+	BrandID       uuid.UUID
+	CustomerID    string
+	Plan          Plan
+	PaymentFailed bool
+	RenewsAt      *time.Time
+	EndsAt        *time.Time
+	CheckedAt     time.Time
 }
 
 type TableHold struct {

@@ -30,6 +30,7 @@ func setup(t *testing.T) fixture {
 			Slug: slug, Name: slug, DisplayName: "Owner", Location: apigen.Location{Slug: "main", Name: "總店"},
 		}})
 	}
+	f.Subscribe(t, "sushi-go", amy) // 免費方案只能有一家門市
 	apitest.Want[any](t, f.API, http.StatusCreated, apitest.Request{Method: "POST", Path: brand + "/locations", As: amy, Body: apigen.Location{Slug: "taipei", Name: "台北店"}})
 	_, err := f.DB.Admin.Exec(t.Context(), `
 		WITH m AS (INSERT INTO members (brand_id, cognito_sub, role, display_name)

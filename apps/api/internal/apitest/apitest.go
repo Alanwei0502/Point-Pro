@@ -24,6 +24,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devlinepay"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devstripe"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
@@ -33,6 +34,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
 )
 
 // API 是測試用的完整 API。
@@ -48,6 +50,9 @@ type API struct {
 	LinePay  *devlinepay.Server
 	Payments *bill.LinePay
 	idp      *devidp.Server
+
+	// Stripe 是模擬的 Stripe，用來代替客戶付款與改變訂閱。
+	Stripe *devstripe.Server
 }
 
 // New 啟動 API 與一個新的資料庫。
@@ -97,8 +102,16 @@ func build(t *testing.T, db database.Beginner) *API {
 	siteURL := url.URL{Scheme: "http", Host: "pointpro.test"}
 	payments := bill.NewLinePay(db, linepay.New(fakeSrv.URL), secrets, siteURL, slog.New(slog.DiscardHandler))
 
+	// Stripe 的通知要送回 API，但 API 還沒建立，同樣先放一個轉接的 handler。
+	var router *gin.Engine
+	apiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { router.ServeHTTP(w, r) }))
+	t.Cleanup(apiSrv.Close)
+	fakeStripe := devstripe.New("http://stripe.test", apiSrv.URL+"/webhooks/stripe")
+	stripeSrv := httptest.NewServer(fakeStripe)
+	t.Cleanup(stripeSrv.Close)
+
 	mail, hub := &Mailbox{}, live.NewHub()
-	router, err := httpserver.NewRouter(httpserver.Deps{
+	router, err = httpserver.NewRouter(httpserver.Deps{
 		// 500 的細節只寫在 log，測試失敗時要看得到；一般請求的 log 不輸出。
 		Logger:   slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError})),
 		Version:  "test-version",
@@ -111,11 +124,34 @@ func build(t *testing.T, db database.Beginner) *API {
 		SiteURL: siteURL,
 		Live:    hub,
 		LinePay: payments,
+		Stripe: stripe.New(stripe.Config{
+			BaseURL: stripeSrv.URL, SecretKey: devstripe.SecretKey, WebhookSecret: devstripe.WebhookSecret, PriceID: devstripe.PriceID,
+		}),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &API{router: router, idp: idp, Mail: mail, live: hub, LinePay: fake, Payments: payments}
+	return &API{router: router, idp: idp, Mail: mail, live: hub, LinePay: fake, Payments: payments, Stripe: fakeStripe}
+}
+
+// Serve 處理一個自己組成的請求，給不在契約裡的端點使用。
+func (a *API) Serve(req *http.Request) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	a.router.ServeHTTP(rec, req)
+	return rec
+}
+
+// Subscribe 讓品牌訂閱付費方案，admin 是品牌管理者的 email。回傳 Stripe 的客戶編號。
+func (a *API) Subscribe(t *testing.T, brand, admin string) (customer string) {
+	t.Helper()
+	Want[apigen.StripePage](t, a, http.StatusCreated, Request{Method: "POST", Path: "/brands/" + brand + "/subscription/checkout", As: admin})
+	err := a.DB.Admin.QueryRow(t.Context(),
+		"SELECT s.customer_id FROM subscriptions s JOIN brands b ON b.id = s.brand_id WHERE b.slug = $1", brand).Scan(&customer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Stripe.Subscribe(customer)
+	return customer
 }
 
 // Mailbox 代替真的寄信，把信留下來給測試檢查。

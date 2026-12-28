@@ -39,6 +39,8 @@ tags:
     description: 平台管理者
   - name: payment
     description: LINE Pay
+  - name: subscription
+    description: 品牌的訂閱方案
 paths:
   /healthz:
     get:
@@ -1707,6 +1709,62 @@ paths:
                 $ref: "#/components/schemas/GuestPayment"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/subscription:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: getSubscription
+      summary: 目前的方案與用量（管理者）
+      tags: [subscription]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/subscription/checkout:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: startSubscription
+      summary: 建立訂閱的付款頁（管理者）
+      description: 已經訂閱時回 409 already_subscribed。
+      tags: [subscription]
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Stripe 付款頁的網址
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripePage"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/subscription/portal:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: manageSubscription
+      summary: 建立管理訂閱的頁面（管理者）
+      description: 換信用卡、看發票與取消訂閱。從來沒有訂閱過時回 409 not_subscribed。
+      tags: [subscription]
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Stripe 管理頁的網址
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripePage"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
     OrderId:
@@ -3067,6 +3125,44 @@ components:
           type: integer
         status:
           $ref: "#/components/schemas/LinePaymentStatus"
+    Plan:
+      type: string
+      enum: [free, pro]
+    Subscription:
+      type: object
+      required: [plan, locations, locationLimit, proLocationLimit, paymentFailed, manageable]
+      properties:
+        plan:
+          $ref: "#/components/schemas/Plan"
+        locations:
+          type: integer
+          description: 目前的門市數量
+        locationLimit:
+          type: integer
+          description: 目前方案最多可以有幾家門市
+        proLocationLimit:
+          type: integer
+          description: 付費方案最多可以有幾家門市
+        paymentFailed:
+          type: boolean
+          description: 續訂扣款失敗，Stripe 還在重試
+        manageable:
+          type: boolean
+          description: 訂閱過，可以開啟管理頁
+        renewsAt:
+          type: string
+          format: date-time
+          description: 下次續訂的時間
+        endsAt:
+          type: string
+          format: date-time
+          description: 已經取消，用到這個時間為止
+    StripePage:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

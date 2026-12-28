@@ -27,6 +27,7 @@ func setup(t *testing.T) fixture {
 	apitest.Want[any](t, api, http.StatusCreated, apitest.Request{Method: "POST", Path: "/brands", As: amy, Body: apigen.NewBrand{
 		Slug: "sushi-go", Name: "壽司購", DisplayName: "Amy", Location: apigen.Location{Slug: "main", Name: "總店"},
 	}})
+	api.Subscribe(t, "sushi-go", amy) // 免費方案只能有一家門市
 	apitest.Want[any](t, api, http.StatusCreated, apitest.Request{
 		Method: "POST", Path: "/brands/sushi-go/locations", As: amy, Body: apigen.Location{Slug: "taipei", Name: "台北店"},
 	})
@@ -128,7 +129,7 @@ func TestInvitationFlow(t *testing.T) {
 	})
 
 	t.Run("留下稽核紀錄，失敗的操作不會", func(t *testing.T) {
-		want := []string{"invitation_revoked", "member_invited", "member_invited", "member_joined", "member_invited"}
+		want := []string{"invitation_revoked", "member_invited", "member_invited", "member_joined", "member_invited", "plan_upgraded"}
 		if got := f.actions(t); !slices.Equal(got, want) {
 			t.Errorf("預期 %v\n實際 %v", want, got)
 		}
