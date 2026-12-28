@@ -8,6 +8,9 @@
     "zh-TW": "繁體中文",
     "en": "English"
   },
+  "ThemeToggle": {
+    "label": "切換深色與淺色"
+  },
   "AppHome": {
     "logout": "登出",
     "chooseBrand": "選擇品牌",

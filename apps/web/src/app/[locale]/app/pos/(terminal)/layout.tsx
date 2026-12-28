@@ -5,6 +5,7 @@ import { LiveUpdates } from "@/components/live-updates";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavLink } from "@/components/nav-link";
 import { SuspendedNotice } from "@/components/suspended-notice";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getTerminal } from "@/lib/pos";
 
 import { endOperator } from "../actions";
@@ -24,6 +25,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
               {operator.displayName}（{t(`Role.${operator.role}`)}）
             </span>
             <LocaleSwitcher />
+            <ThemeToggle />
             <ActionForm action={endOperator}>
               <SubmitButton variant="outline">{t("Pos.switch")}</SubmitButton>
             </ActionForm>
