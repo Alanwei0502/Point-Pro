@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
+import { RefreshEvery } from "@/components/refresh-every";
 import { Ordering } from "@/features/ordering/ordering";
 import { OrderItemText } from "@/features/orders/order-item-text";
 import { api } from "@/lib/api/client";
@@ -63,8 +64,11 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
             <Ordering
               menu={await getShopMenu(visit.brand.slug, visit.location.slug)}
               action={placeOrder.bind(null, token)}
+              storageKey={`cart:${token}`}
             />
           )}
+          {/* 同桌的人各自用手機點餐，要看得到彼此剛點的內容、價格與售完狀態。 */}
+          <RefreshEvery seconds={15} />
         </>
       )}
     </main>

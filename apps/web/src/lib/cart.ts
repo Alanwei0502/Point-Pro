@@ -10,6 +10,24 @@ export type CartLine = { itemId: string; optionIds: string[]; quantity: number; 
 
 export const MAX_QUANTITY = 99;
 
+export type Cart = { lines: CartLine[]; requestId: string };
+
+const EMPTY: Cart = { lines: [], requestId: "" };
+
+// 每次改變內容就換一個新的 requestId：同樣的內容重送不會重複點餐，
+// 改過的內容則是另一張訂單。
+export const newCart = (lines: CartLine[]): Cart => (lines.length > 0 ? { lines, requestId: crypto.randomUUID() } : EMPTY);
+
+// 還原存在瀏覽器裡的購物車。requestId 也要沿用：送出後還沒收到回應就重新整理時，再送一次才不會重複點餐。
+export function parseCart(stored: string | null): Cart {
+  try {
+    const cart = JSON.parse(stored ?? "null") as Cart | null;
+    return Array.isArray(cart?.lines) && cart.requestId ? cart : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
 const chosenIn = (group: Group, optionIds: string[]) => group.options.filter((o) => optionIds.includes(o.id));
 
 // 選擇或取消一個選項。只能選一個的群組會直接換成新的；已經選滿的群組不能再選。
