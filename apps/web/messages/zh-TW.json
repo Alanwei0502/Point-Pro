@@ -21,15 +21,66 @@
     "en": "English"
   },
   "AppHome": {
-    "title": "Point Pro 後台",
     "logout": "登出",
-    "loading": "載入中⋯",
-    "signedInAs": "已登入：{email}",
-    "noBrand": "你還沒有加入任何品牌。"
+    "chooseBrand": "選擇品牌",
+    "newBrand": "建立另一個品牌"
   },
   "Role": {
     "admin": "管理者",
     "manager": "店長",
     "staff": "店員"
+  },
+  "Common": {
+    "loading": "載入中⋯"
+  },
+  "Onboarding": {
+    "title": "建立你的品牌",
+    "subtitle": "填完就能開始使用，之後可以再新增其他門市。",
+    "brand": "品牌",
+    "brandName": "品牌名稱",
+    "slug": "網址代稱",
+    "brandSlugHint": "3–30 個字，只能用小寫英文、數字與連字號。顧客會在 代稱.{domain} 看到你的品牌，之後不能修改。",
+    "location": "第一家門市",
+    "locationName": "門市名稱",
+    "locationSlugHint": "例如 main 或 taipei，會出現在門市的網址，之後不能修改。",
+    "you": "你自己",
+    "displayName": "你的名字",
+    "displayNameHint": "其他成員看到的名稱。",
+    "submit": "建立品牌"
+  },
+  "Nav": {
+    "label": "主選單",
+    "locations": "門市",
+    "switchBrand": "切換品牌"
+  },
+  "Locations": {
+    "title": "門市",
+    "add": "新增門市",
+    "name": "名稱",
+    "slug": "網址代稱",
+    "slugHint": "3–30 個字，只能用小寫英文、數字與連字號，之後不能修改。",
+    "rename": "改名",
+    "save": "儲存",
+    "empty": "你還沒有被指派到任何門市，請聯絡管理者。"
+  },
+  "LocationHome": {
+    "empty": "這家門市還沒有可以管理的內容。"
+  },
+  "NotFound": {
+    "title": "找不到這個頁面",
+    "description": "網址可能打錯了，或是你沒有權限查看。"
+  },
+  "ErrorPage": {
+    "title": "發生錯誤",
+    "description": "請稍後再試一次。",
+    "retry": "再試一次"
+  },
+  "Errors": {
+    "internal": "發生錯誤，請稍後再試一次。",
+    "invalid_request": "有欄位的內容不符合規則，請檢查後再送出。",
+    "not_found": "找不到資料，可能已經被刪除。",
+    "forbidden": "你沒有權限執行這個操作。",
+    "slug_taken": "這個網址代稱已經有人使用。",
+    "slug_reserved": "這個網址代稱是系統保留的，請換一個。"
   }
 }

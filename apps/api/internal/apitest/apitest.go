@@ -1,0 +1,137 @@
+// Package apitest 啟動接上真的 PostgreSQL 與本機登入服務的完整 API，給各領域的整合測試使用。
+package apitest
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
+)
+
+// API 是測試用的完整 API。
+type API struct {
+	// DB 在 WithoutDB 時是 nil。
+	DB     *dbtest.DB
+	router *gin.Engine
+	idp    *devidp.Server
+}
+
+// New 啟動 API 與一個新的資料庫。
+func New(t *testing.T) *API {
+	t.Helper()
+	db := dbtest.New(t)
+	api := build(t, db.App)
+	api.DB = db
+	return api
+}
+
+// WithoutDB 啟動沒有資料庫的 API，只能測不碰資料庫的部分，不需要 Docker。
+func WithoutDB(t *testing.T) *API {
+	t.Helper()
+	return build(t, nil)
+}
+
+func build(t *testing.T, db database.Beginner) *API {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+
+	// 登入服務的網址要等它啟動才知道，所以先放一個轉接的 handler。
+	var idp *devidp.Server
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { idp.ServeHTTP(w, r) }))
+	t.Cleanup(srv.Close)
+	idp, err := devidp.New(devidp.Config{Issuer: srv.URL, PublicURL: srv.URL, ClientID: "point-pro"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	router, err := httpserver.NewRouter(httpserver.Deps{
+		// 500 的細節只寫在 log，測試失敗時要看得到；一般請求的 log 不輸出。
+		Logger:   slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError})),
+		Version:  "test-version",
+		DB:       db,
+		Verifier: auth.NewVerifier(srv.URL, "point-pro"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &API{router: router, idp: idp}
+}
+
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Logf("%s", bytes.TrimSpace(p))
+	return len(p), nil
+}
+
+// Request 是一次 API 呼叫。
+type Request struct {
+	Method, Path string
+	// As 是登入的人的 email；空字串代表沒有登入。
+	As string
+	// Body 會轉成 JSON；nil 代表沒有內容。
+	Body any
+}
+
+// Do 送出請求。
+func (a *API) Do(t *testing.T, r Request) *httptest.ResponseRecorder {
+	t.Helper()
+	var body io.Reader
+	if r.Body != nil {
+		raw, err := json.Marshal(r.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body = bytes.NewReader(raw)
+	}
+	req := httptest.NewRequestWithContext(t.Context(), r.Method, r.Path, body)
+	if r.Body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if r.As != "" {
+		token, err := a.idp.AccessToken(devidp.User{Email: r.As})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rec := httptest.NewRecorder()
+	a.router.ServeHTTP(rec, req)
+	return rec
+}
+
+// Want 送出請求並確認狀態碼，回傳解析後的內容。沒有內容時回傳零值。
+func Want[T any](t *testing.T, a *API, status int, r Request) T {
+	t.Helper()
+	rec := a.Do(t, r)
+	if rec.Code != status {
+		t.Fatalf("%s %s（%s）：預期 %d，收到 %d：%s", r.Method, r.Path, r.As, status, rec.Code, rec.Body)
+	}
+	var body T
+	if rec.Body.Len() > 0 {
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s %s：回應不是預期的 JSON：%v（%s）", r.Method, r.Path, err, rec.Body)
+		}
+	}
+	return body
+}
+
+// WantError 確認請求以指定的狀態碼與錯誤代碼失敗。
+func WantError(t *testing.T, a *API, status int, code string, r Request) {
+	t.Helper()
+	if got := Want[apigen.Error](t, a, status, r); got.Code != code {
+		t.Errorf("%s %s（%s）：預期錯誤 %q，收到 %q", r.Method, r.Path, r.As, code, got.Code)
+	}
+}

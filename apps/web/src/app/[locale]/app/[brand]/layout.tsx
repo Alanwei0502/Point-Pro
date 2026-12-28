@@ -1,0 +1,42 @@
+import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+
+import { AccountMenu } from "@/components/account-menu";
+import { NavLink } from "@/components/nav-link";
+import { getBrand, getMe } from "@/lib/brand";
+
+export default async function BrandLayout({ children, params }: LayoutProps<"/[locale]/app/[brand]">) {
+  const { brand: slug } = await params;
+  const [brand, me, t] = await Promise.all([getBrand(slug), getMe(), getTranslations()]);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+          <div className="flex items-baseline gap-3">
+            <Link href={`/${slug}`} className="font-semibold">
+              {brand.name}
+            </Link>
+            {me.memberships.length > 1 && (
+              <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+                {t("Nav.switchBrand")}
+              </Link>
+            )}
+          </div>
+          <AccountMenu />
+        </div>
+        <nav aria-label={t("Nav.label")} className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-3 pb-2">
+          <NavLink href={`/${slug}`} segment={null}>
+            {t("Nav.locations")}
+          </NavLink>
+          {brand.locations.map((l) => (
+            <NavLink key={l.slug} href={`/${slug}/${l.slug}`} segment={l.slug}>
+              {l.name}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+    </div>
+  );
+}

@@ -13,6 +13,8 @@ tags:
     description: 系統狀態
   - name: account
     description: 登入的人自己的資料
+  - name: brand
+    description: 品牌與門市
 paths:
   /healthz:
     get:
@@ -44,7 +46,110 @@ paths:
                 $ref: "#/components/schemas/Me"
         default:
           $ref: "#/components/responses/Error"
+  /brands:
+    post:
+      operationId: createBrand
+      summary: 開店：建立品牌與第一家門市
+      description: 登入的人會成為這個品牌的管理者。
+      tags: [brand]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewBrand"
+      responses:
+        "201":
+          description: 已建立
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: getBrand
+      summary: 品牌、自己的身分與能存取的門市
+      description: 管理者看得到所有門市，其他人只看得到被指派的門市。
+      tags: [brand]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 品牌
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Brand"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: createLocation
+      summary: 新增門市（管理者）
+      tags: [brand]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Location"
+      responses:
+        "201":
+          description: 新增的門市
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Location"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    patch:
+      operationId: updateLocation
+      summary: 修改門市名稱（管理者）
+      description: 網址代稱不能修改，因為它會印在顧客看到的網址與 QR code 上。
+      tags: [brand]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationUpdate"
+      responses:
+        "200":
+          description: 修改後的門市
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Location"
+        default:
+          $ref: "#/components/responses/Error"
 components:
+  parameters:
+    BrandSlug:
+      name: brand
+      in: path
+      required: true
+      description: 品牌的網址代稱
+      schema:
+        type: string
+    LocationSlug:
+      name: location
+      in: path
+      required: true
+      description: 門市的網址代稱
+      schema:
+        type: string
   securitySchemes:
     bearerAuth:
       type: http
@@ -69,6 +174,62 @@ components:
         message:
           type: string
           example: brand not found
+    Slug:
+      type: string
+      minLength: 3
+      maxLength: 30
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      description: 網址代稱：小寫英文、數字與連字號。
+      example: sushi-go
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 50
+      pattern: '\S'
+      description: 顯示名稱，不能只有空白。
+    NewBrand:
+      type: object
+      required: [slug, name, displayName, location]
+      properties:
+        slug:
+          $ref: "#/components/schemas/Slug"
+        name:
+          $ref: "#/components/schemas/Name"
+        displayName:
+          $ref: "#/components/schemas/Name"
+        location:
+          $ref: "#/components/schemas/Location"
+    Location:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          $ref: "#/components/schemas/Slug"
+        name:
+          $ref: "#/components/schemas/Name"
+    LocationUpdate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+    Brand:
+      type: object
+      required: [slug, name, role, displayName, locations]
+      properties:
+        slug:
+          $ref: "#/components/schemas/Slug"
+        name:
+          $ref: "#/components/schemas/Name"
+        role:
+          $ref: "#/components/schemas/MemberRole"
+        displayName:
+          type: string
+          description: 登入的人在這個品牌的顯示名稱。
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Location"
     MemberRole:
       type: string
       enum: [admin, manager, staff]

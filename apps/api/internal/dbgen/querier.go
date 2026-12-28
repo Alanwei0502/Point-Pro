@@ -6,13 +6,22 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
+	CreateBrand(ctx context.Context, arg CreateBrandParams) error
+	CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error)
+	CreateMember(ctx context.Context, arg CreateMemberParams) (Member, error)
+	// 某個成員被指派的門市。
+	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
+	ListLocations(ctx context.Context) ([]Location, error)
 	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
 	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
 	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
 	Ping(ctx context.Context) (int32, error)
+	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 }
 
 var _ Querier = (*Queries)(nil)
