@@ -14,9 +14,9 @@ import (
 func New(json bool, level slog.Level) *slog.Logger {
 	opts := &slog.HandlerOptions{Level: level}
 	if json {
-		return slog.New(slog.NewJSONHandler(os.Stdout, opts))
+		return slog.New(traceHandler{slog.NewJSONHandler(os.Stdout, opts)})
 	}
-	return slog.New(slog.NewTextHandler(os.Stdout, opts))
+	return slog.New(traceHandler{slog.NewTextHandler(os.Stdout, opts)})
 }
 
 // RequestLogger 每個 HTTP 請求結束後記一行 log：方法、路徑、狀態碼、耗時。

@@ -14,6 +14,7 @@ import (
 	_ "time/tzdata" // 正式環境的映像檔沒有時區資料庫，直接編進執行檔。
 
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/exaring/otelpgx"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -22,12 +23,14 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 )
 
@@ -54,12 +57,33 @@ func run() error {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	stopTelemetry, err := telemetry.Setup(context.Background(), version, cfg.ExportTraces, cfg.ExportMetrics)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := stopTelemetry(ctx); err != nil {
+			logger.Error("telemetry shutdown failed", "error", err)
+		}
+	}()
+
 	// 這時還不會真的連線，第一次查詢才連；資料庫比 API 晚啟動也沒關係。
-	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("DATABASE_URL 不正確：%w", err)
+	}
+	// 每個查詢都會出現在 trace 裡。只記錄 SQL，不記錄參數（裡面有顧客的姓名與電話）。
+	poolCfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithSpanNameFunc(database.QueryName))
+	pool, err := pgxpool.NewWithConfig(context.Background(), poolCfg)
 	if err != nil {
 		return fmt.Errorf("建立資料庫連線池失敗：%w", err)
 	}
 	defer pool.Close()
+	if err := otelpgx.RecordStats(pool); err != nil {
+		return fmt.Errorf("記錄資料庫連線池的指標失敗：%w", err)
+	}
 
 	// 區域與憑證來自環境變數或 EC2 的 IAM role。
 	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background())

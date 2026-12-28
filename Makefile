@@ -23,7 +23,7 @@ TF_DIRS := infra/bootstrap infra/persistent infra/prod
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new infra-up infra-check infra-down
+.PHONY: help dev observe down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new infra-up infra-check infra-down
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -36,8 +36,14 @@ dev: ## 啟動本機開發環境（PostgreSQL、API、Web、Caddy）並跑 migra
 	@echo
 	@echo "✅ 開發環境已啟動：http://localhost（make logs 看 log，make down 停止）"
 
+observe: ## 額外啟動 Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev
+	OTEL_TRACES=http://jaeger:4318/v1/traces OTEL_METRICS=http://prometheus:9090/api/v1/otlp/v1/metrics \
+		docker compose --profile observability up --detach --wait api jaeger prometheus
+	@echo
+	@echo "✅ trace：http://localhost:16686　指標與告警：http://localhost:9091（make dev 會停止送出資料）"
+
 down: ## 停止本機開發環境（資料庫的資料會保留；要清空用 docker compose down -v）
-	docker compose down
+	docker compose --profile observability down
 
 logs: ## 持續顯示本機開發環境的 log（Ctrl+C 離開）
 	docker compose logs --follow --tail 100

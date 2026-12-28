@@ -55,6 +55,10 @@ type Config struct {
 	StripeSecretKey     string
 	StripeWebhookSecret string
 	StripePriceID       string
+
+	// ExportTraces、ExportMetrics 代表有設定接收 trace 與指標的服務。
+	// 網址由 OpenTelemetry 套件自己讀取 OTEL_EXPORTER_OTLP_{TRACES,METRICS}_ENDPOINT。
+	ExportTraces, ExportMetrics bool
 }
 
 // Load 讀取環境變數並驗證；任何一項不合法就回傳錯誤，讓程式在啟動時就失敗，
@@ -113,6 +117,8 @@ func load(getenv func(string) string) (Config, error) {
 
 	cfg.S3Endpoint = getenv("S3_ENDPOINT")
 	cfg.SMTPAddr = getenv("SMTP_ADDR")
+	cfg.ExportTraces = getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != ""
+	cfg.ExportMetrics = getenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT") != ""
 
 	site, err := url.Parse(getenv("SITE_URL"))
 	if err != nil || site.Host == "" || (site.Scheme != "http" && site.Scheme != "https") {

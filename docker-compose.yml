@@ -6,6 +6,7 @@
 #   api 請款 → linepay:8091（模擬 LINE Pay）
 #   api 訂閱 ⇄ stripe:8092（模擬 Stripe）
 #   api 寄信 → mail:1025（Mailpit），在 http://localhost:8025 看信
+#   make observe：api 送 trace → jaeger:16686、送指標 → prometheus:9091（平常不啟動）
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
 # api 與 web 把原始碼 bind mount 進容器，存檔就會自動重新載入，不需要重建映像檔。
@@ -88,6 +89,9 @@ services:
       MAIL_FROM: no-reply@pointpro.localhost
       SITE_URL: http://localhost
       LINE_PAY_URL: http://linepay:8091
+      # make observe 才會設定，平常不送出 trace 與指標。
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_TRACES:-}
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: ${OTEL_METRICS:-}
       # 模擬的 Stripe（見 apps/api/internal/devstripe），密鑰與價格只在本機有效。
       STRIPE_URL: http://stripe:8092
       STRIPE_SECRET_KEY: local-stripe-key
@@ -158,6 +162,27 @@ services:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod
       - go-build-cache:/home/dev/.cache/go-build
+
+  # ---- 可觀測性：make observe 才會啟動 ----
+
+  # 收集並顯示每個請求的 trace，資料只放在記憶體。
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [observability]
+    ports:
+      - "127.0.0.1:16686:16686"
+
+  # 收集指標與檢查告警規則。
+  prometheus:
+    image: prom/prometheus:v3.17.0-distroless
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver # 由 api 主動送過來，不用設定要去哪裡抓
+    ports:
+      - "127.0.0.1:9091:9090"
+    volumes:
+      - ./infra/local/prometheus:/etc/prometheus:ro
 
   # 收下 API 寄出的所有信，不會真的寄出去。信只放在記憶體，重新啟動就清空。
   mail:
