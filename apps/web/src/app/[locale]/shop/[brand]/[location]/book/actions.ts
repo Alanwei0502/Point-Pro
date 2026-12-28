@@ -1,10 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
-import { attempt, text } from "@/lib/api/attempt";
+import { attempt, refreshPages, text } from "@/lib/api/attempt";
 import { api } from "@/lib/api/client";
 import { clientIp } from "@/lib/api/client-ip";
 import { unwrap } from "@/lib/api/result";
@@ -44,7 +43,7 @@ export async function book(
   });
   if (result.error === "slot_full" || result.error === "slot_unavailable") {
     // 時段剛被訂走，重新整理畫面上的時段。
-    revalidatePath("/", "layout");
+    refreshPages();
   }
   return result;
 }

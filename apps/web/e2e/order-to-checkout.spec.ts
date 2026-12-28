@@ -19,7 +19,7 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await page.waitForURL(`**/${brand}`);
   });
 
-  await test.step("設定菜單、桌位、LINE Pay 與店員", async () => {
+  await test.step("設定菜單、LINE Pay 與店員", async () => {
     await page.goto(`/${brand}/menu`);
     await dialog(page, "新增分類", { name: "主食" });
     await page.getByRole("link", { name: "新增餐點" }).click();
@@ -28,13 +28,35 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await expect(page.getByRole("link", { name: "牛肉麵" })).toBeVisible();
 
     await page.goto(`/${brand}/main/settings`);
-    await dialog(page, "新增桌位", { name: "A1", capacity: "4" });
     // 模擬的 LINE Pay 只接受這組密鑰，見 apps/api/internal/devlinepay。
     await dialog(page, "設定 LINE Pay", { channelId: "1234567890", channelSecret: "local-line-pay-secret" });
 
     await page.goto(`/${brand}/main/team`);
     await dialog(page, "新增店員", { displayName: "小陳", employeeNumber: "101", pin: "640719" });
     await dialog(page, "綁定這台裝置", { name: "櫃台" });
+  });
+
+  await test.step("在座位圖加入桌子，拖曳後儲存", async () => {
+    await page.goto(`/${brand}/main/floor-plan`);
+    await page.getByRole("button", { name: "加入桌子" }).click();
+    await page.getByLabel("桌號", { exact: true }).fill("A1");
+    const table = page.getByRole("group", { name: "座位圖" }).getByRole("button", { name: /^A1/ });
+    const before = (await table.boundingBox())!;
+    await drag(page, center(before), 120, 80);
+    const moved = (await table.boundingBox())!;
+    expect(moved.x).toBeGreaterThan(before.x + 60);
+    expect(moved.y).toBeGreaterThan(before.y + 40);
+    // 右下角的把手用來改變大小，位置不動。
+    await drag(page, { x: moved.x + moved.width, y: moved.y + moved.height }, 100, 0);
+    const resized = (await table.boundingBox())!;
+    expect(resized.width).toBeGreaterThan(moved.width + 50);
+    expect(resized.x).toBeCloseTo(moved.x, 0);
+
+    await page.getByRole("button", { name: "儲存" }).click();
+    await expect(page.getByText("已儲存")).toBeVisible();
+    const label = await table.textContent();
+    await page.reload();
+    await expect(table).toHaveText(label!); // 包含給螢幕閱讀器的位置與大小
   });
 
   await test.step("店員輸入 PIN，讓客人入座", async () => {
@@ -122,4 +144,16 @@ async function dialog(page: Page, trigger: string, values: Record<string, string
 async function addToCart(page: Page) {
   await page.getByRole("button", { name: /牛肉麵/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^加入/ }).click();
+}
+
+const center = (box: { x: number; y: number; width: number; height: number }) => ({
+  x: box.x + box.width / 2,
+  y: box.y + box.height / 2,
+});
+
+async function drag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + dx, from.y + dy, { steps: 8 });
+  await page.mouse.up();
 }

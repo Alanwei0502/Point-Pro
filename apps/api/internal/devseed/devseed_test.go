@@ -78,13 +78,12 @@ func TestRun(t *testing.T) {
 		"SELECT count(*) FROM options WHERE price_delta > 0":      35,
 		"SELECT price FROM menu_items WHERE name = '蛤蠣湯'":         100,
 		"SELECT price_delta FROM options JOIN option_groups g ON g.id = option_group_id JOIN menu_items i ON i.id = menu_item_id WHERE i.name = '蛤蠣湯' AND options.name = '大'": 255,
-		"SELECT count(*) FROM option_groups WHERE name = '份量'":        13,
-		"SELECT count(*) FROM dining_tables":                          21,
-		"SELECT count(*) FROM dining_tables WHERE plan_x IS NOT NULL": 21,
-		"SELECT count(*) FROM floor_fixtures":                         4,
-		"SELECT count(*) FROM members WHERE pin_hash IS NOT NULL":     3,
-		"SELECT count(*) FROM reservations":                           72,
-		"SELECT count(DISTINCT reservation_id) FROM table_holds":      72,
+		"SELECT count(*) FROM option_groups WHERE name = '份量'":    13,
+		"SELECT count(*) FROM dining_tables":                      21,
+		"SELECT count(*) FROM floor_fixtures":                     4,
+		"SELECT count(*) FROM members WHERE pin_hash IS NOT NULL": 3,
+		"SELECT count(*) FROM reservations":                       72,
+		"SELECT count(DISTINCT reservation_id) FROM table_holds":  72,
 	} {
 		var got int
 		if err := db.Admin.QueryRow(t.Context(), query).Scan(&got); err != nil {

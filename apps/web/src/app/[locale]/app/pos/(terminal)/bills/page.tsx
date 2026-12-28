@@ -14,7 +14,7 @@ import { getTerminal } from "@/lib/pos";
 
 export const generateMetadata = titled("Bills.title");
 
-// 一天的帳單與實收金額，打烊時用來和錢櫃對帳。
+// 一天的帳單與實收金額，打烊時用來對帳：現金對錢櫃，信用卡對刷卡機的結帳單。
 export default async function BillsPage({ searchParams }: PageProps<"/[locale]/app/pos/bills">) {
   const [{ brand, location }, { date }] = await Promise.all([getTerminal(), searchParams]);
   const api = await apiVia("operator");
@@ -29,13 +29,28 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
     getFormatter(),
   ]);
 
+  // 順序固定，每天對帳時看同一個位置。
+  const subtotals = (["cash", "card", "line_pay"] as const)
+    .map((method) => ({
+      method,
+      total: day.bills.reduce((sum, b) => (b.method === method && !b.voidedAt ? sum + b.total : sum), 0),
+    }))
+    .filter((s) => s.total > 0);
+
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("Bills.title")}</h1>
       <DateNav href="/pos/bills" date={day.date} />
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-semibold">{format.dateTime(calendarDate(day.date), dayFormat)}</h2>
-        <p className="text-lg font-semibold">{t("Bills.total", { total: format.number(day.total, twd) })}</p>
+        <div className="text-right">
+          <p className="text-lg font-semibold">{t("Bills.total", { total: format.number(day.total, twd) })}</p>
+          {subtotals.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {subtotals.map((s) => `${t(`PaymentMethod.${s.method}`)} ${format.number(s.total, twd)}`).join(" · ")}
+            </p>
+          )}
+        </div>
       </div>
       {day.bills.length === 0 && <p className="text-muted-foreground">{t("Bills.empty")}</p>}
       {day.bills.length > 0 && (

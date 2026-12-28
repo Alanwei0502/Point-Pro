@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
@@ -17,6 +18,7 @@ export function FormDialog({
   submit,
   submitProps,
   action,
+  className,
   children,
 }: {
   trigger: string;
@@ -27,6 +29,7 @@ export function FormDialog({
   submit: string;
   submitProps?: ComponentProps<typeof Button>;
   action: ComponentProps<typeof ActionForm>["action"];
+  className?: string;
   children: ReactNode;
 }) {
   const t = useTranslations("Common");
@@ -38,7 +41,7 @@ export function FormDialog({
       >
         {trigger}
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className={cn("max-h-[90dvh] overflow-y-auto", className)}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -34,10 +34,7 @@ export default async function FloorPage() {
     ...v,
     tables: floor.tables.filter((table) => table.visitId === v.id).map((table) => table.name),
   }));
-  const placed = floor.tables.filter((table) => table.placement);
   const visitOf = new Map(floor.visits.map((v) => [v.id, v]));
-  // 有座位圖時，空桌直接在圖上看；下面只列出還沒擺上去的。
-  const listed = floor.tables.filter((table) => !table.visitId && !table.placement);
 
   return (
     <div className="flex flex-col gap-10">
@@ -48,22 +45,24 @@ export default async function FloorPage() {
             {t("seat")}
           </ButtonLink>
         </div>
-        {placed.length > 0 && (
+        {floor.tables.length === 0 ? (
+          <p className="text-muted-foreground">{t("noTables")}</p>
+        ) : (
           <>
             <FloorMap grid={floor.plan} role="group" aria-label={t("map")}>
               <Fixtures plan={floor.plan} />
-              {placed.map((table) => {
+              {floor.tables.map((table) => {
                 const visit = table.visitId ? visitOf.get(table.visitId) : undefined;
                 const people = visit && t("people", { count: visit.partySize });
                 const capacity = t("capacity", { count: table.capacity });
                 const reserved = table.nextReservationAt && clock(table.nextReservationAt);
                 const pending = visit && visit.pendingQuantity > 0 && t("pending", { count: visit.pendingQuantity });
                 return (
-                  <div key={table.id} style={position(table.placement!, floor.plan)} className="absolute p-0.5">
+                  <div key={table.id} style={position(table.placement, floor.plan)} className="absolute p-0.5">
                     <Link
                       href={visit ? `/pos/visits/${visit.id}` : `/pos/seat?table=${table.id}`}
                       className={cn(
-                        tableClass(table.placement!),
+                        tableClass(table.placement),
                         "outline-none focus-visible:ring-3 focus-visible:ring-ring",
                         visit
                           ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
@@ -119,24 +118,6 @@ export default async function FloorPage() {
           ))}
         </ul>
       </section>
-
-      {(placed.length === 0 || listed.length > 0) && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">{t(placed.length > 0 ? "unplacedTables" : "free")}</h2>
-          {floor.tables.length === 0 && <p className="text-muted-foreground">{t("noTables")}</p>}
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {listed.map((table) => (
-              <li key={table.id} className="rounded-lg border border-dashed p-3">
-                <p className="font-medium">{table.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t("capacity", { count: table.capacity })}
-                  {table.nextReservationAt && ` · ${t("reservedAt", { at: clock(table.nextReservationAt) })}`}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

@@ -1,14 +1,22 @@
 -- name: SetFloorSize :exec
 UPDATE locations SET floor_columns = @floor_columns, floor_rows = @floor_rows, updated_at = now() WHERE id = @id;
 
--- name: ClearTablePlacements :exec
-UPDATE dining_tables SET plan_x = NULL, plan_y = NULL, plan_width = NULL, plan_height = NULL, updated_at = now()
-WHERE location_id = @location_id AND plan_x IS NOT NULL;
+-- name: ClearTableNames :exec
+-- 先換成不會重複的名稱，兩張桌子才能在同一次儲存裡互換桌號：唯一索引每改一列就檢查一次。
+UPDATE dining_tables SET name = id::text WHERE location_id = @location_id AND archived_at IS NULL;
 
--- name: PlaceTable :exec
+-- name: UpdateTable :execrows
 UPDATE dining_tables
-SET shape = @shape, plan_x = @x::integer, plan_y = @y::integer, plan_width = @width::integer, plan_height = @height::integer,
-    updated_at = now()
+SET name = @name, capacity = @capacity, shape = @shape,
+    plan_x = @x::integer, plan_y = @y::integer, plan_width = @width::integer, plan_height = @height::integer, updated_at = now()
+WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
+
+-- name: CreateTable :exec
+INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height)
+VALUES (@id, @brand_id, @location_id, @name, @capacity, @shape, @x::integer, @y::integer, @width::integer, @height::integer);
+
+-- name: ArchiveTable :exec
+UPDATE dining_tables SET archived_at = now(), updated_at = now()
 WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
 
 -- name: ListFloorFixtures :many

@@ -98,6 +98,7 @@
     "category_not_empty": "This category still has items. Move or delete them first.",
     "unknown_category": "This category no longer exists. Please reload.",
     "menu_changed": "The menu has just changed. Please reload.",
+    "preset_name_taken": "A saved option group already has this name. Please choose another.",
     "option_group_range": "The maximum cannot exceed the number of options or be below the minimum.",
     "invalid_image": "This photo cannot be used. Please upload it again.",
     "image_too_large": "The photo must be 5 MB or smaller.",
@@ -109,8 +110,8 @@
     "reservation_closed": "This reservation is no longer active.",
     "reservation_not_started": "You can only mark a no-show after the start time.",
     "opening_hours_invalid": "Closing time must be after opening time, and hours on the same day cannot overlap.",
-    "table_name_taken": "This table name is already in use.",
-    "table_in_use": "This table has upcoming reservations and cannot be removed.",
+    "table_name_taken": "Two tables are named “{subject}”.",
+    "table_in_use": "“{subject}” is occupied or has upcoming reservations, so it cannot be deleted. It is back on the plan.",
     "pin_incorrect": "Employee number or PIN is incorrect. Five wrong attempts in a row lock it for 15 minutes; a manager can reset the PIN.",
     "pin_too_simple": "This PIN is too easy to guess.",
     "employee_number_taken": "This employee number is already in use.",
@@ -131,11 +132,12 @@
     "brand_suspended": "This brand is suspended and cannot be changed.",
     "payment_in_progress": "A LINE Pay payment is being confirmed. Try again shortly.",
     "line_pay_unavailable": "LINE Pay is not available at this location.",
-    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or pay with cash.",
+    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or use another payment method.",
     "location_limit_reached": "You have reached the location limit of your plan. Upgrade on the Plan page.",
     "already_subscribed": "This brand is already subscribed. Refresh the page.",
     "not_subscribed": "This brand has never had a subscription.",
-    "floor_plan_invalid": "Tables on the plan overlap or are outside the room. Adjust them and save again."
+    "floor_plan_invalid": "Tables on the plan overlap or are outside the room. Adjust them and save again.",
+    "floor_plan_outdated": "Someone else just changed the tables. Reload the page and make your changes again."
   },
   "Members": {
     "title": "Members",
@@ -236,7 +238,40 @@
     "priceDelta": "Extra price (TWD)",
     "addOption": "Add option",
     "removeOption": "Remove",
-    "itemTitle": "Menu item"
+    "itemTitle": "Menu item",
+    "usePreset": "Use a saved option group",
+    "savePreset": "Save for reuse",
+    "presetSaved": "Saved for reuse"
+  },
+  "OptionPresets": {
+    "title": "Saved option groups",
+    "hint": "Use these groups when you edit an item. The item gets its own copy, so changing or deleting a group here does not affect items that already use it.",
+    "empty": "No saved option groups yet. Start from an example below or add your own.",
+    "add": "Add saved group",
+    "edit": "Edit saved group",
+    "delete": "Delete saved group",
+    "examples": "Quick start",
+    "examplesHint": "Click to add one. You can edit it afterwards.",
+    "spice": "Spice level",
+    "spiceNone": "Not spicy",
+    "spiceMild": "Mild",
+    "spiceMedium": "Medium",
+    "spiceHot": "Hot",
+    "sweetness": "Sweetness",
+    "sugarFull": "Regular sugar",
+    "sugarLess": "Less sugar",
+    "sugarHalf": "Half sugar",
+    "sugarLight": "Light sugar",
+    "sugarNone": "No sugar",
+    "ice": "Ice",
+    "iceRegular": "Regular ice",
+    "iceLess": "Less ice",
+    "iceNone": "No ice",
+    "iceHot": "Hot drink",
+    "leaveOut": "Leave out",
+    "scallion": "Scallion",
+    "garlic": "Garlic",
+    "cilantro": "Cilantro"
   },
   "Availability": {
     "title": "Availability",
@@ -295,14 +330,6 @@
     "cancelConfirm": "Cancel the reservation for {name}? They will be notified if they left an email."
   },
   "Settings": {
-    "tables": "Tables",
-    "addTable": "Add table",
-    "editTable": "Edit table",
-    "deleteTable": "Remove table",
-    "tableName": "Table name",
-    "capacity": "Seats",
-    "seats": "{count, plural, one {# seat} other {# seats}}",
-    "noTables": "No tables yet. Guests can book once you add tables.",
     "rules": "Booking rules",
     "rulesHint": "Times are local to the location ({zone}). Changes only affect new reservations.",
     "hours": "Opening hours",
@@ -321,8 +348,7 @@
     "linePaySetUp": "Set up LINE Pay",
     "linePaySecretHint": "Stored encrypted and never shown again.",
     "linePayRemove": "Stop using",
-    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded.",
-    "arrange": "Arrange floor plan"
+    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded."
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -365,13 +391,11 @@
     "noVisits": "No guests right now.",
     "seat": "Seat",
     "seatReservation": "Seat reservation",
-    "free": "Free tables",
-    "noTables": "No tables yet. Ask a manager to add them in Settings.",
+    "noTables": "No tables yet. Ask a manager to add them on the floor plan.",
     "pending": "{count} to serve",
     "people": "{count, plural, one {# guest} other {# guests}}",
     "since": "seated {at}",
     "capacity": "Seats {count}",
-    "reservedAt": "reserved {at}",
     "partySize": "Party size",
     "chooseTables": "Tables (choose several to join them)",
     "occupied": "Occupied",
@@ -379,7 +403,6 @@
     "map": "Floor plan",
     "legendOccupied": "Seated",
     "legendFree": "Free",
-    "unplacedTables": "Tables not on the plan",
     "reservedShort": "{at} rsv"
   },
   "Visit": {
@@ -447,11 +470,15 @@
   },
   "PaymentMethod": {
     "cash": "Cash",
-    "line_pay": "LINE Pay"
+    "line_pay": "LINE Pay",
+    "card": "Credit card"
   },
   "Checkout": {
     "checkout": "Checkout",
+    "method": "Payment method",
     "cash": "Cash payment",
+    "card": "Card payment",
+    "cardHint": "Charge {total} on the card terminal first, then confirm here. This only records the payment; it is not connected to the terminal.",
     "received": "Cash received",
     "receivedHint": "Optional. Used to work out the change.",
     "change": "Change {change}",
@@ -471,7 +498,8 @@
     "refunding": "Refund in progress",
     "refund": {
       "cash": "Return the cash to the customer first.",
-      "line_pay": "The money is refunded to the customer's LINE Pay automatically."
+      "line_pay": "The money is refunded to the customer's LINE Pay automatically.",
+      "card": "Refund the card on the terminal first. It is not refunded automatically."
     }
   },
   "Platform": {
@@ -535,8 +563,8 @@
         "text": "Orders appear on your tablets as soon as guests send them, and guests can see what has been served."
       },
       "payment": {
-        "title": "Cash and LINE Pay",
-        "text": "LINE Pay money goes straight to the location's own merchant account. Voided bills are refunded automatically."
+        "title": "Cash, cards and LINE Pay",
+        "text": "LINE Pay money goes straight to the location's own merchant account and is refunded automatically when a bill is voided. Take cards on the terminal you already have, and see each day's total by payment method."
       },
       "locations": {
         "title": "Multiple locations",
@@ -597,37 +625,38 @@
   },
   "FloorPlan": {
     "title": "Floor plan",
-    "hint": "Arrange tables the way they stand in your restaurant. Floor and Seat on the in-store device follow this plan.",
-    "noTables": "No tables yet. Add them in Settings first.",
-    "goToSettings": "Go to settings",
+    "hint": "Add tables the way your restaurant is laid out and name them however you like. Bookings and the in-store device use this plan.",
+    "noTables": "No tables yet. Guests can book once you add tables and save.",
     "columns": "Room width (cells)",
     "rows": "Room height (cells)",
-    "unplaced": "Not placed",
-    "place": "Place {name}",
-    "placeAll": "Place all",
-    "fixtures": "Add fixture",
+    "place": "Add {name}",
+    "add": "Add",
+    "table": "Table",
     "door": "Door",
     "counter": "Counter",
     "kitchen": "Kitchen",
     "restroom": "Restroom",
     "wall": "Wall",
     "other": "Other",
-    "help": "Drag to move, drag the dot in the bottom corner to resize, or press the cross in the top corner to take off the plan. On a keyboard, use arrow keys to move, Shift with arrow keys to resize, and Delete to take off the plan.",
+    "help": "Drag to move, drag the dot in the bottom corner to resize, or press the cross in the top corner to delete. On a keyboard, use arrow keys to move, Shift with arrow keys to resize, and Delete to delete.",
     "position": "column {x}, row {y}, {width} wide, {height} high",
-    "removed": "{name} taken off the plan",
+    "removed": "{name} deleted",
     "selected": "Adjust {name}",
     "shape": "Shape",
     "rectangle": "Rectangle",
     "round": "Round",
+    "tableName": "Table name",
+    "capacity": "Seats",
     "label": "Name",
     "width": "Width (cells)",
     "height": "Height (cells)",
-    "remove": "Take {name} off the plan",
+    "remove": "Delete {name}",
     "seats": "Seats {count}",
     "decrease": "Decrease {label}",
     "increase": "Increase {label}",
     "overlap": "Some tables overlap. Move them apart to save.",
-    "unnamed": "Every fixture needs a name before you can save.",
+    "unnamed": "Every table and fixture needs a name before you can save.",
+    "duplicate": "Two tables are named “{name}”. Give them different names to save.",
     "unsaved": "You have unsaved changes.",
     "upToDate": "Saved.",
     "leave": "The floor plan has unsaved changes. Leave anyway?"

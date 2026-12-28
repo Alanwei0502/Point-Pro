@@ -21,6 +21,14 @@ type Error struct {
 	Code string
 	// Message 是給開發者看的說明。
 	Message string
+	// Subject 是哪一個造成的，例如桌號，會放進給使用者看的訊息；沒有就是空字串。
+	Subject string
+}
+
+// About 註明是哪一個造成的。
+func (e *Error) About(subject string) *Error {
+	e.Subject = subject
+	return e
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
@@ -63,5 +71,9 @@ func Write(c *gin.Context, logger *slog.Logger, err error) {
 		logger.ErrorContext(c.Request.Context(), "internal error", "path", c.FullPath(), "error", err)
 		e = &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal server error"}
 	}
-	c.AbortWithStatusJSON(e.Status, apigen.Error{Code: e.Code, Message: e.Message})
+	body := apigen.Error{Code: e.Code, Message: e.Message}
+	if e.Subject != "" {
+		body.Subject = &e.Subject
+	}
+	c.AbortWithStatusJSON(e.Status, body)
 }

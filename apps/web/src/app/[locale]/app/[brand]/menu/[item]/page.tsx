@@ -6,7 +6,8 @@ import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
 import { titled } from "@/lib/page-title";
 
-import { createImageUpload, saveItem } from "../actions";
+import { createImageUpload, createPreset, saveItem } from "../actions";
+import { getPresets } from "../presets";
 import { ItemForm } from "./item-form";
 
 export const generateMetadata = titled("Menu.itemTitle");
@@ -19,8 +20,9 @@ export default async function ItemPage({ params }: PageProps<"/[locale]/app/[bra
     notFound();
   }
   const api = await sessionApi();
-  const [{ categories }, t] = await Promise.all([
+  const [{ categories }, { presets, examples }, t] = await Promise.all([
     load(api.GET("/brands/{brand}/menu", { params: { path: { brand: slug } } })),
+    getPresets(slug),
     getTranslations("Menu"),
   ]);
   const category = categories.find((c) => c.items.some((i) => i.id === id));
@@ -35,6 +37,9 @@ export default async function ItemPage({ params }: PageProps<"/[locale]/app/[bra
       <ItemForm
         action={saveItem.bind(null, slug, item?.id ?? null)}
         createUpload={createImageUpload.bind(null, slug)}
+        createPreset={createPreset.bind(null, slug)}
+        presets={presets}
+        examples={examples}
         categories={categories.map(({ id, name }) => ({ id, name }))}
         categoryId={category?.id}
         item={item}

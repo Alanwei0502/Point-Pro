@@ -150,6 +150,7 @@ type PaymentMethod string
 const (
 	PaymentMethodCash    PaymentMethod = "cash"
 	PaymentMethodLinePay PaymentMethod = "line_pay"
+	PaymentMethodCard    PaymentMethod = "card"
 )
 
 func (e *PaymentMethod) Scan(src interface{}) error {
@@ -535,6 +536,17 @@ type OptionGroup struct {
 	MinSelect  int32
 	MaxSelect  int32
 	Position   int32
+}
+
+type OptionGroupPreset struct {
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	Name      string
+	MinSelect int32
+	MaxSelect int32
+	Options   []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Order struct {

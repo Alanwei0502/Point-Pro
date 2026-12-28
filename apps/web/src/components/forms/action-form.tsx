@@ -78,7 +78,7 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, 
         }}
       >
         {children}
-        <FormError code={state.error} />
+        <FormError code={state.error} subject={state.subject} />
         {successMessage && (
           // 外層一直都在，內容改變時螢幕閱讀器才會唸出來。
           <p role="status" className={succeeded ? "text-sm" : "sr-only"}>
@@ -109,14 +109,14 @@ export function SubmitButton({ children, disabled, className, ...props }: Compon
   );
 }
 
-export function FormError({ code }: { code?: string }) {
+export function FormError({ code, subject = "" }: { code?: string; subject?: string }) {
   const t = useTranslations("Errors");
   if (!code) {
     return null;
   }
   return (
     <Alert variant="destructive">
-      <AlertDescription>{t.has(code as "internal") ? t(code as "internal") : t("internal")}</AlertDescription>
+      <AlertDescription>{t.has(code as "internal") ? t(code as "internal", { subject }) : t("internal")}</AlertDescription>
     </Alert>
   );
 }

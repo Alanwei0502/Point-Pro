@@ -20,25 +20,12 @@ SELECT id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height FROM d
 WHERE location_id = @location_id AND archived_at IS NULL
 ORDER BY name, id;
 
--- name: CreateTable :one
-INSERT INTO dining_tables (brand_id, location_id, name, capacity)
-VALUES (@brand_id, @location_id, @name, @capacity)
-RETURNING id;
-
--- name: UpdateTable :execrows
-UPDATE dining_tables SET name = @name, capacity = @capacity, updated_at = now()
-WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
-
 -- name: TableHasUpcomingHolds :one
 SELECT EXISTS (
     SELECT 1 FROM table_holds h
     LEFT JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
     WHERE h.table_id = @table_id AND (upper(h.period) > now() OR (v.id IS NOT NULL AND v.left_at IS NULL))
 );
-
--- name: ArchiveTable :execrows
-UPDATE dining_tables SET archived_at = now(), updated_at = now()
-WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
 
 -- name: LockLocation :exec
 -- 讓同一家門市的桌位分配排隊執行：後面的人等前面的 commit，看到的才是最新的空桌。
