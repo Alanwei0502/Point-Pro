@@ -24,3 +24,6 @@ ORDER BY l.name, l.id;
 INSERT INTO members (brand_id, cognito_sub, role, display_name)
 VALUES (@brand_id, @cognito_sub, @role, @display_name)
 RETURNING *;
+
+-- name: GetLocationBySlug :one
+SELECT * FROM locations WHERE slug = @slug;

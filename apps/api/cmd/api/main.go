@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
 )
 
 // version 在建置時用 -ldflags "-X main.version=..." 注入，本機開發是 dev。
@@ -51,11 +53,20 @@ func run() error {
 	}
 	defer pool.Close()
 
+	// 區域與憑證來自環境變數或 EC2 的 IAM role。
+	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background())
+	if err != nil {
+		return fmt.Errorf("讀取 AWS 設定失敗：%w", err)
+	}
+
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		Logger:   logger,
 		Version:  version,
 		DB:       pool,
 		Verifier: auth.NewVerifier(cfg.OIDCIssuer, cfg.OIDCClientID),
+		Images: objectstore.New(awsCfg, objectstore.Config{
+			Bucket: cfg.ImageBucket, PublicURL: cfg.ImageBaseURL, Endpoint: cfg.S3Endpoint,
+		}),
 	})
 	if err != nil {
 		return fmt.Errorf("建立 router 失敗：%w", err)

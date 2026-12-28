@@ -13,10 +13,12 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/brand"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/health"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/member"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/menu"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
 )
 
 // 每個領域的型別都叫 Handler，直接嵌入會撞名，所以各取一個別名。
@@ -26,6 +28,8 @@ type (
 	brandHandler   = brand.Handler
 	memberHandler  = member.Handler
 	auditHandler   = audit.Handler
+	menuHandler    = menu.Handler
+	shopHandler    = shop.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -37,6 +41,8 @@ type handlers struct {
 	*brandHandler
 	*memberHandler
 	*auditHandler
+	*menuHandler
+	*shopHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -48,6 +54,7 @@ type Deps struct {
 	Version  string
 	DB       database.Beginner
 	Verifier *auth.Verifier
+	Images   menu.Images
 }
 
 // NewRouter 建立掛好 middleware 與所有 API 的 Gin engine。
@@ -69,6 +76,8 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		brandHandler:   brand.NewHandler(deps.DB),
 		memberHandler:  member.NewHandler(deps.DB),
 		auditHandler:   audit.NewHandler(deps.DB),
+		menuHandler:    menu.NewHandler(deps.DB, deps.Images),
+		shopHandler:    shop.NewHandler(deps.DB),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{

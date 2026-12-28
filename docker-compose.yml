@@ -2,6 +2,7 @@
 #
 #   瀏覽器 → caddy:80 ─┬─ /api/* → api:8080（Go，air 熱重載）
 #                      └─ 其他   → web:3000（Next.js，next dev 熱更新）
+#   瀏覽器上傳圖片 → s3:9090（模擬 S3）
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
 # api 與 web 把原始碼 bind mount 進容器，存檔就會自動重新載入，不需要重建映像檔。
@@ -71,6 +72,14 @@ services:
       APP_DATABASE_PASSWORD: pointpro_app
       OIDC_ISSUER: http://idp:8090
       OIDC_CLIENT_ID: point-pro
+      # 圖片由瀏覽器直接上傳到 s3 服務，所以網址用瀏覽器連得到的 localhost。
+      # API 只負責簽章，不會連線到 S3。
+      IMAGE_BUCKET: point-pro-images
+      IMAGE_BASE_URL: http://localhost:9090/point-pro-images
+      S3_ENDPOINT: http://localhost:9090
+      AWS_REGION: ap-east-2
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local-only
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod
@@ -85,6 +94,20 @@ services:
       retries: 30
       # 第一次啟動要下載 Go module 並編譯，給久一點。
       start_period: 180s
+
+  # 本機的模擬 S3，存放餐點圖片。它不檢查簽章，所以簽章的內容由單元測試確認。
+  s3:
+    image: adobe/s3mock:5.2.3
+    # 映像檔預設用一般使用者執行，寫不進剛建立的 volume（擁有者是 root）。
+    user: "0:0"
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: point-pro-images
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - s3-data:/data
 
   # 本機的登入服務，代替 Cognito：輸入任何 email 就能登入（見 apps/api/internal/devidp）。
   idp:
@@ -172,6 +195,7 @@ services:
       - web
 
 volumes:
+  s3-data:
   db-data:
   go-mod-cache:
   go-build-cache:

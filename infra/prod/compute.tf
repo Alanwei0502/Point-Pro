@@ -24,10 +24,12 @@ resource "aws_instance" "app" {
   }
 
   # 主機上的程式從 metadata 服務（169.254.169.254）取得 role 的臨時憑證。
-  # 強制用 IMDSv2（要先拿 token），而且 token 只能走 1 個網路節點，容器裡的程式拿不到主機的憑證。
+  # 強制用 IMDSv2（要先拿 token）。從容器連過去會多經過一個網路節點，所以上限是 2：
+  # API 在容器裡執行，要用這個 role 簽發圖片的上傳網址。代價是主機上每個容器都拿得到這個 role，
+  # 所以主機上只跑自己的映像檔，role 的權限也只給用得到的。
   metadata_options {
     http_tokens                 = "required"
-    http_put_response_hop_limit = 1
+    http_put_response_hop_limit = 2
   }
 
   root_block_device {
@@ -81,6 +83,20 @@ resource "aws_iam_role_policy_attachment" "app" {
 
   role       = aws_iam_role.app.name
   policy_arn = each.value
+}
+
+# API 簽發的上傳網址用的是這個 role 的權限，所以 role 要能寫入圖片的 bucket。
+data "aws_iam_policy_document" "app_images" {
+  statement {
+    actions   = ["s3:PutObject"]
+    resources = ["arn:aws:s3:::point-pro-images-${var.account_id}/brands/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "app_images" {
+  name   = "upload-images"
+  role   = aws_iam_role.app.name
+  policy = data.aws_iam_policy_document.app_images.json
 }
 
 # EC2 不能直接掛 role，要透過 instance profile 這層包裝。

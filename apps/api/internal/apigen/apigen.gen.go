@@ -22,6 +22,27 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for Availability.
+const (
+	Available Availability = "available"
+	Hidden    Availability = "hidden"
+	SoldOut   Availability = "sold_out"
+)
+
+// Valid indicates whether the value is a known member of the Availability enum.
+func (e Availability) Valid() bool {
+	switch e {
+	case Available:
+		return true
+	case Hidden:
+		return true
+	case SoldOut:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOK HealthStatus = "ok"
@@ -31,6 +52,27 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case HealthStatusOK:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImageUploadInputContentType.
+const (
+	Imagejpeg ImageUploadInputContentType = "image/jpeg"
+	Imagepng  ImageUploadInputContentType = "image/png"
+	Imagewebp ImageUploadInputContentType = "image/webp"
+)
+
+// Valid indicates whether the value is a known member of the ImageUploadInputContentType enum.
+func (e ImageUploadInputContentType) Valid() bool {
+	switch e {
+	case Imagejpeg:
+		return true
+	case Imagepng:
+		return true
+	case Imagewebp:
 		return true
 	default:
 		return false
@@ -96,6 +138,15 @@ type AuditLog struct {
 	Id     openapi_types.UUID `json:"id"`
 }
 
+// Availability 供應中、售完、不供應。
+type Availability string
+
+// AvailabilityInput defines model for AvailabilityInput.
+type AvailabilityInput struct {
+	// Availability 供應中、售完、不供應。
+	Availability Availability `json:"availability"`
+}
+
 // Brand defines model for Brand.
 type Brand struct {
 	// DisplayName 登入的人在這個品牌的顯示名稱。
@@ -112,6 +163,17 @@ type Brand struct {
 	//
 	// Example: sushi-go
 	Slug Slug `json:"slug"`
+}
+
+// CategoryInput defines model for CategoryInput.
+type CategoryInput struct {
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+}
+
+// Created defines model for Created.
+type Created struct {
+	Id openapi_types.UUID `json:"id"`
 }
 
 // Error defines model for Error.
@@ -140,6 +202,25 @@ type Health struct {
 //
 // Example: ok
 type HealthStatus string
+
+// ImageUpload defines model for ImageUpload.
+type ImageUpload struct {
+	// ImageKey 儲存餐點時帶上的值。
+	ImageKey  string `json:"imageKey"`
+	ImageUrl  string `json:"imageUrl"`
+	UploadUrl string `json:"uploadUrl"`
+}
+
+// ImageUploadInput defines model for ImageUploadInput.
+type ImageUploadInput struct {
+	ContentType ImageUploadInputContentType `json:"contentType"`
+
+	// Size 檔案大小（bytes），最多 5 MB。
+	Size int `json:"size"`
+}
+
+// ImageUploadInputContentType defines model for ImageUploadInput.ContentType.
+type ImageUploadInputContentType string
 
 // Invitation defines model for Invitation.
 type Invitation struct {
@@ -174,6 +255,13 @@ type InvitationToken struct {
 // InvitationTokenInput defines model for InvitationTokenInput.
 type InvitationTokenInput struct {
 	Token string `json:"token"`
+}
+
+// ItemAvailability defines model for ItemAvailability.
+type ItemAvailability struct {
+	// Availability 供應中、售完、不供應。
+	Availability Availability       `json:"availability"`
+	ItemId       openapi_types.UUID `json:"itemId"`
 }
 
 // Location defines model for Location.
@@ -245,6 +333,102 @@ type Membership struct {
 	Role MemberRole `json:"role"`
 }
 
+// Menu defines model for Menu.
+type Menu struct {
+	Categories []MenuCategory `json:"categories"`
+}
+
+// MenuCategory defines model for MenuCategory.
+type MenuCategory struct {
+	Id    openapi_types.UUID `json:"id"`
+	Items []MenuItem         `json:"items"`
+	Name  string             `json:"name"`
+}
+
+// MenuItem defines model for MenuItem.
+type MenuItem struct {
+	Description  string             `json:"description"`
+	Id           openapi_types.UUID `json:"id"`
+	ImageKey     *string            `json:"imageKey,omitempty"`
+	ImageUrl     *string            `json:"imageUrl,omitempty"`
+	Name         string             `json:"name"`
+	OptionGroups []MenuOptionGroup  `json:"optionGroups"`
+
+	// Price 新台幣，整數元。
+	//
+	// Example: 120
+	Price Price `json:"price"`
+}
+
+// MenuItemInput defines model for MenuItemInput.
+type MenuItemInput struct {
+	CategoryId  openapi_types.UUID `json:"categoryId"`
+	Description string             `json:"description"`
+	ImageKey    *string            `json:"imageKey,omitempty"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name         Name                   `json:"name"`
+	OptionGroups []MenuOptionGroupInput `json:"optionGroups"`
+
+	// Price 新台幣，整數元。
+	//
+	// Example: 120
+	Price Price `json:"price"`
+}
+
+// MenuOption defines model for MenuOption.
+type MenuOption struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// PriceDelta 新台幣，整數元。
+	//
+	// Example: 120
+	PriceDelta Price `json:"priceDelta"`
+}
+
+// MenuOptionGroup defines model for MenuOptionGroup.
+type MenuOptionGroup struct {
+	Id        openapi_types.UUID `json:"id"`
+	MaxSelect int                `json:"maxSelect"`
+	MinSelect int                `json:"minSelect"`
+	Name      string             `json:"name"`
+	Options   []MenuOption       `json:"options"`
+}
+
+// MenuOptionGroupInput defines model for MenuOptionGroupInput.
+type MenuOptionGroupInput struct {
+	// Id 原有的 ID；新增的不用帶。
+	Id        *openapi_types.UUID `json:"id,omitempty"`
+	MaxSelect int                 `json:"maxSelect"`
+	MinSelect int                 `json:"minSelect"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name    Name              `json:"name"`
+	Options []MenuOptionInput `json:"options"`
+}
+
+// MenuOptionInput defines model for MenuOptionInput.
+type MenuOptionInput struct {
+	// Id 原有的 ID；新增的不用帶。
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+
+	// PriceDelta 新台幣，整數元。
+	//
+	// Example: 120
+	PriceDelta Price `json:"priceDelta"`
+}
+
+// MenuOrder defines model for MenuOrder.
+type MenuOrder struct {
+	// CategoryId 有帶就是調整這個分類底下的餐點，沒有就是調整分類。
+	CategoryId *openapi_types.UUID  `json:"categoryId,omitempty"`
+	Ids        []openapi_types.UUID `json:"ids"`
+}
+
 // Name 顯示名稱，不能只有空白。
 type Name = string
 
@@ -275,6 +459,25 @@ type NewInvitation struct {
 	Role LoginRole `json:"role"`
 }
 
+// Price 新台幣，整數元。
+//
+// Example: 120
+type Price = int
+
+// Shop defines model for Shop.
+type Shop struct {
+	Locations []Location `json:"locations"`
+	Name      string     `json:"name"`
+}
+
+// ShopMenu defines model for ShopMenu.
+type ShopMenu struct {
+	BrandName      string               `json:"brandName"`
+	Categories     []MenuCategory       `json:"categories"`
+	LocationName   string               `json:"locationName"`
+	SoldOutItemIds []openapi_types.UUID `json:"soldOutItemIds"`
+}
+
 // Slug 網址代稱：小寫英文、數字與連字號。
 //
 // Example: sushi-go
@@ -283,8 +486,14 @@ type Slug = string
 // BrandSlug defines model for BrandSlug.
 type BrandSlug = string
 
+// CategoryId defines model for CategoryId.
+type CategoryId = openapi_types.UUID
+
 // InvitationId defines model for InvitationId.
 type InvitationId = openapi_types.UUID
+
+// ItemId defines model for ItemId.
+type ItemId = openapi_types.UUID
 
 // LocationSlug defines model for LocationSlug.
 type LocationSlug = string
@@ -304,8 +513,29 @@ type CreateLocationJSONRequestBody = Location
 // UpdateLocationJSONRequestBody defines body for UpdateLocation for application/json ContentType.
 type UpdateLocationJSONRequestBody = LocationUpdate
 
+// SetAvailabilityJSONRequestBody defines body for SetAvailability for application/json ContentType.
+type SetAvailabilityJSONRequestBody = AvailabilityInput
+
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
+
+// CreateMenuCategoryJSONRequestBody defines body for CreateMenuCategory for application/json ContentType.
+type CreateMenuCategoryJSONRequestBody = CategoryInput
+
+// RenameMenuCategoryJSONRequestBody defines body for RenameMenuCategory for application/json ContentType.
+type RenameMenuCategoryJSONRequestBody = CategoryInput
+
+// CreateImageUploadJSONRequestBody defines body for CreateImageUpload for application/json ContentType.
+type CreateImageUploadJSONRequestBody = ImageUploadInput
+
+// CreateMenuItemJSONRequestBody defines body for CreateMenuItem for application/json ContentType.
+type CreateMenuItemJSONRequestBody = MenuItemInput
+
+// UpdateMenuItemJSONRequestBody defines body for UpdateMenuItem for application/json ContentType.
+type UpdateMenuItemJSONRequestBody = MenuItemInput
+
+// OrderMenuJSONRequestBody defines body for OrderMenu for application/json ContentType.
+type OrderMenuJSONRequestBody = MenuOrder
 
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = InvitationTokenInput
@@ -339,6 +569,12 @@ type ServerInterface interface {
 	// UpdateLocation 修改門市名稱（管理者）
 	// (PATCH /brands/{brand}/locations/{location})
 	UpdateLocation(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// GetAvailability 門市的供應狀態
+	// (GET /brands/{brand}/locations/{location}/availability)
+	GetAvailability(c *gin.Context, brand BrandSlug, location LocationSlug)
+	// SetAvailability 設定供應狀態
+	// (PUT /brands/{brand}/locations/{location}/availability/{item})
+	SetAvailability(c *gin.Context, brand BrandSlug, location LocationSlug, item ItemId)
 	// ListMembers 成員列表（管理者）
 	// (GET /brands/{brand}/members)
 	ListMembers(c *gin.Context, brand BrandSlug)
@@ -348,6 +584,33 @@ type ServerInterface interface {
 	// UpdateMember 修改成員的角色與門市（管理者）
 	// (PUT /brands/{brand}/members/{member})
 	UpdateMember(c *gin.Context, brand BrandSlug, member MemberId)
+	// GetMenu 整份菜單
+	// (GET /brands/{brand}/menu)
+	GetMenu(c *gin.Context, brand BrandSlug)
+	// CreateMenuCategory 新增分類（管理者）
+	// (POST /brands/{brand}/menu/categories)
+	CreateMenuCategory(c *gin.Context, brand BrandSlug)
+	// DeleteMenuCategory 刪除沒有餐點的分類（管理者）
+	// (DELETE /brands/{brand}/menu/categories/{category})
+	DeleteMenuCategory(c *gin.Context, brand BrandSlug, category CategoryId)
+	// RenameMenuCategory 修改分類名稱（管理者）
+	// (PUT /brands/{brand}/menu/categories/{category})
+	RenameMenuCategory(c *gin.Context, brand BrandSlug, category CategoryId)
+	// CreateImageUpload 取得圖片的上傳網址（管理者）
+	// (POST /brands/{brand}/menu/images)
+	CreateImageUpload(c *gin.Context, brand BrandSlug)
+	// CreateMenuItem 新增餐點（管理者）
+	// (POST /brands/{brand}/menu/items)
+	CreateMenuItem(c *gin.Context, brand BrandSlug)
+	// DeleteMenuItem 刪除餐點（管理者）
+	// (DELETE /brands/{brand}/menu/items/{item})
+	DeleteMenuItem(c *gin.Context, brand BrandSlug, item ItemId)
+	// UpdateMenuItem 儲存餐點（管理者）
+	// (PUT /brands/{brand}/menu/items/{item})
+	UpdateMenuItem(c *gin.Context, brand BrandSlug, item ItemId)
+	// OrderMenu 調整順序（管理者）
+	// (PUT /brands/{brand}/menu/order)
+	OrderMenu(c *gin.Context, brand BrandSlug)
 	// GetHealthz 健康檢查
 	// (GET /healthz)
 	GetHealthz(c *gin.Context)
@@ -360,6 +623,12 @@ type ServerInterface interface {
 	// GetMe 登入的人屬於哪些品牌
 	// (GET /me)
 	GetMe(c *gin.Context)
+	// GetShop 品牌與門市
+	// (GET /shops/{brand})
+	GetShop(c *gin.Context, brand BrandSlug)
+	// GetShopMenu 門市的菜單
+	// (GET /shops/{brand}/locations/{location}/menu)
+	GetShopMenu(c *gin.Context, brand BrandSlug, location LocationSlug)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -577,6 +846,83 @@ func (siw *ServerInterfaceWrapper) UpdateLocation(c *gin.Context) {
 	siw.Handler.UpdateLocation(c, brand, location)
 }
 
+// GetAvailability operation middleware
+func (siw *ServerInterfaceWrapper) GetAvailability(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetAvailability(c, brand, location)
+}
+
+// SetAvailability operation middleware
+func (siw *ServerInterfaceWrapper) SetAvailability(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "item" -------------
+	var item ItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", c.Param("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter item: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SetAvailability(c, brand, location, item)
+}
+
 // ListMembers operation middleware
 func (siw *ServerInterfaceWrapper) ListMembers(c *gin.Context) {
 
@@ -670,6 +1016,267 @@ func (siw *ServerInterfaceWrapper) UpdateMember(c *gin.Context) {
 	siw.Handler.UpdateMember(c, brand, member)
 }
 
+// GetMenu operation middleware
+func (siw *ServerInterfaceWrapper) GetMenu(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMenu(c, brand)
+}
+
+// CreateMenuCategory operation middleware
+func (siw *ServerInterfaceWrapper) CreateMenuCategory(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateMenuCategory(c, brand)
+}
+
+// DeleteMenuCategory operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMenuCategory(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "category" -------------
+	var category CategoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "category", c.Param("category"), &category, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter category: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteMenuCategory(c, brand, category)
+}
+
+// RenameMenuCategory operation middleware
+func (siw *ServerInterfaceWrapper) RenameMenuCategory(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "category" -------------
+	var category CategoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "category", c.Param("category"), &category, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter category: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RenameMenuCategory(c, brand, category)
+}
+
+// CreateImageUpload operation middleware
+func (siw *ServerInterfaceWrapper) CreateImageUpload(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateImageUpload(c, brand)
+}
+
+// CreateMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) CreateMenuItem(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateMenuItem(c, brand)
+}
+
+// DeleteMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMenuItem(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "item" -------------
+	var item ItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", c.Param("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter item: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteMenuItem(c, brand, item)
+}
+
+// UpdateMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMenuItem(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "item" -------------
+	var item ItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", c.Param("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter item: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateMenuItem(c, brand, item)
+}
+
+// OrderMenu operation middleware
+func (siw *ServerInterfaceWrapper) OrderMenu(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.OrderMenu(c, brand)
+}
+
 // GetHealthz operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthz(c *gin.Context) {
 
@@ -722,6 +1329,65 @@ func (siw *ServerInterfaceWrapper) GetMe(c *gin.Context) {
 	siw.Handler.GetMe(c)
 }
 
+// GetShop operation middleware
+func (siw *ServerInterfaceWrapper) GetShop(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetShop(c, brand)
+}
+
+// GetShopMenu operation middleware
+func (siw *ServerInterfaceWrapper) GetShopMenu(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetShopMenu(c, brand, location)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -764,6 +1430,19 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/brands/:brand/audit-logs", wrapper.ListAuditLogs)
 	router.POST(options.BaseURL+"/invitations/preview", wrapper.PreviewInvitation)
 	router.POST(options.BaseURL+"/invitations/accept", wrapper.AcceptInvitation)
+	router.GET(options.BaseURL+"/brands/:brand/menu", wrapper.GetMenu)
+	router.PUT(options.BaseURL+"/brands/:brand/menu/order", wrapper.OrderMenu)
+	router.POST(options.BaseURL+"/brands/:brand/menu/categories", wrapper.CreateMenuCategory)
+	router.DELETE(options.BaseURL+"/brands/:brand/menu/categories/:category", wrapper.DeleteMenuCategory)
+	router.PUT(options.BaseURL+"/brands/:brand/menu/categories/:category", wrapper.RenameMenuCategory)
+	router.POST(options.BaseURL+"/brands/:brand/menu/items", wrapper.CreateMenuItem)
+	router.DELETE(options.BaseURL+"/brands/:brand/menu/items/:item", wrapper.DeleteMenuItem)
+	router.PUT(options.BaseURL+"/brands/:brand/menu/items/:item", wrapper.UpdateMenuItem)
+	router.POST(options.BaseURL+"/brands/:brand/menu/images", wrapper.CreateImageUpload)
+	router.GET(options.BaseURL+"/brands/:brand/locations/:location/availability", wrapper.GetAvailability)
+	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/availability/:item", wrapper.SetAvailability)
+	router.GET(options.BaseURL+"/shops/:brand", wrapper.GetShop)
+	router.GET(options.BaseURL+"/shops/:brand/locations/:location/menu", wrapper.GetShopMenu)
 }
 
 type ErrorJSONResponse Error
@@ -1073,6 +1752,82 @@ func (response UpdateLocationdefaultJSONResponse) VisitUpdateLocationResponse(w 
 	return err
 }
 
+type GetAvailabilityRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+}
+
+type GetAvailabilityResponseObject interface {
+	VisitGetAvailabilityResponse(w http.ResponseWriter) error
+}
+
+type GetAvailability200JSONResponse []ItemAvailability
+
+func (response GetAvailability200JSONResponse) VisitGetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAvailabilitydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetAvailabilitydefaultJSONResponse) VisitGetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAvailabilityRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Item     ItemId       `json:"item"`
+	Body     *SetAvailabilityJSONRequestBody
+}
+
+type SetAvailabilityResponseObject interface {
+	VisitSetAvailabilityResponse(w http.ResponseWriter) error
+}
+
+type SetAvailability204Response struct {
+}
+
+func (response SetAvailability204Response) VisitSetAvailabilityResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetAvailabilitydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response SetAvailabilitydefaultJSONResponse) VisitSetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMembersRequestObject struct {
 	Brand BrandSlug `json:"brand"`
 }
@@ -1170,6 +1925,337 @@ type UpdateMemberdefaultJSONResponse struct {
 }
 
 func (response UpdateMemberdefaultJSONResponse) VisitUpdateMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMenuRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+}
+
+type GetMenuResponseObject interface {
+	VisitGetMenuResponse(w http.ResponseWriter) error
+}
+
+type GetMenu200JSONResponse Menu
+
+func (response GetMenu200JSONResponse) VisitGetMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMenudefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetMenudefaultJSONResponse) VisitGetMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMenuCategoryRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Body  *CreateMenuCategoryJSONRequestBody
+}
+
+type CreateMenuCategoryResponseObject interface {
+	VisitCreateMenuCategoryResponse(w http.ResponseWriter) error
+}
+
+type CreateMenuCategory201JSONResponse Created
+
+func (response CreateMenuCategory201JSONResponse) VisitCreateMenuCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMenuCategorydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateMenuCategorydefaultJSONResponse) VisitCreateMenuCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMenuCategoryRequestObject struct {
+	Brand    BrandSlug  `json:"brand"`
+	Category CategoryId `json:"category"`
+}
+
+type DeleteMenuCategoryResponseObject interface {
+	VisitDeleteMenuCategoryResponse(w http.ResponseWriter) error
+}
+
+type DeleteMenuCategory204Response struct {
+}
+
+func (response DeleteMenuCategory204Response) VisitDeleteMenuCategoryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteMenuCategorydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response DeleteMenuCategorydefaultJSONResponse) VisitDeleteMenuCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameMenuCategoryRequestObject struct {
+	Brand    BrandSlug  `json:"brand"`
+	Category CategoryId `json:"category"`
+	Body     *RenameMenuCategoryJSONRequestBody
+}
+
+type RenameMenuCategoryResponseObject interface {
+	VisitRenameMenuCategoryResponse(w http.ResponseWriter) error
+}
+
+type RenameMenuCategory204Response struct {
+}
+
+func (response RenameMenuCategory204Response) VisitRenameMenuCategoryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RenameMenuCategorydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response RenameMenuCategorydefaultJSONResponse) VisitRenameMenuCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateImageUploadRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Body  *CreateImageUploadJSONRequestBody
+}
+
+type CreateImageUploadResponseObject interface {
+	VisitCreateImageUploadResponse(w http.ResponseWriter) error
+}
+
+type CreateImageUpload200JSONResponse ImageUpload
+
+func (response CreateImageUpload200JSONResponse) VisitCreateImageUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateImageUploaddefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateImageUploaddefaultJSONResponse) VisitCreateImageUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMenuItemRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Body  *CreateMenuItemJSONRequestBody
+}
+
+type CreateMenuItemResponseObject interface {
+	VisitCreateMenuItemResponse(w http.ResponseWriter) error
+}
+
+type CreateMenuItem201JSONResponse Created
+
+func (response CreateMenuItem201JSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMenuItemdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateMenuItemdefaultJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMenuItemRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Item  ItemId    `json:"item"`
+}
+
+type DeleteMenuItemResponseObject interface {
+	VisitDeleteMenuItemResponse(w http.ResponseWriter) error
+}
+
+type DeleteMenuItem204Response struct {
+}
+
+func (response DeleteMenuItem204Response) VisitDeleteMenuItemResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteMenuItemdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response DeleteMenuItemdefaultJSONResponse) VisitDeleteMenuItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMenuItemRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Item  ItemId    `json:"item"`
+	Body  *UpdateMenuItemJSONRequestBody
+}
+
+type UpdateMenuItemResponseObject interface {
+	VisitUpdateMenuItemResponse(w http.ResponseWriter) error
+}
+
+type UpdateMenuItem204Response struct {
+}
+
+func (response UpdateMenuItem204Response) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateMenuItemdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateMenuItemdefaultJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderMenuRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Body  *OrderMenuJSONRequestBody
+}
+
+type OrderMenuResponseObject interface {
+	VisitOrderMenuResponse(w http.ResponseWriter) error
+}
+
+type OrderMenu204Response struct {
+}
+
+func (response OrderMenu204Response) VisitOrderMenuResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type OrderMenudefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response OrderMenudefaultJSONResponse) VisitOrderMenuResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1318,6 +2404,85 @@ func (response GetMedefaultJSONResponse) VisitGetMeResponse(w http.ResponseWrite
 	return err
 }
 
+type GetShopRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+}
+
+type GetShopResponseObject interface {
+	VisitGetShopResponse(w http.ResponseWriter) error
+}
+
+type GetShop200JSONResponse Shop
+
+func (response GetShop200JSONResponse) VisitGetShopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShopdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetShopdefaultJSONResponse) VisitGetShopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShopMenuRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+}
+
+type GetShopMenuResponseObject interface {
+	VisitGetShopMenuResponse(w http.ResponseWriter) error
+}
+
+type GetShopMenu200JSONResponse ShopMenu
+
+func (response GetShopMenu200JSONResponse) VisitGetShopMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShopMenudefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetShopMenudefaultJSONResponse) VisitGetShopMenuResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// CreateBrand 開店：建立品牌與第一家門市
@@ -1344,6 +2509,12 @@ type StrictServerInterface interface {
 	// UpdateLocation 修改門市名稱（管理者）
 	// (PATCH /brands/{brand}/locations/{location})
 	UpdateLocation(ctx context.Context, request UpdateLocationRequestObject) (UpdateLocationResponseObject, error)
+	// GetAvailability 門市的供應狀態
+	// (GET /brands/{brand}/locations/{location}/availability)
+	GetAvailability(ctx context.Context, request GetAvailabilityRequestObject) (GetAvailabilityResponseObject, error)
+	// SetAvailability 設定供應狀態
+	// (PUT /brands/{brand}/locations/{location}/availability/{item})
+	SetAvailability(ctx context.Context, request SetAvailabilityRequestObject) (SetAvailabilityResponseObject, error)
 	// ListMembers 成員列表（管理者）
 	// (GET /brands/{brand}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -1353,6 +2524,33 @@ type StrictServerInterface interface {
 	// UpdateMember 修改成員的角色與門市（管理者）
 	// (PUT /brands/{brand}/members/{member})
 	UpdateMember(ctx context.Context, request UpdateMemberRequestObject) (UpdateMemberResponseObject, error)
+	// GetMenu 整份菜單
+	// (GET /brands/{brand}/menu)
+	GetMenu(ctx context.Context, request GetMenuRequestObject) (GetMenuResponseObject, error)
+	// CreateMenuCategory 新增分類（管理者）
+	// (POST /brands/{brand}/menu/categories)
+	CreateMenuCategory(ctx context.Context, request CreateMenuCategoryRequestObject) (CreateMenuCategoryResponseObject, error)
+	// DeleteMenuCategory 刪除沒有餐點的分類（管理者）
+	// (DELETE /brands/{brand}/menu/categories/{category})
+	DeleteMenuCategory(ctx context.Context, request DeleteMenuCategoryRequestObject) (DeleteMenuCategoryResponseObject, error)
+	// RenameMenuCategory 修改分類名稱（管理者）
+	// (PUT /brands/{brand}/menu/categories/{category})
+	RenameMenuCategory(ctx context.Context, request RenameMenuCategoryRequestObject) (RenameMenuCategoryResponseObject, error)
+	// CreateImageUpload 取得圖片的上傳網址（管理者）
+	// (POST /brands/{brand}/menu/images)
+	CreateImageUpload(ctx context.Context, request CreateImageUploadRequestObject) (CreateImageUploadResponseObject, error)
+	// CreateMenuItem 新增餐點（管理者）
+	// (POST /brands/{brand}/menu/items)
+	CreateMenuItem(ctx context.Context, request CreateMenuItemRequestObject) (CreateMenuItemResponseObject, error)
+	// DeleteMenuItem 刪除餐點（管理者）
+	// (DELETE /brands/{brand}/menu/items/{item})
+	DeleteMenuItem(ctx context.Context, request DeleteMenuItemRequestObject) (DeleteMenuItemResponseObject, error)
+	// UpdateMenuItem 儲存餐點（管理者）
+	// (PUT /brands/{brand}/menu/items/{item})
+	UpdateMenuItem(ctx context.Context, request UpdateMenuItemRequestObject) (UpdateMenuItemResponseObject, error)
+	// OrderMenu 調整順序（管理者）
+	// (PUT /brands/{brand}/menu/order)
+	OrderMenu(ctx context.Context, request OrderMenuRequestObject) (OrderMenuResponseObject, error)
 	// GetHealthz 健康檢查
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
@@ -1365,6 +2563,12 @@ type StrictServerInterface interface {
 	// GetMe 登入的人屬於哪些品牌
 	// (GET /me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetShop 品牌與門市
+	// (GET /shops/{brand})
+	GetShop(ctx context.Context, request GetShopRequestObject) (GetShopResponseObject, error)
+	// GetShopMenu 門市的菜單
+	// (GET /shops/{brand}/locations/{location}/menu)
+	GetShopMenu(ctx context.Context, request GetShopMenuRequestObject) (GetShopMenuResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -1707,6 +2911,79 @@ func (sh *strictHandler) UpdateLocation(ctx *gin.Context, brand BrandSlug, locat
 	}
 }
 
+// GetAvailability operation middleware
+func (sh *strictHandler) GetAvailability(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request GetAvailabilityRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetAvailability(ctx, request.(GetAvailabilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAvailability")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetAvailabilityResponseObject); ok {
+		if err := validResponse.VisitGetAvailabilityResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAvailability operation middleware
+func (sh *strictHandler) SetAvailability(ctx *gin.Context, brand BrandSlug, location LocationSlug, item ItemId) {
+	var request SetAvailabilityRequestObject
+
+	request.Brand = brand
+	request.Location = location
+	request.Item = item
+
+	var body SetAvailabilityJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.SetAvailability(ctx, request.(SetAvailabilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAvailability")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SetAvailabilityResponseObject); ok {
+		if err := validResponse.VisitSetAvailabilityResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMembers operation middleware
 func (sh *strictHandler) ListMembers(ctx *gin.Context, brand BrandSlug) {
 	var request ListMembersRequestObject
@@ -1798,6 +3075,352 @@ func (sh *strictHandler) UpdateMember(ctx *gin.Context, brand BrandSlug, member 
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(UpdateMemberResponseObject); ok {
 		if err := validResponse.VisitUpdateMemberResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMenu operation middleware
+func (sh *strictHandler) GetMenu(ctx *gin.Context, brand BrandSlug) {
+	var request GetMenuRequestObject
+
+	request.Brand = brand
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetMenu(ctx, request.(GetMenuRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMenu")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetMenuResponseObject); ok {
+		if err := validResponse.VisitGetMenuResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMenuCategory operation middleware
+func (sh *strictHandler) CreateMenuCategory(ctx *gin.Context, brand BrandSlug) {
+	var request CreateMenuCategoryRequestObject
+
+	request.Brand = brand
+
+	var body CreateMenuCategoryJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateMenuCategory(ctx, request.(CreateMenuCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMenuCategory")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateMenuCategoryResponseObject); ok {
+		if err := validResponse.VisitCreateMenuCategoryResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteMenuCategory operation middleware
+func (sh *strictHandler) DeleteMenuCategory(ctx *gin.Context, brand BrandSlug, category CategoryId) {
+	var request DeleteMenuCategoryRequestObject
+
+	request.Brand = brand
+	request.Category = category
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DeleteMenuCategory(ctx, request.(DeleteMenuCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMenuCategory")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteMenuCategoryResponseObject); ok {
+		if err := validResponse.VisitDeleteMenuCategoryResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameMenuCategory operation middleware
+func (sh *strictHandler) RenameMenuCategory(ctx *gin.Context, brand BrandSlug, category CategoryId) {
+	var request RenameMenuCategoryRequestObject
+
+	request.Brand = brand
+	request.Category = category
+
+	var body RenameMenuCategoryJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.RenameMenuCategory(ctx, request.(RenameMenuCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameMenuCategory")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RenameMenuCategoryResponseObject); ok {
+		if err := validResponse.VisitRenameMenuCategoryResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateImageUpload operation middleware
+func (sh *strictHandler) CreateImageUpload(ctx *gin.Context, brand BrandSlug) {
+	var request CreateImageUploadRequestObject
+
+	request.Brand = brand
+
+	var body CreateImageUploadJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateImageUpload(ctx, request.(CreateImageUploadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateImageUpload")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateImageUploadResponseObject); ok {
+		if err := validResponse.VisitCreateImageUploadResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMenuItem operation middleware
+func (sh *strictHandler) CreateMenuItem(ctx *gin.Context, brand BrandSlug) {
+	var request CreateMenuItemRequestObject
+
+	request.Brand = brand
+
+	var body CreateMenuItemJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateMenuItem(ctx, request.(CreateMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateMenuItemResponseObject); ok {
+		if err := validResponse.VisitCreateMenuItemResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteMenuItem operation middleware
+func (sh *strictHandler) DeleteMenuItem(ctx *gin.Context, brand BrandSlug, item ItemId) {
+	var request DeleteMenuItemRequestObject
+
+	request.Brand = brand
+	request.Item = item
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DeleteMenuItem(ctx, request.(DeleteMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteMenuItemResponseObject); ok {
+		if err := validResponse.VisitDeleteMenuItemResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMenuItem operation middleware
+func (sh *strictHandler) UpdateMenuItem(ctx *gin.Context, brand BrandSlug, item ItemId) {
+	var request UpdateMenuItemRequestObject
+
+	request.Brand = brand
+	request.Item = item
+
+	var body UpdateMenuItemJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateMenuItem(ctx, request.(UpdateMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateMenuItemResponseObject); ok {
+		if err := validResponse.VisitUpdateMenuItemResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OrderMenu operation middleware
+func (sh *strictHandler) OrderMenu(ctx *gin.Context, brand BrandSlug) {
+	var request OrderMenuRequestObject
+
+	request.Brand = brand
+
+	var body OrderMenuJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.OrderMenu(ctx, request.(OrderMenuRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OrderMenu")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(OrderMenuResponseObject); ok {
+		if err := validResponse.VisitOrderMenuResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -1937,62 +3560,138 @@ func (sh *strictHandler) GetMe(ctx *gin.Context) {
 	}
 }
 
+// GetShop operation middleware
+func (sh *strictHandler) GetShop(ctx *gin.Context, brand BrandSlug) {
+	var request GetShopRequestObject
+
+	request.Brand = brand
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetShop(ctx, request.(GetShopRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetShop")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetShopResponseObject); ok {
+		if err := validResponse.VisitGetShopResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetShopMenu operation middleware
+func (sh *strictHandler) GetShopMenu(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request GetShopMenuRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetShopMenu(ctx, request.(GetShopMenuRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetShopMenu")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetShopMenuResponseObject); ok {
+		if err := validResponse.VisitGetShopMenuResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"NPHfAQA=",
+	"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",
+	"vuF/DAA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -51,6 +51,15 @@ func withSetting(ctx context.Context, db Beginner, name, value string, fn func(t
 // ViolatesUnique 回報 err 是否違反指定的唯一性限制，用來把「重複」轉成看得懂的錯誤。
 // 先查詢再新增擋不住兩個人同時送出，所以一律由資料庫的限制判斷。
 func ViolatesUnique(err error, constraint string) bool {
+	return violates(err, "23505", constraint)
+}
+
+// ViolatesForeignKey 回報 err 是否違反指定的外鍵：參照的資料不存在，或還有別的資料參照它。
+func ViolatesForeignKey(err error, constraint string) bool {
+	return violates(err, "23503", constraint)
+}
+
+func violates(err error, code, constraint string) bool {
 	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
+	return errors.As(err, &pgErr) && pgErr.Code == code && pgErr.ConstraintName == constraint
 }

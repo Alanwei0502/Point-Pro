@@ -33,7 +33,9 @@
   "Common": {
     "loading": "載入中⋯",
     "edit": "編輯",
-    "save": "儲存"
+    "save": "儲存",
+    "delete": "刪除",
+    "deleteConfirm": "確定要刪除「{name}」嗎？這個動作無法復原。"
   },
   "Onboarding": {
     "title": "建立你的品牌",
@@ -55,7 +57,8 @@
     "locations": "門市",
     "switchBrand": "切換品牌",
     "members": "成員",
-    "activity": "操作紀錄"
+    "activity": "操作紀錄",
+    "menu": "菜單"
   },
   "Locations": {
     "title": "門市",
@@ -68,7 +71,8 @@
     "empty": "你還沒有被指派到任何門市，請聯絡管理者。"
   },
   "LocationHome": {
-    "empty": "這家門市還沒有可以管理的內容。"
+    "title": "總覽",
+    "guestMenu": "顧客看到的菜單："
   },
   "NotFound": {
     "title": "找不到這個頁面",
@@ -89,7 +93,14 @@
     "last_admin": "品牌至少要有一位管理者，請先指定另一位管理者。",
     "unknown_location": "有門市已經不存在，請重新整理。",
     "already_member": "你已經是這個品牌的成員。",
-    "invitation_invalid": "邀請連結無效、過期或已經使用過，請對方重新邀請。"
+    "invitation_invalid": "邀請連結無效、過期或已經使用過，請對方重新邀請。",
+    "category_not_empty": "分類裡還有餐點，請先移動或刪除餐點。",
+    "unknown_category": "這個分類已經不存在，請重新整理。",
+    "menu_changed": "菜單剛剛被修改過，請重新整理。",
+    "option_group_range": "「最多選」不能超過選項的數量，也不能比「最少選」少。",
+    "invalid_image": "這張圖片不能使用，請重新上傳。",
+    "image_too_large": "圖片不能超過 5 MB。",
+    "upload_failed": "圖片上傳失敗，請再試一次。"
   },
   "Members": {
     "title": "成員",
@@ -136,5 +147,57 @@
     "title": "加入 {brand}",
     "description": "你會以「{name}」的名稱成為{role}。",
     "accept": "接受邀請"
+  },
+  "LocationNav": {
+    "label": "{name} 的選單",
+    "overview": "總覽",
+    "menu": "供應狀態"
+  },
+  "Menu": {
+    "title": "菜單",
+    "empty": "先新增一個分類，再加入餐點。",
+    "emptyCategory": "這個分類還沒有餐點。",
+    "addCategory": "新增分類",
+    "editCategory": "編輯分類",
+    "deleteCategory": "刪除分類",
+    "categoryName": "分類名稱",
+    "addItem": "新增餐點",
+    "deleteItem": "刪除餐點",
+    "moveUp": "把「{name}」往上移",
+    "moveDown": "把「{name}」往下移",
+    "itemName": "餐點名稱",
+    "category": "分類",
+    "price": "價格（元）",
+    "description": "說明",
+    "image": "圖片",
+    "imageHint": "JPEG、PNG 或 WebP，最多 5 MB。",
+    "uploading": "上傳中⋯",
+    "removeImage": "移除圖片",
+    "optionGroups": "選項群組",
+    "optionGroupsHint": "例如「辣度」必選 1 個，或「加料」最多選 3 個。最少選 0 個代表可以不選。",
+    "groupName": "群組名稱",
+    "minSelect": "最少選",
+    "maxSelect": "最多選",
+    "addGroup": "新增選項群組",
+    "removeGroup": "移除群組",
+    "optionName": "選項名稱",
+    "priceDelta": "加價（元）",
+    "addOption": "新增選項",
+    "removeOption": "移除"
+  },
+  "Availability": {
+    "title": "供應狀態",
+    "hint": "只影響這家門市。售完的餐點仍會顯示但不能點，不供應的餐點顧客看不到。",
+    "empty": "品牌菜單還沒有餐點。",
+    "of": "「{name}」的供應狀態",
+    "available": "供應中",
+    "sold_out": "售完",
+    "hidden": "不供應"
+  },
+  "Shop": {
+    "chooseLocation": "選擇門市",
+    "menu": "看菜單",
+    "soldOut": "售完",
+    "emptyMenu": "菜單準備中。"
   }
 }

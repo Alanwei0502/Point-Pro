@@ -19,6 +19,10 @@ tags:
     description: 成員與邀請
   - name: audit
     description: 稽核紀錄
+  - name: menu
+    description: 菜單與供應狀態
+  - name: shop
+    description: 顧客頁面，不需要登入
 paths:
   /healthz:
     get:
@@ -313,8 +317,275 @@ paths:
                 $ref: "#/components/schemas/AcceptedInvitation"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/menu:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: getMenu
+      summary: 整份菜單
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 菜單
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Menu"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/order:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    put:
+      operationId: orderMenu
+      summary: 調整順序（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuOrder"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/categories:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: createMenuCategory
+      summary: 新增分類（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/categories/{category}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/CategoryId"
+    put:
+      operationId: renameMenuCategory
+      summary: 修改分類名稱（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteMenuCategory
+      summary: 刪除沒有餐點的分類（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/items:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: createMenuItem
+      summary: 新增餐點（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuItemInput"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/items/{item}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/ItemId"
+    put:
+      operationId: updateMenuItem
+      summary: 儲存餐點（管理者）
+      description: 選項群組會以送來的內容整組取代。
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuItemInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteMenuItem
+      summary: 刪除餐點（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/images:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: createImageUpload
+      summary: 取得圖片的上傳網址（管理者）
+      description: 用 PUT 把檔案上傳到 uploadUrl，Content-Type 要和這裡送出的相同。
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUploadInput"
+      responses:
+        "200":
+          description: 上傳網址，5 分鐘內有效
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageUpload"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/availability:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getAvailability
+      summary: 門市的供應狀態
+      description: 只列出不是供應中的餐點。
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 供應狀態
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ItemAvailability"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/availability/{item}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/ItemId"
+    put:
+      operationId: setAvailability
+      summary: 設定供應狀態
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /shops/{brand}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: getShop
+      summary: 品牌與門市
+      tags: [shop]
+      responses:
+        "200":
+          description: 品牌
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shop"
+        default:
+          $ref: "#/components/responses/Error"
+  /shops/{brand}/locations/{location}/menu:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getShopMenu
+      summary: 門市的菜單
+      tags: [shop]
+      responses:
+        "200":
+          description: 菜單
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopMenu"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    CategoryId:
+      name: category
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ItemId:
+      name: item
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     MemberId:
       name: member
       in: path
@@ -543,6 +814,237 @@ components:
           type: object
           additionalProperties:
             type: string
+    Price:
+      type: integer
+      minimum: 0
+      maximum: 1000000
+      description: 新台幣，整數元。
+      example: 120
+    Availability:
+      type: string
+      enum: [available, sold_out, hidden]
+      description: 供應中、售完、不供應。
+    Created:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+    MenuOption:
+      type: object
+      required: [id, name, priceDelta]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        priceDelta:
+          $ref: "#/components/schemas/Price"
+    MenuOptionGroup:
+      type: object
+      required: [id, name, minSelect, maxSelect, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        minSelect:
+          type: integer
+        maxSelect:
+          type: integer
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuOption"
+    MenuItem:
+      type: object
+      required: [id, name, description, price, optionGroups]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          $ref: "#/components/schemas/Price"
+        optionGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuOptionGroup"
+        imageKey:
+          type: string
+        imageUrl:
+          type: string
+    MenuCategory:
+      type: object
+      required: [id, name, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItem"
+    Menu:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuCategory"
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+    MenuOrder:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        categoryId:
+          type: string
+          format: uuid
+          description: 有帶就是調整這個分類底下的餐點，沒有就是調整分類。
+    MenuOptionInput:
+      type: object
+      required: [name, priceDelta]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        priceDelta:
+          $ref: "#/components/schemas/Price"
+        id:
+          type: string
+          format: uuid
+          description: 原有的 ID；新增的不用帶。
+    MenuOptionGroupInput:
+      type: object
+      required: [name, minSelect, maxSelect, options]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        minSelect:
+          type: integer
+          minimum: 0
+          maximum: 50
+        maxSelect:
+          type: integer
+          minimum: 1
+          maximum: 50
+        options:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/MenuOptionInput"
+        id:
+          type: string
+          format: uuid
+          description: 原有的 ID；新增的不用帶。
+    MenuItemInput:
+      type: object
+      required: [categoryId, name, description, price, optionGroups]
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/Name"
+        description:
+          type: string
+          maxLength: 500
+        price:
+          $ref: "#/components/schemas/Price"
+        optionGroups:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/MenuOptionGroupInput"
+        imageKey:
+          type: string
+          maxLength: 200
+    ImageUploadInput:
+      type: object
+      required: [contentType, size]
+      properties:
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        size:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+          description: 檔案大小（bytes），最多 5 MB。
+    ImageUpload:
+      type: object
+      required: [uploadUrl, imageKey, imageUrl]
+      properties:
+        uploadUrl:
+          type: string
+        imageKey:
+          type: string
+          description: 儲存餐點時帶上的值。
+        imageUrl:
+          type: string
+    ItemAvailability:
+      type: object
+      required: [itemId, availability]
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        availability:
+          $ref: "#/components/schemas/Availability"
+    AvailabilityInput:
+      type: object
+      required: [availability]
+      properties:
+        availability:
+          $ref: "#/components/schemas/Availability"
+    Shop:
+      type: object
+      required: [name, locations]
+      properties:
+        name:
+          type: string
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Location"
+    ShopMenu:
+      type: object
+      required: [brandName, locationName, categories, soldOutItemIds]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuCategory"
+        soldOutItemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

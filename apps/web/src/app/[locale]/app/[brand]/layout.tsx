@@ -31,6 +31,9 @@ export default async function BrandLayout({ children, params }: LayoutProps<"/[l
           </NavLink>
           {brand.role === "admin" && (
             <>
+              <NavLink href={`/${slug}/menu`} segment="menu">
+                {t("Nav.menu")}
+              </NavLink>
               <NavLink href={`/${slug}/members`} segment="members">
                 {t("Nav.members")}
               </NavLink>

@@ -35,6 +35,11 @@ var businessTables = map[string]string{
 	"invitations":          "brand_id",
 	"invitation_locations": "brand_id",
 	"audit_logs":           "brand_id",
+	"menu_categories":      "brand_id",
+	"menu_items":           "brand_id",
+	"option_groups":        "brand_id",
+	"options":              "brand_id",
+	"location_menu_items":  "brand_id",
 }
 
 func TestBrandIsolation(t *testing.T) {
@@ -295,6 +300,12 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	invitationID := uuid.New()
 	batch.Queue("INSERT INTO invitations (id, brand_id, token_hash, role, display_name, expires_at) VALUES ($1, $2, $3, 'manager', 'x', now())", invitationID, b.id, []byte(slug))
 	batch.Queue("INSERT INTO invitation_locations (brand_id, invitation_id, location_id) VALUES ($1, $2, $3)", b.id, invitationID, b.locationID)
+	categoryID, itemID, groupID := uuid.New(), uuid.New(), uuid.New()
+	batch.Queue("INSERT INTO menu_categories (id, brand_id, name) VALUES ($1, $2, 'x')", categoryID, b.id)
+	batch.Queue("INSERT INTO menu_items (id, brand_id, category_id, name, price) VALUES ($1, $2, $3, 'x', 1)", itemID, b.id, categoryID)
+	batch.Queue("INSERT INTO option_groups (id, brand_id, menu_item_id, name, min_select, max_select, position) VALUES ($1, $2, $3, 'x', 0, 1, 0)", groupID, b.id, itemID)
+	batch.Queue("INSERT INTO options (id, brand_id, option_group_id, name, price_delta, position) VALUES (uuidv7(), $1, $2, 'x', 0, 0)", b.id, groupID)
+	batch.Queue("INSERT INTO location_menu_items (brand_id, location_id, menu_item_id, availability) VALUES ($1, $2, $3, 'sold_out')", b.id, b.locationID, itemID)
 	if err := admin.SendBatch(t.Context(), batch).Close(); err != nil {
 		t.Fatalf("準備品牌 %s 的資料失敗：%v", slug, err)
 	}
