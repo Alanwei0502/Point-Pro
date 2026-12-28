@@ -105,6 +105,7 @@ export async function ReservationsView({ via, brand, location, date, href }: Pro
                     triggerProps={{ variant: "ghost", size: "sm" }}
                     title={t("Reservations.noShow")}
                     submit={t("Reservations.noShow")}
+                    subject={`${clock(r.startsAt)} ${r.name}`}
                     action={markNoShow.bind(null, via, brand, location, r.id)}
                   >
                     <p className="text-sm">{t("Reservations.noShowConfirm", { name: r.name })}</p>
@@ -115,6 +116,7 @@ export async function ReservationsView({ via, brand, location, date, href }: Pro
                     title={t("Booking.cancel")}
                     submit={t("Booking.cancel")}
                     submitProps={{ variant: "destructive" }}
+                    subject={`${clock(r.startsAt)} ${r.name}`}
                     action={cancelReservation.bind(null, via, brand, location, r.id)}
                   >
                     <p className="text-sm">{t("Reservations.cancelConfirm", { name: r.name })}</p>

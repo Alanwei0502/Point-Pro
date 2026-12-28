@@ -6,9 +6,12 @@ import { FormDialog } from "@/components/forms/form-dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
+import { titled } from "@/lib/page-title";
 
 import { deleteTable, removeLinePay, saveLinePay, saveRules, saveTable } from "./actions";
 import { HoursField } from "./hours-field";
+
+export const generateMetadata = titled("LocationNav.settings");
 
 export default async function SettingsPage({ params }: PageProps<"/[locale]/app/[brand]/[location]/settings">) {
   const { brand, location } = await params;
@@ -64,6 +67,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
                   triggerProps={{ variant: "ghost", size: "sm" }}
                   title={t("Settings.editTable")}
                   submit={t("Common.save")}
+                  subject={table.name}
                   action={saveTable.bind(null, brand, location, table.id)}
                 >
                   {tableFields(table)}
@@ -74,6 +78,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
                   title={t("Settings.deleteTable")}
                   submit={t("Common.delete")}
                   submitProps={{ variant: "destructive" }}
+                  subject={table.name}
                   action={deleteTable.bind(null, brand, location, table.id)}
                 >
                   <p className="text-sm">{t("Common.deleteConfirm", { name: table.name })}</p>
@@ -89,7 +94,11 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
           <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.rules")}</h2>
           <p className="text-sm text-muted-foreground">{t("Settings.rulesHint", { zone: rules.timeZone })}</p>
         </div>
-        <ActionForm action={saveRules.bind(null, brand, location)} className="flex flex-col gap-4">
+        <ActionForm
+          action={saveRules.bind(null, brand, location)}
+          successMessage={t("Common.saved")}
+          className="flex flex-col gap-4"
+        >
           <HoursField initial={rules.hours} />
           <Field name="slotMinutes" label={t("Settings.slotMinutes")}>
             <NativeSelect id="slotMinutes" name="slotMinutes" defaultValue={rules.slotMinutes}>

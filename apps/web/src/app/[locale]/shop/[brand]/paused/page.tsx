@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { api } from "@/lib/api/client";
+import { titled } from "@/lib/page-title";
 
-export const metadata: Metadata = { robots: { index: false } };
+export const generateMetadata = titled("Shop.pausedTitle", { robots: { index: false } });
 
 // 品牌停用時，顧客的所有頁面都會轉到這裡（見 lib/api/load.ts）。
 export default async function PausedPage({ params }: PageProps<"/[locale]/shop/[brand]/paused">) {

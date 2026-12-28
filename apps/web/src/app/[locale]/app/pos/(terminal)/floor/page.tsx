@@ -7,7 +7,10 @@ import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { clockFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
+import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
+
+export const generateMetadata = titled("Pos.floor");
 
 // 門市現場：哪些桌子有人、哪些來客還在等餐。
 export default async function FloorPage() {

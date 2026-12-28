@@ -35,7 +35,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
   return (
     <article className="rounded-lg border">
       <header className="flex flex-wrap items-baseline gap-x-3 border-b p-3">
-        <h3 className="text-lg font-semibold">#{order.number}</h3>
+        <h2 className="text-lg font-semibold">#{order.number}</h2>
         {where && <span className="font-medium">{where}</span>}
         <span className="ml-auto text-sm text-muted-foreground">
           {format.dateTime(new Date(order.createdAt), { ...clockFormat, timeZone })} · {order.placedBy ?? t("byGuest")}
@@ -65,7 +65,8 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
                     {!order.paid && (
                       <FormDialog
                         trigger={t("cancel")}
-                        triggerProps={{ variant: "ghost", size: "sm", "aria-label": t("cancelOf", { name: item.name }) }}
+                        triggerProps={{ variant: "ghost", size: "sm" }}
+                        subject={item.name}
                         title={t("cancelOf", { name: item.name })}
                         submit={t("cancel")}
                         submitProps={{ variant: "destructive" }}

@@ -5,8 +5,11 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput, slugInput } from "@/components/forms/field";
 import { env } from "@/lib/env";
 import { getMe } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
 
 import { createBrand } from "./actions";
+
+export const generateMetadata = titled("Onboarding.title");
 
 export default async function OnboardingPage() {
   const [t] = await Promise.all([getTranslations("Onboarding"), getMe()]);

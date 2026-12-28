@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
+import { titled } from "@/lib/page-title";
 
 import { cancelMyReservation } from "./actions";
 
 // 網址本身就是憑證：不讓搜尋引擎收錄，也不把網址帶給外部網站。
-export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
+export const generateMetadata = titled("Shop.book", { robots: { index: false }, referrer: "no-referrer" });
 
 export default async function MyReservationPage({ params }: PageProps<"/[locale]/shop/[brand]/r/[token]">) {
   const { token } = await params;

@@ -26,6 +26,7 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  --color-field: var(--field);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -69,6 +70,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
+  /* 輸入框與勾選框的外框，和背景的對比至少 3:1，才看得出哪裡可以填。 */
+  --field: oklch(0.64 0 0);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -105,6 +108,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
+  --field: oklch(0.54 0 0);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -131,7 +135,29 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind 4 的按鈕預設是箭頭游標。 */
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  label:has(input:is([type="radio"], [type="checkbox"]):not(:disabled)),
+  input:is([type="radio"], [type="checkbox"], [type="file"]):not(:disabled),
+  input[type="file"]::file-selector-button {
+    cursor: pointer;
+  }
   .switching-theme * {
     transition: none !important;
+  }
+}
+
+/* 系統設定了「減少動態效果」的人。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

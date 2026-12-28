@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server";
 
+import { titled } from "@/lib/page-title";
 import { shopUrl } from "@/lib/shop-url";
+
+export const generateMetadata = titled("LocationNav.overview");
 
 export default async function LocationPage({ params }: PageProps<"/[locale]/app/[brand]/[location]">) {
   const [{ brand, location }, t] = await Promise.all([params, getTranslations("LocationHome")]);

@@ -4,7 +4,10 @@ import { ButtonLink } from "@/components/button-link";
 import { OrderCard } from "@/features/orders/order-card";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
+import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
+
+export const generateMetadata = titled("Orders.title");
 
 // 還沒上完的訂單，先點的在前面。
 export default async function OrdersPage() {

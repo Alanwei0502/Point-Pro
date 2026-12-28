@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { CategoryNav, categoryAnchor } from "@/components/category-nav";
 import { MenuImage } from "@/components/menu-image";
 import { Badge } from "@/components/ui/badge";
 import { twd } from "@/lib/money";
@@ -30,8 +31,9 @@ export default async function ShopMenuPage({ params }: Props) {
         <h1 className="text-3xl font-semibold tracking-tight">{menu.locationName}</h1>
       </header>
       {menu.categories.length === 0 && <p className="text-muted-foreground">{t("emptyMenu")}</p>}
+      <CategoryNav categories={menu.categories} />
       {menu.categories.map((c) => (
-        <section key={c.id} className="flex flex-col gap-3">
+        <section key={c.id} {...categoryAnchor(c)}>
           <h2 className="text-xl font-semibold">{c.name}</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {c.items.map((item) => (

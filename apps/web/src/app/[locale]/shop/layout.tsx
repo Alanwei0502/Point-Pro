@@ -9,10 +9,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export default function ShopLayout({ children }: LayoutProps<"/[locale]/shop">) {
   return (
     <Suspense fallback={<Loading />}>
-      <div className="mx-auto flex w-full max-w-3xl justify-end gap-2 px-4 pt-4">
+      <header className="mx-auto flex w-full max-w-3xl justify-end gap-2 px-4 pt-4">
         <LocaleSwitcher />
         <ThemeToggle />
-      </div>
+      </header>
       {children}
     </Suspense>
   );

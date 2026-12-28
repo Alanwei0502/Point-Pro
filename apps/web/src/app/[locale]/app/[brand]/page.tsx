@@ -5,12 +5,15 @@ import { Field, nameInput, slugInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getBrand } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
 
 import { createLocation, renameLocation } from "./actions";
 
+export const generateMetadata = titled("Locations.title");
+
 export default async function LocationsPage({ params }: PageProps<"/[locale]/app/[brand]">) {
   const { brand: slug } = await params;
-  const [brand, t] = await Promise.all([getBrand(slug), getTranslations("Locations")]);
+  const [brand, t, common] = await Promise.all([getBrand(slug), getTranslations("Locations"), getTranslations("Common")]);
   const isAdmin = brand.role === "admin";
 
   return (
@@ -32,7 +35,9 @@ export default async function LocationsPage({ params }: PageProps<"/[locale]/app
             <TableRow>
               <TableHead>{t("name")}</TableHead>
               <TableHead>{t("slug")}</TableHead>
-              <TableHead />
+              <TableHead>
+                <span className="sr-only">{common("actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -51,6 +56,7 @@ export default async function LocationsPage({ params }: PageProps<"/[locale]/app
                       triggerProps={{ variant: "ghost", size: "sm" }}
                       title={t("rename")}
                       submit={t("save")}
+                      subject={l.name}
                       action={renameLocation.bind(null, slug, l.slug)}
                     >
                       <Field name="name" label={t("name")} defaultValue={l.name} {...nameInput} />

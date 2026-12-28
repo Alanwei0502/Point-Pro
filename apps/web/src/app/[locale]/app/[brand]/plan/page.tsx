@@ -7,8 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
 
 import { openStripe } from "./actions";
+
+export const generateMetadata = titled("Plan.title");
 
 export default async function PlanPage({ params, searchParams }: PageProps<"/[locale]/app/[brand]/plan">) {
   const [{ brand: slug }, { subscribed }] = await Promise.all([params, searchParams]);

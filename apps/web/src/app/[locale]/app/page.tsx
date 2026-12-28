@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { AccountMenu } from "@/components/account-menu";
 import { Badge } from "@/components/ui/badge";
 import { getMe } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
+
+export const generateMetadata = titled("AppHome.chooseBrand");
 
 // 後台首頁：沒有品牌就去開店，只有一個就直接進去，多個才需要選擇。
 export default async function AppHomePage() {

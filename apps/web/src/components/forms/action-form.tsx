@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "cn";
+import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
@@ -9,6 +11,7 @@ import {
   useActionState,
   useEffect,
   useRef,
+  useState,
 } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -22,11 +25,14 @@ type Props = Omit<ComponentProps<"form">, "action" | "onSubmit"> & {
   onSuccess?: (state: ActionState) => void;
   // 成功後清空欄位，用在可以連續新增的表單。
   resetOnSuccess?: boolean;
+  // 成功後畫面沒有其他變化時，要告訴使用者已經存好了。
+  successMessage?: string;
 };
 
 // 呼叫 Server Action 的表單：顯示錯誤訊息，送出期間停用按鈕。
-export function ActionForm({ action, onSuccess, resetOnSuccess, children, ...props }: Props) {
+export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, children, ...props }: Props) {
   const [state, dispatch, pending] = useActionState(action, {});
+  const [edited, setEdited] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const success = useRef(onSuccess);
   useEffect(() => {
@@ -41,15 +47,31 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, children, ...pro
     }
   }, [state, resetOnSuccess]);
 
+  // 又改了內容就不再顯示「已儲存」。
+  const succeeded = successMessage && state.succeededAt && !pending && !edited;
+
   return (
     <PendingContext value={pending}>
       <form
         ref={form}
+        // JavaScript 還沒載入就送出時，瀏覽器預設會把欄位（例如 PIN）放進網址。
+        method="post"
+        onInput={() => setEdited(true)}
+        onClick={(event) => {
+          // 新增或移除一列的按鈕也是修改，但不會觸發 input。
+          if ((event.target as Element).closest('button[type="button"]')) {
+            setEdited(true);
+          }
+        }}
         {...props}
         // 不用 <form action={dispatch}>：React 會在執行完後清空所有欄位，
         // 送出失敗時使用者就得全部重填。
         onSubmit={(event) => {
           event.preventDefault();
+          if (pending) {
+            return;
+          }
+          setEdited(false);
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           const data = new FormData(event.currentTarget, submitter);
           startTransition(() => dispatch(data));
@@ -57,16 +79,32 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, children, ...pro
       >
         {children}
         <FormError code={state.error} />
+        {successMessage && (
+          // 外層一直都在，內容改變時螢幕閱讀器才會唸出來。
+          <p role="status" className={succeeded ? "text-sm" : "sr-only"}>
+            {succeeded && successMessage}
+          </p>
+        )}
       </form>
     </PendingContext>
   );
 }
 
-export function SubmitButton({ children, disabled, ...props }: ComponentProps<typeof Button>) {
+export function SubmitButton({ children, disabled, className, ...props }: ComponentProps<typeof Button>) {
   const pending = use(PendingContext);
   return (
-    <Button type="submit" disabled={pending || disabled} {...props}>
-      {children}
+    <Button
+      type="submit"
+      disabled={pending || disabled}
+      // 送出期間仍然可以有焦點，否則用鍵盤的人會被丟回頁首。
+      focusableWhenDisabled={pending}
+      aria-busy={pending}
+      className={cn("relative", className)}
+      {...props}
+    >
+      {/* 文字留著但看不見：按鈕寬度不變，螢幕閱讀器也還讀得到名稱。 */}
+      <span className={cn("inline-flex items-center gap-1.5", pending && "opacity-0")}>{children}</span>
+      {pending && <LoaderCircle aria-hidden className="absolute animate-spin" />}
     </Button>
   );
 }

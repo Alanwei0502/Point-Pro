@@ -12,9 +12,12 @@ import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { clockFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
+import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
 
 import { createOrderLink, endVisit } from "../../actions";
+
+export const generateMetadata = titled("Visit.title");
 
 export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos/visits/[visit]">) {
   const [{ brand, location }, { visit: id }] = await Promise.all([getTerminal(), params]);

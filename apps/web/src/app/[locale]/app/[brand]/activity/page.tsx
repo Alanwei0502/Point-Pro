@@ -6,6 +6,9 @@ import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
 import { twd } from "@/lib/money";
+import { titled } from "@/lib/page-title";
+
+export const generateMetadata = titled("Activity.title");
 
 export default async function ActivityPage({ params }: PageProps<"/[locale]/app/[brand]/activity">) {
   const { brand: slug } = await params;

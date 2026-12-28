@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AccountMenu } from "@/components/account-menu";
 import { NavLink } from "@/components/nav-link";
+import { SkipLink } from "@/components/skip-link";
 import { SuspendedNotice } from "@/components/suspended-notice";
 import { getBrand, getMe } from "@/lib/brand";
 
@@ -12,6 +13,7 @@ export default async function BrandLayout({ children, params }: LayoutProps<"/[l
 
   return (
     <div className="flex flex-1 flex-col">
+      <SkipLink />
       <header className="border-b">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
           <div className="flex items-baseline gap-3">
@@ -55,7 +57,9 @@ export default async function BrandLayout({ children, params }: LayoutProps<"/[l
         </nav>
       </header>
       {brand.suspended && <SuspendedNotice />}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none">
+        {children}
+      </main>
     </div>
   );
 }
