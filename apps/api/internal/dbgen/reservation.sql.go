@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const anonymizeOrders = `-- name: AnonymizeOrders :one
+SELECT anonymize_orders($1)::bigint AS affected
+`
+
+func (q *Queries) AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, anonymizeOrders, createdBefore)
+	var affected int64
+	err := row.Scan(&affected)
+	return affected, err
+}
+
 const anonymizeReservations = `-- name: AnonymizeReservations :one
 SELECT anonymize_reservations($1)::bigint AS affected
 `
@@ -278,9 +289,10 @@ func (q *Queries) HoldTables(ctx context.Context, arg HoldTablesParams) error {
 }
 
 const listHolds = `-- name: ListHolds :many
-SELECT table_id, lower(period)::timestamptz AS starts_at, upper(period)::timestamptz AS ends_at
+SELECT table_id, lower(period)::timestamptz AS starts_at, ends_at
 FROM table_holds
 WHERE location_id = $1
+  AND ends_at > $2::timestamptz
   AND period && tstzrange($2::timestamptz, $3::timestamptz)
 `
 
@@ -296,7 +308,7 @@ type ListHoldsRow struct {
 	EndsAt   time.Time
 }
 
-// 和指定時間範圍重疊的桌位佔用。
+// 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
 func (q *Queries) ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error) {
 	rows, err := q.db.Query(ctx, listHolds, arg.LocationID, arg.FromTime, arg.UntilTime)
 	if err != nil {
@@ -342,6 +354,38 @@ func (q *Queries) ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOverdueTables = `-- name: ListOverdueTables :many
+SELECT h.table_id FROM visits v
+JOIN table_holds h ON h.brand_id = v.brand_id AND h.visit_id = v.id
+WHERE v.location_id = $1 AND v.left_at IS NULL AND h.ends_at <= $2::timestamptz
+`
+
+type ListOverdueTablesParams struct {
+	LocationID uuid.UUID
+	Now        time.Time
+}
+
+// 超過預計時間、客人還沒離席的桌位。
+func (q *Queries) ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listOverdueTables, arg.LocationID, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var table_id uuid.UUID
+		if err := rows.Scan(&table_id); err != nil {
+			return nil, err
+		}
+		items = append(items, table_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

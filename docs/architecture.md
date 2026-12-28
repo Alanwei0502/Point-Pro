@@ -232,7 +232,7 @@ erDiagram
 | `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，四個都是空的代表還沒擺放 |
 | `floor_fixtures` | 座位圖上的櫃檯、門口等固定設施，只用來認方向。每次儲存座位圖都整批換新 |
 | `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間 |
-| `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用 |
+| `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出 |
@@ -267,6 +267,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 - **忘記設定品牌時查不到任何資料**，而不是查到全部。出錯時往安全的方向倒。
 - **API 用 `pointpro_app` 這個角色連線**，它不是資料表的擁有者。擁有者不受 RLS 限制，所以只用來跑 migration。
 - **外鍵是 `(brand_id, id)` 兩個欄位**。PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 的話，A 品牌的訂單可以指向 B 品牌的來客。
+- **不是每個條件都能用索引**。資料庫會先確認每一列屬於目前的品牌，才執行可能洩漏內容的運算，例如範圍重疊 `&&`；`=`、`>` 這類標記為 `LEAKPROOF` 的比較才能用索引。`table_holds.ends_at` 就是為此而加。
 - **停用品牌也由資料庫執行**：`enter_brand` 發現品牌已停用，就把交易改成唯讀，不必在每支 API 檢查。
 
 少數情況需要跨品牌，例如「這個人屬於哪些品牌」，做法是提供範圍很小的 view 或函式：
@@ -276,7 +277,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `my_memberships` | 登入的人屬於哪些品牌 |
 | `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
-| `anonymize_reservations()` | 清除 12 個月前的個資 |
+| `anonymize_reservations()`、`anonymize_orders()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
 | `save_subscription()` | 寫入 Stripe 的訂閱結果 |
 

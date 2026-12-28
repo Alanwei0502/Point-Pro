@@ -100,6 +100,10 @@ func TestGuestOrders(t *testing.T) {
 		if again != first || len(f.visit(t, visit).Orders) != 1 {
 			t.Errorf("應該回傳原本的訂單 %s，實際 %s", first, again)
 		}
+		var last int
+		if err := f.DB.Admin.QueryRow(t.Context(), "SELECT max(last_order_number) FROM locations").Scan(&last); err != nil || last != 1 {
+			t.Errorf("重送不應該用掉號碼：%d %v", last, err)
+		}
 		apitest.WantError(t, f.API, http.StatusConflict, "duplicate_request", post(main+"/orders", apigen.TakeoutOrderInput{
 			CustomerName: "陳", RequestId: request, Items: f.lines(1), ExpectedTotal: 60,
 		}))

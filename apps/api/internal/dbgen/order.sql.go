@@ -324,7 +324,7 @@ UPDATE locations SET last_order_number = last_order_number % 999 + 1 WHERE id = 
 RETURNING last_order_number
 `
 
-// 更新門市這一列也等於鎖住它：同一家門市的訂單一張一張成立。
+// 要先用 LockLocation 鎖住門市。
 func (q *Queries) NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error) {
 	row := q.db.QueryRow(ctx, nextOrderNumber, id)
 	var last_order_number int32

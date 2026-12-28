@@ -2,6 +2,7 @@ package reservation_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -348,6 +349,41 @@ func TestBookingSetup(t *testing.T) {
 	})
 }
 
+func TestOverdueTableIsNotBookable(t *testing.T) {
+	f := setup(t)
+	apitest.Want[any](t, f.API, http.StatusNoContent, saveRules(everyDay("00:00", "23:59")))
+	party := 5 // 要併兩張桌子才坐得下，所以只要一張還有人就訂不到
+	seat := apitest.Want[[]apigen.Table](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/tables", As: amy})[0].Id
+	apitest.Want[apigen.Created](t, f.API, http.StatusCreated, apitest.Request{
+		Method: "POST", Path: main + "/visits", As: amy, Body: apigen.SeatInput{PartySize: 2, TableIds: []uuid.UUID{seat}},
+	})
+	// 三小時前入座，超過預計的 90 分鐘還沒離席。
+	if _, err := f.DB.Admin.Exec(t.Context(),
+		"UPDATE table_holds SET period = tstzrange(lower(period) - interval '3 hours', upper(period) - interval '3 hours')"); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now()
+	// 選一個現在剛好是早上 8 點多的時區，不管幾點執行測試，今天都還有時段。
+	offset := 8 - now.UTC().Hour()
+	if offset < -12 {
+		offset += 24
+	}
+	// Etc/GMT 的正負號和一般寫法相反：Etc/GMT-8 是 UTC+8。
+	if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE locations SET timezone = $1", fmt.Sprintf("Etc/GMT%+d", -offset)); err != nil {
+		t.Fatal(err)
+	}
+	soon := now.Truncate(30 * time.Minute).Add(time.Hour) // 30–60 分鐘後的時段
+	later := soon.Add(time.Hour)                          // 90 分鐘以後的時段
+	book := func(at time.Time) apitest.Request {
+		return apitest.Request{Method: "POST", Path: main + "/reservations", As: amy, Body: apigen.StaffReservationInput{
+			StartsAt: at, PartySize: party, Name: "林先生", Phone: "0987654321",
+		}}
+	}
+	apitest.WantError(t, f.API, http.StatusConflict, "slot_full", book(soon))
+	apitest.Want[any](t, f.API, http.StatusCreated, book(later))
+}
+
 func TestAnonymize(t *testing.T) {
 	f := setup(t)
 	at := tomorrow(t, 18, 0)
@@ -358,11 +394,26 @@ func TestAnonymize(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []int64{1, 0} { // 第二次執行不會再處理同一筆
+	if _, err := f.DB.Admin.Exec(t.Context(), `
+		INSERT INTO orders (brand_id, location_id, number, customer_name, request_id, created_at)
+		SELECT l.brand_id, l.id, x.number, x.name, uuidv7(), now() - x.age
+		FROM locations l JOIN brands b ON b.id = l.brand_id AND b.slug = 'sushi-go',
+		     (VALUES (1, '陳小姐', interval '12 months 1 day'), (2, '林先生', interval '11 months')) x (number, name, age)`); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []reservation.Anonymized{{Reservations: 1, Orders: 1}, {}} { // 第二次執行不會再處理同一筆
 		n, err := reservation.Anonymize(t.Context(), f.DB.App, time.Now())
 		if err != nil || n != want {
-			t.Fatalf("預期處理 %d 筆，實際 %d：%v", want, n, err)
+			t.Fatalf("預期處理 %+v，實際 %+v：%v", want, n, err)
 		}
+	}
+	var takeout []string
+	if err := f.DB.Admin.QueryRow(t.Context(), "SELECT array_agg(customer_name ORDER BY number) FROM orders").Scan(&takeout); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(takeout, []string{"", "林先生"}) {
+		t.Errorf("只清除滿 12 個月的外帶稱呼：%q", takeout)
 	}
 	var name, phone string
 	var email *string

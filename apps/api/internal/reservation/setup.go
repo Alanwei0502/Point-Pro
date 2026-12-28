@@ -217,7 +217,11 @@ type floor struct {
 	holds  []dbgen.ListHoldsRow
 }
 
-func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until time.Time) (floor, error) {
+// loadFloor 讀取桌位與 from 到 until 之間的佔用。
+//
+// 超過預計時間還沒離席的客人不知道會坐多久，當作從 now 起再坐一輪（dining），
+// 接下來的時段才不會訂到還有人坐的桌子。更晚的時段不受影響，忘記按離席也不會一直訂不到。
+func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until, now time.Time, dining time.Duration) (floor, error) {
 	q := dbgen.New(tx)
 	rows, err := q.ListTables(ctx, locationID)
 	if err != nil {
@@ -230,6 +234,13 @@ func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until
 	f.holds, err = q.ListHolds(ctx, dbgen.ListHoldsParams{LocationID: locationID, FromTime: from, UntilTime: until})
 	if err != nil {
 		return floor{}, fmt.Errorf("查詢桌位佔用失敗：%w", err)
+	}
+	overdue, err := q.ListOverdueTables(ctx, dbgen.ListOverdueTablesParams{LocationID: locationID, Now: now})
+	if err != nil {
+		return floor{}, fmt.Errorf("查詢超時的桌位失敗：%w", err)
+	}
+	for _, id := range overdue {
+		f.holds = append(f.holds, dbgen.ListHoldsRow{TableID: id, StartsAt: now, EndsAt: now.Add(dining)})
 	}
 	return f, nil
 }

@@ -7,7 +7,7 @@ WHERE h.location_id = @location_id AND v.left_at IS NULL;
 -- name: ListNextReservations :many
 -- 每張桌子現在或接下來的訂位。
 SELECT table_id, min(lower(period))::timestamptz AS starts_at FROM table_holds
-WHERE location_id = @location_id AND reservation_id IS NOT NULL AND upper(period) > @now::timestamptz
+WHERE location_id = @location_id AND reservation_id IS NOT NULL AND ends_at > @now::timestamptz
 GROUP BY table_id;
 
 -- name: ListActiveVisits :many

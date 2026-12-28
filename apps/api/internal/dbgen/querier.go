@@ -14,6 +14,7 @@ import (
 type Querier interface {
 	// 檢查與標記在同一個 UPDATE 完成，兩個人同時使用同一個連結時只有一個會成功。
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
+	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
 	ArchiveTable(ctx context.Context, arg ArchiveTableParams) (int64, error)
 	AssignInvitationLocations(ctx context.Context, arg AssignInvitationLocationsParams) (int64, error)
@@ -97,7 +98,7 @@ type Querier interface {
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
-	// 和指定時間範圍重疊的桌位佔用。
+	// 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
 	// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
 	ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error)
@@ -116,6 +117,8 @@ type Querier interface {
 	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
 	ListOptions(ctx context.Context) ([]Option, error)
 	ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error)
+	// 超過預計時間、客人還沒離席的桌位。
+	ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]uuid.UUID, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
 	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
 	// 只看最近一天，歷史訂單再多也不會變慢。
@@ -136,7 +139,7 @@ type Querier interface {
 	// 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
 	// 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
-	// 更新門市這一列也等於鎖住它：同一家門市的訂單一張一張成立。
+	// 要先用 LockLocation 鎖住門市。
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
 	// 交易 commit 之後才會送出；同一個交易裡相同的通知只會送一次。
 	NotifyLocationChanged(ctx context.Context, locationID uuid.UUID) error

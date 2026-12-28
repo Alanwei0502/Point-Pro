@@ -65,10 +65,9 @@ type placement struct {
 // place 成立訂單。同一個 requestID 重送時回傳原本那一張，不會重複點餐。
 func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	q := dbgen.New(tx)
-	// 取號會鎖住門市，之後的檢查與寫入都是排隊執行。鎖的順序：先門市，再來客。
-	number, err := q.NextOrderNumber(ctx, p.locationID)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("取得訂單號碼失敗：%w", err)
+	// 之後的檢查與寫入都是排隊執行。鎖的順序：先門市，再來客。
+	if err := q.LockLocation(ctx, p.locationID); err != nil {
+		return uuid.Nil, fmt.Errorf("鎖定門市失敗：%w", err)
 	}
 	if p.visitID != nil {
 		v, err := q.LockVisit(ctx, dbgen.LockVisitParams{ID: *p.visitID, LocationID: p.locationID})
@@ -105,6 +104,11 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	lines, err := c.price(p.lines, p.expectedTotal)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	// 確定要成立才取號：重送的訂單在前面就回傳了，不會用掉號碼。
+	number, err := q.NextOrderNumber(ctx, p.locationID)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("取得訂單號碼失敗：%w", err)
 	}
 	id, err := q.CreateOrder(ctx, dbgen.CreateOrderParams{
 		BrandID: p.brandID, LocationID: p.locationID, Number: number, VisitID: p.visitID,

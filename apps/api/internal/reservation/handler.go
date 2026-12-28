@@ -81,7 +81,7 @@ func (h *Handler) GetBookingDay(ctx context.Context, req apigen.GetBookingDayReq
 		if len(slots) == 0 {
 			return nil
 		}
-		f, err := loadFloor(ctx, tx, location.ID, slots[0], slots[len(slots)-1].Add(r.dining))
+		f, err := loadFloor(ctx, tx, location.ID, slots[0], slots[len(slots)-1].Add(r.dining), now, r.dining)
 		if err != nil {
 			return err
 		}
@@ -171,7 +171,7 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		}
 	}
 	endsAt := b.startsAt.Add(r.dining)
-	f, err := loadFloor(ctx, tx, location.ID, b.startsAt, endsAt)
+	f, err := loadFloor(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining)
 	if err != nil {
 		return "", info, err
 	}
