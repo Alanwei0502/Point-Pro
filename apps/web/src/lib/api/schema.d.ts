@@ -2167,7 +2167,7 @@ export interface components {
             quantity: number;
         };
         /** @enum {string} */
-        PaymentMethod: "cash" | "line_pay";
+        PaymentMethod: "cash" | "line_pay" | "card";
         Bill: {
             /** Format: uuid */
             id: string;
@@ -2212,6 +2212,15 @@ export interface components {
         LinePayInput: {
             channelId: string;
             channelSecret: string;
+        };
+        CheckoutInput: {
+            /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
+            expectedTotal: number;
+            /**
+             * @description 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+             * @enum {string}
+             */
+            method: "cash" | "card";
         };
         ExpectedTotalInput: {
             /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
@@ -4076,7 +4085,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExpectedTotalInput"];
+                "application/json": components["schemas"]["CheckoutInput"];
             };
         };
         responses: {
@@ -4136,7 +4145,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExpectedTotalInput"];
+                "application/json": components["schemas"]["CheckoutInput"];
             };
         };
         responses: {

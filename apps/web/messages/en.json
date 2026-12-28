@@ -436,11 +436,15 @@
   },
   "PaymentMethod": {
     "cash": "Cash",
-    "line_pay": "LINE Pay"
+    "line_pay": "LINE Pay",
+    "card": "Credit card"
   },
   "Checkout": {
     "checkout": "Checkout",
+    "method": "Payment method",
     "cash": "Cash payment",
+    "card": "Card payment",
+    "cardHint": "Charge {total} on the card terminal first, then confirm here. This only records the payment; it is not connected to the terminal.",
     "received": "Cash received",
     "receivedHint": "Optional. Used to work out the change.",
     "change": "Change {change}",
@@ -460,7 +464,8 @@
     "refunding": "Refund in progress",
     "refund": {
       "cash": "Return the cash to the customer first.",
-      "line_pay": "The money is refunded to the customer's LINE Pay automatically."
+      "line_pay": "The money is refunded to the customer's LINE Pay automatically.",
+      "card": "Refund the card on the terminal first. It is not refunded automatically."
     }
   },
   "Platform": {

@@ -35,7 +35,7 @@ func NewHandler(db database.Beginner, linePay *LinePay) *Handler {
 	return &Handler{db: db, linePay: linePay, now: time.Now}
 }
 
-// CheckoutVisit 是內用的現金結帳，涵蓋來客所有沒有取消的品項。
+// CheckoutVisit 是內用的結帳，由店員當面收現金或刷卡，涵蓋來客所有沒有取消的品項。
 func (h *Handler) CheckoutVisit(ctx context.Context, req apigen.CheckoutVisitRequestObject) (apigen.CheckoutVisitResponseObject, error) {
 	id, err := h.checkout(ctx, req.Brand, req.Location, *req.Body, subject{visitID: &req.Visit})
 	if err != nil {
@@ -44,7 +44,7 @@ func (h *Handler) CheckoutVisit(ctx context.Context, req apigen.CheckoutVisitReq
 	return apigen.CheckoutVisit201JSONResponse{Id: id}, nil
 }
 
-// CheckoutOrder 是外帶訂單的現金結帳。
+// CheckoutOrder 是外帶訂單的結帳，由店員當面收現金或刷卡。
 func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderRequestObject) (apigen.CheckoutOrderResponseObject, error) {
 	id, err := h.checkout(ctx, req.Brand, req.Location, *req.Body, subject{orderID: &req.Order})
 	if err != nil {
@@ -56,7 +56,7 @@ func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderReq
 // subject 是結帳的對象，兩個欄位剛好有一個。
 type subject struct{ visitID, orderID *uuid.UUID }
 
-func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.ExpectedTotalInput, s subject) (id uuid.UUID, err error) {
+func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.CheckoutInput, s subject) (id uuid.UUID, err error) {
 	err = access.InLocation(ctx, h.db, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		if err := payable(ctx, tx, l.ID, s, in.ExpectedTotal); err != nil {
@@ -64,7 +64,7 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 		}
 		id, err = q.CreateBill(ctx, dbgen.CreateBillParams{
 			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID,
-			Total: int32(in.ExpectedTotal), Method: dbgen.PaymentMethodCash, Cashier: &m.DisplayName,
+			Total: int32(in.ExpectedTotal), Method: dbgen.PaymentMethod(in.Method), Cashier: &m.DisplayName,
 		})
 		if err != nil {
 			return fmt.Errorf("建立帳單失敗：%w", err)
