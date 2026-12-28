@@ -1,0 +1,300 @@
+package database_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
+)
+
+// PostgreSQL 的錯誤代碼：https://www.postgresql.org/docs/18/errcodes-appendix.html
+const (
+	codeInsufficientPrivilege = "42501" // 違反 RLS，或沒有該資料表的權限
+	codeForeignKeyViolation   = "23503"
+	codeCheckViolation        = "23514"
+)
+
+// brand 是一個品牌和它底下各一筆的門市、成員與門市指派。
+type brand struct {
+	id, locationID, memberID uuid.UUID
+}
+
+// businessTables 是有 brand_id 的資料表，以及用來比對品牌的欄位。
+var businessTables = map[string]string{
+	"brands":           "id",
+	"locations":        "brand_id",
+	"members":          "brand_id",
+	"member_locations": "brand_id",
+}
+
+func TestBrandIsolation(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := t.Context()
+	a := seedBrand(t, db.Admin, "brand-a")
+	b := seedBrand(t, db.Admin, "brand-b")
+
+	t.Run("只讀得到自己品牌的資料", func(t *testing.T) {
+		for table, column := range businessTables {
+			mustInBrand(t, db.App, a.id, func(tx pgx.Tx) error {
+				var own, others int
+				err := tx.QueryRow(ctx,
+					"SELECT count(*) FILTER (WHERE "+column+" = $1), count(*) FILTER (WHERE "+column+" <> $1) FROM "+table,
+					a.id).Scan(&own, &others)
+				if own != 1 || others != 0 {
+					t.Errorf("%s：自己的 %d 筆（預期 1）、別人的 %d 筆（預期 0）", table, own, others)
+				}
+				return err
+			})
+		}
+	})
+
+	t.Run("沒有設定品牌時查不到任何資料", func(t *testing.T) {
+		// 前面的子測試已經用同一條連線設定過品牌，這裡同時驗證設定沒有殘留。
+		for table := range businessTables {
+			var count int
+			if err := db.App.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&count); err != nil {
+				t.Fatalf("查詢 %s 失敗：%v", table, err)
+			}
+			if count != 0 {
+				t.Errorf("%s：預期 0 筆，實際 %d 筆", table, count)
+			}
+		}
+	})
+
+	t.Run("改不到也刪不到別的品牌", func(t *testing.T) {
+		mustInBrand(t, db.App, a.id, func(tx pgx.Tx) error {
+			for sql, id := range map[string]uuid.UUID{
+				"UPDATE brands SET name = 'x' WHERE id = $1":          b.id,
+				"UPDATE locations SET name = 'x' WHERE id = $1":       b.locationID,
+				"UPDATE members SET display_name = 'x' WHERE id = $1": b.memberID,
+				"DELETE FROM members WHERE id = $1":                   b.memberID,
+				"DELETE FROM member_locations WHERE member_id = $1":   b.memberID,
+			} {
+				tag, err := tx.Exec(ctx, sql, id)
+				if err != nil {
+					return err
+				}
+				if tag.RowsAffected() != 0 {
+					t.Errorf("%q 影響了 %d 筆別的品牌的資料", sql, tag.RowsAffected())
+				}
+			}
+			return nil
+		})
+	})
+
+	t.Run("不能把資料寫進別的品牌", func(t *testing.T) {
+		for name, write := range map[string]func(pgx.Tx) error{
+			"新增門市": func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, "INSERT INTO locations (brand_id, slug, name) VALUES ($1, 'sneaky', 'x')", b.id)
+				return err
+			},
+			"把自己的門市搬過去": func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, "UPDATE locations SET brand_id = $1 WHERE id = $2", b.id, a.locationID)
+				return err
+			},
+		} {
+			t.Run(name, func(t *testing.T) {
+				wantCode(t, database.InBrand(ctx, db.App, a.id, write), codeInsufficientPrivilege)
+			})
+		}
+	})
+
+	t.Run("不能把成員指派到別的品牌的門市", func(t *testing.T) {
+		// brand_id 是自己的，所以 RLS 會放行；擋下來的是複合外鍵。
+		err := database.InBrand(ctx, db.App, a.id, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx,
+				"INSERT INTO member_locations (brand_id, member_id, location_id) VALUES ($1, $2, $3)",
+				a.id, a.memberID, b.locationID)
+			return err
+		})
+		wantCode(t, err, codeForeignKeyViolation)
+	})
+
+	t.Run("可以用新的 ID 建立品牌", func(t *testing.T) {
+		// 註冊開店的流程（S1-3）：先產生 ID 並設成目前的品牌，才能新增這個品牌。
+		id := uuid.New()
+		mustInBrand(t, db.App, id, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "INSERT INTO brands (id, slug, name) VALUES ($1, 'brand-new', 'New')", id)
+			return err
+		})
+	})
+
+	t.Run("fn 失敗時整個交易 rollback", func(t *testing.T) {
+		errStop := errors.New("stop")
+		err := database.InBrand(ctx, db.App, a.id, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, "UPDATE brands SET name = 'changed' WHERE id = $1", a.id); err != nil {
+				return err
+			}
+			return errStop
+		})
+		if !errors.Is(err, errStop) {
+			t.Fatalf("預期回傳 fn 的錯誤，實際 %v", err)
+		}
+		var name string
+		if err := db.Admin.QueryRow(ctx, "SELECT name FROM brands WHERE id = $1", a.id).Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		if name == "changed" {
+			t.Error("fn 失敗後資料仍然被修改")
+		}
+	})
+}
+
+func TestInBrandRequiresBrand(t *testing.T) {
+	// 沒有品牌時在碰資料庫之前就失敗，所以不需要真的連線。
+	err := database.InBrand(t.Context(), nil, uuid.Nil, func(pgx.Tx) error {
+		t.Error("沒有品牌時不應該執行 fn")
+		return nil
+	})
+	if err == nil {
+		t.Fatal("沒有品牌時應該要失敗")
+	}
+}
+
+func TestSchema(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := t.Context()
+	a := seedBrand(t, db.Admin, "brand-a")
+
+	// 之後新增資料表忘記開 RLS 時，這個測試會失敗。
+	t.Run("每張資料表都有 RLS 規則", func(t *testing.T) {
+		rows, err := db.Admin.Query(ctx, `
+			SELECT c.relname, c.relrowsecurity,
+			       EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid),
+			       EXISTS (SELECT 1 FROM pg_attribute a
+			               WHERE a.attrelid = c.oid AND a.attname = 'brand_id' AND a.attnotnull)
+			FROM pg_class c
+			WHERE c.relnamespace = 'public'::regnamespace
+			  AND c.relkind IN ('r', 'p')
+			  AND c.relname <> 'goose_db_version' -- goose 自己的版本表，API 沒有權限讀`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+
+		seen := 0
+		for rows.Next() {
+			var table string
+			var enabled, hasPolicy, hasBrandID bool
+			if err := rows.Scan(&table, &enabled, &hasPolicy, &hasBrandID); err != nil {
+				t.Fatal(err)
+			}
+			seen++
+			if !enabled || !hasPolicy {
+				t.Errorf("%s 沒有 RLS：ENABLE=%v、有 policy=%v", table, enabled, hasPolicy)
+			}
+			if table != "brands" && !hasBrandID {
+				t.Errorf("%s 沒有 NOT NULL 的 brand_id", table)
+			}
+			if _, ok := businessTables[table]; !ok {
+				t.Errorf("%s 沒有列在 businessTables，TestBrandIsolation 不會檢查到它", table)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		if seen != len(businessTables) {
+			t.Errorf("預期檢查 %d 張資料表，實際 %d 張", len(businessTables), seen)
+		}
+	})
+
+	t.Run("API 的角色不能略過 RLS", func(t *testing.T) {
+		var super, bypass, owner bool
+		err := db.App.QueryRow(ctx, `
+			SELECT rolsuper, rolbypassrls,
+			       EXISTS (SELECT 1 FROM pg_class WHERE relowner = r.oid)
+			FROM pg_roles r WHERE rolname = current_user`).Scan(&super, &bypass, &owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if super || bypass || owner {
+			t.Errorf("superuser=%v、bypassrls=%v、擁有資料表=%v，三個都應該是 false", super, bypass, owner)
+		}
+	})
+
+	t.Run("網址代稱的格式", func(t *testing.T) {
+		for slug, valid := range map[string]bool{
+			"abc":                             true,
+			"sushi-go-2":                      true,
+			"123456789012345678901234567890":  true,
+			"ab":                              false, // 太短
+			"1234567890123456789012345678901": false, // 31 個字
+			"Sushi":                           false,
+			"-sushi":                          false,
+			"sushi-":                          false,
+			"su--shi":                         false,
+			"su.shi":                          false,
+			"壽司店":                             false,
+			"sushi\n":                         false,
+		} {
+			_, err := db.Admin.Exec(ctx, "INSERT INTO brands (slug, name) VALUES ($1, 'x')", slug)
+			if valid && err != nil {
+				t.Errorf("%q 應該可以使用：%v", slug, err)
+			}
+			if !valid {
+				wantCode(t, err, codeCheckViolation)
+			}
+		}
+	})
+
+	t.Run("只有店員沒有 Cognito 帳號", func(t *testing.T) {
+		insert := func(role string, sub *string) error {
+			_, err := db.Admin.Exec(ctx,
+				"INSERT INTO members (brand_id, role, cognito_sub, display_name) VALUES ($1, $2, $3, 'x')", a.id, role, sub)
+			return err
+		}
+		sub := "someone"
+		if err := insert("staff", nil); err != nil {
+			t.Errorf("應該可以新增沒有 Cognito 帳號的店員：%v", err)
+		}
+		wantCode(t, insert("staff", &sub), codeCheckViolation)
+		wantCode(t, insert("manager", nil), codeCheckViolation)
+	})
+
+	// 會清空資料表，要放在最後。
+	t.Run("migration 可以回復再重新套用", func(t *testing.T) {
+		if _, err := db.Migrations.DownTo(ctx, 0); err != nil {
+			t.Fatalf("回復失敗：%v", err)
+		}
+		if _, err := db.Migrations.Up(ctx); err != nil {
+			t.Fatalf("重新套用失敗：%v", err)
+		}
+	})
+}
+
+func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
+	t.Helper()
+	b := brand{id: uuid.New(), locationID: uuid.New(), memberID: uuid.New()}
+	batch := &pgx.Batch{}
+	batch.Queue("INSERT INTO brands (id, slug, name) VALUES ($1, $2, $2)", b.id, slug)
+	batch.Queue("INSERT INTO locations (id, brand_id, slug, name) VALUES ($1, $2, 'main', 'Main')", b.locationID, b.id)
+	// 兩個品牌用同一個 cognito_sub：同一個人可以是多個品牌的成員。
+	batch.Queue("INSERT INTO members (id, brand_id, cognito_sub, role, display_name) VALUES ($1, $2, 'same-person', 'admin', 'Admin')", b.memberID, b.id)
+	batch.Queue("INSERT INTO member_locations (brand_id, member_id, location_id) VALUES ($1, $2, $3)", b.id, b.memberID, b.locationID)
+	if err := admin.SendBatch(t.Context(), batch).Close(); err != nil {
+		t.Fatalf("準備品牌 %s 的資料失敗：%v", slug, err)
+	}
+	return b
+}
+
+func mustInBrand(t *testing.T, db database.Beginner, brandID uuid.UUID, fn func(pgx.Tx) error) {
+	t.Helper()
+	if err := database.InBrand(context.Background(), db, brandID, fn); err != nil {
+		t.Fatalf("InBrand 失敗：%v", err)
+	}
+}
+
+func wantCode(t *testing.T, err error, code string) {
+	t.Helper()
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != code {
+		t.Errorf("預期 PostgreSQL 錯誤 %s，實際 %v", code, err)
+	}
+}
