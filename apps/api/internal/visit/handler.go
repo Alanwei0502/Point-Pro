@@ -23,6 +23,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 )
 
 // Handler 處理來客的 API。
@@ -54,11 +55,15 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		if err != nil {
 			return fmt.Errorf("查詢來客失敗：%w", err)
 		}
+		plan, err := reservation.LoadFloorPlan(ctx, q, l)
+		if err != nil {
+			return err
+		}
 		res = apigen.GetFloor200JSONResponse{
-			TimeZone: l.Timezone, Tables: make([]apigen.FloorTable, 0, len(tables)), Visits: make([]apigen.VisitSummary, 0, len(visits)),
+			TimeZone: l.Timezone, Plan: plan, Tables: make([]apigen.FloorTable, 0, len(tables)), Visits: make([]apigen.VisitSummary, 0, len(visits)),
 		}
 		for _, t := range tables {
-			table := apigen.FloorTable{Id: t.ID, Name: t.Name, Capacity: int(t.Capacity)}
+			table := apigen.FloorTable{Id: t.ID, Name: t.Name, Capacity: int(t.Capacity), Placement: reservation.Placement(t)}
 			if id, ok := s.occupied[t.ID]; ok {
 				table.VisitId = &id
 			}

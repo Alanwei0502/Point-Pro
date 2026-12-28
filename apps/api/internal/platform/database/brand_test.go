@@ -42,6 +42,7 @@ var businessTables = map[string]string{
 	"location_menu_items":  "brand_id",
 	"opening_hours":        "brand_id",
 	"dining_tables":        "brand_id",
+	"floor_fixtures":       "brand_id",
 	"reservations":         "brand_id",
 	"table_holds":          "brand_id",
 	"devices":              "brand_id",
@@ -324,6 +325,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	tableID, reservationID := uuid.New(), uuid.New()
 	batch.Queue("INSERT INTO opening_hours (brand_id, location_id, weekday, opens_at, closes_at) VALUES ($1, $2, 1, '10:00', '20:00')", b.id, b.locationID)
 	batch.Queue("INSERT INTO dining_tables (id, brand_id, location_id, name, capacity) VALUES ($1, $2, $3, 'A1', 4)", tableID, b.id, b.locationID)
+	batch.Queue("INSERT INTO floor_fixtures (brand_id, location_id, label, x, y, width, height) VALUES ($1, $2, '門口', 0, 0, 2, 1)", b.id, b.locationID)
 	batch.Queue(`INSERT INTO reservations (id, brand_id, location_id, token_hash, starts_at, ends_at, party_size, guest_name, guest_phone)
 		VALUES ($1, $2, $3, $4, now(), now() + interval '1 hour', 2, 'x', 'x')`, reservationID, b.id, b.locationID, []byte(slug))
 	batch.Queue(`INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period)

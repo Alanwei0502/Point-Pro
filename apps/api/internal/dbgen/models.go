@@ -273,6 +273,48 @@ func (ns NullReservationStatus) Value() (driver.Value, error) {
 	return string(ns.ReservationStatus), nil
 }
 
+type TableShape string
+
+const (
+	TableShapeRectangle TableShape = "rectangle"
+	TableShapeRound     TableShape = "round"
+)
+
+func (e *TableShape) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TableShape(s)
+	case string:
+		*e = TableShape(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TableShape: %T", src)
+	}
+	return nil
+}
+
+type NullTableShape struct {
+	TableShape TableShape
+	Valid      bool // Valid is true if TableShape is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTableShape) Scan(value interface{}) error {
+	if value == nil {
+		ns.TableShape, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TableShape.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTableShape) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TableShape), nil
+}
+
 type AuditLog struct {
 	ID            uuid.UUID
 	BrandID       uuid.UUID
@@ -328,6 +370,22 @@ type DiningTable struct {
 	ArchivedAt *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	Shape      TableShape
+	PlanX      *int32
+	PlanY      *int32
+	PlanWidth  *int32
+	PlanHeight *int32
+}
+
+type FloorFixture struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Label      string
+	X          int32
+	Y          int32
+	Width      int32
+	Height     int32
 }
 
 type Invitation struct {
@@ -386,6 +444,8 @@ type Location struct {
 	DiningMinutes   int32
 	BookingDays     int32
 	LastOrderNumber int32
+	FloorColumns    int32
+	FloorRows       int32
 }
 
 type LocationMenuItem struct {

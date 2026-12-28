@@ -133,7 +133,8 @@
     "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試或改用現金。",
     "location_limit_reached": "已達到方案的門市數量上限。請到「方案」升級。",
     "already_subscribed": "這個品牌已經訂閱了。請重新整理頁面。",
-    "not_subscribed": "這個品牌還沒有訂閱過。"
+    "not_subscribed": "這個品牌還沒有訂閱過。",
+    "floor_plan_invalid": "座位圖有桌子重疊或超出範圍，請調整後再儲存。"
   },
   "Members": {
     "title": "成員",
@@ -200,7 +201,8 @@
     "menu": "供應狀態",
     "reservations": "訂位",
     "settings": "設定",
-    "team": "店員與裝置"
+    "team": "店員與裝置",
+    "floorPlan": "座位圖"
   },
   "Menu": {
     "title": "菜單",
@@ -318,7 +320,8 @@
     "linePaySetUp": "設定 LINE Pay",
     "linePaySecretHint": "加密儲存，之後不會再顯示。",
     "linePayRemove": "停止使用",
-    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。"
+    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。",
+    "arrange": "擺放座位圖"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -371,7 +374,12 @@
     "partySize": "人數",
     "chooseTables": "桌位（可以選多張併桌）",
     "occupied": "使用中",
-    "paid": "已結帳"
+    "paid": "已結帳",
+    "map": "座位圖",
+    "legendOccupied": "用餐中",
+    "legendFree": "空桌",
+    "unplacedTables": "不在座位圖上的桌位",
+    "reservedShort": "{at} 訂"
   },
   "Visit": {
     "qr": "點餐 QR code",
@@ -561,5 +569,42 @@
       "submit": "送出訂單"
     },
     "footer": "Point Pro 是作品集專案，原始碼公開在"
+  },
+  "FloorPlan": {
+    "title": "座位圖",
+    "hint": "把桌位擺成店裡實際的樣子，門市裝置的「現場」與「入座」會照這張圖顯示。",
+    "noTables": "還沒有桌位，先到「設定」新增。",
+    "goToSettings": "前往設定",
+    "columns": "場地寬度（格）",
+    "rows": "場地高度（格）",
+    "unplaced": "還沒擺放",
+    "place": "擺上{name}",
+    "placeAll": "全部擺上",
+    "fixtures": "加入設施",
+    "door": "門口",
+    "counter": "櫃檯",
+    "kitchen": "廚房",
+    "restroom": "洗手間",
+    "wall": "牆",
+    "other": "其他",
+    "help": "拖曳可以移動，拖右下角的圓點可以改變大小。用鍵盤時，方向鍵移動、Shift 加方向鍵改變大小、Delete 拿掉。",
+    "position": "第 {x} 欄、第 {y} 列，寬 {width} 格、高 {height} 格",
+    "removed": "已拿掉{name}",
+    "selected": "調整{name}",
+    "shape": "形狀",
+    "rectangle": "方桌",
+    "round": "圓桌",
+    "label": "名稱",
+    "width": "寬（格）",
+    "height": "高（格）",
+    "remove": "從座位圖拿掉",
+    "seats": "{count} 人",
+    "decrease": "{label}減少",
+    "increase": "{label}增加",
+    "overlap": "有桌子重疊，移開之後才能儲存。",
+    "unnamed": "設施要有名稱才能儲存。",
+    "unsaved": "有還沒儲存的變更。",
+    "upToDate": "已儲存。",
+    "leave": "座位圖還有沒儲存的變更，確定要離開嗎？"
   }
 }

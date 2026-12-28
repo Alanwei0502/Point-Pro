@@ -133,7 +133,8 @@
     "line_pay_failed": "LINE Pay did not accept the payment. Try again later or pay with cash.",
     "location_limit_reached": "You have reached the location limit of your plan. Upgrade on the Plan page.",
     "already_subscribed": "This brand is already subscribed. Refresh the page.",
-    "not_subscribed": "This brand has never had a subscription."
+    "not_subscribed": "This brand has never had a subscription.",
+    "floor_plan_invalid": "Tables on the plan overlap or are outside the room. Adjust them and save again."
   },
   "Members": {
     "title": "Members",
@@ -200,7 +201,8 @@
     "menu": "Availability",
     "reservations": "Reservations",
     "settings": "Settings",
-    "team": "Staff & devices"
+    "team": "Staff & devices",
+    "floorPlan": "Floor plan"
   },
   "Menu": {
     "title": "Menu",
@@ -318,7 +320,8 @@
     "linePaySetUp": "Set up LINE Pay",
     "linePaySecretHint": "Stored encrypted and never shown again.",
     "linePayRemove": "Stop using",
-    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded."
+    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded.",
+    "arrange": "Arrange floor plan"
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -371,7 +374,12 @@
     "partySize": "Party size",
     "chooseTables": "Tables (choose several to join them)",
     "occupied": "Occupied",
-    "paid": "Paid"
+    "paid": "Paid",
+    "map": "Floor plan",
+    "legendOccupied": "Seated",
+    "legendFree": "Free",
+    "unplacedTables": "Tables not on the plan",
+    "reservedShort": "{at} rsv"
   },
   "Visit": {
     "qr": "Order QR code",
@@ -561,5 +569,42 @@
       "submit": "Send order"
     },
     "footer": "Point Pro is a portfolio project. The source code is on"
+  },
+  "FloorPlan": {
+    "title": "Floor plan",
+    "hint": "Arrange tables the way they stand in your restaurant. Floor and Seat on the in-store device follow this plan.",
+    "noTables": "No tables yet. Add them in Settings first.",
+    "goToSettings": "Go to settings",
+    "columns": "Room width (cells)",
+    "rows": "Room height (cells)",
+    "unplaced": "Not placed",
+    "place": "Place {name}",
+    "placeAll": "Place all",
+    "fixtures": "Add fixture",
+    "door": "Door",
+    "counter": "Counter",
+    "kitchen": "Kitchen",
+    "restroom": "Restroom",
+    "wall": "Wall",
+    "other": "Other",
+    "help": "Drag to move, or drag the dot in the corner to resize. On a keyboard, use arrow keys to move, Shift with arrow keys to resize, and Delete to take off the plan.",
+    "position": "column {x}, row {y}, {width} wide, {height} high",
+    "removed": "{name} taken off the plan",
+    "selected": "Adjust {name}",
+    "shape": "Shape",
+    "rectangle": "Rectangle",
+    "round": "Round",
+    "label": "Name",
+    "width": "Width (cells)",
+    "height": "Height (cells)",
+    "remove": "Take off the plan",
+    "seats": "Seats {count}",
+    "decrease": "Decrease {label}",
+    "increase": "Increase {label}",
+    "overlap": "Some tables overlap. Move them apart to save.",
+    "unnamed": "Every fixture needs a name before you can save.",
+    "unsaved": "You have unsaved changes.",
+    "upToDate": "Saved.",
+    "leave": "The floor plan has unsaved changes. Leave anyway?"
   }
 }

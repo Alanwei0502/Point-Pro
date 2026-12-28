@@ -157,18 +157,42 @@ func (s *Seeder) createBrand(ctx context.Context, tx pgx.Tx) error {
 	}); err != nil {
 		return fmt.Errorf("設定營業時間失敗：%w", err)
 	}
+	plan := apigen.FloorPlanInput{Plan: apigen.FloorPlan{Columns: 24, Rows: 14, Fixtures: []apigen.FloorFixture{
+		{Label: "廚房", X: 0, Y: 0, Width: 10, Height: 2},
+		{Label: "櫃檯", X: 10, Y: 0, Width: 6, Height: 2},
+		{Label: "洗手間", X: 20, Y: 0, Width: 4, Height: 2},
+		{Label: "門口", X: 10, Y: 13, Width: 3, Height: 1},
+	}}}
 	for _, area := range []struct {
-		name            string
-		count, capacity int
-	}{{"A", 6, 2}, {"B", 6, 2}, {"C", 6, 2}, {"G", 3, 10}} {
-		for n := range area.count {
-			if _, err := r.CreateTable(ctx, apigen.CreateTableRequestObject{
+		name     string
+		capacity int
+		size     int
+		shape    apigen.TablePlacementShape
+		at       [][2]int // 每張桌子左上角的格子
+	}{
+		{"A", 2, 2, apigen.ShapeRectangle, [][2]int{{1, 3}, {4, 3}, {7, 3}, {1, 6}, {4, 6}, {7, 6}}},
+		{"B", 2, 2, apigen.ShapeRectangle, [][2]int{{11, 3}, {14, 3}, {17, 3}, {11, 6}, {14, 6}, {17, 6}}},
+		{"C", 2, 2, apigen.ShapeRectangle, [][2]int{{1, 10}, {4, 10}, {7, 10}, {11, 10}, {14, 10}, {17, 10}}},
+		{"G", 10, 3, apigen.ShapeRound, [][2]int{{20, 3}, {20, 7}, {20, 11}}},
+	} {
+		for n, at := range area.at {
+			res, err := r.CreateTable(ctx, apigen.CreateTableRequestObject{
 				Brand: Brand, Location: Location,
 				Body: &apigen.TableInput{Name: fmt.Sprintf("%s%d", area.name, n+1), Capacity: area.capacity},
-			}); err != nil {
+			})
+			if err != nil {
 				return fmt.Errorf("建立桌位失敗：%w", err)
 			}
+			plan.Tables = append(plan.Tables, struct {
+				Id        uuid.UUID             `json:"id"`
+				Placement apigen.TablePlacement `json:"placement"`
+			}{res.(apigen.CreateTable201JSONResponse).Id, apigen.TablePlacement{
+				X: at[0], Y: at[1], Width: area.size, Height: area.size, Shape: area.shape,
+			}})
 		}
+	}
+	if _, err := r.UpdateFloorPlan(ctx, apigen.UpdateFloorPlanRequestObject{Brand: Brand, Location: Location, Body: &plan}); err != nil {
+		return fmt.Errorf("擺放座位圖失敗：%w", err)
 	}
 
 	m := member.NewHandler(tx)
