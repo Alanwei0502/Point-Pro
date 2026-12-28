@@ -39,11 +39,7 @@ func NewHandler(db database.Beginner) *Handler { return &Handler{db: db} }
 // ListDevices 列出門市綁定的裝置。
 func (h *Handler) ListDevices(ctx context.Context, req apigen.ListDevicesRequestObject) (apigen.ListDevicesResponseObject, error) {
 	res := apigen.ListDevices200JSONResponse{}
-	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, req.Location)
-		if err != nil {
-			return err
-		}
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		rows, err := dbgen.New(tx).ListDevices(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("查詢裝置失敗：%w", err)
@@ -62,11 +58,7 @@ func (h *Handler) ListDevices(ctx context.Context, req apigen.ListDevicesRequest
 // BindDevice 把一台裝置綁定到門市。憑證只在這時回傳一次。
 func (h *Handler) BindDevice(ctx context.Context, req apigen.BindDeviceRequestObject) (apigen.BindDeviceResponseObject, error) {
 	var tok string
-	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, req.Location)
-		if err != nil {
-			return err
-		}
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		var hash []byte
 		tok, hash = token.New(m.BrandID)
 		if err := dbgen.New(tx).CreateDevice(ctx, dbgen.CreateDeviceParams{
@@ -84,11 +76,7 @@ func (h *Handler) BindDevice(ctx context.Context, req apigen.BindDeviceRequestOb
 
 // RevokeDevice 撤銷裝置，正在上面操作的人也會立刻失效。
 func (h *Handler) RevokeDevice(ctx context.Context, req apigen.RevokeDeviceRequestObject) (apigen.RevokeDeviceResponseObject, error) {
-	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, req.Location)
-		if err != nil {
-			return err
-		}
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		name, err := dbgen.New(tx).RevokeDevice(ctx, dbgen.RevokeDeviceParams{ID: req.Device, LocationID: l.ID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apierr.NotFound("device not found")
@@ -152,18 +140,16 @@ func (h *Handler) StartOperator(ctx context.Context, req apigen.StartOperatorReq
 
 // CheckPIN 檢查員工編號與 PIN。denied 是要告訴使用者的原因，這時交易仍然要 commit，才能記下失敗次數。
 func CheckPIN(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, number, code string) (m dbgen.LockMemberForPINRow, denied, err error) {
-	// 不分辨編號不存在、PIN 錯誤或沒有這家門市的權限，才不能用來試出有哪些編號。
+	// 不分辨編號不存在、PIN 錯誤、鎖定中或沒有這家門市的權限，才不能用來試出有哪些編號。
 	wrong := apierr.Invalid("pin_incorrect", "employee number or PIN is incorrect")
 	q := dbgen.New(tx)
 	m, err = q.LockMemberForPIN(ctx, dbgen.LockMemberForPINParams{EmployeeNumber: &number, LocationID: locationID})
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!m.Allowed || m.PinHash == nil)) {
-		return m, wrong, nil
-	}
-	if err != nil {
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return m, nil, fmt.Errorf("查詢員工編號失敗：%w", err)
 	}
-	if m.Locked {
-		return m, apierr.Conflict("pin_locked", "too many failed attempts"), nil
+	if err != nil || !m.Allowed || m.PinHash == nil || m.Locked {
+		pin.Hash(code) // 花一樣的計算時間，否則從回應快慢就看得出編號存不存在
+		return m, wrong, nil
 	}
 	ok, err := pin.Verify(*m.PinHash, code)
 	if err != nil {

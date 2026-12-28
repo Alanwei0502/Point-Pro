@@ -22,6 +22,8 @@ type fakeImages struct{}
 func (fakeImages) PresignUpload(_ context.Context, key, _ string, _ int64) (string, error) {
 	return "http://s3.test/" + key, nil
 }
+func (fakeImages) Delete(context.Context, string) error { return nil }
+
 func (fakeImages) PublicURL(key string) string { return key }
 
 type roundTrip func(*http.Request) int

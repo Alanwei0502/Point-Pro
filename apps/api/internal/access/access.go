@@ -1,6 +1,6 @@
 // Package access 判斷登入的人能不能存取某個品牌與門市。
 //
-// 後台 API 一律由 InBrand 開始：它確認這個人是品牌的成員，並把交易限制在該品牌（RLS）。
+// 後台 API 一律由 InBrand 或 InLocation 開始：它們確認這個人是品牌的成員，並把交易限制在該品牌（RLS）。
 // 門市層級的權限由應用程式判斷（ADR-0008），也集中在這裡。
 package access
 
@@ -42,6 +42,17 @@ func InBrand(ctx context.Context, db database.Beginner, brandSlug string, fn fun
 		return err
 	}
 	return database.InBrand(ctx, db, member.BrandID, func(tx pgx.Tx) error { return fn(tx, member) })
+}
+
+// InLocation 和 InBrand 相同，另外確認這個人能存取 locationSlug 這家門市。
+func InLocation(ctx context.Context, db database.Beginner, brandSlug, locationSlug string, fn func(tx pgx.Tx, m Member, l dbgen.Location) error) error {
+	return InBrand(ctx, db, brandSlug, func(tx pgx.Tx, m Member) error {
+		l, err := m.Location(ctx, tx, locationSlug)
+		if err != nil {
+			return err
+		}
+		return fn(tx, m, l)
+	})
 }
 
 func find(ctx context.Context, db database.Beginner, brandSlug string) (Member, error) {

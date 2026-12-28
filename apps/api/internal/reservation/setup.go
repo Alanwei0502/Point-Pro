@@ -19,7 +19,7 @@ import (
 // GetBookingRules 回傳門市的營業規則。
 func (h *Handler) GetBookingRules(ctx context.Context, req apigen.GetBookingRulesRequestObject) (apigen.GetBookingRulesResponseObject, error) {
 	var res apigen.GetBookingRules200JSONResponse
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		rows, err := dbgen.New(tx).ListOpeningHours(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("查詢營業時間失敗：%w", err)
@@ -44,7 +44,7 @@ func (h *Handler) UpdateBookingRules(ctx context.Context, req apigen.UpdateBooki
 	if err := checkHours(req.Body.Hours); err != nil {
 		return nil, err
 	}
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		if err := q.UpdateBookingRules(ctx, dbgen.UpdateBookingRulesParams{
 			ID: l.ID, SlotMinutes: int32(req.Body.SlotMinutes), DiningMinutes: int32(req.Body.DiningMinutes), BookingDays: int32(req.Body.BookingDays),
@@ -93,7 +93,7 @@ func checkHours(hours []apigen.OpeningHours) error {
 // ListTables 列出門市的桌位。
 func (h *Handler) ListTables(ctx context.Context, req apigen.ListTablesRequestObject) (apigen.ListTablesResponseObject, error) {
 	res := apigen.ListTables200JSONResponse{}
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		rows, err := dbgen.New(tx).ListTables(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("查詢桌位失敗：%w", err)
@@ -112,7 +112,7 @@ func (h *Handler) ListTables(ctx context.Context, req apigen.ListTablesRequestOb
 // CreateTable 新增桌位。
 func (h *Handler) CreateTable(ctx context.Context, req apigen.CreateTableRequestObject) (apigen.CreateTableResponseObject, error) {
 	var id uuid.UUID
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
 		id, err = dbgen.New(tx).CreateTable(ctx, dbgen.CreateTableParams{
 			BrandID: m.BrandID, LocationID: l.ID, Name: req.Body.Name, Capacity: int32(req.Body.Capacity),
 		})
@@ -126,7 +126,7 @@ func (h *Handler) CreateTable(ctx context.Context, req apigen.CreateTableRequest
 
 // UpdateTable 修改桌位。
 func (h *Handler) UpdateTable(ctx context.Context, req apigen.UpdateTableRequestObject) (apigen.UpdateTableResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		n, err := dbgen.New(tx).UpdateTable(ctx, dbgen.UpdateTableParams{
 			ID: req.Table, LocationID: l.ID, Name: req.Body.Name, Capacity: int32(req.Body.Capacity),
 		})
@@ -143,7 +143,7 @@ func (h *Handler) UpdateTable(ctx context.Context, req apigen.UpdateTableRequest
 
 // DeleteTable 移除桌位。之後還有人要用的桌位不能移除。
 func (h *Handler) DeleteTable(ctx context.Context, req apigen.DeleteTableRequestObject) (apigen.DeleteTableResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		// 和訂位用同一個鎖：檢查之後、移除之前不會有新的訂位分配到這張桌子。
 		if err := q.LockLocation(ctx, l.ID); err != nil {

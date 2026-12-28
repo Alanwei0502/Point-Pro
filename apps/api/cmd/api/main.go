@@ -109,7 +109,7 @@ func run() error {
 		DB:       pool,
 		Verifier: auth.NewVerifier(cfg.OIDCIssuer, cfg.OIDCClientID),
 		Images: objectstore.New(awsCfg, objectstore.Config{
-			Bucket: cfg.ImageBucket, PublicURL: cfg.ImageBaseURL, Endpoint: cfg.S3Endpoint,
+			Bucket: cfg.ImageBucket, PublicURL: cfg.ImageBaseURL, Endpoint: cfg.S3Endpoint, InternalEndpoint: cfg.S3InternalEndpoint,
 		}),
 		Mailer:  mail,
 		SiteURL: cfg.SiteURL,

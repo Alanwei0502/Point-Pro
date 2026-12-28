@@ -127,7 +127,7 @@ func (h *Handler) CreateGuestReservation(ctx context.Context, req apigen.CreateG
 func (h *Handler) CreateReservation(ctx context.Context, req apigen.CreateReservationRequestObject) (apigen.CreateReservationResponseObject, error) {
 	var info mailInfo
 	b := req.Body
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) (err error) {
 		_, info, err = h.book(ctx, tx, location, booking{
 			startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: b.Email, note: b.Note,
 			brandSlug: m.BrandSlug, brand: m.BrandName,
@@ -267,7 +267,7 @@ func (h *Handler) byToken(ctx context.Context, raw string, fn func(q *dbgen.Quer
 // ListReservations 列出某一天的訂位；沒有指定日期就是門市當地的今天。
 func (h *Handler) ListReservations(ctx context.Context, req apigen.ListReservationsRequestObject) (apigen.ListReservationsResponseObject, error) {
 	var res apigen.ListReservations200JSONResponse
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, location dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, location dbgen.Location) error {
 		r, err := loadRules(ctx, tx, location)
 		if err != nil {
 			return err
@@ -303,7 +303,7 @@ func (h *Handler) ListReservations(ctx context.Context, req apigen.ListReservati
 // CancelReservation 是門市取消訂位，有留 email 的顧客會收到通知。
 func (h *Handler) CancelReservation(ctx context.Context, req apigen.CancelReservationRequestObject) (apigen.CancelReservationResponseObject, error) {
 	var info mailInfo
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) error {
 		q := dbgen.New(tx)
 		r, err := getReservation(ctx, q, location.ID, req.Reservation)
 		if err != nil {
@@ -336,7 +336,7 @@ func (h *Handler) CancelReservation(ctx context.Context, req apigen.CancelReserv
 
 // MarkNoShow 標記顧客沒有到，桌位會釋出。開始時間之前不能標記。
 func (h *Handler) MarkNoShow(ctx context.Context, req apigen.MarkNoShowRequestObject) (apigen.MarkNoShowResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, location dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, location dbgen.Location) error {
 		q := dbgen.New(tx)
 		r, err := getReservation(ctx, q, location.ID, req.Reservation)
 		if err != nil {
@@ -379,17 +379,6 @@ func closeReservation(ctx context.Context, q *dbgen.Queries, id uuid.UUID, statu
 		return fmt.Errorf("釋出桌位失敗：%w", err)
 	}
 	return live.Publish(ctx, q, locationID)
-}
-
-// inLocation 確認成員能存取這家門市，再執行 fn。
-func (h *Handler) inLocation(ctx context.Context, brand, location string, fn func(tx pgx.Tx, m access.Member, l dbgen.Location) error) error {
-	return access.InBrand(ctx, h.db, brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, location)
-		if err != nil {
-			return err
-		}
-		return fn(tx, m, l)
-	})
 }
 
 func toDate(d day) openapi_types.Date { return openapi_types.Date{Time: d.at(0, time.UTC)} }

@@ -17,7 +17,7 @@ import (
 // GetFloorPlan 回傳座位圖的大小與固定設施。
 func (h *Handler) GetFloorPlan(ctx context.Context, req apigen.GetFloorPlanRequestObject) (apigen.GetFloorPlanResponseObject, error) {
 	var plan apigen.FloorPlan
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) (err error) {
 		plan, err = LoadFloorPlan(ctx, dbgen.New(tx), l)
 		return err
 	})
@@ -62,7 +62,7 @@ func (h *Handler) UpdateFloorPlan(ctx context.Context, req apigen.UpdateFloorPla
 	if err := checkFloorPlan(*b); err != nil {
 		return nil, err
 	}
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		// 先更新門市這一列：兩個人同時儲存時，後面的人會等前面的 commit，不會混在一起。
 		if err := q.SetFloorSize(ctx, dbgen.SetFloorSizeParams{

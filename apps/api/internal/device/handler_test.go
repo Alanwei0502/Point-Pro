@@ -146,7 +146,7 @@ func TestPINLockout(t *testing.T) {
 	for range 5 {
 		wrong(enter(device, "101", bad))
 	}
-	apitest.WantError(t, f.API, http.StatusConflict, "pin_locked", enter(device, "101", good))
+	wrong(enter(device, "101", good)) // 鎖定之後正確的 PIN 也不能用，而且看起來和編號不存在一樣
 
 	t.Run("時間到了可以再試", func(t *testing.T) {
 		if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE members SET pin_locked_until = now() - interval '1 second' WHERE pin_locked_until IS NOT NULL"); err != nil {

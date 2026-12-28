@@ -90,6 +90,8 @@ type Querier interface {
 	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
 	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
 	HoldTables(ctx context.Context, arg HoldTablesParams) error
+	// 多道餐點可以共用同一張圖片。
+	ImageInUse(ctx context.Context, imageKey string) (bool, error)
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
@@ -136,6 +138,8 @@ type Querier interface {
 	LockLocation(ctx context.Context, id uuid.UUID) error
 	// 鎖住這位成員：同時送出很多個 PIN 時要一個一個檢查，否則會來不及累計失敗次數。
 	LockMemberForPIN(ctx context.Context, arg LockMemberForPINParams) (LockMemberForPINRow, error)
+	// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
+	LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error)
 	// 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
 	// 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)

@@ -13,10 +13,11 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 )
 
-// Images 簽發圖片的上傳許可。正式的實作在 platform/objectstore。
+// Images 簽發圖片的上傳許可，並刪除圖片。正式的實作在 platform/objectstore。
 type Images interface {
 	PresignUpload(ctx context.Context, key, contentType string, size int64) (string, error)
 	PublicURL(key string) string
+	Delete(ctx context.Context, key string) error
 }
 
 // load 讀取整份菜單。四張表各查一次再組合，不會隨餐點數量增加查詢次數（N+1）。

@@ -99,10 +99,11 @@ resource "aws_iam_role_policy" "app_settings" {
   policy = data.aws_iam_policy_document.app_settings.json
 }
 
-# API 簽發的上傳網址用的是這個 role 的權限，所以 role 要能寫入圖片的 bucket。
+# API 簽發的上傳網址用的是這個 role 的權限，所以 role 要能寫入圖片的 bucket；
+# 換掉或刪除的圖片也由 API 清除。
 data "aws_iam_policy_document" "app_images" {
   statement {
-    actions   = ["s3:PutObject"]
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["arn:aws:s3:::point-pro-images-${var.account_id}/brands/*"]
   }
 }

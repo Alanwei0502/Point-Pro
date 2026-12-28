@@ -163,6 +163,18 @@ func (q *Queries) FindPublicBrand(ctx context.Context, slug string) (PublicBrand
 	return i, err
 }
 
+const imageInUse = `-- name: ImageInUse :one
+SELECT EXISTS (SELECT 1 FROM menu_items WHERE image_key = $1::text)
+`
+
+// 多道餐點可以共用同一張圖片。
+func (q *Queries) ImageInUse(ctx context.Context, imageKey string) (bool, error) {
+	row := q.db.QueryRow(ctx, imageInUse, imageKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listAvailability = `-- name: ListAvailability :many
 SELECT menu_item_id, availability FROM location_menu_items WHERE location_id = $1
 `
@@ -352,6 +364,18 @@ func (q *Queries) ListOptions(ctx context.Context) ([]Option, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockMenuItemImage = `-- name: LockMenuItemImage :one
+SELECT image_key FROM menu_items WHERE id = $1 FOR UPDATE
+`
+
+// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
+func (q *Queries) LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error) {
+	row := q.db.QueryRow(ctx, lockMenuItemImage, id)
+	var image_key *string
+	err := row.Scan(&image_key)
+	return image_key, err
 }
 
 const orderMenuCategories = `-- name: OrderMenuCategories :execrows
