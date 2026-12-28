@@ -11,17 +11,38 @@ import (
 )
 
 type Querier interface {
+	// 檢查與標記在同一個 UPDATE 完成，兩個人同時使用同一個連結時只有一個會成功。
+	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
+	AssignInvitationLocations(ctx context.Context, arg AssignInvitationLocationsParams) (int64, error)
+	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
+	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
+	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
+	CountAdmins(ctx context.Context) (int64, error)
+	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
+	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (Invitation, error)
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error)
 	CreateMember(ctx context.Context, arg CreateMemberParams) (Member, error)
+	DeleteMember(ctx context.Context, id uuid.UUID) error
+	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
+	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
+	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
+	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
 	ListLocations(ctx context.Context) ([]Location, error)
+	// 用 Cognito 登入的成員（管理者與店長），以及被指派的門市代稱。
+	ListLoginMembers(ctx context.Context) ([]ListLoginMembersRow, error)
 	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
 	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
+	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
+	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
+	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。
+	LockBrand(ctx context.Context, id uuid.UUID) error
 	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
 	Ping(ctx context.Context) (int32, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
+	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 }
 
 var _ Querier = (*Queries)(nil)

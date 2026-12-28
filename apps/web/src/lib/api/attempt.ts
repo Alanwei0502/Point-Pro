@@ -7,10 +7,13 @@ import { ApiError } from "./result";
 
 // Server Action 用：把 API 的錯誤轉成表單可以顯示的代碼。
 // 不是 API 回的錯誤（例如連不上）只記在伺服器，使用者看到一般的錯誤訊息。
-export async function attempt(action: () => Promise<void>): Promise<ActionState> {
+// action 可以回傳成功後要顯示的內容。
+export async function attempt(
+  action: () => Promise<Record<string, string> | void>,
+): Promise<ActionState> {
   try {
-    await action();
-    return { succeededAt: Date.now() };
+    const data = (await action()) ?? undefined;
+    return { succeededAt: Date.now(), data };
   } catch (error) {
     unstable_rethrow(error); // redirect() 與 notFound() 是用丟例外實作的，不能吃掉。
     if (error instanceof ApiError) {

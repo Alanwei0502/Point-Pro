@@ -15,6 +15,10 @@ tags:
     description: 登入的人自己的資料
   - name: brand
     description: 品牌與門市
+  - name: member
+    description: 成員與邀請
+  - name: audit
+    description: 稽核紀錄
 paths:
   /healthz:
     get:
@@ -134,8 +138,197 @@ paths:
                 $ref: "#/components/schemas/Location"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/members:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: listMembers
+      summary: 成員列表（管理者）
+      description: 只列出用帳號登入的管理者與店長。
+      tags: [member]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 成員
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/members/{member}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/MemberId"
+    put:
+      operationId: updateMember
+      summary: 修改成員的角色與門市（管理者）
+      tags: [member]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberUpdate"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeMember
+      summary: 移除成員（管理者）
+      tags: [member]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/invitations:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: listInvitations
+      summary: 還沒使用的邀請（管理者）
+      tags: [member]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 邀請
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invitation"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createInvitation
+      summary: 邀請成員（管理者）
+      description: 回應裡的 token 只會出現這一次。
+      tags: [member]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewInvitation"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationToken"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/invitations/{invitation}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/InvitationId"
+    delete:
+      operationId: revokeInvitation
+      summary: 撤銷邀請（管理者）
+      tags: [member]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/audit-logs:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: listAuditLogs
+      summary: 最近的稽核紀錄（管理者）
+      tags: [audit]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 稽核紀錄，新的在前
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+        default:
+          $ref: "#/components/responses/Error"
+  /invitations/preview:
+    post:
+      operationId: previewInvitation
+      summary: 查看邀請內容
+      description: token 放在內容而不是網址，才不會留在存取紀錄裡。
+      tags: [member]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationTokenInput"
+      responses:
+        "200":
+          description: 邀請內容
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationPreview"
+        default:
+          $ref: "#/components/responses/Error"
+  /invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: 接受邀請，成為成員
+      tags: [member]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationTokenInput"
+      responses:
+        "200":
+          description: 已加入
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedInvitation"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    MemberId:
+      name: member
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitation
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     BrandSlug:
       name: brand
       in: path
@@ -234,6 +427,122 @@ components:
       type: string
       enum: [admin, manager, staff]
       description: admin 是管理者、manager 是店長、staff 是店員。
+    LoginRole:
+      type: string
+      enum: [admin, manager]
+      x-enum-varnames: [LoginRoleAdmin, LoginRoleManager]
+      description: 用帳號登入的角色。店員只在門市裝置上用 PIN，不在這裡。
+    AssignedLocations:
+      type: array
+      maxItems: 200
+      items:
+        type: string
+      description: 被指派的門市代稱。管理者能存取所有門市，這裡是空的。
+    Member:
+      type: object
+      required: [id, role, displayName, locations, isMe]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/LoginRole"
+        displayName:
+          $ref: "#/components/schemas/Name"
+        locations:
+          $ref: "#/components/schemas/AssignedLocations"
+        isMe:
+          type: boolean
+    MemberUpdate:
+      type: object
+      required: [role, displayName, locations]
+      properties:
+        role:
+          $ref: "#/components/schemas/LoginRole"
+        displayName:
+          $ref: "#/components/schemas/Name"
+        locations:
+          $ref: "#/components/schemas/AssignedLocations"
+    NewInvitation:
+      type: object
+      required: [role, displayName, locations]
+      properties:
+        role:
+          $ref: "#/components/schemas/LoginRole"
+        displayName:
+          $ref: "#/components/schemas/Name"
+        locations:
+          $ref: "#/components/schemas/AssignedLocations"
+    Invitation:
+      type: object
+      required: [id, role, displayName, locations, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/LoginRole"
+        displayName:
+          $ref: "#/components/schemas/Name"
+        locations:
+          $ref: "#/components/schemas/AssignedLocations"
+        expiresAt:
+          type: string
+          format: date-time
+    InvitationToken:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    InvitationTokenInput:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+    InvitationPreview:
+      type: object
+      required: [brandName, brandSlug, role, displayName]
+      properties:
+        brandName:
+          type: string
+        brandSlug:
+          type: string
+        role:
+          $ref: "#/components/schemas/LoginRole"
+        displayName:
+          type: string
+    AcceptedInvitation:
+      type: object
+      required: [brandSlug]
+      properties:
+        brandSlug:
+          type: string
+    AuditLog:
+      type: object
+      required: [id, at, actor, action, detail]
+      properties:
+        id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+          description: 操作的人當時的名稱。
+        action:
+          type: string
+          example: member_role_changed
+        detail:
+          type: object
+          additionalProperties:
+            type: string
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

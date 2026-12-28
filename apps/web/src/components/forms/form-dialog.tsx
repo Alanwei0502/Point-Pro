@@ -13,6 +13,7 @@ export function FormDialog({
   triggerProps,
   title,
   submit,
+  submitProps,
   action,
   children,
 }: {
@@ -20,6 +21,7 @@ export function FormDialog({
   triggerProps?: ComponentProps<typeof Button>;
   title: string;
   submit: string;
+  submitProps?: ComponentProps<typeof Button>;
   action: ComponentProps<typeof ActionForm>["action"];
   children: ReactNode;
 }) {
@@ -33,7 +35,7 @@ export function FormDialog({
         </DialogHeader>
         <ActionForm action={action} onSuccess={() => setOpen(false)} className="flex flex-col gap-4">
           {children}
-          <SubmitButton>{submit}</SubmitButton>
+          <SubmitButton {...submitProps}>{submit}</SubmitButton>
         </ActionForm>
       </DialogContent>
     </Dialog>

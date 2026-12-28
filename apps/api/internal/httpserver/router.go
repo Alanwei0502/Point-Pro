@@ -3,13 +3,16 @@ package httpserver
 
 import (
 	"log/slog"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/account"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/brand"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/health"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/member"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
@@ -21,6 +24,8 @@ type (
 	healthHandler  = health.Handler
 	accountHandler = account.Handler
 	brandHandler   = brand.Handler
+	memberHandler  = member.Handler
+	auditHandler   = audit.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -30,6 +35,8 @@ type handlers struct {
 	*healthHandler
 	*accountHandler
 	*brandHandler
+	*memberHandler
+	*auditHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -60,13 +67,21 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		healthHandler:  health.NewHandler(deps.Version),
 		accountHandler: account.NewHandler(deps.DB),
 		brandHandler:   brand.NewHandler(deps.DB),
+		memberHandler:  member.NewHandler(deps.DB),
+		auditHandler:   audit.NewHandler(deps.DB),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
-	apigen.RegisterHandlers(r, apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{
+	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{
 		RequestErrorHandlerFunc:  writeError,
 		HandlerErrorFunc:         writeError,
 		ResponseErrorHandlerFunc: writeError,
-	}))
+	})
+	apigen.RegisterHandlersWithOptions(r, strict, apigen.GinServerOptions{
+		// 網址參數轉換失敗，例如 ID 不是 UUID。
+		ErrorHandler: func(c *gin.Context, err error, _ int) {
+			writeError(c, &apierr.Error{Status: http.StatusBadRequest, Code: "invalid_request", Message: err.Error()})
+		},
+	})
 
 	return r, nil
 }

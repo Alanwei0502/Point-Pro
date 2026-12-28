@@ -31,7 +31,9 @@
     "staff": "Staff"
   },
   "Common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "edit": "Edit",
+    "save": "Save"
   },
   "Onboarding": {
     "title": "Create your brand",
@@ -51,7 +53,9 @@
   "Nav": {
     "label": "Main",
     "locations": "Locations",
-    "switchBrand": "Switch brand"
+    "switchBrand": "Switch brand",
+    "members": "Members",
+    "activity": "Activity"
   },
   "Locations": {
     "title": "Locations",
@@ -81,6 +85,56 @@
     "not_found": "Not found. It may have been removed.",
     "forbidden": "You do not have permission to do this.",
     "slug_taken": "This URL name is already in use.",
-    "slug_reserved": "This URL name is reserved. Please choose another."
+    "slug_reserved": "This URL name is reserved. Please choose another.",
+    "last_admin": "A brand needs at least one admin. Make someone else an admin first.",
+    "unknown_location": "Some locations no longer exist. Please reload.",
+    "already_member": "You are already a member of this brand.",
+    "invitation_invalid": "This invitation is invalid, expired or already used. Ask for a new one."
+  },
+  "Members": {
+    "title": "Members",
+    "invite": "Invite member",
+    "createLink": "Create invitation link",
+    "linkTitle": "Invitation link",
+    "linkHint": "Send this link to them. It works once within 7 days, and you will not see it again after closing.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "name": "Name",
+    "role": "Role",
+    "roleHint": {
+      "admin": "Manages every location, the menu and members.",
+      "manager": "Manages only the assigned locations."
+    },
+    "locations": "Locations",
+    "allLocations": "All locations",
+    "noLocations": "No locations",
+    "me": "You",
+    "edit": "Edit member",
+    "remove": "Remove",
+    "removeConfirm": "{name} will lose access to this brand immediately.",
+    "pending": "Pending invitations",
+    "expiresAt": "Expires",
+    "revoke": "Revoke",
+    "revokeConfirm": "The link for {name} will stop working."
+  },
+  "Activity": {
+    "title": "Activity",
+    "empty": "Nothing here yet.",
+    "at": "Time",
+    "actor": "Who",
+    "what": "What",
+    "action": {
+      "member_invited": "Invited {member} as {role}",
+      "invitation_revoked": "Revoked the invitation for {member}",
+      "member_joined": "{member} joined as {role}",
+      "member_role_changed": "Changed {member} from {from} to {to}",
+      "member_locations_changed": "Changed locations of {member} from “{from}” to “{to}”",
+      "member_removed": "Removed {member} ({role})"
+    }
+  },
+  "Invite": {
+    "title": "Join {brand}",
+    "description": "You will join as {name} ({role}).",
+    "accept": "Accept invitation"
   }
 }

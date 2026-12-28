@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type MemberRole string
@@ -55,12 +56,39 @@ func (ns NullMemberRole) Value() (driver.Value, error) {
 	return string(ns.MemberRole), nil
 }
 
+type AuditLog struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	ActorMemberID uuid.UUID
+	ActorName     string
+	Action        string
+	Detail        []byte
+	CreatedAt     time.Time
+}
+
 type Brand struct {
 	ID        uuid.UUID
 	Slug      string
 	Name      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type Invitation struct {
+	ID          uuid.UUID
+	BrandID     uuid.UUID
+	TokenHash   []byte
+	Role        MemberRole
+	DisplayName string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	AcceptedAt  pgtype.Timestamptz
+}
+
+type InvitationLocation struct {
+	BrandID      uuid.UUID
+	InvitationID uuid.UUID
+	LocationID   uuid.UUID
 }
 
 type Location struct {

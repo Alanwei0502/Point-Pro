@@ -19,7 +19,7 @@ const PendingContext = createContext(false);
 
 type Props = Omit<ComponentProps<"form">, "action" | "onSubmit"> & {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
-  onSuccess?: () => void;
+  onSuccess?: (state: ActionState) => void;
   // 成功後清空欄位，用在可以連續新增的表單。
   resetOnSuccess?: boolean;
 };
@@ -37,9 +37,9 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, children, ...pro
       if (resetOnSuccess) {
         form.current?.reset();
       }
-      success.current?.();
+      success.current?.(state);
     }
-  }, [state.succeededAt, resetOnSuccess]);
+  }, [state, resetOnSuccess]);
 
   return (
     <PendingContext value={pending}>
