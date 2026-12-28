@@ -11,6 +11,7 @@
 | [`apps/api/`](apps/api/) | 後端 API：Go + Gin，契約在 `openapi.yaml` |
 | [`apps/web/`](apps/web/) | 前端：Next.js（App Router）+ TypeScript |
 | [`infra/`](infra/) | AWS 基礎設施：Terraform |
+| [`docs/architecture.md`](docs/architecture.md) | **架構導覽**：AWS、資料庫、前後端與學習順序，想了解這個專案先讀這份 |
 | [`docs/`](docs/) | Roadmap、架構決策紀錄（`docs/adr/`）、給 AI agent 的說明（`docs/agents/`） |
 | [`GLOSSARY.md`](GLOSSARY.md) | 領域名詞：程式碼、issue、PR 都用這裡的用語 |
 | `point-pro-be/`、`point-pro-fe/` | **舊版**（Express + Vite），只當參考，新版功能對等後刪除 |

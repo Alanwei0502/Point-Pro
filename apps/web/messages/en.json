@@ -520,7 +520,7 @@
       },
       "control": {
         "title": "Roles and records",
-        "text": "Staff switch with a PIN. Voids and cancellations need a manager, and every one is recorded."
+        "text": "Staff switch with a PIN. Voiding a bill needs a manager, and voids and cancelled items are recorded."
       }
     },
     "plansTitle": "Plans",
