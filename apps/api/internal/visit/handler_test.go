@@ -33,6 +33,7 @@ func setup(t *testing.T) fixture {
 			Slug: slug, Name: slug, DisplayName: "Owner", Location: apigen.Location{Slug: "main", Name: "總店"},
 		}})
 	}
+	f.Subscribe(t, "sushi-go", amy) // 免費方案只能有一家門市
 	apitest.Want[any](t, f.API, http.StatusCreated, apitest.Request{Method: "POST", Path: "/brands/sushi-go/locations", As: amy, Body: apigen.Location{Slug: "taipei", Name: "台北店"}})
 	table := func(name string) uuid.UUID {
 		return apitest.Want[apigen.Created](t, f.API, http.StatusCreated, apitest.Request{

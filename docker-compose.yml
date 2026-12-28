@@ -4,6 +4,7 @@
 #                      └─ 其他   → web:3000（Next.js，next dev 熱更新）
 #   瀏覽器上傳圖片 → s3:9090（模擬 S3）
 #   api 請款 → linepay:8091（模擬 LINE Pay）
+#   api 訂閱 ⇄ stripe:8092（模擬 Stripe）
 #   api 寄信 → mail:1025（Mailpit），在 http://localhost:8025 看信
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
@@ -87,6 +88,11 @@ services:
       MAIL_FROM: no-reply@pointpro.localhost
       SITE_URL: http://localhost
       LINE_PAY_URL: http://linepay:8091
+      # 模擬的 Stripe（見 apps/api/internal/devstripe），密鑰與價格只在本機有效。
+      STRIPE_URL: http://stripe:8092
+      STRIPE_SECRET_KEY: local-stripe-key
+      STRIPE_WEBHOOK_SECRET: local-stripe-webhook
+      STRIPE_PRICE_ID: price_local_pro
       # 加密 LINE Pay 密鑰用的金鑰，只用在本機。正式環境放在 SSM。
       SECRET_KEY: bG9jYWwtb25seS1sb2NhbC1vbmx5LWxvY2FsLW9ubHk=
     volumes:
@@ -130,6 +136,24 @@ services:
       PUBLIC_URL: http://localhost:8091 # 顧客的瀏覽器連的網址
     ports:
       - "127.0.0.1:8091:8091"
+    volumes:
+      - ./apps/api:/src
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/home/dev/.cache/go-build
+
+  # 模擬 Stripe（見 apps/api/internal/devstripe）：訂閱的付款頁與管理頁，並把通知送回 api。
+  stripe:
+    build: *api-build
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /src
+    command: ["go", "run", "./cmd/devstripe"]
+    environment:
+      HOME: /home/dev
+      GOCACHE: /home/dev/.cache/go-build
+      PUBLIC_URL: http://localhost:8092 # 管理者的瀏覽器連的網址
+      WEBHOOK_URL: http://api:8080/webhooks/stripe
+    ports:
+      - "127.0.0.1:8092:8092"
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod

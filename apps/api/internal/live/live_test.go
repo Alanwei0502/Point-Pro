@@ -60,6 +60,7 @@ func TestWatchLocation(t *testing.T) {
 		r.As = owner
 		apitest.Want[any](t, api, http.StatusCreated, r)
 	}
+	api.Subscribe(t, "sushi-go", amy) // 免費方案只能有一家門市
 	apitest.Want[any](t, api, http.StatusCreated, as("POST", brand+"/locations", apigen.Location{Slug: "taipei", Name: "台北店"}))
 	category := apitest.Want[apigen.Created](t, api, http.StatusCreated, as("POST", brand+"/menu/categories", apigen.CategoryInput{Name: "壽司"})).Id
 	salmon := apitest.Want[apigen.Created](t, api, http.StatusCreated, as("POST", brand+"/menu/items", apigen.MenuItemInput{

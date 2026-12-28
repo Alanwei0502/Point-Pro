@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { RefreshEvery } from "@/components/refresh-every";
 import { api } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
 import { twd } from "@/lib/money";
 
 import { confirmPayment } from "./actions";
-import { Confirm, Waiting } from "./progress";
+import { Confirm } from "./progress";
 
 // 網址本身就是憑證：不讓搜尋引擎收錄，也不把網址帶給外部網站。
 export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
@@ -31,7 +32,10 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
       {payment.status === "pending" && cancelled === undefined ? (
         <Confirm action={confirmPayment.bind(null, token)} />
       ) : payment.status === "confirming" ? (
-        <Waiting />
+        <p role="status">
+          {t("unknown")}
+          <RefreshEvery seconds={5} />
+        </p>
       ) : (
         <p>{t(payment.status === "pending" ? "failed" : payment.status)}</p>
       )}

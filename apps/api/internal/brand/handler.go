@@ -14,6 +14,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/subscription"
 )
 
 // Handler 處理 /brands 底下的品牌與門市 API。
@@ -88,7 +89,7 @@ func (h *Handler) GetBrand(ctx context.Context, req apigen.GetBrandRequestObject
 	return res, nil
 }
 
-// CreateLocation 新增門市。
+// CreateLocation 新增門市，數量受方案限制。
 func (h *Handler) CreateLocation(ctx context.Context, req apigen.CreateLocationRequestObject) (apigen.CreateLocationResponseObject, error) {
 	var created dbgen.Location
 	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) (err error) {
@@ -96,6 +97,9 @@ func (h *Handler) CreateLocation(ctx context.Context, req apigen.CreateLocationR
 			return err
 		}
 		if err := checkLocationSlug(req.Body.Slug); err != nil {
+			return err
+		}
+		if err := subscription.RequireLocationQuota(ctx, tx, m.BrandID); err != nil {
 			return err
 		}
 		created, err = dbgen.New(tx).CreateLocation(ctx, dbgen.CreateLocationParams{

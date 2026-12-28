@@ -23,26 +23,29 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/subscription"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/visit"
 )
 
 // 每個領域的型別都叫 Handler，直接嵌入會撞名，所以各取一個別名。
 type (
-	healthHandler      = health.Handler
-	accountHandler     = account.Handler
-	brandHandler       = brand.Handler
-	memberHandler      = member.Handler
-	auditHandler       = audit.Handler
-	menuHandler        = menu.Handler
-	shopHandler        = shop.Handler
-	reservationHandler = reservation.Handler
-	deviceHandler      = device.Handler
-	visitHandler       = visit.Handler
-	orderHandler       = order.Handler
-	billHandler        = bill.Handler
-	liveHandler        = live.Handler
+	healthHandler       = health.Handler
+	accountHandler      = account.Handler
+	brandHandler        = brand.Handler
+	memberHandler       = member.Handler
+	auditHandler        = audit.Handler
+	menuHandler         = menu.Handler
+	shopHandler         = shop.Handler
+	reservationHandler  = reservation.Handler
+	deviceHandler       = device.Handler
+	visitHandler        = visit.Handler
+	orderHandler        = order.Handler
+	billHandler         = bill.Handler
+	liveHandler         = live.Handler
+	subscriptionHandler = subscription.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -62,6 +65,7 @@ type handlers struct {
 	*orderHandler
 	*billHandler
 	*liveHandler
+	*subscriptionHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -78,6 +82,7 @@ type Deps struct {
 	SiteURL  url.URL
 	Live     *live.Hub
 	LinePay  *bill.LinePay
+	Stripe   *stripe.Client
 }
 
 // NewRouter 建立掛好 middleware 與所有 API 的 Gin engine。
@@ -94,19 +99,20 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate)
 
 	h := handlers{
-		healthHandler:      health.NewHandler(deps.Version),
-		accountHandler:     account.NewHandler(deps.DB),
-		brandHandler:       brand.NewHandler(deps.DB),
-		memberHandler:      member.NewHandler(deps.DB),
-		auditHandler:       audit.NewHandler(deps.DB),
-		menuHandler:        menu.NewHandler(deps.DB, deps.Images),
-		shopHandler:        shop.NewHandler(deps.DB),
-		reservationHandler: reservation.NewHandler(deps.DB, deps.Mailer, deps.SiteURL),
-		deviceHandler:      device.NewHandler(deps.DB),
-		visitHandler:       visit.NewHandler(deps.DB, deps.SiteURL),
-		orderHandler:       order.NewHandler(deps.DB),
-		billHandler:        bill.NewHandler(deps.DB, deps.LinePay),
-		liveHandler:        live.NewHandler(deps.DB, deps.Live),
+		healthHandler:       health.NewHandler(deps.Version),
+		accountHandler:      account.NewHandler(deps.DB),
+		brandHandler:        brand.NewHandler(deps.DB),
+		memberHandler:       member.NewHandler(deps.DB),
+		auditHandler:        audit.NewHandler(deps.DB),
+		menuHandler:         menu.NewHandler(deps.DB, deps.Images),
+		shopHandler:         shop.NewHandler(deps.DB),
+		reservationHandler:  reservation.NewHandler(deps.DB, deps.Mailer, deps.SiteURL),
+		deviceHandler:       device.NewHandler(deps.DB),
+		visitHandler:        visit.NewHandler(deps.DB, deps.SiteURL),
+		orderHandler:        order.NewHandler(deps.DB),
+		billHandler:         bill.NewHandler(deps.DB, deps.LinePay),
+		liveHandler:         live.NewHandler(deps.DB, deps.Live),
+		subscriptionHandler: subscription.NewHandler(deps.DB, deps.Stripe, deps.SiteURL, deps.Logger),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, nil, apigen.StrictGinServerOptions{
@@ -120,6 +126,9 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 			writeError(c, &apierr.Error{Status: http.StatusBadRequest, Code: "invalid_request", Message: err.Error()})
 		},
 	})
+
+	// Stripe 呼叫的端點，格式由 Stripe 決定，而且要用原始內容驗證簽章，所以不放在契約裡。
+	r.POST("/webhooks/stripe", h.Webhook)
 
 	return r, nil
 }

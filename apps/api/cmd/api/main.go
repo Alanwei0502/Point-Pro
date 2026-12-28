@@ -27,6 +27,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 )
 
@@ -90,6 +91,9 @@ func run() error {
 		SiteURL: cfg.SiteURL,
 		Live:    hub,
 		LinePay: linePay,
+		Stripe: stripe.New(stripe.Config{
+			BaseURL: cfg.StripeURL, SecretKey: cfg.StripeSecretKey, WebhookSecret: cfg.StripeWebhookSecret, PriceID: cfg.StripePriceID,
+		}),
 	})
 	if err != nil {
 		return fmt.Errorf("建立 router 失敗：%w", err)
