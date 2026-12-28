@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
 )
 
 const currency = "TWD"
@@ -60,7 +62,7 @@ type Client struct {
 
 // New 建立 Client。baseURL 是 https://api-pay.line.me、sandbox，或本機的模擬服務。
 func New(baseURL string) *Client {
-	return &Client{baseURL: strings.TrimSuffix(baseURL, "/"), http: &http.Client{}}
+	return &Client{baseURL: strings.TrimSuffix(baseURL, "/"), http: telemetry.HTTPClient(0)}
 }
 
 // Request 建立付款，回傳 LINE Pay 的交易編號與給顧客的付款網址。

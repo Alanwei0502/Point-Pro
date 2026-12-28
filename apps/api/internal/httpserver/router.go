@@ -5,8 +5,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/account"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
@@ -24,6 +26,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/subscription"
@@ -96,6 +99,11 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 	// strict handler 把 *gin.Context 當成 context.Context 傳給領域程式。
 	// 開啟後，取值與取消都會用請求本身的 context，才拿得到登入的人。
 	r.ContextWithFallback = true
+	// 要放在最前面，後面的 log 才有 trace ID。
+	// 即時更新是維持好幾個小時的連線，健康檢查每幾秒一次，記錄下來只會干擾判讀。
+	r.Use(otelgin.Middleware(telemetry.Service, otelgin.WithGinFilter(func(c *gin.Context) bool {
+		return c.FullPath() != "/healthz" && !strings.HasSuffix(c.FullPath(), "/events")
+	})))
 	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate)
 
 	h := handlers{

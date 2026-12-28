@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/metric"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
@@ -47,6 +49,9 @@ type LinePay struct {
 func NewLinePay(db database.Beginner, gateway Gateway, secrets *secretbox.Box, siteURL url.URL, logger *slog.Logger) *LinePay {
 	return &LinePay{db: db, gateway: gateway, secrets: secrets, siteURL: siteURL, logger: logger}
 }
+
+var unsettled, _ = otel.Meter("bill").Int64Gauge("pointpro.line_pay.unsettled",
+	metric.WithDescription("LINE Pay payments and refunds waiting for a result"))
 
 // inBrand 是能進入品牌交易的函式。顧客與成員的入口不同，付款流程相同。
 type inBrand func(fn func(tx pgx.Tx, p payer) error) error
@@ -227,6 +232,8 @@ func (l *LinePay) Settle(ctx context.Context, staleBefore time.Time) error {
 	if err != nil {
 		return fmt.Errorf("查詢未完成的付款失敗：%w", err)
 	}
+	// 正常是 0。持續大於 0 代表有顧客的付款或退款卡住了。
+	unsettled.Record(ctx, int64(len(rows)))
 	for _, r := range rows {
 		if err := l.settle(ctx, r.BrandID, r.ID); err != nil {
 			// 一筆失敗不影響其他筆，下一輪會再試。

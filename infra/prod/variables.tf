@@ -21,3 +21,9 @@ variable "db_password_version" {
   type        = number
   default     = 1
 }
+
+variable "alert_email" {
+  description = "收告警信的信箱。沒有設定時只有告警狀態，不寄信。"
+  type        = string
+  default     = null
+}

@@ -1,0 +1,24 @@
+# 告警規則。正式環境用 CloudWatch 監看同樣的情況（infra/prod/monitoring.tf）。
+groups:
+  - name: point-pro
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+            / sum(rate(http_server_request_duration_seconds_count[5m])) > 0.05
+        for: 2m
+        annotations:
+          summary: 超過 5% 的請求發生內部錯誤
+
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route!~".*(confirm|line-pay|void).*"}[5m]))) > 1
+        for: 5m
+        annotations:
+          summary: 95% 的請求應該在 1 秒內完成（不含要等 LINE Pay 的 API）
+
+      - alert: LinePaymentsStuck
+        expr: max(pointpro_line_pay_unsettled) > 0
+        for: 5m
+        annotations:
+          summary: 有 LINE Pay 付款或退款超過五分鐘還沒有結果

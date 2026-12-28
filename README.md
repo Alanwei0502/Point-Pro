@@ -27,6 +27,7 @@ make help
 |---|---|
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
+| `make observe` | 額外啟動 Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |
 | `make test` | 執行所有測試（Go 與 Web） |
 | `make lint` | 執行所有靜態檢查：golangci-lint（用 Docker）、ESLint、`tsc --noEmit`、`terraform fmt` / `validate` |
 | `make gen` | 由 `openapi.yaml` 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript） |

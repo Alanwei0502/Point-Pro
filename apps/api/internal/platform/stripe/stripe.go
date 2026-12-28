@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
 )
 
 // Version 固定 API 的版本，Stripe 改版時回應的格式才不會跟著變。
@@ -42,7 +44,7 @@ type Client struct {
 // New 建立 Client。
 func New(cfg Config) *Client {
 	cfg.BaseURL = strings.TrimSuffix(cfg.BaseURL, "/")
-	return &Client{cfg: cfg, http: &http.Client{Timeout: timeout}}
+	return &Client{cfg: cfg, http: telemetry.HTTPClient(timeout)}
 }
 
 // Subscription 是客戶的一筆訂閱。

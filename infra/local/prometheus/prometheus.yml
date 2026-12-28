@@ -1,0 +1,14 @@
+# 本機的 Prometheus（make observe）。指標由 api 用 OTLP 主動送過來。
+global:
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+otlp:
+  # 把服務名稱放在每個指標上，不用另外 join target_info。
+  promote_resource_attributes: [service.name, service.version]
+
+storage:
+  tsdb:
+    out_of_order_time_window: 5m
