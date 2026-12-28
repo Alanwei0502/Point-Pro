@@ -28,7 +28,13 @@
     "delete": "Delete",
     "deleteConfirm": "Delete “{name}”? This cannot be undone.",
     "suspended": "This brand is suspended. You can view data but not change it. Please contact Point Pro.",
-    "openLink": "Open on this device"
+    "openLink": "Open on this device",
+    "close": "Close",
+    "saved": "Saved.",
+    "actions": "Actions",
+    "actionOn": "{action}: {name}",
+    "skipToContent": "Skip to main content",
+    "categories": "Categories"
   },
   "Onboarding": {
     "title": "Create your brand",
@@ -226,7 +232,8 @@
     "optionName": "Option name",
     "priceDelta": "Extra price (TWD)",
     "addOption": "Add option",
-    "removeOption": "Remove"
+    "removeOption": "Remove",
+    "itemTitle": "Menu item"
   },
   "Availability": {
     "title": "Availability",
@@ -322,7 +329,8 @@
     "switch": "Switch person",
     "floor": "Floor",
     "orders": "Orders",
-    "bills": "Bills"
+    "bills": "Bills",
+    "title": "Terminal"
   },
   "Team": {
     "staff": "Staff",
@@ -375,7 +383,8 @@
     "left": "Left",
     "noOrders": "Nothing ordered yet.",
     "leaveUnpaid": "Left without paying",
-    "leaveUnpaidConfirm": "The guests left without paying {total}. The table is released and this is recorded."
+    "leaveUnpaidConfirm": "The guests left without paying {total}. The table is released and this is recorded.",
+    "title": "Visit"
   },
   "Ordering": {
     "cart": "Cart",
@@ -388,7 +397,9 @@
     "note": "Note",
     "quantity": "Quantity",
     "less": "Fewer {name}",
-    "more": "More {name}"
+    "more": "More {name}",
+    "added": "Added {name}.",
+    "placed": "Order sent."
   },
   "Orders": {
     "title": "Orders to serve",

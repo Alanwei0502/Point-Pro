@@ -2,10 +2,13 @@ import { getTranslations } from "next-intl/server";
 
 import { Field, nameInput } from "@/components/forms/field";
 import { Ordering } from "@/features/ordering/ordering";
+import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
 import { getShopMenu } from "@/lib/shop";
 
 import { placeTakeoutOrder } from "../actions";
+
+export const generateMetadata = titled("Orders.newTakeout");
 
 export default async function TakeoutPage() {
   const [{ brand, location }, t] = await Promise.all([getTerminal(), getTranslations("Orders")]);

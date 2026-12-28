@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 
+import { ButtonLink } from "@/components/button-link";
 import { getShop } from "@/lib/shop";
 
 type Props = PageProps<"/[locale]/shop/[brand]">;
@@ -22,13 +22,13 @@ export default async function ShopPage({ params }: Props) {
         {shop.locations.map((l) => (
           <li key={l.slug} className="flex items-center justify-between gap-4 p-4">
             <span className="font-medium">{l.name}</span>
-            <span className="flex gap-4 text-sm">
-              <Link href={`/${l.slug}/menu`} className="underline underline-offset-4">
+            <span className="flex gap-2">
+              <ButtonLink href={`/${l.slug}/menu`} variant="outline">
                 {t("menu")}
-              </Link>
-              <Link href={`/${l.slug}/book`} className="underline underline-offset-4">
+              </ButtonLink>
+              <ButtonLink href={`/${l.slug}/book`}>
                 {t("book")}
-              </Link>
+              </ButtonLink>
             </span>
           </li>
         ))}

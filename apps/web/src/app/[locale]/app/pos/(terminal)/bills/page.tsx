@@ -9,7 +9,10 @@ import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
 import { twd } from "@/lib/money";
+import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
+
+export const generateMetadata = titled("Bills.title");
 
 // 一天的帳單與實收金額，打烊時用來和錢櫃對帳。
 export default async function BillsPage({ searchParams }: PageProps<"/[locale]/app/pos/bills">) {
@@ -67,6 +70,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                     title={t("Bills.void")}
                     submit={t("Bills.void")}
                     submitProps={{ variant: "destructive" }}
+                    subject={subject}
                     action={voidBill.bind(null, brand.slug, location.slug, b.id)}
                   >
                     <p className="text-sm">

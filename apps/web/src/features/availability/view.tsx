@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { CategoryNav, categoryAnchor } from "@/components/category-nav";
 import { MenuImage } from "@/components/menu-image";
 import { load } from "@/lib/api/load";
 import { apiVia, loginPath, type Via } from "@/lib/auth/via";
@@ -31,8 +32,9 @@ export async function AvailabilityView({ via, brand, location }: Props) {
         <p className="text-muted-foreground">{t("hint")}</p>
       </div>
       {filled.length === 0 && <p className="text-muted-foreground">{t("empty")}</p>}
+      <CategoryNav categories={filled} />
       {filled.map((c) => (
-        <section key={c.id} className="flex flex-col gap-3">
+        <section key={c.id} {...categoryAnchor(c)}>
           <h2 className="text-lg font-semibold">{c.name}</h2>
           <ul className="divide-y rounded-lg border">
             {c.items.map((item) => (

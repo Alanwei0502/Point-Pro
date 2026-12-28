@@ -4,6 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { LiveUpdates } from "@/components/live-updates";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavLink } from "@/components/nav-link";
+import { SkipLink } from "@/components/skip-link";
 import { SuspendedNotice } from "@/components/suspended-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getTerminal } from "@/lib/pos";
@@ -15,15 +16,18 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
 
   return (
     <div className="flex flex-1 flex-col">
+      <SkipLink />
       <header className="border-b">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-          <p className="font-semibold">
-            {brand.name} {location.name}
-          </p>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <p className="font-semibold">
+              {brand.name} {location.name}
+            </p>
+            <p className="text-sm text-muted-foreground">
               {operator.displayName}（{t(`Role.${operator.role}`)}）
-            </span>
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
             <LocaleSwitcher />
             <ThemeToggle />
             <ActionForm action={endOperator}>
@@ -51,7 +55,9 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
       </header>
       <LiveUpdates url="/pos/live" />
       {suspended && <SuspendedNotice />}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none">
+        {children}
+      </main>
     </div>
   );
 }

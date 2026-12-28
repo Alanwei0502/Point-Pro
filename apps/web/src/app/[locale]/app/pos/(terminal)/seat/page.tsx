@@ -5,9 +5,12 @@ import { Field } from "@/components/forms/field";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { clockFormat } from "@/lib/date";
+import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
 
 import { seat } from "../actions";
+
+export const generateMetadata = titled("Floor.seat");
 
 // 入座。從訂位過來時，網址帶著訂位的 ID 與人數。
 export default async function SeatPage({ searchParams }: PageProps<"/[locale]/app/pos/seat">) {

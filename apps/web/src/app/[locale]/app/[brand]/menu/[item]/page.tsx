@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
 
 import { createImageUpload, saveItem } from "../actions";
 import { ItemForm } from "./item-form";
+
+export const generateMetadata = titled("Menu.itemTitle");
 
 // 新增與編輯共用：/menu/new 是新增，/menu/{id} 是編輯。
 export default async function ItemPage({ params }: PageProps<"/[locale]/app/[brand]/menu/[item]">) {

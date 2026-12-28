@@ -4,8 +4,11 @@ import { AccountMenu } from "@/components/account-menu";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
+import { titled } from "@/lib/page-title";
 
 import { acceptInvitation } from "./actions";
+
+export const generateMetadata = titled("Invite.accept");
 
 // 收到邀請連結的人。沒有登入時 proxy 會先帶去登入，登入後再回到這裡。
 export default async function InvitePage({ params }: PageProps<"/[locale]/app/invite/[token]">) {

@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
+import { CategoryNav, categoryAnchor } from "@/components/category-nav";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { MenuImage } from "@/components/menu-image";
@@ -40,11 +41,13 @@ export function Ordering({ menu, action, children }: Props) {
   const format = useFormatter();
   const [cart, setCart] = useState<{ lines: CartLine[]; requestId: string }>({ lines: [], requestId: "" });
   const [choosing, setChoosing] = useState<MenuItem>();
+  const [notice, setNotice] = useState("");
 
   const soldOut = new Set(menu.soldOutItemIds);
   const items = new Map(menu.categories.flatMap((c) => c.items).map((i) => [i.id, i]));
   const { lines, total, orderable } = priceCart(cart.lines, items, soldOut);
-  const setQuantity = (index: number, quantity: number) =>
+  const setQuantity = (index: number, quantity: number) => {
+    setNotice("");
     setCart(
       cartOf(
         quantity < 1
@@ -52,12 +55,14 @@ export function Ordering({ menu, action, children }: Props) {
           : cart.lines.map((l, i) => (i === index ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)),
       ),
     );
+  };
 
   return (
     <div className="flex flex-col gap-8">
       {menu.categories.length === 0 && <p className="text-muted-foreground">{shop("emptyMenu")}</p>}
+      <CategoryNav categories={menu.categories} />
       {menu.categories.map((c) => (
-        <section key={c.id} className="flex flex-col gap-3">
+        <section key={c.id} {...categoryAnchor(c)}>
           <h2 className="text-xl font-semibold">{c.name}</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {c.items.map((item) => (
@@ -93,12 +98,26 @@ export function Ordering({ menu, action, children }: Props) {
               item={choosing}
               onAdd={(line) => {
                 setCart(cartOf(addLine(cart.lines, line)));
+                setNotice(t("added", { name: choosing.name }));
                 setChoosing(undefined);
               }}
             />
           )}
         </DialogContent>
       </Dialog>
+
+      {/* 送出後購物車會消失，已點的餐點又在頁面最上方，所以在同一個位置說明已經送出。
+          加入餐點時購物車本身就看得到，只需要唸給螢幕閱讀器聽。 */}
+      <p
+        role="status"
+        className={
+          notice && lines.length === 0
+            ? "sticky bottom-0 -mx-4 border-t bg-background px-4 py-4 text-center font-medium"
+            : "sr-only"
+        }
+      >
+        {notice}
+      </p>
 
       {lines.length > 0 && (
         <section aria-label={t("cart")} className="sticky bottom-0 -mx-4 border-t bg-background px-4 py-4">
@@ -123,7 +142,10 @@ export function Ordering({ menu, action, children }: Props) {
           </ul>
           <ActionForm
             action={action}
-            onSuccess={() => setCart({ lines: [], requestId: "" })}
+            onSuccess={() => {
+              setCart({ lines: [], requestId: "" });
+              setNotice(t("placed"));
+            }}
             className="flex flex-col gap-3 pt-3"
           >
             {children}
@@ -170,7 +192,10 @@ function ItemForm({ item, onAdd }: { item: MenuItem; onAdd: (line: CartLine) => 
               </span>
             </legend>
             {g.options.map((o) => (
-              <label key={o.id} className="flex items-center gap-2 text-sm">
+              <label
+                key={o.id}
+                className="flex min-h-10 items-center gap-3 rounded-lg border px-3 py-2 text-sm hover:bg-muted has-checked:border-primary has-checked:bg-muted has-disabled:opacity-50 has-disabled:hover:bg-transparent"
+              >
                 <input
                   type={single ? "radio" : "checkbox"}
                   name={g.id}
@@ -222,7 +247,9 @@ function Stepper({
       >
         −
       </Button>
-      <span className="w-8 text-center tabular-nums">{value}</span>
+      <span aria-live="polite" className="w-8 text-center tabular-nums">
+        {value}
+      </span>
       <Button
         type="button"
         variant="outline"

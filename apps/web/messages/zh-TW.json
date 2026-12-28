@@ -28,7 +28,13 @@
     "delete": "刪除",
     "deleteConfirm": "確定要刪除「{name}」嗎？這個動作無法復原。",
     "suspended": "這個品牌已被停用，目前只能查看，不能修改。請聯絡 Point Pro。",
-    "openLink": "在這台裝置打開"
+    "openLink": "在這台裝置打開",
+    "close": "關閉",
+    "saved": "已儲存。",
+    "actions": "操作",
+    "actionOn": "{action}：{name}",
+    "skipToContent": "跳到主要內容",
+    "categories": "分類"
   },
   "Onboarding": {
     "title": "建立你的品牌",
@@ -226,7 +232,8 @@
     "optionName": "選項名稱",
     "priceDelta": "加價（元）",
     "addOption": "新增選項",
-    "removeOption": "移除"
+    "removeOption": "移除",
+    "itemTitle": "餐點內容"
   },
   "Availability": {
     "title": "供應狀態",
@@ -322,7 +329,8 @@
     "switch": "換人",
     "floor": "現場",
     "orders": "待出餐",
-    "bills": "帳單"
+    "bills": "帳單",
+    "title": "門市裝置"
   },
   "Team": {
     "staff": "店員",
@@ -375,7 +383,8 @@
     "left": "已離席",
     "noOrders": "還沒有點餐。",
     "leaveUnpaid": "未付款離開",
-    "leaveUnpaidConfirm": "客人沒有付 {total} 就離開了。桌位會釋出，並留下操作紀錄。"
+    "leaveUnpaidConfirm": "客人沒有付 {total} 就離開了。桌位會釋出，並留下操作紀錄。",
+    "title": "來客"
   },
   "Ordering": {
     "cart": "購物車",
@@ -388,7 +397,9 @@
     "note": "備註",
     "quantity": "數量",
     "less": "減少{name}",
-    "more": "增加{name}"
+    "more": "增加{name}",
+    "added": "已加入{name}。",
+    "placed": "訂單已送出。"
   },
   "Orders": {
     "title": "待出餐",

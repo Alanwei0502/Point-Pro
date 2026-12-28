@@ -1,4 +1,7 @@
 import { ReservationsView } from "@/features/reservations/view";
+import { titled } from "@/lib/page-title";
+
+export const generateMetadata = titled("LocationNav.reservations");
 
 export default async function ReservationsPage({
   params,

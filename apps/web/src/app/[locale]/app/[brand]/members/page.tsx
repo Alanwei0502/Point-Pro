@@ -7,10 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
 
 import { invite, removeMember, revokeInvitation, updateMember } from "./actions";
 import { InviteDialog } from "./invite-dialog";
 import { MemberFields } from "./member-fields";
+
+export const generateMetadata = titled("Members.title");
 
 export default async function MembersPage({ params }: PageProps<"/[locale]/app/[brand]/members">) {
   const { brand: slug } = await params;
@@ -48,7 +51,9 @@ export default async function MembersPage({ params }: PageProps<"/[locale]/app/[
               <TableHead>{t("Members.name")}</TableHead>
               <TableHead>{t("Members.role")}</TableHead>
               <TableHead>{t("Members.locations")}</TableHead>
-              <TableHead />
+              <TableHead>
+                <span className="sr-only">{t("Common.actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -65,6 +70,7 @@ export default async function MembersPage({ params }: PageProps<"/[locale]/app/[
                     triggerProps={{ variant: "ghost", size: "sm" }}
                     title={t("Members.edit")}
                     submit={t("Common.save")}
+                    subject={m.displayName}
                     action={updateMember.bind(null, slug, m.id)}
                   >
                     <MemberFields locations={brand.locations} initial={m} />
@@ -75,6 +81,7 @@ export default async function MembersPage({ params }: PageProps<"/[locale]/app/[
                     title={t("Members.remove")}
                     submit={t("Members.remove")}
                     submitProps={{ variant: "destructive" }}
+                    subject={m.displayName}
                     action={removeMember.bind(null, slug, m.id)}
                   >
                     <p className="text-sm">{t("Members.removeConfirm", { name: m.displayName })}</p>
@@ -96,7 +103,9 @@ export default async function MembersPage({ params }: PageProps<"/[locale]/app/[
                 <TableHead>{t("Members.role")}</TableHead>
                 <TableHead>{t("Members.locations")}</TableHead>
                 <TableHead>{t("Members.expiresAt")}</TableHead>
-                <TableHead />
+                <TableHead>
+                  <span className="sr-only">{t("Common.actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -113,6 +122,7 @@ export default async function MembersPage({ params }: PageProps<"/[locale]/app/[
                       title={t("Members.revoke")}
                       submit={t("Members.revoke")}
                       submitProps={{ variant: "destructive" }}
+                      subject={i.displayName}
                       action={revokeInvitation.bind(null, slug, i.id)}
                     >
                       <p className="text-sm">{t("Members.revokeConfirm", { name: i.displayName })}</p>

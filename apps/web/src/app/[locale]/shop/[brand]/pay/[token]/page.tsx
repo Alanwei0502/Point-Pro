@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { RefreshEvery } from "@/components/refresh-every";
 import { api } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
 import { twd } from "@/lib/money";
+import { titled } from "@/lib/page-title";
 
 import { confirmPayment } from "./actions";
 import { Confirm } from "./progress";
 
 // 網址本身就是憑證：不讓搜尋引擎收錄，也不把網址帶給外部網站。
-export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
+export const generateMetadata = titled("Checkout.linePay", { robots: { index: false }, referrer: "no-referrer" });
 
 // 顧客在 LINE Pay 授權或取消之後回到這裡。
 export default async function PaymentPage({ params, searchParams }: PageProps<"/[locale]/shop/[brand]/pay/[token]">) {

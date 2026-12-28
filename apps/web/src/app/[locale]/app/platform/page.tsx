@@ -8,8 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getMe } from "@/lib/brand";
+import { titled } from "@/lib/page-title";
 
 import { setSuspended } from "./actions";
+
+export const generateMetadata = titled("Platform.title");
 
 // 平台管理者：所有品牌的列表，可以停用與重新啟用。
 export default async function PlatformPage() {
@@ -17,9 +20,10 @@ export default async function PlatformPage() {
     notFound();
   }
   const api = await sessionApi();
-  const [brands, t, format] = await Promise.all([
+  const [brands, t, common, format] = await Promise.all([
     load(api.GET("/platform/brands")),
     getTranslations("Platform"),
+    getTranslations("Common"),
     getFormatter(),
   ]);
 
@@ -36,7 +40,9 @@ export default async function PlatformPage() {
             <TableHead>{t("locations")}</TableHead>
             <TableHead>{t("createdAt")}</TableHead>
             <TableHead>{t("status")}</TableHead>
-            <TableHead />
+            <TableHead>
+                <span className="sr-only">{common("actions")}</span>
+              </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

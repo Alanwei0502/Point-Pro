@@ -5,6 +5,7 @@ import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
+import { titled } from "@/lib/page-title";
 
 import { bindDevice, createStaff, removeStaff, revokeDevice, setMyPin, updateStaff } from "./actions";
 
@@ -16,6 +17,8 @@ const pinInput = {
   maxLength: 6,
   autoComplete: "new-password",
 } as const;
+
+export const generateMetadata = titled("LocationNav.team");
 
 export default async function TeamPage({ params }: PageProps<"/[locale]/app/[brand]/[location]/team">) {
   const { brand, location } = await params;
@@ -58,6 +61,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/app/[bra
                   triggerProps={{ variant: "ghost", size: "sm" }}
                   title={t("Team.editStaff")}
                   submit={t("Common.save")}
+                  subject={s.displayName}
                   action={updateStaff.bind(null, brand, location, s.id)}
                 >
                   <Field name="displayName" label={t("Members.name")} defaultValue={s.displayName} {...nameInput} />
@@ -75,6 +79,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/app/[bra
                   title={t("Members.remove")}
                   submit={t("Members.remove")}
                   submitProps={{ variant: "destructive" }}
+                  subject={s.displayName}
                   action={removeStaff.bind(null, brand, location, s.id)}
                 >
                   <p className="text-sm">{t("Members.removeConfirm", { name: s.displayName })}</p>
@@ -120,6 +125,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/app/[bra
                   title={t("Team.revoke")}
                   submit={t("Members.revoke")}
                   submitProps={{ variant: "destructive" }}
+                  subject={d.name}
                   action={revokeDevice.bind(null, brand, location, d.id)}
                 >
                   <p className="text-sm">{t("Team.revokeConfirm", { name: d.name })}</p>

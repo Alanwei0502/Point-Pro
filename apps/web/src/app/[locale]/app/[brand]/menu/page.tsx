@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ButtonLink } from "@/components/button-link";
+import { CategoryNav, categoryAnchor } from "@/components/category-nav";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
@@ -13,8 +14,11 @@ import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
 import { twd } from "@/lib/money";
 import { moved } from "@/lib/order";
+import { titled } from "@/lib/page-title";
 
 import { createCategory, deleteCategory, deleteItem, orderMenu, renameCategory } from "./actions";
+
+export const generateMetadata = titled("Menu.title");
 
 export default async function MenuPage({ params }: PageProps<"/[locale]/app/[brand]/menu">) {
   const { brand: slug } = await params;
@@ -52,8 +56,9 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
       </div>
       {categories.length === 0 && <p className="text-muted-foreground">{t("Menu.empty")}</p>}
 
+      <CategoryNav categories={categories} />
       {categories.map((category, index) => (
-        <section key={category.id} className="flex flex-col gap-3">
+        <section key={category.id} {...categoryAnchor(category)}>
           <div className="flex items-center gap-1">
             <h2 className="mr-auto text-lg font-semibold">{category.name}</h2>
             <Move
@@ -66,6 +71,7 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
               triggerProps={{ variant: "ghost", size: "sm" }}
               title={t("Menu.editCategory")}
               submit={t("Common.save")}
+              subject={category.name}
               action={renameCategory.bind(null, slug, category.id)}
             >
               <Field name="name" label={t("Menu.categoryName")} defaultValue={category.name} {...nameInput} />
@@ -76,6 +82,7 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
               title={t("Menu.deleteCategory")}
               submit={t("Common.delete")}
               submitProps={{ variant: "destructive" }}
+              subject={category.name}
               action={deleteCategory.bind(null, slug, category.id)}
             >
               <p className="text-sm">{t("Common.deleteConfirm", { name: category.name })}</p>
@@ -108,6 +115,7 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
                     title={t("Menu.deleteItem")}
                     submit={t("Common.delete")}
                     submitProps={{ variant: "destructive" }}
+                    subject={item.name}
                     action={deleteItem.bind(null, slug, item.id)}
                   >
                     <p className="text-sm">{t("Common.deleteConfirm", { name: item.name })}</p>
@@ -151,7 +159,7 @@ async function Move({ name, up, down }: { name: string; up: OrderAction; down: O
             </SubmitButton>
           </ActionForm>
         ) : (
-          <span key={label} className="size-7" />
+          <span key={label} className="size-7 pointer-coarse:size-9" />
         ),
       )}
     </>

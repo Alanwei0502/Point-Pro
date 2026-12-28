@@ -131,6 +131,7 @@ function ImageField({
         <Field name="imageFile" label={t("image")} hint={uploading ? t("uploading") : t("imageHint")}>
           <Input
             id="imageFile"
+            aria-describedby="imageFile-hint"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={uploading}

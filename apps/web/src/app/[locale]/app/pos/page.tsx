@@ -5,9 +5,12 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { titled } from "@/lib/page-title";
 import { getDevice, getOperator } from "@/lib/pos";
 
 import { enterPin } from "./actions";
+
+export const generateMetadata = titled("Pos.title");
 
 // 門市裝置的入口。不需要帳號登入：先由店長綁定裝置，成員再用員工編號與 PIN 操作。
 export default async function PosPage() {
