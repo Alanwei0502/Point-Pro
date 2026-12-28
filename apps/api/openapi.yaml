@@ -1257,9 +1257,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Order"
+                $ref: "#/components/schemas/PendingOrders"
         default:
           $ref: "#/components/responses/Error"
     post:
@@ -2395,13 +2393,25 @@ components:
         placedBy:
           type: string
           description: 成員的名稱；顧客自己點的沒有。
+    PendingOrders:
+      type: object
+      required: [timeZone, orders]
+      properties:
+        timeZone:
+          type: string
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
     Visit:
       type: object
-      required: [id, partySize, seatedAt, guestName, tables, orders, total]
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, total]
       properties:
         id:
           type: string
           format: uuid
+        timeZone:
+          type: string
         partySize:
           type: integer
         seatedAt:

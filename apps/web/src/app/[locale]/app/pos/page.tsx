@@ -12,7 +12,7 @@ import { enterPin } from "./actions";
 export default async function PosPage() {
   const [device, operator, t] = await Promise.all([getDevice(), getOperator(), getTranslations("Pos")]);
   if (device && operator) {
-    redirect("/pos/reservations");
+    redirect("/pos/floor");
   }
 
   return (

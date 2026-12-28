@@ -207,7 +207,7 @@ func (h *Handler) GetVisit(ctx context.Context, req apigen.GetVisitRequestObject
 			return err
 		}
 		res = apigen.GetVisit200JSONResponse{
-			Id: v.ID, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, LeftAt: v.LeftAt, GuestName: v.GuestName,
+			Id: v.ID, TimeZone: l.Timezone, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, LeftAt: v.LeftAt, GuestName: v.GuestName,
 			Tables: v.TableNames, Orders: orders, Total: order.Total(orders),
 		}
 		return nil

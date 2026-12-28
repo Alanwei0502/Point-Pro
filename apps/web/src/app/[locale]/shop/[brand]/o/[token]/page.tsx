@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { getFormatter, getTranslations } from "next-intl/server";
+
+import { Ordering } from "@/features/ordering/ordering";
+import { OrderItemText } from "@/features/orders/order-item-text";
+import { api } from "@/lib/api/client";
+import { load } from "@/lib/api/load";
+import { twd } from "@/lib/money";
+import { getShopMenu } from "@/lib/shop";
+
+import { placeOrder } from "./actions";
+
+// 網址本身就是憑證：不讓搜尋引擎收錄，也不把網址帶給外部網站。
+export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
+
+// 顧客掃桌上的 QR code 點餐。
+export default async function GuestOrderPage({ params }: PageProps<"/[locale]/shop/[brand]/o/[token]">) {
+  const { token } = await params;
+  const [visit, t, format] = await Promise.all([
+    load(api.POST("/visits/lookup", { body: { token } })),
+    getTranslations("GuestOrder"),
+    getFormatter(),
+  ]);
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10">
+      <header>
+        <p className="text-muted-foreground">
+          {visit.brand.name} {visit.location.name}
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {visit.ended ? t("ended") : t("table", { tables: visit.tables.join("、") })}
+        </h1>
+      </header>
+      {visit.ended ? (
+        <p className="text-muted-foreground">{t("endedHint")}</p>
+      ) : (
+        <>
+          {visit.orders.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-xl font-semibold">{t("ordered")}</h2>
+              <ul className="divide-y rounded-lg border">
+                {visit.orders.flatMap((o) =>
+                  o.items.map((i) => (
+                    <li key={i.id} className="flex items-center gap-3 p-3">
+                      <OrderItemText item={i} />
+                    </li>
+                  )),
+                )}
+              </ul>
+              <p className="text-right font-medium">{t("total", { total: format.number(visit.total, twd) })}</p>
+            </section>
+          )}
+          <Ordering
+            menu={await getShopMenu(visit.brand.slug, visit.location.slug)}
+            action={placeOrder.bind(null, token)}
+          />
+        </>
+      )}
+    </main>
+  );
+}

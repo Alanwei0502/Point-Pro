@@ -76,7 +76,7 @@ func (f fixture) visit(t *testing.T, path string) apigen.Visit {
 
 func (f fixture) pending(t *testing.T) []apigen.Order {
 	t.Helper()
-	return apitest.Want[[]apigen.Order](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/orders", As: amy})
+	return apitest.Want[apigen.PendingOrders](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/orders", As: amy}).Orders
 }
 
 func served(item apigen.OrderItem, quantity int) apitest.Request {

@@ -22,7 +22,7 @@ export async function enterPin(_: ActionState, form: FormData): Promise<ActionSt
     jar.set(OPERATOR_COOKIE, token, cookieOptions(OPERATOR_MAX_AGE));
     // 瀏覽器最多只保留 cookie 400 天；有在使用的裝置就一直延長。
     jar.set(DEVICE_COOKIE, device, cookieOptions(DEVICE_MAX_AGE));
-    redirect("/pos/reservations");
+    redirect("/pos/floor");
   }, "/pos");
 }
 

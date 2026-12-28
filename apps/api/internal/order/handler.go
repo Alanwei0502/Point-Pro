@@ -78,19 +78,20 @@ func (h *Handler) PlaceTakeoutOrder(ctx context.Context, req apigen.PlaceTakeout
 
 // ListOrders 列出還沒上完的訂單。
 func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestObject) (apigen.ListOrdersResponseObject, error) {
-	res := apigen.ListOrders200JSONResponse{}
+	res := apigen.ListOrders200JSONResponse{Orders: []apigen.Order{}}
 	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		rows, err := dbgen.New(tx).ListPendingOrders(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("查詢訂單失敗：%w", err)
 		}
+		res.TimeZone = l.Timezone
 		for _, r := range rows {
-			res = append(res, apigen.Order{
+			res.Orders = append(res.Orders, apigen.Order{
 				Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
 				CreatedAt: r.CreatedAt, Tables: r.TableNames,
 			})
 		}
-		return withItems(ctx, tx, res)
+		return withItems(ctx, tx, res.Orders)
 	})
 	if err != nil {
 		return nil, err

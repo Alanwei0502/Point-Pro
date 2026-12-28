@@ -913,6 +913,260 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/floor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 桌位與用餐中的來客 */
+        get: operations["getFloor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 入座
+         * @description 現場客不帶 `reservationId`。
+         */
+        post: operations["seatVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        /** 來客與訂單 */
+        get: operations["getVisit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/order-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 產生點餐 QR code 的網址
+         * @description 可以重複產生，先前的仍然有效。
+         */
+        post: operations["createOrderLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 離席
+         * @description 釋出桌位，點餐 QR code 失效。還有沒付的金額時不能離席。
+         */
+        post: operations["endVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 替來客點餐 */
+        post: operations["placeVisitOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 還沒上完的訂單 */
+        get: operations["listOrders"];
+        put?: never;
+        /** 建立外帶訂單 */
+        post: operations["placeTakeoutOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/order-items/{item}/served": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                item: components["parameters"]["OrderItemId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 設定已經上了幾份
+         * @description 用總數，按錯時可以改回來。
+         */
+        put: operations["setItemServed"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/order-items/{item}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                item: components["parameters"]["OrderItemId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消還沒上菜的份數 */
+        post: operations["cancelItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visits/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客查看自己這一桌
+         * @description token 放在內容而不是網址，才不會留在存取紀錄裡。
+         */
+        post: operations["lookupVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visits/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 顧客點餐 */
+        post: operations["placeGuestOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1318,6 +1572,159 @@ export interface components {
             employeeNumber: components["schemas"]["EmployeeNumber"];
             pin?: components["schemas"]["Pin"];
         };
+        FloorTable: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            capacity: number;
+            /**
+             * Format: uuid
+             * @description 有人坐才有。
+             */
+            visitId?: string;
+            /**
+             * Format: date-time
+             * @description 現在或接下來的訂位開始時間。
+             */
+            nextReservationAt?: string;
+        };
+        VisitSummary: {
+            /** Format: uuid */
+            id: string;
+            partySize: number;
+            /** Format: date-time */
+            seatedAt: string;
+            /** @description 由訂位轉成的才有，否則是空字串。 */
+            guestName: string;
+            /** @description 還沒上的份數。 */
+            pendingQuantity: number;
+            total: number;
+        };
+        Floor: {
+            timeZone: string;
+            tables: components["schemas"]["FloorTable"][];
+            visits: components["schemas"]["VisitSummary"][];
+        };
+        SeatInput: {
+            partySize: number;
+            tableIds: string[];
+            /** Format: uuid */
+            reservationId?: string;
+        };
+        OrderItemOption: {
+            group: string;
+            name: string;
+            priceDelta: number;
+        };
+        OrderItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            options: components["schemas"]["OrderItemOption"][];
+            /** @description 含選項加價。 */
+            unitPrice: number;
+            note: string;
+            quantity: number;
+            servedQuantity: number;
+            cancelledQuantity: number;
+            /** @description 修改時要帶回來；不符合代表別人先改過了。 */
+            version: number;
+        };
+        /** @description 有 `visitId` 是內用，有 `customerName` 是外帶。 */
+        Order: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** Format: date-time */
+            createdAt: string;
+            tables: string[];
+            items: components["schemas"]["OrderItem"][];
+            /** Format: uuid */
+            visitId?: string;
+            /** @description 外帶的取餐稱呼。 */
+            customerName?: string;
+            /** @description 成員的名稱；顧客自己點的沒有。 */
+            placedBy?: string;
+        };
+        PendingOrders: {
+            timeZone: string;
+            orders: components["schemas"]["Order"][];
+        };
+        Visit: {
+            /** Format: uuid */
+            id: string;
+            timeZone: string;
+            partySize: number;
+            /** Format: date-time */
+            seatedAt: string;
+            guestName: string;
+            tables: string[];
+            orders: components["schemas"]["Order"][];
+            total: number;
+            /** Format: date-time */
+            leftAt?: string;
+        };
+        OrderLink: {
+            url: string;
+        };
+        VisitToken: {
+            token: string;
+        };
+        GuestVisit: {
+            brand: components["schemas"]["Location"];
+            location: components["schemas"]["Location"];
+            ended: boolean;
+            tables: string[];
+            orders: components["schemas"]["Order"][];
+            total: number;
+        };
+        OrderLineInput: {
+            /** Format: uuid */
+            itemId: string;
+            quantity: number;
+            optionIds: string[];
+            note: string;
+        };
+        OrderInput: {
+            /**
+             * Format: uuid
+             * @description 每次送出產生一個；重送時用同一個，不會重複點餐。
+             */
+            requestId: string;
+            /** @description 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。 */
+            expectedTotal: number;
+            items: components["schemas"]["OrderLineInput"][];
+        };
+        GuestOrderInput: {
+            token: string;
+            /**
+             * Format: uuid
+             * @description 每次送出產生一個；重送時用同一個，不會重複點餐。
+             */
+            requestId: string;
+            /** @description 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。 */
+            expectedTotal: number;
+            items: components["schemas"]["OrderLineInput"][];
+        };
+        TakeoutOrderInput: {
+            customerName: components["schemas"]["Name"];
+            /**
+             * Format: uuid
+             * @description 每次送出產生一個；重送時用同一個，不會重複點餐。
+             */
+            requestId: string;
+            /** @description 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。 */
+            expectedTotal: number;
+            items: components["schemas"]["OrderLineInput"][];
+        };
+        ServedInput: {
+            version: number;
+            servedQuantity: number;
+        };
+        CancelInput: {
+            version: number;
+            quantity: number;
+        };
         Membership: {
             /** @example sushi-go */
             brandSlug: string;
@@ -1356,6 +1763,8 @@ export interface components {
         };
     };
     parameters: {
+        VisitId: string;
+        OrderItemId: string;
         DeviceId: string;
         StaffId: string;
         TableId: string;
@@ -2783,6 +3192,336 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getFloor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 目前的狀態 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Floor"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    seatVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatInput"];
+            };
+        };
+        responses: {
+            /** @description 已入座 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 來客 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createOrderLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 網址 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLink"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    endVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    placeVisitOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderInput"];
+            };
+        };
+        responses: {
+            /** @description 已成立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 先點的在前面 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingOrders"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    placeTakeoutOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeoutOrderInput"];
+            };
+        };
+        responses: {
+            /** @description 已成立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setItemServed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                item: components["parameters"]["OrderItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServedInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                item: components["parameters"]["OrderItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    lookupVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitToken"];
+            };
+        };
+        responses: {
+            /** @description 離席後 `ended` 是 true，不再回傳內容 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestVisit"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    placeGuestOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestOrderInput"];
+            };
+        };
+        responses: {
+            /** @description 已成立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
             };
             default: components["responses"]["Error"];
         };
