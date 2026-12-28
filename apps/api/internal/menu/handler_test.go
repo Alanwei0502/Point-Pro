@@ -225,6 +225,40 @@ func TestAvailabilityAndShopMenu(t *testing.T) {
 	})
 }
 
+func TestUnusedImagesAreDeleted(t *testing.T) {
+	f := setup(t)
+	upload := func() *string {
+		up := apitest.Want[apigen.ImageUpload](t, f.API, http.StatusOK, apitest.Request{
+			Method: "POST", Path: brand + "/menu/images", As: amy, Body: map[string]any{"contentType": "image/png", "size": 10},
+		})
+		return &up.ImageKey
+	}
+	shared, next := upload(), upload()
+	category := f.category(t, "壽司")
+	salmon, tuna := plain(category, "鮭魚", 60), plain(category, "鮪魚", 60)
+	salmon.ImageKey, tuna.ImageKey = shared, shared
+	salmonID, tunaID := f.item(t, salmon), f.item(t, tuna)
+	path := func(id uuid.UUID) string { return brand + "/menu/items/" + id.String() }
+	want := func(when string, keys ...string) {
+		t.Helper()
+		if got := f.Images.Deleted(); !slices.Equal(got, keys) {
+			t.Errorf("%s：預期刪除 %v，實際 %v", when, keys, got)
+		}
+	}
+
+	salmon.ImageKey = next
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: path(salmonID), As: amy, Body: salmon})
+	want("鮪魚還在用同一張")
+	salmon.Price = 70
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: path(salmonID), As: amy, Body: salmon})
+	want("沒有換圖片")
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "DELETE", Path: path(tunaID), As: amy})
+	want("最後一道餐點刪除之後", *shared)
+	salmon.ImageKey = nil
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: path(salmonID), As: amy, Body: salmon})
+	want("移除圖片之後", *shared, *next)
+}
+
 func TestImageUpload(t *testing.T) {
 	f := setup(t)
 	upload := func(as string, contentType string, size int) apitest.Request {

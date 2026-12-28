@@ -41,7 +41,7 @@ func NewHandler(db database.Beginner, siteURL url.URL) *Handler {
 // GetFloor 回傳門市目前的桌位與用餐中的來客。
 func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject) (apigen.GetFloorResponseObject, error) {
 	var res apigen.GetFloor200JSONResponse
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		tables, err := q.ListTables(ctx, l.ID)
 		if err != nil {
@@ -115,7 +115,7 @@ func loadSeating(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID, no
 func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObject) (apigen.SeatVisitResponseObject, error) {
 	var id uuid.UUID
 	b := req.Body
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
 		q := dbgen.New(tx)
 		// 和訂位用同一個鎖，桌位的分配全部排隊。
 		if err := q.LockLocation(ctx, l.ID); err != nil {
@@ -207,7 +207,7 @@ func freeUntil(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time
 // GetVisit 回傳來客與所有訂單。
 func (h *Handler) GetVisit(ctx context.Context, req apigen.GetVisitRequestObject) (apigen.GetVisitResponseObject, error) {
 	var res apigen.GetVisit200JSONResponse
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		v, err := getVisit(ctx, tx, l.ID, req.Visit)
 		if err != nil {
 			return err
@@ -242,7 +242,7 @@ func getVisit(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (dbgen.G
 // CreateOrderLink 產生點餐 QR code 的網址。可以重複產生，先前的仍然有效。
 func (h *Handler) CreateOrderLink(ctx context.Context, req apigen.CreateOrderLinkRequestObject) (apigen.CreateOrderLinkResponseObject, error) {
 	var link string
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		v, err := getVisit(ctx, tx, l.ID, req.Visit)
 		if err != nil {
 			return err
@@ -269,7 +269,7 @@ var errEnded = apierr.Conflict("visit_ended", "the visit has ended")
 
 // EndVisit 是離席：釋出桌位，點餐 QR code 失效。還沒結帳時不能離席。
 func (h *Handler) EndVisit(ctx context.Context, req apigen.EndVisitRequestObject) (apigen.EndVisitResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		unpaid, err := h.end(ctx, tx, l.ID, req.Visit)
 		if err != nil {
 			return err
@@ -288,7 +288,7 @@ func (h *Handler) EndVisit(ctx context.Context, req apigen.EndVisitRequestObject
 // LeaveUnpaid 是未付款離開：需要主管授權，並留下操作紀錄。
 func (h *Handler) LeaveUnpaid(ctx context.Context, req apigen.LeaveUnpaidRequestObject) (apigen.LeaveUnpaidResponseObject, error) {
 	var denied error
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		var approver string
 		var err error
 		approver, denied, err = device.Approve(ctx, tx, l.ID, *req.Body)
@@ -382,14 +382,4 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 		return nil, err
 	}
 	return res, nil
-}
-
-func (h *Handler) inLocation(ctx context.Context, brand, location string, fn func(tx pgx.Tx, m access.Member, l dbgen.Location) error) error {
-	return access.InBrand(ctx, h.db, brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, location)
-		if err != nil {
-			return err
-		}
-		return fn(tx, m, l)
-	})
 }

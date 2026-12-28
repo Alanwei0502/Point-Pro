@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -42,7 +44,9 @@ type API struct {
 	// DB 在 WithoutDB 時是 nil。
 	DB *dbtest.DB
 	// Mail 收集 API 寄出的信。
-	Mail   *Mailbox
+	Mail *Mailbox
+	// Images 記下被刪除的圖片。
+	Images *ImageBucket
 	router *gin.Engine
 	live   *live.Hub
 
@@ -110,6 +114,10 @@ func build(t *testing.T, db database.Beginner) *API {
 	stripeSrv := httptest.NewServer(fakeStripe)
 	t.Cleanup(stripeSrv.Close)
 
+	images := &ImageBucket{}
+	imagesSrv := httptest.NewServer(images)
+	t.Cleanup(imagesSrv.Close)
+
 	mail, hub := &Mailbox{}, live.NewHub()
 	router, err = httpserver.NewRouter(httpserver.Deps{
 		// 500 的細節只寫在 log，測試失敗時要看得到；一般請求的 log 不輸出。
@@ -119,7 +127,7 @@ func build(t *testing.T, db database.Beginner) *API {
 		Verifier: auth.NewVerifier(srv.URL, "point-pro"),
 		Images: objectstore.New(aws.Config{
 			Region: "test", Credentials: credentials.NewStaticCredentialsProvider("test", "test", ""),
-		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test"}),
+		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test", InternalEndpoint: imagesSrv.URL}),
 		Mailer:  mail,
 		SiteURL: siteURL,
 		Live:    hub,
@@ -131,7 +139,7 @@ func build(t *testing.T, db database.Beginner) *API {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &API{router: router, idp: idp, Mail: mail, live: hub, LinePay: fake, Payments: payments, Stripe: fakeStripe}
+	return &API{router: router, idp: idp, Mail: mail, Images: images, live: hub, LinePay: fake, Payments: payments, Stripe: fakeStripe}
 }
 
 // Serve 處理一個自己組成的請求，給不在契約裡的端點使用。
@@ -152,6 +160,30 @@ func (a *API) Subscribe(t *testing.T, brand, admin string) (customer string) {
 	}
 	a.Stripe.Subscribe(customer)
 	return customer
+}
+
+// ImageBucket 代替 S3，記下被刪除的圖片。
+type ImageBucket struct {
+	mu      sync.Mutex
+	deleted []string
+}
+
+func (b *ImageBucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		w.WriteHeader(http.StatusNotImplemented)
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.deleted = append(b.deleted, strings.TrimPrefix(r.URL.Path, "/images/"))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Deleted 列出到目前為止刪除的圖片。
+func (b *ImageBucket) Deleted() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return slices.Clone(b.deleted)
 }
 
 // Mailbox 代替真的寄信，把信留下來給測試檢查。

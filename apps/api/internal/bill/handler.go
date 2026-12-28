@@ -57,7 +57,7 @@ func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderReq
 type subject struct{ visitID, orderID *uuid.UUID }
 
 func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.ExpectedTotalInput, s subject) (id uuid.UUID, err error) {
-	err = h.inLocation(ctx, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err = access.InLocation(ctx, h.db, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		if err := payable(ctx, tx, l.ID, s, in.ExpectedTotal); err != nil {
 			return err
@@ -96,7 +96,7 @@ func amount(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject) (in
 // ListBills 列出某一天的帳單與實收金額，用來對帳。
 func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObject) (apigen.ListBillsResponseObject, error) {
 	var res apigen.ListBills200JSONResponse
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		zone, err := time.LoadLocation(l.Timezone)
 		if err != nil {
 			return fmt.Errorf("門市 %s 的時區不正確：%w", l.ID, err)
@@ -140,7 +140,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject) (apigen.VoidBillResponseObject, error) {
 	var denied error
 	var brandID, refundID uuid.UUID
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		var approver string
 		var err error
 		approver, denied, err = device.Approve(ctx, tx, l.ID, *req.Body)
@@ -176,14 +176,4 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 		}
 	}
 	return apigen.VoidBill204Response{}, nil
-}
-
-func (h *Handler) inLocation(ctx context.Context, brand, location string, fn func(tx pgx.Tx, m access.Member, l dbgen.Location) error) error {
-	return access.InBrand(ctx, h.db, brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, location)
-		if err != nil {
-			return err
-		}
-		return fn(tx, m, l)
-	})
 }

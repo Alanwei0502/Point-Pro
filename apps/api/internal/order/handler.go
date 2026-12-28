@@ -47,7 +47,7 @@ func (h *Handler) PlaceGuestOrder(ctx context.Context, req apigen.PlaceGuestOrde
 func (h *Handler) PlaceVisitOrder(ctx context.Context, req apigen.PlaceVisitOrderRequestObject) (apigen.PlaceVisitOrderResponseObject, error) {
 	var id uuid.UUID
 	b := req.Body
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
 		id, err = place(ctx, tx, placement{
 			brandID: m.BrandID, locationID: l.ID, visitID: &req.Visit, placedBy: &m.DisplayName,
 			requestID: b.RequestId, lines: b.Items, expectedTotal: b.ExpectedTotal,
@@ -64,7 +64,7 @@ func (h *Handler) PlaceVisitOrder(ctx context.Context, req apigen.PlaceVisitOrde
 func (h *Handler) PlaceTakeoutOrder(ctx context.Context, req apigen.PlaceTakeoutOrderRequestObject) (apigen.PlaceTakeoutOrderResponseObject, error) {
 	var id uuid.UUID
 	b := req.Body
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
 		id, err = place(ctx, tx, placement{
 			brandID: m.BrandID, locationID: l.ID, customerName: &b.CustomerName, placedBy: &m.DisplayName,
 			requestID: b.RequestId, lines: b.Items, expectedTotal: b.ExpectedTotal,
@@ -80,7 +80,7 @@ func (h *Handler) PlaceTakeoutOrder(ctx context.Context, req apigen.PlaceTakeout
 // ListOrders 列出還沒上完的訂單。
 func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestObject) (apigen.ListOrdersResponseObject, error) {
 	res := apigen.ListOrders200JSONResponse{Orders: []apigen.Order{}}
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		rows, err := dbgen.New(tx).ListPendingOrders(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("查詢訂單失敗：%w", err)
@@ -102,7 +102,7 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 
 // SetItemServed 設定品項已經上了幾份。用總數而不是增加的數量，按錯時可以改回來。
 func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedRequestObject) (apigen.SetItemServedResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		item, err := getItem(ctx, q, l.ID, req.Item, req.Body.Version)
 		if err != nil {
@@ -127,7 +127,7 @@ func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedReq
 
 // CancelItem 取消還沒上菜的份數。
 func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestObject) (apigen.CancelItemResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		// 和結帳用同一個鎖：不能在收錢的同時把品項取消掉。
 		if err := q.LockLocation(ctx, l.ID); err != nil {
@@ -186,14 +186,4 @@ func changed(n int64, err error) error {
 		return errOrderChanged
 	}
 	return nil
-}
-
-func (h *Handler) inLocation(ctx context.Context, brand, location string, fn func(tx pgx.Tx, m access.Member, l dbgen.Location) error) error {
-	return access.InBrand(ctx, h.db, brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, location)
-		if err != nil {
-			return err
-		}
-		return fn(tx, m, l)
-	})
 }

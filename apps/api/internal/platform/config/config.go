@@ -37,6 +37,8 @@ type Config struct {
 	ImageBaseURL string
 	// S3Endpoint 只有本機的模擬 S3 才需要。
 	S3Endpoint string
+	// S3InternalEndpoint 是本機的 API 在容器裡連到模擬 S3 的網址。
+	S3InternalEndpoint string
 
 	// SiteURL 是產品首頁的網址，寄給顧客的連結由它加上品牌子網域。
 	SiteURL url.URL
@@ -116,6 +118,7 @@ func load(getenv func(string) string) (Config, error) {
 	}
 
 	cfg.S3Endpoint = getenv("S3_ENDPOINT")
+	cfg.S3InternalEndpoint = getenv("S3_INTERNAL_ENDPOINT")
 	cfg.SMTPAddr = getenv("SMTP_ADDR")
 	cfg.ExportTraces = getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != ""
 	cfg.ExportMetrics = getenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT") != ""

@@ -18,20 +18,11 @@ import (
 
 // 店員沒有登入帳號，由店長以上直接建立，只在門市裝置上用員工編號與 PIN 操作。
 
-func (h *Handler) inLocation(ctx context.Context, brand, location string, fn func(tx pgx.Tx, q *dbgen.Queries, m access.Member, l dbgen.Location) error) error {
-	return access.InBrand(ctx, h.db, brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, location)
-		if err != nil {
-			return err
-		}
-		return fn(tx, dbgen.New(tx), m, l)
-	})
-}
-
 // ListStaff 列出門市的店員。
 func (h *Handler) ListStaff(ctx context.Context, req apigen.ListStaffRequestObject) (apigen.ListStaffResponseObject, error) {
 	res := apigen.ListStaff200JSONResponse{}
-	err := h.inLocation(ctx, req.Brand, req.Location, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
 		rows, err := q.ListStaff(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("查詢店員失敗：%w", err)
@@ -54,7 +45,8 @@ func (h *Handler) CreateStaff(ctx context.Context, req apigen.CreateStaffRequest
 	}
 	hash := pin.Hash(req.Body.Pin)
 	var id uuid.UUID
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, q *dbgen.Queries, m access.Member, l dbgen.Location) (err error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+		q := dbgen.New(tx)
 		id, err = q.CreateStaff(ctx, dbgen.CreateStaffParams{
 			BrandID: m.BrandID, DisplayName: req.Body.DisplayName, EmployeeNumber: req.Body.EmployeeNumber, PinHash: hash,
 		})
@@ -81,7 +73,8 @@ func (h *Handler) UpdateStaff(ctx context.Context, req apigen.UpdateStaffRequest
 		}
 		hash = pin.Hash(*req.Body.Pin)
 	}
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, q *dbgen.Queries, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
 		if _, err := getStaff(ctx, q, req.Member, l.ID); err != nil {
 			return err
 		}
@@ -106,7 +99,8 @@ func (h *Handler) UpdateStaff(ctx context.Context, req apigen.UpdateStaffRequest
 
 // RemoveStaff 移除店員，正在裝置上操作的話會立刻失效。
 func (h *Handler) RemoveStaff(ctx context.Context, req apigen.RemoveStaffRequestObject) (apigen.RemoveStaffResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, q *dbgen.Queries, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
 		name, err := getStaff(ctx, q, req.Member, l.ID)
 		if err != nil {
 			return err

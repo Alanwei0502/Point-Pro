@@ -2,7 +2,9 @@ package menu
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -139,8 +141,13 @@ func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemR
 
 // UpdateMenuItem 儲存餐點，選項群組以送來的內容整組取代。
 func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemRequestObject) (apigen.UpdateMenuItemResponseObject, error) {
+	var unused string
 	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
 		if err := checkItem(m.BrandID, req.Body); err != nil {
+			return err
+		}
+		before, err := lockImage(ctx, q, req.Item)
+		if err != nil {
 			return err
 		}
 		n, err := q.UpdateMenuItem(ctx, dbgen.UpdateMenuItemParams{
@@ -150,24 +157,76 @@ func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemR
 		if err := mustAffect(n, categoryError(err), "item not found"); err != nil {
 			return err
 		}
+		if unused, err = unusedImage(ctx, q, before); err != nil {
+			return err
+		}
 		return saveOptions(ctx, q, m.BrandID, req.Item, req.Body.OptionGroups)
 	})
 	if err != nil {
 		return nil, err
 	}
+	h.deleteImage(ctx, unused)
 	return apigen.UpdateMenuItem204Response{}, nil
 }
 
 // DeleteMenuItem 刪除餐點。已經成立的訂單存的是當時的品名與價格，不受影響。
 func (h *Handler) DeleteMenuItem(ctx context.Context, req apigen.DeleteMenuItemRequestObject) (apigen.DeleteMenuItemResponseObject, error) {
+	var unused string
 	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+		image, err := lockImage(ctx, q, req.Item)
+		if err != nil {
+			return err
+		}
 		n, err := q.DeleteMenuItem(ctx, req.Item)
-		return mustAffect(n, err, "item not found")
+		if err := mustAffect(n, err, "item not found"); err != nil {
+			return err
+		}
+		unused, err = unusedImage(ctx, q, image)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	h.deleteImage(ctx, unused)
 	return apigen.DeleteMenuItem204Response{}, nil
+}
+
+func lockImage(ctx context.Context, q *dbgen.Queries, item uuid.UUID) (*string, error) {
+	key, err := q.LockMenuItemImage(ctx, item)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, apierr.NotFound("item not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("查詢餐點圖片失敗：%w", err)
+	}
+	return key, nil
+}
+
+// unusedImage 在修改之後確認原本的圖片還有沒有餐點在用，沒有的話回傳它的 key。
+func unusedImage(ctx context.Context, q *dbgen.Queries, before *string) (string, error) {
+	if before == nil {
+		return "", nil
+	}
+	used, err := q.ImageInUse(ctx, *before)
+	if err != nil {
+		return "", fmt.Errorf("查詢圖片是否使用中失敗：%w", err)
+	}
+	if used {
+		return "", nil
+	}
+	return *before, nil
+}
+
+// deleteImage 要在交易 commit 之後才呼叫：S3 的刪除不能復原。
+// 失敗只記錄下來，菜單已經存好了，多留一張圖片沒有影響。
+func (h *Handler) deleteImage(ctx context.Context, key string) {
+	if key == "" {
+		return
+	}
+	// 使用者剛好離開頁面時也要刪完。
+	if err := h.images.Delete(context.WithoutCancel(ctx), key); err != nil {
+		slog.WarnContext(ctx, "delete image failed", "key", key, "error", err)
+	}
 }
 
 // CreateImageUpload 產生餐點圖片的上傳網址。
@@ -196,11 +255,7 @@ func (h *Handler) CreateImageUpload(ctx context.Context, req apigen.CreateImageU
 // GetAvailability 回傳門市裡不是「供應中」的餐點。
 func (h *Handler) GetAvailability(ctx context.Context, req apigen.GetAvailabilityRequestObject) (apigen.GetAvailabilityResponseObject, error) {
 	res := apigen.GetAvailability200JSONResponse{}
-	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
-		location, err := m.Location(ctx, tx, req.Location)
-		if err != nil {
-			return err
-		}
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) error {
 		rows, err := dbgen.New(tx).ListAvailability(ctx, location.ID)
 		if err != nil {
 			return fmt.Errorf("查詢供應狀態失敗：%w", err)
@@ -218,11 +273,7 @@ func (h *Handler) GetAvailability(ctx context.Context, req apigen.GetAvailabilit
 
 // SetAvailability 設定餐點在這家門市的供應狀態。能存取門市的人都可以改。
 func (h *Handler) SetAvailability(ctx context.Context, req apigen.SetAvailabilityRequestObject) (apigen.SetAvailabilityResponseObject, error) {
-	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
-		location, err := m.Location(ctx, tx, req.Location)
-		if err != nil {
-			return err
-		}
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) error {
 		q := dbgen.New(tx)
 		n, err := q.SetAvailability(ctx, dbgen.SetAvailabilityParams{
 			LocationID: location.ID, MenuItemID: req.Item, Availability: dbgen.ItemAvailability(req.Body.Availability),

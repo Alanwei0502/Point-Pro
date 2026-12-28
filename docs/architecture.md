@@ -144,7 +144,7 @@ flowchart TB
 這裡沒有任何長期的 AWS 密鑰，全部用臨時憑證：
 
 - **GitHub Actions 部署**：GitHub 發一個 JWT 證明「我是這個 repo 的 main 分支」，AWS 驗證後給一小時的憑證（OIDC）。它只能推映像檔，以及對正式主機執行指令（[`deploy_role.tf`](../infra/persistent/deploy_role.tf)）。
-- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳圖片、寄信、寫 log、讀自己的設定。
+- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳與刪除圖片、寄信、寫 log、讀自己的設定。
 - **密碼**：由 Terraform 產生後直接寫進 SSM，用 write-only 參數，所以 state 裡也看不到。
 
 環境變數的流向：

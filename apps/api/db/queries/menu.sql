@@ -39,6 +39,14 @@ VALUES (@brand_id, @category_id, @name, @description, @price, @image_key,
         (SELECT COALESCE(max(position), 0) + 1 FROM menu_items))
 RETURNING id;
 
+-- name: LockMenuItemImage :one
+-- 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
+SELECT image_key FROM menu_items WHERE id = @id FOR UPDATE;
+
+-- name: ImageInUse :one
+-- 多道餐點可以共用同一張圖片。
+SELECT EXISTS (SELECT 1 FROM menu_items WHERE image_key = @image_key::text);
+
 -- name: UpdateMenuItem :execrows
 UPDATE menu_items
 SET category_id = @category_id, name = @name, description = @description, price = @price,

@@ -17,7 +17,7 @@ import (
 // GetLinePay 查看門市有沒有設定 LINE Pay。channel secret 不會回傳。
 func (h *Handler) GetLinePay(ctx context.Context, req apigen.GetLinePayRequestObject) (apigen.GetLinePayResponseObject, error) {
 	var res apigen.GetLinePay200JSONResponse
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		a, err := dbgen.New(tx).GetLinePayAccount(ctx, l.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -36,7 +36,7 @@ func (h *Handler) GetLinePay(ctx context.Context, req apigen.GetLinePayRequestOb
 
 // SetLinePay 設定門市的商家帳戶。同一個帳戶只更新密鑰，換帳戶時保留舊的，之前的付款才退得了款。
 func (h *Handler) SetLinePay(ctx context.Context, req apigen.SetLinePayRequestObject) (apigen.SetLinePayResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		if err := q.LockLocation(ctx, l.ID); err != nil {
 			return fmt.Errorf("鎖定門市失敗：%w", err)
@@ -69,7 +69,7 @@ func (h *Handler) SetLinePay(ctx context.Context, req apigen.SetLinePayRequestOb
 
 // RemoveLinePay 停止使用 LINE Pay。
 func (h *Handler) RemoveLinePay(ctx context.Context, req apigen.RemoveLinePayRequestObject) (apigen.RemoveLinePayResponseObject, error) {
-	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		n, err := dbgen.New(tx).RemoveLinePayAccount(ctx, l.ID)
 		if err != nil {
 			return fmt.Errorf("停用 LINE Pay 失敗：%w", err)

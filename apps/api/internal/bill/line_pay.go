@@ -375,7 +375,7 @@ func (h *Handler) PayVisitByLinePay(ctx context.Context, req apigen.PayVisitByLi
 // PayOrderByLinePay 產生外帶訂單的付款網址，由門市顯示成 QR code 給顧客掃描。
 func (h *Handler) PayOrderByLinePay(ctx context.Context, req apigen.PayOrderByLinePayRequestObject) (apigen.PayOrderByLinePayResponseObject, error) {
 	enter := func(fn func(tx pgx.Tx, p payer) error) error {
-		return h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		return access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 			return fn(tx, payer{
 				brandID: m.BrandID, locationID: l.ID, brandSlug: m.BrandSlug, brandName: m.BrandName,
 				locationName: l.Name, cashier: &m.DisplayName, subject: subject{orderID: &req.Order},

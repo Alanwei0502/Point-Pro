@@ -11,6 +11,7 @@ import (
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
 
@@ -34,10 +35,9 @@ func NewHandler(db database.Beginner, hub *Hub) *Handler { return &Handler{db: d
 func (h *Handler) WatchLocation(ctx context.Context, req apigen.WatchLocationRequestObject) (apigen.WatchLocationResponseObject, error) {
 	var locationID uuid.UUID
 	// 只在開始時查一次權限，之後不佔用資料庫連線。
-	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, m access.Member) error {
-		l, err := m.Location(ctx, tx, req.Location)
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(_ pgx.Tx, _ access.Member, l dbgen.Location) error {
 		locationID = l.ID
-		return err
+		return nil
 	})
 	if err != nil {
 		return nil, err
