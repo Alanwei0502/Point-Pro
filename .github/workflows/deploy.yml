@@ -1,0 +1,137 @@
+# 部署到正式環境：main 的 CI 通過之後自動執行。
+#
+#   server ──► image（api、web）──► deploy ──► 對外檢查
+#
+# 沒有設定 repository variable DOMAIN（正式環境的網域）時完全不執行。
+# 正式環境平常是拆掉的，找不到執行中的主機就略過，不算失敗（ADR-0007）。
+#
+# 手動執行：Actions → Deploy → Run workflow。剛建好正式環境時用它做第一次部署；
+# 填入較舊的 commit 可以退回那個版本（資料庫不會跟著退回）。
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 要部署的完整 commit SHA，空白代表 main 最新的版本
+
+permissions:
+  contents: read
+  id-token: write # 用 OIDC 取得 AWS 的臨時憑證
+
+# 一次只部署一個版本，而且不能中斷進行到一半的部署。
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-east-2
+  ROLE: arn:aws:iam::662904412248:role/point-pro-github-actions-deploy
+  REGISTRY: 662904412248.dkr.ecr.ap-east-2.amazonaws.com
+  COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  server:
+    name: find server
+    # event == 'push' 很重要：別人的 fork 也可以有叫 main 的分支，它的 PR 不能觸發部署。
+    if: >-
+      vars.DOMAIN != '' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      instance_id: ${{ steps.find.outputs.instance_id }}
+    steps:
+      - name: 檢查 commit 的格式
+        run: '[[ $COMMIT =~ ^[0-9a-f]{40}$ ]]'
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: find
+        run: |
+          id=$(aws ec2 describe-instances \
+            --filters Name=tag:Name,Values=point-pro-prod-app Name=instance-state-name,Values=running \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+          echo "instance_id=$id" >> "$GITHUB_OUTPUT"
+          [[ -n $id ]] || echo "::notice::正式環境沒有在執行，略過部署"
+
+  image:
+    name: image (${{ matrix.app }})
+    needs: server
+    if: needs.server.outputs.instance_id != ''
+    runs-on: ubuntu-24.04-arm # 和正式環境的 EC2 一樣是 arm64
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 標籤不能覆蓋，所以重新執行或退回舊版本時，已經有的映像檔就直接使用。
+      - id: existing
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          if aws ecr describe-images --repository-name "point-pro/$APP" --image-ids "imageTag=$COMMIT" > /dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.existing.outputs.found != 'true'
+        run: aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+
+      - if: steps.existing.outputs.found != 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - if: steps.existing.outputs.found != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/${{ matrix.app }}
+          platforms: linux/arm64
+          push: true
+          provenance: false # 只推映像檔本身，ECR 的保留規則才會算對數量
+          tags: ${{ env.REGISTRY }}/point-pro/${{ matrix.app }}:${{ env.COMMIT }}
+          build-args: VERSION=${{ env.COMMIT }}
+          cache-from: type=gha,scope=image-${{ matrix.app }}
+
+  deploy:
+    name: deploy
+    needs: [server, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # 部署腳本用目前的版本，不用要部署的版本：退回舊版本時也用最新的腳本。
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 更新主機
+        env:
+          INSTANCE_ID: ${{ needs.server.outputs.instance_id }}
+        run: infra/prod/deploy.sh "$INSTANCE_ID" "$REGISTRY" "$COMMIT"
+
+      # 從外面經過 DNS 與 CloudFront 檢查一次，確認顧客真的連得到。
+      - name: 對外檢查
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          for url in "https://$DOMAIN/" "https://app.$DOMAIN/api/healthz"; do
+            echo "→ $url"
+            curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 5 --retry-all-errors "$url"
+          done

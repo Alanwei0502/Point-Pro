@@ -1,5 +1,5 @@
 # 本機開發用的反向代理（make dev）：所有請求都從 http://localhost 進來，
-# 和正式環境一樣由 Caddy 分流（正式環境的 Caddyfile 由 S0-7 / S0-9 加入，見 ADR-0007）。
+# 和正式環境一樣由 Caddy 分流（正式環境的在 infra/prod/app/Caddyfile，改分流規則時兩邊要一起改）。
 {
 	# 本機只走 HTTP；不讓 Caddy 自動產生憑證、也不開管理 API。
 	auto_https off

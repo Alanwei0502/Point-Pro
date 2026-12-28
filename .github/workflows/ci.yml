@@ -139,7 +139,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
-      # 只確認 image 建得起來，不推到任何 registry（部署是 S0-9 的事）。
+      # 只確認 image 建得起來，不推到任何 registry（部署時才推，見 deploy.yml）。
       # 快取存在 GitHub Actions 的快取空間，依賴沒變時重建很快。
       - uses: docker/build-push-action@v7
         with:

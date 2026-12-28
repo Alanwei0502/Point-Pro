@@ -52,7 +52,9 @@
 - CD：推 ECR → 透過 SSM 部署 → 跑 migration → 正式環境 `/healthz` smoke test；正式環境沒有在執行時略過部署
 - `make infra-up` / `make infra-down`：一行建立或拆掉按小時計費的正式環境
 
-**完成的定義**：正式環境建立後，push 到 `main` 時 `https://app.pointpro.xxx` 自動更新，畫面顯示 API 健康狀態，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
+**目前狀態**（2026-12）：程式、Terraform 與部署流程都寫好了，正式環境的 compose 也在本機用全新的資料庫跑過。**還沒有在 AWS 上套用**，要先買網域（步驟見 [`infra/README.md`](../infra/README.md#第一次上線)）。
+
+**完成的定義**：正式環境建立後，push 到 `main` 時 `https://app.pointpro.xxx` 自動更新，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
 
 ## 切片 1：註冊、品牌與門市、成員
 

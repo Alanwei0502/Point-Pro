@@ -89,11 +89,11 @@ resource "aws_route_table_association" "private" {
 # ---- 安全群組：每台機器自己的防火牆，預設全部擋掉，只列出允許的連線 ----
 # description 會送到 AWS，只能用英文。
 
-# EC2：沒有任何連入規則，連 SSH 也不開。管理用 SSM，由主機主動連出去，不需要開 port。
-# CloudFront 連進來的 443 由 S0-8 加入。
+# EC2：只接受 CloudFront 從 VPC 內部連進來（規則在 cdn.tf），網際網路與 SSH 都不開。
+# 管理用 SSM，由主機主動連出去，不需要開 port。
 resource "aws_security_group" "app" {
   name        = "point-pro-prod-app"
-  description = "Application server. No inbound access, managed through SSM."
+  description = "Application server. Only reachable from CloudFront, managed through SSM."
   vpc_id      = aws_vpc.main.id
 
   tags = { Name = "point-pro-prod-app" }

@@ -16,9 +16,12 @@ variable "cognito_domain_prefix" {
   default     = "point-pro-auth"
 }
 
-variable "app_urls" {
-  description = "後台的網址，結尾不要有斜線。除了 localhost，Cognito 都要求 HTTPS。"
-  type        = list(string)
-  # 還沒有網域。本機平常用 devidp；要在本機接真的 Cognito 測試時用 http://localhost:3000。
-  default = ["http://localhost:3000"]
+variable "domain" {
+  description = "Point Pro 的主網域，例如 pointpro.example。要先在 Route 53 註冊，註冊時會自動建立 hosted zone。"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.domain))
+    error_message = "domain 只填網域本身，不要有 https:// 或斜線。"
+  }
 }

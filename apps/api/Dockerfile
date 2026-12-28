@@ -16,13 +16,14 @@ ARG TARGETARCH
 ARG VERSION=dev
 # CGO_ENABLED=0 產生不依賴 C 函式庫的靜態執行檔，才能放進 distroless/static。
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/api ./cmd/api
+    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/ ./cmd/api ./cmd/migrate
 
 # ---- 第二階段：執行 ----
 # distroless 只有執行檔需要的最少檔案：沒有 shell、沒有套件管理器，攻擊面最小。
 # nonroot 版本以 UID 65532 執行，不用 root。
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/api /api
+# migrate 只在部署時執行，和 API 放在同一份映像檔，兩者的版本才會一致。
+COPY --from=build /out/api /out/migrate /
 ENV APP_ENV=production
 EXPOSE 8080
 USER nonroot:nonroot
