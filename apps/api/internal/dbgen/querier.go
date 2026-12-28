@@ -50,6 +50,7 @@ type Querier interface {
 	CreateOpeningHours(ctx context.Context, arg CreateOpeningHoursParams) error
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
+	CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error)
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) error
 	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
@@ -64,6 +65,7 @@ type Querier interface {
 	DeleteMember(ctx context.Context, id uuid.UUID) error
 	DeleteMenuCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteOptionGroupPreset(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
 	EndVisit(ctx context.Context, arg EndVisitParams) error
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
@@ -117,6 +119,7 @@ type Querier interface {
 	// 還在用餐的來客佔用的桌位。不看佔用時間：超過預計時間還沒離開，桌子一樣有人坐。
 	ListOccupiedTables(ctx context.Context, locationID uuid.UUID) ([]ListOccupiedTablesRow, error)
 	ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([]ListOpeningHoursRow, error)
+	ListOptionGroupPresets(ctx context.Context) ([]OptionGroupPreset, error)
 	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
 	ListOptions(ctx context.Context) ([]Option, error)
 	ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error)
@@ -181,6 +184,7 @@ type Querier interface {
 	UpdateLinePaySecret(ctx context.Context, arg UpdateLinePaySecretParams) error
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
+	UpdateOptionGroupPreset(ctx context.Context, arg UpdateOptionGroupPresetParams) (int64, error)
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
 	VoidBill(ctx context.Context, arg VoidBillParams) (int32, error)
