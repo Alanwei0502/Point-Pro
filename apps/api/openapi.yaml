@@ -628,6 +628,46 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/floor-plan:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getFloorPlan
+      summary: 座位圖
+      description: 桌位的位置在 `GET /tables` 的 `placement`。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 座位圖
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlan"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: updateFloorPlan
+      summary: 儲存座位圖
+      description: |
+        整份取代：沒有列出的桌位會變成「還沒擺放」。
+        桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；已經移除的桌位會略過。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FloorPlanInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/tables:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -2413,6 +2453,90 @@ components:
           type: string
         capacity:
           type: integer
+        placement:
+          $ref: "#/components/schemas/TablePlacement"
+    GridStart:
+      type: integer
+      description: 從左上角算起，第幾格開始（從 0 起算）。
+      minimum: 0
+      maximum: 47
+    GridSize:
+      type: integer
+      description: 佔幾格。
+      minimum: 1
+      maximum: 48
+    TablePlacement:
+      type: object
+      description: 桌位在座位圖上的位置。
+      required: [x, y, width, height, shape]
+      properties:
+        x:
+          $ref: "#/components/schemas/GridStart"
+        y:
+          $ref: "#/components/schemas/GridStart"
+        width:
+          $ref: "#/components/schemas/GridSize"
+        height:
+          $ref: "#/components/schemas/GridSize"
+        shape:
+          type: string
+          enum: [rectangle, round]
+          x-enum-varnames: [ShapeRectangle, ShapeRound]
+    FloorFixture:
+      type: object
+      description: 櫃檯、門口這類固定設施，只用來認方向。可以和桌位重疊，例如用來標示包廂的範圍。
+      required: [label, x, y, width, height]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: \S
+        x:
+          $ref: "#/components/schemas/GridStart"
+        y:
+          $ref: "#/components/schemas/GridStart"
+        width:
+          $ref: "#/components/schemas/GridSize"
+        height:
+          $ref: "#/components/schemas/GridSize"
+    FloorPlan:
+      type: object
+      required: [columns, rows, fixtures]
+      properties:
+        columns:
+          type: integer
+          description: 寬幾格。
+          minimum: 8
+          maximum: 48
+        rows:
+          type: integer
+          description: 高幾格。
+          minimum: 6
+          maximum: 48
+        fixtures:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/FloorFixture"
+    FloorPlanInput:
+      type: object
+      required: [plan, tables]
+      properties:
+        plan:
+          $ref: "#/components/schemas/FloorPlan"
+        tables:
+          type: array
+          maxItems: 300
+          items:
+            type: object
+            required: [id, placement]
+            properties:
+              id:
+                type: string
+                format: uuid
+              placement:
+                $ref: "#/components/schemas/TablePlacement"
     GuestReservationInput:
       type: object
       required: [startsAt, partySize, name, phone, email, note, locale]
@@ -2680,6 +2804,8 @@ components:
           type: string
         capacity:
           type: integer
+        placement:
+          $ref: "#/components/schemas/TablePlacement"
         visitId:
           type: string
           format: uuid
@@ -2713,10 +2839,12 @@ components:
           type: integer
     Floor:
       type: object
-      required: [timeZone, tables, visits]
+      required: [timeZone, plan, tables, visits]
       properties:
         timeZone:
           type: string
+        plan:
+          $ref: "#/components/schemas/FloorPlan"
         tables:
           type: array
           items:

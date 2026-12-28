@@ -99,7 +99,7 @@ func (h *Handler) ListTables(ctx context.Context, req apigen.ListTablesRequestOb
 			return fmt.Errorf("查詢桌位失敗：%w", err)
 		}
 		for _, r := range rows {
-			res = append(res, apigen.Table{Id: r.ID, Name: r.Name, Capacity: int(r.Capacity)})
+			res = append(res, apigen.Table{Id: r.ID, Name: r.Name, Capacity: int(r.Capacity), Placement: Placement(r)})
 		}
 		return nil
 	})

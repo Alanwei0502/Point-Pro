@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { ButtonLink } from "@/components/button-link";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
@@ -43,14 +44,21 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">{t("Settings.tables")}</h1>
-          <FormDialog
-            trigger={t("Settings.addTable")}
-            title={t("Settings.addTable")}
-            submit={t("Common.save")}
-            action={saveTable.bind(null, brand, location, null)}
-          >
-            {tableFields()}
-          </FormDialog>
+          <div className="flex gap-2">
+            {tables.length > 0 && (
+              <ButtonLink variant="outline" href={`/${brand}/${location}/floor-plan`}>
+                {t("Settings.arrange")}
+              </ButtonLink>
+            )}
+            <FormDialog
+              trigger={t("Settings.addTable")}
+              title={t("Settings.addTable")}
+              submit={t("Common.save")}
+              action={saveTable.bind(null, brand, location, null)}
+            >
+              {tableFields()}
+            </FormDialog>
+          </div>
         </div>
         {tables.length === 0 ? (
           <p className="text-muted-foreground">{t("Settings.noTables")}</p>

@@ -20,9 +20,11 @@ type Querier interface {
 	AssignMemberLocation(ctx context.Context, arg AssignMemberLocationParams) error
 	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
+	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
 	ClearOperator(ctx context.Context, id uuid.UUID) error
+	ClearTablePlacements(ctx context.Context, locationID uuid.UUID) error
 	// 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
@@ -32,6 +34,7 @@ type Querier interface {
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error
+	CreateFloorFixture(ctx context.Context, arg CreateFloorFixtureParams) error
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (Invitation, error)
 	CreateLinePayAccount(ctx context.Context, arg CreateLinePayAccountParams) error
 	CreateLinePayment(ctx context.Context, arg CreateLinePaymentParams) error
@@ -91,6 +94,7 @@ type Querier interface {
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
+	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
 	// 和指定時間範圍重疊的桌位佔用。
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
 	// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
@@ -139,6 +143,7 @@ type Querier interface {
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
 	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
 	Ping(ctx context.Context) (int32, error)
+	PlaceTable(ctx context.Context, arg PlaceTableParams) error
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
@@ -153,6 +158,7 @@ type Querier interface {
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)
+	SetFloorSize(ctx context.Context, arg SetFloorSizeParams) error
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
 	SetOperator(ctx context.Context, arg SetOperatorParams) error

@@ -166,7 +166,7 @@ Terraform ──寫入──► SSM  /point-pro/prod/api/DATABASE_URL
 
 ### 3.1 資料表的關係
 
-共 25 張業務資料表。每一張都有 `brand_id` 指向 `brands`，圖上省略不畫。
+共 26 張業務資料表。每一張都有 `brand_id` 指向 `brands`，圖上省略不畫。
 
 **品牌、門市與成員**
 
@@ -202,6 +202,7 @@ erDiagram
 erDiagram
     locations ||--o{ opening_hours : "營業時間"
     locations ||--o{ dining_tables : "桌位"
+    locations ||--o{ floor_fixtures : "座位圖的固定設施"
     dining_tables ||--o{ table_holds : "被佔用的時段"
     reservations |o--o{ table_holds : "預先保留"
     visits |o--o{ table_holds : "正在使用"
@@ -220,7 +221,7 @@ erDiagram
 | 資料表 | 內容與值得注意的欄位 |
 |---|---|
 | `brands` | 品牌。`slug` 是網址代稱，全平台唯一；`suspended_at` 有值代表被停用 |
-| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機 |
+| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機；`floor_columns`、`floor_rows` 是座位圖的大小（格） |
 | `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
 | `member_locations` | 成員可以進入哪些門市 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
@@ -228,7 +229,8 @@ erDiagram
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
 | `location_menu_items` | 某門市的某道菜是售完還是不供應。沒有紀錄就是供應中 |
 | `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
-| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷 |
+| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，四個都是空的代表還沒擺放 |
+| `floor_fixtures` | 座位圖上的櫃檯、門口等固定設施，只用來認方向。每次儲存座位圖都整批換新 |
 | `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間 |
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |

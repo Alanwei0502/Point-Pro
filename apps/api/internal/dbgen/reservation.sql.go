@@ -390,15 +390,20 @@ func (q *Queries) ListReservations(ctx context.Context, arg ListReservationsPara
 }
 
 const listTables = `-- name: ListTables :many
-SELECT id, name, capacity FROM dining_tables
+SELECT id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height FROM dining_tables
 WHERE location_id = $1 AND archived_at IS NULL
 ORDER BY name, id
 `
 
 type ListTablesRow struct {
-	ID       uuid.UUID
-	Name     string
-	Capacity int32
+	ID         uuid.UUID
+	Name       string
+	Capacity   int32
+	Shape      TableShape
+	PlanX      *int32
+	PlanY      *int32
+	PlanWidth  *int32
+	PlanHeight *int32
 }
 
 func (q *Queries) ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error) {
@@ -410,7 +415,16 @@ func (q *Queries) ListTables(ctx context.Context, locationID uuid.UUID) ([]ListT
 	var items []ListTablesRow
 	for rows.Next() {
 		var i ListTablesRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.Capacity); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Capacity,
+			&i.Shape,
+			&i.PlanX,
+			&i.PlanY,
+			&i.PlanWidth,
+			&i.PlanHeight,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

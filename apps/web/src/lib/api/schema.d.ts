@@ -545,6 +545,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/floor-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 座位圖
+         * @description 桌位的位置在 `GET /tables` 的 `placement`。
+         */
+        get: operations["getFloorPlan"];
+        /**
+         * 儲存座位圖
+         * @description 整份取代：沒有列出的桌位會變成「還沒擺放」。
+         *     桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；已經移除的桌位會略過。
+         */
+        put: operations["updateFloorPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/tables": {
         parameters: {
             query?: never;
@@ -1810,6 +1840,43 @@ export interface components {
             id: string;
             name: string;
             capacity: number;
+            placement?: components["schemas"]["TablePlacement"];
+        };
+        /** @description 從左上角算起，第幾格開始（從 0 起算）。 */
+        GridStart: number;
+        /** @description 佔幾格。 */
+        GridSize: number;
+        /** @description 桌位在座位圖上的位置。 */
+        TablePlacement: {
+            x: components["schemas"]["GridStart"];
+            y: components["schemas"]["GridStart"];
+            width: components["schemas"]["GridSize"];
+            height: components["schemas"]["GridSize"];
+            /** @enum {string} */
+            shape: "rectangle" | "round";
+        };
+        /** @description 櫃檯、門口這類固定設施，只用來認方向。可以和桌位重疊，例如用來標示包廂的範圍。 */
+        FloorFixture: {
+            label: string;
+            x: components["schemas"]["GridStart"];
+            y: components["schemas"]["GridStart"];
+            width: components["schemas"]["GridSize"];
+            height: components["schemas"]["GridSize"];
+        };
+        FloorPlan: {
+            /** @description 寬幾格。 */
+            columns: number;
+            /** @description 高幾格。 */
+            rows: number;
+            fixtures: components["schemas"]["FloorFixture"][];
+        };
+        FloorPlanInput: {
+            plan: components["schemas"]["FloorPlan"];
+            tables: {
+                /** Format: uuid */
+                id: string;
+                placement: components["schemas"]["TablePlacement"];
+            }[];
         };
         GuestReservationInput: {
             /** Format: date-time */
@@ -1945,6 +2012,7 @@ export interface components {
             id: string;
             name: string;
             capacity: number;
+            placement?: components["schemas"]["TablePlacement"];
             /**
              * Format: uuid
              * @description 有人坐才有。
@@ -1972,6 +2040,7 @@ export interface components {
         };
         Floor: {
             timeZone: string;
+            plan: components["schemas"]["FloorPlan"];
             tables: components["schemas"]["FloorTable"][];
             visits: components["schemas"]["VisitSummary"][];
         };
@@ -3015,6 +3084,60 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BookingRulesInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getFloorPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 座位圖 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorPlan"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateFloorPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorPlanInput"];
             };
         };
         responses: {
