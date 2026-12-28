@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, use, useEffect, useRef, useState } from "react";
 
 import { Fixtures, FloorMap, tableClass } from "@/components/floor-map";
 import { QrCode } from "@/components/qr-code";
@@ -172,7 +172,7 @@ function Map({
   seated: boolean;
   pending: number;
   choosing: boolean;
-  focused: boolean; // 用強調色框出 B2：接下來要操作的是這一桌
+  focused: boolean; // 用強調色框出 B2：手指按下的時候，以及帶位時選中它
 }) {
   const t = useTranslations();
   const plan = {
@@ -198,7 +198,7 @@ function Map({
               id={name === "B2" ? "table" : undefined}
               className={cn(
                 tableClass(placement),
-                "transition-[scale,opacity,background-color,color,box-shadow] duration-300",
+                "transition-[scale,opacity,background-color,color] duration-300",
                 big && "my-auto aspect-square h-auto",
                 people > 0 || chosen
                   ? "border-primary bg-primary text-primary-foreground"
@@ -235,6 +235,7 @@ const Title = ({ children }: { children: ReactNode }) => (
 function Floor({ frame }: { frame: TabletFrame }) {
   const t = useTranslations("Floor");
   const choosing = frame.screen === "seat";
+  const pressed = use(Pressed);
   const visits = [
     { table: "A1", people: 2, at: "18:32", pending: 1 },
     { table: "B1", people: 4, at: "18:05", pending: 0 },
@@ -258,7 +259,7 @@ function Floor({ frame }: { frame: TabletFrame }) {
         seated={frame.seated}
         pending={frame.seated ? pendingOf(frame.lines) : 0}
         choosing={choosing}
-        focused={choosing || frame.tap === "table"}
+        focused={choosing || pressed === "table"}
       />
       <div className="grid gap-3 @xl:hidden">
         {visits.map((v) => (
