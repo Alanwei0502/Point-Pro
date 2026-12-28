@@ -6,13 +6,14 @@ import { ACCESS_COOKIE, clearTokens, REFRESH_COOKIE, saveTokens } from "./lib/au
 import { refreshTokens, type Tokens } from "./lib/auth/oidc";
 import { env } from "./lib/env";
 import { internalPath, siteOf } from "./lib/hosts";
+import { marketingPath } from "./lib/marketing";
 
 const localize = createMiddleware(routing);
 
 // Next.js 16 的 proxy（以前叫 middleware）：每個請求進到頁面之前先經過這裡。
 //   1. 依網域決定是產品首頁、後台還是某個品牌的顧客頁面
 //   2. 後台：沒有登入就跳到登入頁；access token 過期就用 refresh token 換新的
-//   3. 決定語系，內部改寫到 /[locale]/...
+//   3. 決定語系，內部改寫到 /[locale]/...（產品首頁依網址，其他依 cookie）
 export default async function proxy(request: NextRequest) {
   const site = siteOf(request.headers.get("host") ?? "", env.rootDomain);
   const { pathname, search } = request.nextUrl;
@@ -20,6 +21,17 @@ export default async function proxy(request: NextRequest) {
   if (pathname === "/auth" || pathname.startsWith("/auth/")) {
     // 登入、回跳、登出是 Route Handler，不分語系，而且只存在於後台網域。
     return site.kind === "app" ? NextResponse.next() : new NextResponse(null, { status: 404 });
+  }
+
+  if (site.kind === "marketing") {
+    if (pathname === "/start") {
+      return NextResponse.redirect(env.appUrl);
+    }
+    // 語系由網址決定，不讀也不寫 cookie，整頁都可以由 CDN 快取。
+    const page = marketingPath(pathname);
+    const url = request.nextUrl.clone();
+    url.pathname = `/${page.locale}${internalPath(site, page.pathname)}`;
+    return NextResponse.rewrite(url);
   }
 
   let renewed: Tokens | undefined;

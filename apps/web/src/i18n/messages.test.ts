@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import zhTW from "../../messages/zh-TW.json";
 
-// 把巢狀的訊息物件攤平成 key 清單，例如 "ApiHealth.title"。
+// 把巢狀的訊息物件攤平成 key 清單，例如 "Common.save"。
 function keysOf(obj: object, prefix = ""): string[] {
   return Object.entries(obj).flatMap(([key, value]) =>
     typeof value === "object" && value !== null

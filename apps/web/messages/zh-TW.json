@@ -3,18 +3,6 @@
     "title": "Point Pro",
     "description": "給餐飲品牌的訂位與點餐系統"
   },
-  "HomePage": {
-    "title": "Point Pro",
-    "subtitle": "給餐飲品牌的訂位與點餐系統，正在重寫中。"
-  },
-  "ApiHealth": {
-    "title": "API 狀態",
-    "checking": "檢查中⋯",
-    "ok": "正常運作",
-    "unreachable": "無法連線",
-    "version": "版本 {version}",
-    "unreachableHint": "請確認 Go API 已啟動（make dev 或 make run-api）。"
-  },
   "LocaleSwitcher": {
     "label": "語言",
     "zh-TW": "繁體中文",
@@ -500,5 +488,64 @@
     "proHint": "最多 {limit} 家門市。價格會顯示在下一頁，隨時可以取消。",
     "subscribe": "訂閱",
     "confirming": "正在確認付款，請稍候。"
+  },
+  "Site": {
+    "metaTitle": "Point Pro：餐飲品牌的訂位與點餐系統",
+    "navLabel": "網站導覽",
+    "logIn": "登入",
+    "start": "免費開店",
+    "headline": "從訂位到結帳，一套系統就夠",
+    "lead": "顧客線上訂位、入座後掃碼點餐、用手機付款，門市的畫面同步更新。單店和多家門市的品牌都能使用。",
+    "featuresTitle": "門市每天要做的事，都在這裡",
+    "features": {
+      "reservations": {
+        "title": "線上訂位",
+        "text": "依營業時間與桌位自動計算可以訂的時段，並寄出確認信。顧客可以自己取消。"
+      },
+      "ordering": {
+        "title": "掃碼點餐",
+        "text": "入座後掃描 QR code 就能點餐，不用下載 App，也不用註冊。"
+      },
+      "live": {
+        "title": "訂單同步",
+        "text": "顧客送出訂單，門市的平板馬上顯示。出餐進度，顧客的手機也看得到。"
+      },
+      "payment": {
+        "title": "現金與 LINE Pay",
+        "text": "LINE Pay 的款項直接進入門市自己的商家帳戶。作廢帳單時會自動退款。"
+      },
+      "locations": {
+        "title": "多家門市",
+        "text": "菜單由品牌統一管理，各門市自己決定今天供應什麼、什麼時候營業。"
+      },
+      "control": {
+        "title": "權限與紀錄",
+        "text": "店員用 PIN 切換身分，作廢與退餐需要主管同意，每一筆都查得到。"
+      }
+    },
+    "plansTitle": "方案",
+    "plans": {
+      "free": {
+        "title": "免費",
+        "limit": "1 家門市",
+        "text": "包含所有功能，不需要信用卡。"
+      },
+      "pro": {
+        "title": "專業",
+        "limit": "最多 20 家門市",
+        "text": "包含所有功能，按月付費，隨時可以取消。"
+      }
+    },
+    "preview": {
+      "orders": "待出餐",
+      "new": "剛剛",
+      "table": "A1 桌",
+      "item1": "牛肉麵 × 1",
+      "note1": "加麵",
+      "item2": "紅茶 × 2",
+      "note2": "少冰",
+      "submit": "送出訂單"
+    },
+    "footer": "Point Pro 是作品集專案，原始碼公開在"
   }
 }
