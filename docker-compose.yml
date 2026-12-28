@@ -3,6 +3,7 @@
 #   瀏覽器 → caddy:80 ─┬─ /api/* → api:8080（Go，air 熱重載）
 #                      └─ 其他   → web:3000（Next.js，next dev 熱更新）
 #   瀏覽器上傳圖片 → s3:9090（模擬 S3）
+#   api 寄信 → mail:1025（Mailpit），在 http://localhost:8025 看信
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
 # api 與 web 把原始碼 bind mount 進容器，存檔就會自動重新載入，不需要重建映像檔。
@@ -80,6 +81,10 @@ services:
       AWS_REGION: ap-east-2
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local-only
+      # 有設定 SMTP_ADDR 就不會用到 Amazon SES。
+      SMTP_ADDR: mail:1025
+      MAIL_FROM: no-reply@pointpro.localhost
+      SITE_URL: http://localhost
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod
@@ -108,6 +113,12 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - s3-data:/data
+
+  # 收下 API 寄出的所有信，不會真的寄出去。信只放在記憶體，重新啟動就清空。
+  mail:
+    image: axllent/mailpit:v1.28
+    ports:
+      - "127.0.0.1:8025:8025"
 
   # 本機的登入服務，代替 Cognito：輸入任何 email 就能登入（見 apps/api/internal/devidp）。
   idp:

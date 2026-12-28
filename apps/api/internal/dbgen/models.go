@@ -99,6 +99,50 @@ func (ns NullMemberRole) Value() (driver.Value, error) {
 	return string(ns.MemberRole), nil
 }
 
+type ReservationStatus string
+
+const (
+	ReservationStatusConfirmed ReservationStatus = "confirmed"
+	ReservationStatusSeated    ReservationStatus = "seated"
+	ReservationStatusCancelled ReservationStatus = "cancelled"
+	ReservationStatusNoShow    ReservationStatus = "no_show"
+)
+
+func (e *ReservationStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ReservationStatus(s)
+	case string:
+		*e = ReservationStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ReservationStatus: %T", src)
+	}
+	return nil
+}
+
+type NullReservationStatus struct {
+	ReservationStatus ReservationStatus
+	Valid             bool // Valid is true if ReservationStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReservationStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.ReservationStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ReservationStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReservationStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ReservationStatus), nil
+}
+
 type AuditLog struct {
 	ID            uuid.UUID
 	BrandID       uuid.UUID
@@ -115,6 +159,17 @@ type Brand struct {
 	Name      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type DiningTable struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Name       string
+	Capacity   int32
+	ArchivedAt pgtype.Timestamptz
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type Invitation struct {
@@ -135,12 +190,16 @@ type InvitationLocation struct {
 }
 
 type Location struct {
-	ID        uuid.UUID
-	BrandID   uuid.UUID
-	Slug      string
-	Name      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	Slug          string
+	Name          string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	Timezone      string
+	SlotMinutes   int32
+	DiningMinutes int32
+	BookingDays   int32
 }
 
 type LocationMenuItem struct {
@@ -199,6 +258,15 @@ type MyMembership struct {
 	DisplayName string
 }
 
+type OpeningHour struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Weekday    int16
+	OpensAt    pgtype.Time
+	ClosesAt   pgtype.Time
+}
+
 type Option struct {
 	ID            uuid.UUID
 	BrandID       uuid.UUID
@@ -222,4 +290,31 @@ type PublicBrand struct {
 	ID   uuid.UUID
 	Slug string
 	Name string
+}
+
+type Reservation struct {
+	ID           uuid.UUID
+	BrandID      uuid.UUID
+	LocationID   uuid.UUID
+	TokenHash    []byte
+	Status       ReservationStatus
+	StartsAt     time.Time
+	EndsAt       time.Time
+	PartySize    int32
+	GuestName    string
+	GuestPhone   string
+	GuestEmail   *string
+	Note         string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	AnonymizedAt pgtype.Timestamptz
+}
+
+type TableHold struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	TableID       uuid.UUID
+	ReservationID uuid.UUID
+	Period        pgtype.Range[pgtype.Timestamptz]
 }

@@ -12,6 +12,8 @@ var required = map[string]string{
 	"OIDC_CLIENT_ID": "point-pro",
 	"IMAGE_BUCKET":   "images",
 	"IMAGE_BASE_URL": "http://localhost:9090/images",
+	"MAIL_FROM":      "no-reply@example.com",
+	"SITE_URL":       "http://localhost",
 }
 
 // fakeEnv 以 required 為底，再用 m 覆蓋。
@@ -54,6 +56,7 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		"PORT 不是數字":  {"PORT": "abc"},
 		"PORT 超出範圍":  {"PORT": "70000"},
 		"未知的 log 等級": {"LOG_LEVEL": "verbose"},
+		"網址沒有協定":     {"SITE_URL": "pointpro.example"},
 	}
 	for name, env := range cases {
 		t.Run(name, func(t *testing.T) {

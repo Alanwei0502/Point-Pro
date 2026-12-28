@@ -72,7 +72,8 @@
   },
   "LocationHome": {
     "title": "總覽",
-    "guestMenu": "顧客看到的菜單："
+    "guestMenu": "顧客看到的菜單：",
+    "guestBooking": "顧客訂位頁"
   },
   "NotFound": {
     "title": "找不到這個頁面",
@@ -100,7 +101,14 @@
     "option_group_range": "「最多選」不能超過選項的數量，也不能比「最少選」少。",
     "invalid_image": "這張圖片不能使用，請重新上傳。",
     "image_too_large": "圖片不能超過 5 MB。",
-    "upload_failed": "圖片上傳失敗，請再試一次。"
+    "upload_failed": "圖片上傳失敗，請再試一次。",
+    "slot_unavailable": "這個時間不能訂位，請重新選擇。",
+    "slot_full": "這個時段剛剛客滿了，請選擇其他時段。",
+    "reservation_closed": "這筆訂位已經取消或結束。",
+    "reservation_not_started": "還沒到訂位時間，不能標記未到。",
+    "opening_hours_invalid": "營業時間的結束要晚於開始，同一天的各段也不能重疊。",
+    "table_name_taken": "這個桌號已經有人使用。",
+    "table_in_use": "這張桌子之後還有訂位，不能移除。"
   },
   "Members": {
     "title": "成員",
@@ -151,7 +159,9 @@
   "LocationNav": {
     "label": "{name} 的選單",
     "overview": "總覽",
-    "menu": "供應狀態"
+    "menu": "供應狀態",
+    "reservations": "訂位",
+    "settings": "設定"
   },
   "Menu": {
     "title": "菜單",
@@ -198,6 +208,71 @@
     "chooseLocation": "選擇門市",
     "menu": "看菜單",
     "soldOut": "售完",
-    "emptyMenu": "菜單準備中。"
+    "emptyMenu": "菜單準備中。",
+    "book": "訂位"
+  },
+  "ReservationStatus": {
+    "confirmed": "已預訂",
+    "seated": "已入座",
+    "cancelled": "已取消",
+    "no_show": "未到"
+  },
+  "Booking": {
+    "title": "線上訂位",
+    "partySize": "人數",
+    "people": "{count} 位",
+    "date": "日期",
+    "time": "時間",
+    "search": "查詢時段",
+    "largeParty": "超過 {count} 位請直接聯絡門市。",
+    "noSlots": "這一天沒有可以訂位的時段，請換一天或調整人數。",
+    "name": "姓名",
+    "phone": "電話",
+    "email": "Email",
+    "emailHint": "確認信會寄到這裡，信裡有取消訂位的連結。",
+    "note": "備註",
+    "privacy": "姓名、電話與 email 只用來處理這次訂位，用餐滿 12 個月後會清除。",
+    "submit": "確認訂位",
+    "cancel": "取消訂位",
+    "cancelConfirm": "確定要取消這筆訂位嗎？取消之後要重新訂位。",
+    "saved": "請保留這個頁面的網址，開始時間之前都可以在這裡取消。"
+  },
+  "Reservations": {
+    "title": "訂位",
+    "add": "新增訂位",
+    "email": "Email（選填）",
+    "emailHint": "有填寫就會寄確認信。",
+    "previous": "前一天",
+    "next": "後一天",
+    "go": "前往",
+    "closed": "這一天沒有營業時段，請到「設定」調整營業規則。",
+    "empty": "這一天還沒有訂位。",
+    "guest": "{name}，{count} 位",
+    "noShow": "未到",
+    "noShowConfirm": "確定 {name} 沒有到嗎？桌位會釋出。",
+    "cancelConfirm": "確定要取消 {name} 的訂位嗎？有留 email 的話會通知顧客。"
+  },
+  "Settings": {
+    "tables": "桌位",
+    "addTable": "新增桌位",
+    "editTable": "編輯桌位",
+    "deleteTable": "移除桌位",
+    "tableName": "桌號",
+    "capacity": "可坐人數",
+    "seats": "{count} 人",
+    "noTables": "還沒有桌位。新增桌位之後，顧客才能訂位。",
+    "rules": "營業規則",
+    "rulesHint": "時間是門市當地時間（{zone}）。修改只影響之後的訂位。",
+    "hours": "營業時間",
+    "closed": "公休",
+    "opensAt": "{day}開始時間",
+    "closesAt": "{day}結束時間",
+    "addHours": "{day}新增一段營業時間",
+    "removeHours": "移除{day}的這段營業時間",
+    "slotMinutes": "每隔多久一個時段",
+    "minutes": "{count} 分鐘",
+    "diningMinutes": "每組客人保留桌位幾分鐘",
+    "diningHint": "最後一個時段會在打烊前保留這麼長的時間。",
+    "bookingDays": "最多可以提前幾天訂位"
   }
 }

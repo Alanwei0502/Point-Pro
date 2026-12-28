@@ -519,6 +519,238 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/booking-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 營業規則 */
+        get: operations["getBookingRules"];
+        /**
+         * 儲存營業規則
+         * @description 只影響之後的訂位。
+         */
+        put: operations["updateBookingRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 桌位 */
+        get: operations["listTables"];
+        put?: never;
+        /** 新增桌位 */
+        post: operations["createTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/tables/{table}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                table: components["parameters"]["TableId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改桌位 */
+        put: operations["updateTable"];
+        post?: never;
+        /**
+         * 移除桌位
+         * @description 之後還有訂位的桌位不能移除。
+         */
+        delete: operations["deleteTable"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 某一天的訂位 */
+        get: operations["listReservations"];
+        put?: never;
+        /**
+         * 代顧客訂位
+         * @description 不受線上訂位的提前時間與人數限制。
+         */
+        post: operations["createReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/reservations/{reservation}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                reservation: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 取消訂位
+         * @description 有留 email 的顧客會收到通知。
+         */
+        post: operations["cancelReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/reservations/{reservation}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                reservation: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 標記顧客沒有到 */
+        post: operations["markNoShow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{brand}/locations/{location}/booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 某一天可以訂位的時段 */
+        get: operations["getBookingDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{brand}/locations/{location}/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 線上訂位 */
+        post: operations["createGuestReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客查看自己的訂位
+         * @description token 放在內容而不是網址，才不會留在存取紀錄裡。
+         */
+        post: operations["lookupReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 顧客取消自己的訂位 */
+        post: operations["cancelGuestReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -743,6 +975,135 @@ export interface components {
             categories: components["schemas"]["MenuCategory"][];
             soldOutItemIds: string[];
         };
+        /**
+         * @description 每隔幾分鐘一個時段。
+         * @enum {integer}
+         */
+        SlotMinutes: 15 | 30 | 60;
+        /**
+         * @description 確認信使用的語系。
+         * @enum {string}
+         */
+        Locale: "zh-TW" | "en";
+        /** @example 0912-345-678 */
+        Phone: string;
+        Email: string;
+        /**
+         * @description 等待中、已入座、已取消、未到。
+         * @enum {string}
+         */
+        ReservationStatus: "confirmed" | "seated" | "cancelled" | "no_show";
+        OpeningHours: {
+            /** @description 0 是星期日。 */
+            weekday: number;
+            /** @example 11:30 */
+            opensAt: string;
+            /** @example 11:30 */
+            closesAt: string;
+        };
+        BookingRulesInput: {
+            slotMinutes: components["schemas"]["SlotMinutes"];
+            /** @description 每組客人保留桌位幾分鐘。 */
+            diningMinutes: number;
+            /** @description 最多可以提前幾天訂位。 */
+            bookingDays: number;
+            hours: components["schemas"]["OpeningHours"][];
+        };
+        BookingRules: {
+            /** @example Asia/Taipei */
+            timeZone: string;
+            slotMinutes: components["schemas"]["SlotMinutes"];
+            /** @description 每組客人保留桌位幾分鐘。 */
+            diningMinutes: number;
+            /** @description 最多可以提前幾天訂位。 */
+            bookingDays: number;
+            hours: components["schemas"]["OpeningHours"][];
+        };
+        TableInput: {
+            name: components["schemas"]["Name"];
+            capacity: number;
+        };
+        Table: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            capacity: number;
+        };
+        GuestReservationInput: {
+            /** Format: date-time */
+            startsAt: string;
+            partySize: number;
+            name: components["schemas"]["Name"];
+            phone: components["schemas"]["Phone"];
+            email: components["schemas"]["Email"];
+            note: string;
+            locale: components["schemas"]["Locale"];
+        };
+        StaffReservationInput: {
+            /** Format: date-time */
+            startsAt: string;
+            partySize: number;
+            name: components["schemas"]["Name"];
+            phone: components["schemas"]["Phone"];
+            note: string;
+            email?: components["schemas"]["Email"];
+        };
+        ReservationToken: {
+            token: string;
+        };
+        GuestReservation: {
+            brandName: string;
+            locationName: string;
+            timeZone: string;
+            /** Format: date-time */
+            startsAt: string;
+            partySize: number;
+            name: string;
+            status: components["schemas"]["ReservationStatus"];
+            cancellable: boolean;
+        };
+        Reservation: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ReservationStatus"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            partySize: number;
+            name: string;
+            phone: string;
+            note: string;
+            /** @description 保留的桌位名稱。 */
+            tables: string[];
+            email?: string;
+        };
+        ReservationDay: {
+            /** Format: date */
+            date: string;
+            timeZone: string;
+            /** @description 這一天所有的時段，代訂時使用。 */
+            slots: string[];
+            reservations: components["schemas"]["Reservation"][];
+        };
+        BookingSlot: {
+            /** Format: date-time */
+            startsAt: string;
+            available: boolean;
+        };
+        BookingDay: {
+            brandName: string;
+            locationName: string;
+            timeZone: string;
+            maxPartySize: number;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            firstDate: string;
+            /** Format: date */
+            lastDate: string;
+            slots: components["schemas"]["BookingSlot"][];
+        };
         Membership: {
             /** @example sushi-go */
             brandSlug: string;
@@ -781,6 +1142,8 @@ export interface components {
         };
     };
     parameters: {
+        TableId: string;
+        ReservationId: string;
         CategoryId: string;
         ItemId: string;
         MemberId: string;
@@ -1500,6 +1863,383 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShopMenu"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBookingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 營業規則 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRules"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateBookingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRulesInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 桌位 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Table"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableInput"];
+            };
+        };
+        responses: {
+            /** @description 已建立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                table: components["parameters"]["TableId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                table: components["parameters"]["TableId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listReservations: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 訂位 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDay"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReservationInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                reservation: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    markNoShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                reservation: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBookingDay: {
+        parameters: {
+            query: {
+                partySize: number;
+                date?: string;
+            };
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 時段 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDay"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createGuestReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestReservationInput"];
+            };
+        };
+        responses: {
+            /** @description 訂位成立，確認信會寄到 email */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationToken"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    lookupReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationToken"];
+            };
+        };
+        responses: {
+            /** @description 訂位 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestReservation"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelGuestReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationToken"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

@@ -6,7 +6,6 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -69,28 +68,6 @@ func update(as string, id uuid.UUID, name string, role apigen.LoginRole, locatio
 		Method: "PUT", Path: "/brands/sushi-go/members/" + id.String(), As: as,
 		Body: map[string]any{"role": role, "displayName": name, "locations": append([]string{}, locations...)},
 	}
-}
-
-// waitUntilBlocked 等到請求停下來等鎖。請求沒有等待就完成，代表程式忘了上鎖。
-func (f fixture) waitUntilBlocked(t *testing.T, done <-chan int) {
-	t.Helper()
-	for range 200 {
-		var blocked bool
-		err := f.DB.Admin.QueryRow(t.Context(),
-			"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')").Scan(&blocked)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if blocked {
-			return
-		}
-		select {
-		case code := <-done:
-			t.Fatalf("請求沒有等待鎖就完成了，收到 %d", code)
-		case <-time.After(20 * time.Millisecond):
-		}
-	}
-	t.Fatal("請求一直沒有完成，也沒有在等鎖")
 }
 
 func TestInvitationFlow(t *testing.T) {
@@ -236,7 +213,7 @@ func TestManageMembers(t *testing.T) {
 
 		done := make(chan int, 1)
 		go func() { done <- f.Do(t, update(amy, kimID, "Kim", apigen.LoginRoleManager)).Code }()
-		f.waitUntilBlocked(t, done)
+		f.WaitUntilBlocked(t, done)
 		if err := tx.Commit(t.Context()); err != nil {
 			t.Fatal(err)
 		}

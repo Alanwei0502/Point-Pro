@@ -1,0 +1,321 @@
+package reservation_test
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
+)
+
+const (
+	amy  = "amy@example.com" // sushi-go 的管理者
+	ben  = "ben@example.com" // 另一個品牌的管理者
+	main = "/brands/sushi-go/locations/main"
+	shop = "/shops/sushi-go/locations/main"
+)
+
+type fixture struct{ *apitest.API }
+
+// setup 建立每天 11:00–21:00 營業、用餐 90 分鐘、有 A1（2 人）與 A2（4 人）兩張桌子的門市。
+func setup(t *testing.T) fixture {
+	t.Helper()
+	f := fixture{apitest.New(t)}
+	for owner, slug := range map[string]string{amy: "sushi-go", ben: "ben-shop"} {
+		apitest.Want[any](t, f.API, http.StatusCreated, apitest.Request{Method: "POST", Path: "/brands", As: owner, Body: apigen.NewBrand{
+			Slug: slug, Name: slug, DisplayName: "Owner", Location: apigen.Location{Slug: "main", Name: "總店"},
+		}})
+	}
+	apitest.Want[any](t, f.API, http.StatusNoContent, saveRules(everyDay("11:00", "21:00")))
+	f.table(t, "A1", 2)
+	f.table(t, "A2", 4)
+	return f
+}
+
+func everyDay(opens, closes string) []apigen.OpeningHours {
+	var hours []apigen.OpeningHours
+	for d := range 7 {
+		hours = append(hours, apigen.OpeningHours{Weekday: d, OpensAt: opens, ClosesAt: closes})
+	}
+	return hours
+}
+
+func saveRules(hours []apigen.OpeningHours) apitest.Request {
+	return apitest.Request{Method: "PUT", Path: main + "/booking-rules", As: amy, Body: apigen.BookingRulesInput{
+		SlotMinutes: 30, DiningMinutes: 90, BookingDays: 30, Hours: hours,
+	}}
+}
+
+func (f fixture) table(t *testing.T, name string, capacity int) uuid.UUID {
+	t.Helper()
+	return apitest.Want[apigen.Created](t, f.API, http.StatusCreated, apitest.Request{
+		Method: "POST", Path: main + "/tables", As: amy, Body: apigen.TableInput{Name: name, Capacity: capacity},
+	}).Id
+}
+
+// tomorrow 是門市當地明天的 hour 點。
+func tomorrow(t *testing.T, hour, minute int) time.Time {
+	t.Helper()
+	taipei, err := time.LoadLocation("Asia/Taipei")
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, m, d := time.Now().In(taipei).Date()
+	return time.Date(y, m, d+1, hour, minute, 0, 0, taipei)
+}
+
+func guest(at time.Time, party int) apitest.Request {
+	return apitest.Request{Method: "POST", Path: shop + "/reservations", Body: apigen.GuestReservationInput{
+		StartsAt: at, PartySize: party, Name: "王小明", Phone: "0912-345-678", Email: "guest@example.com", Locale: apigen.ZhTW,
+	}}
+}
+
+func (f fixture) book(t *testing.T, at time.Time, party int) string {
+	t.Helper()
+	return apitest.Want[apigen.ReservationToken](t, f.API, http.StatusCreated, guest(at, party)).Token
+}
+
+func (f fixture) available(t *testing.T, at time.Time, party string) bool {
+	t.Helper()
+	day := apitest.Want[apigen.BookingDay](t, f.API, http.StatusOK, apitest.Request{
+		Method: "GET", Path: shop + "/booking?partySize=" + party + "&date=" + at.Format(time.DateOnly),
+	})
+	for _, s := range day.Slots {
+		if s.StartsAt.Equal(at) {
+			return s.Available
+		}
+	}
+	t.Fatalf("找不到 %v 的時段：%+v", at, day.Slots)
+	return false
+}
+
+func (f fixture) list(t *testing.T, at time.Time) []apigen.Reservation {
+	t.Helper()
+	return apitest.Want[apigen.ReservationDay](t, f.API, http.StatusOK, apitest.Request{
+		Method: "GET", Path: main + "/reservations?date=" + at.Format(time.DateOnly), As: amy,
+	}).Reservations
+}
+
+func withToken(path, token string) apitest.Request {
+	return apitest.Request{Method: "POST", Path: "/reservations/" + path, Body: apigen.ReservationToken{Token: token}}
+}
+
+func TestGuestReservation(t *testing.T) {
+	f := setup(t)
+	at := tomorrow(t, 18, 0)
+
+	tok := f.book(t, at, 3)
+
+	t.Run("分配坐得下的最小桌位", func(t *testing.T) {
+		list := f.list(t, at)
+		if len(list) != 1 || !slices.Equal(list[0].Tables, []string{"A2"}) || !list[0].EndsAt.Equal(at.Add(90*time.Minute)) {
+			t.Fatalf("訂位不正確：%+v", list)
+		}
+	})
+
+	t.Run("確認信有連結，時間是門市的時區", func(t *testing.T) {
+		mail := f.Mail.Take()
+		if len(mail) != 1 || mail[0].To != "guest@example.com" ||
+			!strings.Contains(mail[0].Text, "http://sushi-go.pointpro.test/r/"+tok) || !strings.Contains(mail[0].Text, "18:00") {
+			t.Errorf("確認信不正確：%+v", mail)
+		}
+	})
+
+	t.Run("重疊的時段坐不下，前後不重疊的可以", func(t *testing.T) {
+		for _, c := range []struct {
+			hour, minute int
+			want         bool
+		}{{16, 30, true}, {17, 0, false}, {19, 0, false}, {19, 30, true}} {
+			if got := f.available(t, tomorrow(t, c.hour, c.minute), "3"); got != c.want {
+				t.Errorf("%02d:%02d：預期 %v", c.hour, c.minute, c.want)
+			}
+		}
+		if !f.available(t, at, "2") {
+			t.Error("A1 還空著，兩個人應該訂得到")
+		}
+		apitest.WantError(t, f.API, http.StatusConflict, "slot_full", guest(at, 3))
+	})
+
+	t.Run("人多時併桌", func(t *testing.T) {
+		noon := tomorrow(t, 12, 0)
+		f.book(t, noon, 6)
+		if list := f.list(t, noon); !slices.Equal(list[0].Tables, []string{"A1", "A2"}) {
+			t.Errorf("桌位不正確：%+v", list[0].Tables)
+		}
+	})
+
+	t.Run("不是時段的時間不能訂", func(t *testing.T) {
+		for _, bad := range []time.Time{at.Add(time.Minute), tomorrow(t, 20, 0), tomorrow(t, 3, 0), at.AddDate(0, 0, -2), at.AddDate(0, 0, 40)} {
+			apitest.WantError(t, f.API, http.StatusUnprocessableEntity, "slot_unavailable", guest(bad, 2))
+		}
+	})
+
+	t.Run("用連結查看並取消，桌位釋出", func(t *testing.T) {
+		r := apitest.Want[apigen.GuestReservation](t, f.API, http.StatusOK, withToken("lookup", tok))
+		if !r.Cancellable || r.PartySize != 3 || r.LocationName != "總店" {
+			t.Errorf("內容不正確：%+v", r)
+		}
+		apitest.Want[any](t, f.API, http.StatusNoContent, withToken("cancel", tok))
+		apitest.WantError(t, f.API, http.StatusConflict, "reservation_closed", withToken("cancel", tok))
+		if !f.available(t, at, "3") {
+			t.Error("取消之後桌位應該釋出")
+		}
+	})
+
+	t.Run("錯誤的連結", func(t *testing.T) {
+		for _, bad := range []string{"nope", tok[:len(tok)-2] + "AA"} {
+			apitest.WantError(t, f.API, http.StatusNotFound, "not_found", withToken("lookup", bad))
+		}
+	})
+}
+
+func TestLastTableGoesToOneGuest(t *testing.T) {
+	f := setup(t)
+	at := tomorrow(t, 18, 0)
+
+	// 自己扮演另一位顧客：握著門市的鎖佔用 A2，還沒 commit 時第二位顧客送出訂位。
+	tx, err := f.DB.Admin.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(t.Context(), "SELECT id FROM locations FOR UPDATE"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(t.Context(), `
+		WITH r AS (INSERT INTO reservations (brand_id, location_id, token_hash, starts_at, ends_at, party_size, guest_name, guest_phone)
+		           SELECT brand_id, location_id, 'x', $1::timestamptz, $1::timestamptz + interval '90 minutes', 4, 'x', 'x'
+		           FROM dining_tables WHERE name = 'A2' RETURNING *)
+		INSERT INTO table_holds (brand_id, location_id, table_id, reservation_id, period)
+		SELECT r.brand_id, r.location_id, t.id, r.id, tstzrange(r.starts_at, r.ends_at)
+		FROM r JOIN dining_tables t ON t.location_id = r.location_id AND t.name = 'A2'`, at); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan int, 1)
+	go func() { done <- f.Do(t, guest(at, 3)).Code }()
+	f.WaitUntilBlocked(t, done)
+	if err := tx.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if code := <-done; code != http.StatusConflict {
+		t.Errorf("最後一張桌子已經被訂走：預期 409，收到 %d", code)
+	}
+}
+
+func TestStaffManagesReservations(t *testing.T) {
+	f := setup(t)
+	at := tomorrow(t, 18, 0)
+
+	staff := func(as string, party int) apitest.Request {
+		return apitest.Request{Method: "POST", Path: main + "/reservations", As: as, Body: apigen.StaffReservationInput{
+			StartsAt: at, PartySize: party, Name: "林先生", Phone: "0987654321",
+		}}
+	}
+	act := func(id uuid.UUID, action string) apitest.Request {
+		return apitest.Request{Method: "POST", Path: main + "/reservations/" + id.String() + "/" + action, As: amy}
+	}
+
+	apitest.Want[any](t, f.API, http.StatusCreated, staff(amy, 2))
+	apitest.WantError(t, f.API, http.StatusNotFound, "not_found", staff(ben, 2))
+	if mail := f.Mail.Take(); len(mail) != 0 {
+		t.Errorf("沒有 email 就不寄信：%+v", mail)
+	}
+
+	t.Run("開始之前不能標記未到，開始之後可以", func(t *testing.T) {
+		id := f.list(t, at)[0].Id
+		apitest.WantError(t, f.API, http.StatusConflict, "reservation_not_started", act(id, "no-show"))
+		if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE reservations SET starts_at = now() - interval '1 minute' WHERE id = $1", id); err != nil {
+			t.Fatal(err)
+		}
+		apitest.Want[any](t, f.API, http.StatusNoContent, act(id, "no-show"))
+		apitest.WantError(t, f.API, http.StatusConflict, "reservation_closed", act(id, "cancel"))
+		if !f.available(t, at, "6") {
+			t.Error("未到之後桌位應該釋出")
+		}
+	})
+
+	t.Run("門市取消時通知顧客", func(t *testing.T) {
+		f.book(t, at, 2)
+		f.Mail.Take()
+		apitest.Want[any](t, f.API, http.StatusNoContent, act(f.list(t, at)[0].Id, "cancel"))
+		if mail := f.Mail.Take(); len(mail) != 1 || !strings.Contains(mail[0].Subject, "訂位已取消") {
+			t.Errorf("取消通知不正確：%+v", mail)
+		}
+	})
+}
+
+func TestBookingSetup(t *testing.T) {
+	f := setup(t)
+
+	t.Run("營業時間不能顛倒或重疊", func(t *testing.T) {
+		for _, bad := range [][]apigen.OpeningHours{
+			{{Weekday: 1, OpensAt: "20:00", ClosesAt: "11:00"}},
+			{{Weekday: 1, OpensAt: "16:00", ClosesAt: "20:00"}, {Weekday: 1, OpensAt: "11:00", ClosesAt: "17:00"}},
+		} {
+			apitest.WantError(t, f.API, http.StatusUnprocessableEntity, "opening_hours_invalid", saveRules(bad))
+		}
+		apitest.Want[any](t, f.API, http.StatusNoContent, saveRules([]apigen.OpeningHours{
+			{Weekday: 1, OpensAt: "17:00", ClosesAt: "20:00"}, {Weekday: 1, OpensAt: "11:00", ClosesAt: "17:00"},
+		}))
+		rules := apitest.Want[apigen.BookingRules](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/booking-rules", As: amy})
+		if len(rules.Hours) != 2 || rules.Hours[0].OpensAt != "11:00" || rules.TimeZone != "Asia/Taipei" {
+			t.Errorf("營業規則不正確：%+v", rules)
+		}
+		apitest.Want[any](t, f.API, http.StatusNoContent, saveRules(everyDay("11:00", "21:00")))
+	})
+
+	t.Run("桌號不能重複，有訂位的桌子不能移除", func(t *testing.T) {
+		id := f.table(t, "B1", 10)
+		path := main + "/tables/" + id.String()
+		apitest.WantError(t, f.API, http.StatusConflict, "table_name_taken", apitest.Request{
+			Method: "PUT", Path: path, As: amy, Body: apigen.TableInput{Name: "A1", Capacity: 10},
+		})
+		tok := f.book(t, tomorrow(t, 18, 0), 9)
+		apitest.WantError(t, f.API, http.StatusConflict, "table_in_use", apitest.Request{Method: "DELETE", Path: path, As: amy})
+		apitest.Want[any](t, f.API, http.StatusNoContent, withToken("cancel", tok))
+		apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "DELETE", Path: path, As: amy})
+		apitest.WantError(t, f.API, http.StatusNotFound, "not_found", apitest.Request{Method: "DELETE", Path: path, As: amy})
+		f.table(t, "B1", 4) // 移除之後可以重複使用桌號
+	})
+}
+
+func TestAnonymize(t *testing.T) {
+	f := setup(t)
+	at := tomorrow(t, 18, 0)
+	f.book(t, at, 2)
+	f.book(t, at, 3)
+	if _, err := f.DB.Admin.Exec(t.Context(),
+		"UPDATE reservations SET starts_at = now() - interval '13 months', ends_at = now() - interval '12 months 1 day' WHERE party_size = 2"); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []int64{1, 0} { // 第二次執行不會再處理同一筆
+		n, err := reservation.Anonymize(t.Context(), f.DB.App, time.Now())
+		if err != nil || n != want {
+			t.Fatalf("預期處理 %d 筆，實際 %d：%v", want, n, err)
+		}
+	}
+	var name, phone string
+	var email *string
+	if err := f.DB.Admin.QueryRow(t.Context(), "SELECT guest_name, guest_phone, guest_email FROM reservations WHERE party_size = 2").Scan(&name, &phone, &email); err != nil {
+		t.Fatal(err)
+	}
+	if name != "" || phone != "" || email != nil {
+		t.Errorf("個資應該清空：%q %q %v", name, phone, email)
+	}
+	if list := f.list(t, at); len(list) != 1 || list[0].Name != "王小明" {
+		t.Errorf("還沒滿 12 個月的不能動：%+v", list)
+	}
+	// 就算程式算錯時間，資料庫的函式也會拒絕。
+	if _, err := reservation.Anonymize(t.Context(), f.DB.App, time.Now().AddDate(1, 0, 0)); err == nil {
+		t.Error("應該拒絕清除未滿 30 天的資料")
+	}
+}

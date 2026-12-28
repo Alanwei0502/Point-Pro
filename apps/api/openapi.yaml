@@ -23,6 +23,8 @@ tags:
     description: 菜單與供應狀態
   - name: shop
     description: 顧客頁面，不需要登入
+  - name: reservation
+    description: 營業規則、桌位與訂位
 paths:
   /healthz:
     get:
@@ -570,8 +572,305 @@ paths:
                 $ref: "#/components/schemas/ShopMenu"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/booking-rules:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getBookingRules
+      summary: 營業規則
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 營業規則
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingRules"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: updateBookingRules
+      summary: 儲存營業規則
+      description: 只影響之後的訂位。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRulesInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/tables:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listTables
+      summary: 桌位
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 桌位
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Table"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createTable
+      summary: 新增桌位
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableInput"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/tables/{table}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/TableId"
+    put:
+      operationId: updateTable
+      summary: 修改桌位
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTable
+      summary: 移除桌位
+      description: 之後還有訂位的桌位不能移除。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/reservations:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listReservations
+      summary: 某一天的訂位
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            description: 門市當地的日期，預設是今天。
+      responses:
+        "200":
+          description: 訂位
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationDay"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createReservation
+      summary: 代顧客訂位
+      description: 不受線上訂位的提前時間與人數限制。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffReservationInput"
+      responses:
+        "201":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/reservations/{reservation}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: cancelReservation
+      summary: 取消訂位
+      description: 有留 email 的顧客會收到通知。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/reservations/{reservation}/no-show:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: markNoShow
+      summary: 標記顧客沒有到
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /shops/{brand}/locations/{location}/booking:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getBookingDay
+      summary: 某一天可以訂位的時段
+      tags: [shop]
+      parameters:
+        - name: partySize
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            description: 門市當地的日期，預設是今天。
+      responses:
+        "200":
+          description: 時段
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingDay"
+        default:
+          $ref: "#/components/responses/Error"
+  /shops/{brand}/locations/{location}/reservations:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    post:
+      operationId: createGuestReservation
+      summary: 線上訂位
+      tags: [shop]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestReservationInput"
+      responses:
+        "201":
+          description: 訂位成立，確認信會寄到 email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationToken"
+        default:
+          $ref: "#/components/responses/Error"
+  /reservations/lookup:
+    post:
+      operationId: lookupReservation
+      summary: 顧客查看自己的訂位
+      description: token 放在內容而不是網址，才不會留在存取紀錄裡。
+      tags: [shop]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationToken"
+      responses:
+        "200":
+          description: 訂位
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestReservation"
+        default:
+          $ref: "#/components/responses/Error"
+  /reservations/cancel:
+    post:
+      operationId: cancelGuestReservation
+      summary: 顧客取消自己的訂位
+      tags: [shop]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationToken"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    TableId:
+      name: table
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReservationId:
+      name: reservation
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     CategoryId:
       name: category
       in: path
@@ -1045,6 +1344,263 @@ components:
           items:
             type: string
             format: uuid
+    SlotMinutes:
+      type: integer
+      enum: [15, 30, 60]
+      description: 每隔幾分鐘一個時段。
+    Locale:
+      type: string
+      enum: [zh-TW, en]
+      x-enum-varnames: [ZhTW, En]
+      description: 確認信使用的語系。
+    Phone:
+      type: string
+      pattern: '^[0-9+() -]{6,20}$'
+      example: 0912-345-678
+    Email:
+      type: string
+      maxLength: 254
+      pattern: '^[^@\s]+@[^@\s]+$'
+    ReservationStatus:
+      type: string
+      enum: [confirmed, seated, cancelled, no_show]
+      description: 等待中、已入座、已取消、未到。
+    OpeningHours:
+      type: object
+      required: [weekday, opensAt, closesAt]
+      properties:
+        weekday:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 是星期日。
+        opensAt:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: "11:30"
+        closesAt:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: "11:30"
+    BookingRulesInput:
+      type: object
+      required: [slotMinutes, diningMinutes, bookingDays, hours]
+      properties:
+        slotMinutes:
+          $ref: "#/components/schemas/SlotMinutes"
+        diningMinutes:
+          type: integer
+          minimum: 30
+          maximum: 480
+          description: 每組客人保留桌位幾分鐘。
+        bookingDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: 最多可以提前幾天訂位。
+        hours:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OpeningHours"
+    BookingRules:
+      type: object
+      required: [timeZone, slotMinutes, diningMinutes, bookingDays, hours]
+      properties:
+        timeZone:
+          type: string
+          example: Asia/Taipei
+        slotMinutes:
+          $ref: "#/components/schemas/SlotMinutes"
+        diningMinutes:
+          type: integer
+          minimum: 30
+          maximum: 480
+          description: 每組客人保留桌位幾分鐘。
+        bookingDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: 最多可以提前幾天訂位。
+        hours:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OpeningHours"
+    TableInput:
+      type: object
+      required: [name, capacity]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 50
+    Table:
+      type: object
+      required: [id, name, capacity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        capacity:
+          type: integer
+    GuestReservationInput:
+      type: object
+      required: [startsAt, partySize, name, phone, email, note, locale]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 12
+        name:
+          $ref: "#/components/schemas/Name"
+        phone:
+          $ref: "#/components/schemas/Phone"
+        email:
+          $ref: "#/components/schemas/Email"
+        note:
+          type: string
+          maxLength: 300
+        locale:
+          $ref: "#/components/schemas/Locale"
+    StaffReservationInput:
+      type: object
+      required: [startsAt, partySize, name, phone, note]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        name:
+          $ref: "#/components/schemas/Name"
+        phone:
+          $ref: "#/components/schemas/Phone"
+        note:
+          type: string
+          maxLength: 300
+        email:
+          $ref: "#/components/schemas/Email"
+    ReservationToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+    GuestReservation:
+      type: object
+      required: [brandName, locationName, timeZone, startsAt, partySize, name, status, cancellable]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        timeZone:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        partySize:
+          type: integer
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/ReservationStatus"
+        cancellable:
+          type: boolean
+    Reservation:
+      type: object
+      required: [id, status, startsAt, endsAt, partySize, name, phone, note, tables]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/ReservationStatus"
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        partySize:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        note:
+          type: string
+        tables:
+          type: array
+          items:
+            type: string
+          description: 保留的桌位名稱。
+        email:
+          type: string
+    ReservationDay:
+      type: object
+      required: [date, timeZone, slots, reservations]
+      properties:
+        date:
+          type: string
+          format: date
+        timeZone:
+          type: string
+        slots:
+          type: array
+          items:
+            type: string
+            format: date-time
+          description: 這一天所有的時段，代訂時使用。
+        reservations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reservation"
+    BookingSlot:
+      type: object
+      required: [startsAt, available]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        available:
+          type: boolean
+    BookingDay:
+      type: object
+      required: [brandName, locationName, timeZone, maxPartySize, date, firstDate, lastDate, slots]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        timeZone:
+          type: string
+        maxPartySize:
+          type: integer
+        date:
+          type: string
+          format: date
+        firstDate:
+          type: string
+          format: date
+        lastDate:
+          type: string
+          format: date
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingSlot"
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

@@ -3,12 +3,16 @@ package apitest
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -20,13 +24,16 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
 )
 
 // API 是測試用的完整 API。
 type API struct {
 	// DB 在 WithoutDB 時是 nil。
-	DB     *dbtest.DB
+	DB *dbtest.DB
+	// Mail 收集 API 寄出的信。
+	Mail   *Mailbox
 	router *gin.Engine
 	idp    *devidp.Server
 }
@@ -59,6 +66,7 @@ func build(t *testing.T, db database.Beginner) *API {
 		t.Fatal(err)
 	}
 
+	mail := &Mailbox{}
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		// 500 的細節只寫在 log，測試失敗時要看得到；一般請求的 log 不輸出。
 		Logger:   slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError})),
@@ -68,11 +76,36 @@ func build(t *testing.T, db database.Beginner) *API {
 		Images: objectstore.New(aws.Config{
 			Region: "test", Credentials: credentials.NewStaticCredentialsProvider("test", "test", ""),
 		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test"}),
+		Mailer:  mail,
+		SiteURL: url.URL{Scheme: "http", Host: "pointpro.test"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &API{router: router, idp: idp}
+	return &API{router: router, idp: idp, Mail: mail}
+}
+
+// Mailbox 代替真的寄信，把信留下來給測試檢查。
+type Mailbox struct {
+	mu   sync.Mutex
+	sent []mailer.Message
+}
+
+// Send 記下這封信。
+func (b *Mailbox) Send(_ context.Context, m mailer.Message) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.sent = append(b.sent, m)
+	return nil
+}
+
+// Take 取出目前收到的信並清空。
+func (b *Mailbox) Take() []mailer.Message {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sent := b.sent
+	b.sent = nil
+	return sent
 }
 
 type testWriter struct{ t *testing.T }
@@ -140,4 +173,26 @@ func WantError(t *testing.T, a *API, status int, code string, r Request) {
 	if got := Want[apigen.Error](t, a, status, r); got.Code != code {
 		t.Errorf("%s %s（%s）：預期錯誤 %q，收到 %q", r.Method, r.Path, r.As, code, got.Code)
 	}
+}
+
+// WaitUntilBlocked 等到請求停下來等鎖。請求沒有等待就完成，代表程式忘了上鎖。
+func (a *API) WaitUntilBlocked(t *testing.T, done <-chan int) {
+	t.Helper()
+	for range 200 {
+		var blocked bool
+		err := a.DB.Admin.QueryRow(t.Context(),
+			"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')").Scan(&blocked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if blocked {
+			return
+		}
+		select {
+		case code := <-done:
+			t.Fatalf("請求沒有等待鎖就完成了，收到 %d", code)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	t.Fatal("請求一直沒有完成，也沒有在等鎖")
 }
