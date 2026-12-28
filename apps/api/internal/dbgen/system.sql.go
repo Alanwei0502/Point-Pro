@@ -13,7 +13,7 @@ const ping = `-- name: Ping :one
 SELECT 1::int AS ok
 `
 
-// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
+// /readyz 用來確認資料庫連得上。
 func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	row := q.db.QueryRow(ctx, ping)
 	var ok int32

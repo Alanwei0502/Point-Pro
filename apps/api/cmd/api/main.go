@@ -70,7 +70,7 @@ func run() error {
 	}()
 
 	// 這時還不會真的連線，第一次查詢才連；資料庫比 API 晚啟動也沒關係。
-	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	poolCfg, err := database.PoolConfig(cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("DATABASE_URL 不正確：%w", err)
 	}

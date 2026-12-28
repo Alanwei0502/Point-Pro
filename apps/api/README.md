@@ -59,7 +59,7 @@ apps/api/
     ├── httpserver/         # 把各領域的 handler 組成 Gin router，並依 openapi.yaml 驗證請求與登入
     ├── devidp/             # 本機登入服務的實作，測試也用它發 token
     ├── account/            # /me：登入的人屬於哪些品牌
-    ├── health/             # 領域 package 範例：/healthz
+    ├── health/             # 領域 package 範例：/healthz、/readyz
     └── platform/           # 跨領域的基礎設施
         ├── apierr/         #   回給前端的錯誤
         ├── auth/           #   驗證 access token

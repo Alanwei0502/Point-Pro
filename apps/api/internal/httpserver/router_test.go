@@ -17,6 +17,22 @@ func TestGetHealthz(t *testing.T) {
 	}
 }
 
+func TestGetReadyz(t *testing.T) {
+	api := apitest.New(t)
+	ready := apitest.Request{Method: "GET", Path: "/readyz"}
+	apitest.Want[apigen.Health](t, api, http.StatusOK, ready)
+
+	// 測試的連線池只有一條連線，拿走它就等於用完了。
+	conn, err := api.DB.App.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.WantError(t, api, http.StatusServiceUnavailable, "not_ready", ready)
+	apitest.Want[apigen.Health](t, api, http.StatusOK, apitest.Request{Method: "GET", Path: "/healthz"})
+	conn.Release()
+	apitest.Want[apigen.Health](t, api, http.StatusOK, ready)
+}
+
 func TestUnknownRouteReturns404(t *testing.T) {
 	rec := apitest.WithoutDB(t).Do(t, apitest.Request{Method: "GET", Path: "/nope"})
 	if rec.Code != http.StatusNotFound {

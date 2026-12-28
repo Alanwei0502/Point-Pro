@@ -27,7 +27,7 @@ echo "→ 啟動 $IMAGE_TAG"
 docker compose up --detach --remove-orphans
 
 # 經過 Caddy 檢查，確認整條路都通。
-for path in /api/healthz /; do
+for path in /api/readyz /; do
   if ! curl --fail --silent --show-error --output /dev/null \
     --retry 30 --retry-delay 2 --retry-all-errors --max-time 10 "http://localhost$path"; then
     echo "✗ $path 沒有正常回應" >&2

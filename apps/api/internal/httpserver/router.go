@@ -2,6 +2,7 @@
 package httpserver
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -99,15 +100,21 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 	// strict handler 把 *gin.Context 當成 context.Context 傳給領域程式。
 	// 開啟後，取值與取消都會用請求本身的 context，才拿得到登入的人。
 	r.ContextWithFallback = true
+	// 只相信 Caddy 填的標頭；預設會連使用者自己能偽造的 X-Forwarded-For 都相信。
+	r.TrustedPlatform = clientIPHeader
+	if err := r.SetTrustedProxies(nil); err != nil {
+		return nil, fmt.Errorf("設定信任的代理失敗：%w", err)
+	}
 	// 要放在最前面，後面的 log 才有 trace ID。
 	// 即時更新是維持好幾個小時的連線，健康檢查每幾秒一次，記錄下來只會干擾判讀。
 	r.Use(otelgin.Middleware(telemetry.Service, otelgin.WithGinFilter(func(c *gin.Context) bool {
-		return c.FullPath() != "/healthz" && !strings.HasSuffix(c.FullPath(), "/events")
+		return c.FullPath() != "/healthz" && c.FullPath() != "/readyz" && !strings.HasSuffix(c.FullPath(), "/events")
 	})))
-	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate)
+	// 限流放在檢查格式之後，填錯欄位不算次數。
+	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate, limitGuestBookings(deps.Logger))
 
 	h := handlers{
-		healthHandler:       health.NewHandler(deps.Version),
+		healthHandler:       health.NewHandler(deps.Version, deps.DB),
 		accountHandler:      account.NewHandler(deps.DB),
 		brandHandler:        brand.NewHandler(deps.DB),
 		memberHandler:       member.NewHandler(deps.DB),

@@ -3,6 +3,7 @@ import "server-only";
 import { redirect, unstable_rethrow } from "next/navigation";
 
 import type { ActionState } from "../action-state";
+import { logError } from "../log";
 import { ApiError } from "./result";
 
 // Server Action 用：把 API 的錯誤轉成表單可以顯示的代碼。
@@ -23,7 +24,7 @@ export async function attempt(
       }
       return { error: error.code };
     }
-    console.error("Server Action 失敗", error);
+    logError("server action failed", error);
     return { error: "internal" };
   }
 }

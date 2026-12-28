@@ -24,6 +24,13 @@ import (
 // maxOnlineParty 是線上訂位的人數上限，更多人請顧客打電話，由成員代訂。要和 openapi.yaml 一致。
 const maxOnlineParty = 12
 
+// 同一個 email 在一家門市最多有幾筆還沒到的線上訂位。
+// 每次訂位都會寄確認信，所以連取消的也要限制，否則反覆訂位再取消就能一直寄信給別人。
+const (
+	maxActivePerEmail = 3
+	maxTotalPerEmail  = 6
+)
+
 // Handler 處理訂位相關的 API。
 type Handler struct {
 	db   database.Beginner
@@ -152,6 +159,17 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 	if !r.isSlot(b.startsAt) || b.startsAt.Before(now.Add(-r.slot)) || (b.allowedOnlineRules && !r.onlineBookable(b.startsAt, now)) {
 		return "", info, apierr.Invalid("slot_unavailable", "this time cannot be booked")
 	}
+	if b.allowedOnlineRules {
+		n, err := q.CountUpcomingReservations(ctx, dbgen.CountUpcomingReservationsParams{
+			LocationID: location.ID, AfterTime: now, Email: *b.email,
+		})
+		if err != nil {
+			return "", info, fmt.Errorf("查詢這個 email 的訂位失敗：%w", err)
+		}
+		if n.Active >= maxActivePerEmail || n.Total >= maxTotalPerEmail {
+			return "", info, apierr.TooManyRequests("too many upcoming reservations for this email")
+		}
+	}
 	endsAt := b.startsAt.Add(r.dining)
 	f, err := loadFloor(ctx, tx, location.ID, b.startsAt, endsAt)
 	if err != nil {
@@ -185,7 +203,7 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 	if b.email != nil {
 		info.to = *b.email
 	}
-	info.brand, info.location, info.guest = b.brand, location.Name, b.name
+	info.brand, info.location = b.brand, location.Name
 	info.startsAt, info.party = b.startsAt.In(r.zone), b.party
 	manage := h.siteURL
 	manage.Host = b.brandSlug + "." + manage.Host
@@ -302,7 +320,7 @@ func (h *Handler) CancelReservation(ctx context.Context, req apigen.CancelReserv
 			return fmt.Errorf("門市的時區不正確：%w", err)
 		}
 		info = mailInfo{
-			to: *r.GuestEmail, brand: m.BrandName, location: location.Name, guest: r.GuestName,
+			to: *r.GuestEmail, brand: m.BrandName, location: location.Name,
 			startsAt: r.StartsAt.In(zone), party: int(r.PartySize),
 		}
 		return nil
