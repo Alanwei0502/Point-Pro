@@ -71,8 +71,6 @@ docker-compose.yml   本機環境（make dev）
 Makefile             所有常用指令
 ```
 
-`point-pro-be/`、`point-pro-fe/` 是改寫之前的舊程式，和新版沒有關係。
-
 ---
 
 ## 2. AWS 架構
