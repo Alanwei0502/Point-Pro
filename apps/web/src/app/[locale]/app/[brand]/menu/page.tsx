@@ -1,6 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ButtonLink } from "@/components/button-link";
@@ -8,6 +7,7 @@ import { CategoryNav, categoryAnchor } from "@/components/category-nav";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Link } from "@/components/link";
 import { MenuImage } from "@/components/menu-image";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";

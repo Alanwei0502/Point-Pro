@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import Link from "next/link";
 
 import { ButtonLink } from "@/components/button-link";
+import { Link } from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";

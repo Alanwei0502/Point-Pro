@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 
 import { Field, nameInput, slugInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Link } from "@/components/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getBrand } from "@/lib/brand";
 import { titled } from "@/lib/page-title";

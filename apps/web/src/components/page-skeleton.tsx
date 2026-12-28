@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
-// 等資料時的骨架畫面。延遲一下才出現：多數頁面很快就好，馬上顯示反而會閃一下。
+// 第一次打開網站、等資料時的骨架畫面。換頁用 components/link.tsx 的進度條。
+// 延遲一下才出現：多數頁面很快就好，馬上顯示反而會閃一下。
 export function PageSkeleton() {
   const t = useTranslations("Common");
   return (
