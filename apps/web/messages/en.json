@@ -131,7 +131,7 @@
     "brand_suspended": "This brand is suspended and cannot be changed.",
     "payment_in_progress": "A LINE Pay payment is being confirmed. Try again shortly.",
     "line_pay_unavailable": "LINE Pay is not available at this location.",
-    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or pay with cash.",
+    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or use another payment method.",
     "location_limit_reached": "You have reached the location limit of your plan. Upgrade on the Plan page.",
     "already_subscribed": "This brand is already subscribed. Refresh the page.",
     "not_subscribed": "This brand has never had a subscription.",
@@ -529,8 +529,8 @@
         "text": "Orders appear on your tablets as soon as guests send them, and guests can see what has been served."
       },
       "payment": {
-        "title": "Cash and LINE Pay",
-        "text": "LINE Pay money goes straight to the location's own merchant account. Voided bills are refunded automatically."
+        "title": "Cash, cards and LINE Pay",
+        "text": "LINE Pay money goes straight to the location's own merchant account and is refunded automatically when a bill is voided. Take cards on the terminal you already have, and see each day's total by payment method."
       },
       "locations": {
         "title": "Multiple locations",

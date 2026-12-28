@@ -131,7 +131,7 @@
     "brand_suspended": "這個品牌已被停用，目前不能修改。",
     "payment_in_progress": "LINE Pay 付款正在確認中，請稍候再試。",
     "line_pay_unavailable": "這家門市目前沒有提供 LINE Pay。",
-    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試或改用現金。",
+    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試，或改用其他付款方式。",
     "location_limit_reached": "已達到方案的門市數量上限。請到「方案」升級。",
     "already_subscribed": "這個品牌已經訂閱了。請重新整理頁面。",
     "not_subscribed": "這個品牌還沒有訂閱過。",
@@ -529,8 +529,8 @@
         "text": "顧客送出訂單，門市的平板馬上顯示。出餐進度，顧客的手機也看得到。"
       },
       "payment": {
-        "title": "現金與 LINE Pay",
-        "text": "LINE Pay 的款項直接進入門市自己的商家帳戶。作廢帳單時會自動退款。"
+        "title": "現金、刷卡與 LINE Pay",
+        "text": "LINE Pay 的款項直接進入門市自己的商家帳戶，作廢帳單時自動退款。刷卡沿用門市自己的刷卡機，每天的帳單會依付款方式分開加總。"
       },
       "locations": {
         "title": "多家門市",
