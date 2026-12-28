@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
@@ -296,13 +296,28 @@ export function Editor({
                 <span className="sr-only">{describe(item)}</span>
               </button>
               {active && (
-                // 只給滑鼠與手指；鍵盤用 Shift 加方向鍵，或下面的按鈕。
-                <span
-                  aria-hidden
-                  onPointerDown={(event) => onPointerDown(event, item, "resize")}
-                  {...handlers}
-                  className="absolute -right-1.5 -bottom-1.5 size-4 cursor-nwse-resize touch-none rounded-full border-2 border-background bg-foreground pointer-coarse:-right-3 pointer-coarse:-bottom-3 pointer-coarse:size-6"
-                />
+                <>
+                  {/* 貼著上緣或右緣時往內收，才不會被座位圖的邊界切掉。 */}
+                  <Button
+                    size="icon-xs"
+                    aria-label={t("remove", { name: nameOf(item) })}
+                    onClick={() => remove(item)}
+                    className={cn(
+                      "absolute rounded-full border-2 border-background bg-destructive text-background hover:bg-destructive/80",
+                      item.y === 0 ? "top-0" : "-top-3",
+                      item.x + item.width === grid.columns ? "right-0" : "-right-3",
+                    )}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                  {/* 只給滑鼠與手指；鍵盤用 Shift 加方向鍵，或下面的按鈕。 */}
+                  <span
+                    aria-hidden
+                    onPointerDown={(event) => onPointerDown(event, item, "resize")}
+                    {...handlers}
+                    className="absolute -right-1.5 -bottom-1.5 size-4 cursor-nwse-resize touch-none rounded-full border-2 border-background bg-foreground pointer-coarse:-right-3 pointer-coarse:-bottom-3 pointer-coarse:size-6"
+                  />
+                </>
               )}
             </div>
           );
@@ -358,9 +373,6 @@ export function Editor({
             max={grid.rows - selected.y}
             onChange={(height) => replace({ ...selected, height })}
           />
-          <Button variant="outline" onClick={() => remove(selected)}>
-            {t("remove")}
-          </Button>
         </section>
       )}
     </div>
