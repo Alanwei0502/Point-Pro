@@ -5,10 +5,16 @@ package apigen
 
 import (
 	"bytes"
+	"compress/flate"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"net/http"
+	"net/url"
+	"path"
+	"strings"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gin-gonic/gin"
 	"github.com/oapi-codegen/runtime"
 )
@@ -26,6 +32,36 @@ func (e HealthStatus) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// Defines values for MemberRole.
+const (
+	Admin   MemberRole = "admin"
+	Manager MemberRole = "manager"
+	Staff   MemberRole = "staff"
+)
+
+// Valid indicates whether the value is a known member of the MemberRole enum.
+func (e MemberRole) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	case Manager:
+		return true
+	case Staff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Error defines model for Error.
+type Error struct {
+	// Code Example: not_found
+	Code string `json:"code"`
+
+	// Message Example: brand not found
+	Message string `json:"message"`
 }
 
 // Health defines model for Health.
@@ -46,11 +82,37 @@ type Health struct {
 // Example: ok
 type HealthStatus string
 
+// Me defines model for Me.
+type Me struct {
+	Memberships []Membership `json:"memberships"`
+}
+
+// MemberRole admin 是管理者、manager 是店長、staff 是店員。
+type MemberRole string
+
+// Membership defines model for Membership.
+type Membership struct {
+	// BrandName Example: 壽司購
+	BrandName string `json:"brandName"`
+
+	// BrandSlug Example: sushi-go
+	BrandSlug string `json:"brandSlug"`
+
+	// DisplayName 這個人在該品牌的顯示名稱。
+	DisplayName string `json:"displayName"`
+
+	// Role admin 是管理者、manager 是店長、staff 是店員。
+	Role MemberRole `json:"role"`
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetHealthz 健康檢查
 	// (GET /healthz)
 	GetHealthz(c *gin.Context)
+	// GetMe 登入的人屬於哪些品牌
+	// (GET /me)
+	GetMe(c *gin.Context)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -73,6 +135,19 @@ func (siw *ServerInterfaceWrapper) GetHealthz(c *gin.Context) {
 	}
 
 	siw.Handler.GetHealthz(c)
+}
+
+// GetMe operation middleware
+func (siw *ServerInterfaceWrapper) GetMe(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMe(c)
 }
 
 // GinServerOptions provides options for the Gin server.
@@ -103,7 +178,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	}
 
 	router.GET(options.BaseURL+"/healthz", wrapper.GetHealthz)
+	router.GET(options.BaseURL+"/me", wrapper.GetMe)
 }
+
+type ErrorJSONResponse Error
 
 type GetHealthzRequestObject struct {
 }
@@ -126,11 +204,52 @@ func (response GetHealthz200JSONResponse) VisitGetHealthzResponse(w http.Respons
 	return err
 }
 
+type GetMeRequestObject struct {
+}
+
+type GetMeResponseObject interface {
+	VisitGetMeResponse(w http.ResponseWriter) error
+}
+
+type GetMe200JSONResponse Me
+
+func (response GetMe200JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetMedefaultJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealthz 健康檢查
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
+	// GetMe 登入的人屬於哪些品牌
+	// (GET /me)
+	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -215,4 +334,149 @@ func (sh *strictHandler) GetHealthz(ctx *gin.Context) {
 	} else if response != nil {
 		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
 	}
+}
+
+// GetMe operation middleware
+func (sh *strictHandler) GetMe(ctx *gin.Context) {
+	var request GetMeRequestObject
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetMe(ctx, request.(GetMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMe")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetMeResponseObject); ok {
+		if err := validResponse.VisitGetMeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
+// Stored as a slice of fixed-width chunks rather than one concatenated
+// const string: with thousands of chunks the chained `+` fold is several
+// times slower for the Go compiler than parsing a slice literal.
+var swaggerSpec = []string{
+	"tFbdUttGFH4VzbaXArvNTcZ3TH+StEPLJJ3pBfGUjb3YCpZWldZMaMYzwjVgYxxoQ0iNnRBDoA5QHHAz",
+	"gGx4Gby78pVfobOS8Q+G5qa98mq955zvfGfPd/YpCGFVxxrSiAkCT4GBTB1rJnI/vjIMbIhFCGsEaUQs",
+	"oa7HlBAkCtZ8j02siT0zFEUqFKtPDTQJAuATX9erz/vX9HneEomEDMLIDBmKLpyAAKBvD9mLlxdWkmZy",
+	"fK/CV8vSRAiH0YRE3+fYQoam39OVlLP7mldrfD3llBfZbKVVX5pQkWnCiDi3vMs/7DTXsjxfd6w5Xsxe",
+	"WEkgIrWD92WjG1hHBlG8JEUk8YueQFWPIRAAGiY/TeK4FgYyIDO62DKJoWgRkJBBO2a/xSMDamFJw0S6",
+	"wS4hAwP9HFcMFAaBcS9m11ewcx4/eoxCRMS5i2CMRAfhmgSSuLvqJ5EXDmgmRws2PVinhdc0WZXwVKte",
+	"aJxm6fkSe7bdOFl0qgtsLU/tPZZPtupLdLlCF9/QuW1eOGmcv2LFHM3m+XqKZy025zIoA6TFVYEYTwmU",
+	"3Yzx1ECSMngyJI4PTUNDg6qAO95O44EL+vtvQTAhg2lkmArWBlNgf23RYpluHDulJQEjk2bF/VY9TWs2",
+	"Pztg+SSrluncdqu+xIr77N2GV2+etKUwmm7VM23EHYxhNP3RSrTp7KK6rhajaLAOKlIfIcOMKrr7qRCk",
+	"mh/rgNGODUh0wkDDgDMDuHrdXw9J/H8fx9AgjzCsKprE/qjwgxJfmXesuQtrVoUajCBDbFP7ZfPF8YU1",
+	"axI4Odneoc9L/RV3vYhL6hkCGbjHQXCA0ks0bmIDRLm98R1Ur7QM3TqjyydOtX5dk7k2D2LxSL+NGTej",
+	"ylAEX2cSVkw9BmcuA/Uz0rTy1Mo2bJsWy867I/p8lmfEFWuWKvytTVdyvHzoZT/g12hT/PG6usW4Wsdu",
+	"JnIPE223/agHyyz0C4XihkJmHohQbUIRNJAxEifR7tfX2FAhAQHwzY8/gKv6+gWOaArBkmiW9ZQEQyFk",
+	"mhLBU0jzknbzcHXMddalIUqI7im2ok3iQV7HsKIRaczAEj1f4nsVaWTsnsTXU3T7N/536sJKNq18o3bG",
+	"dldZKS3u2WqlcWKJ3i5u0MpO43ye2Sutenrky/tDfr//VqueadXXH2ps9dR1xfJJOpdmq6dNK+9slYRm",
+	"zec8gZAmVDiFpAjSJqTmQo6tveerm3x1Q7qDpUYt23y16aQXvIFCX2dpevvCSj4U95koJIb6sI+M3esR",
+	"gADwD3827Be1xzrSoK6AALg17B++BWSgQxJ1i+CLusL2i1hHELlGjz/sOEdvnHqGnladUonmyxfWbPPX",
+	"Mj87cuaqrLjvpBd4YYs9+5Nv2s5uzqOunKX2siBqZUeo4clJczbbOCt6ZRJd5Q7ee2EQAHcQudvGIPeP",
+	"7c/9/v9saHshrpvabn16MHrXNa6q0JgR/T27Te1jtrvJNrYF6zDizgNzxiRIBUFx2KeiG+mjmYJTrtH5",
+	"RcFaMsWOfhdTYC/L0mvezGrUao2zF51Obti29yLoyOaEq4DvbL6euoG+UfR/MjeKrmON52ti4LqAXdlC",
+	"kzAeIzc566DrvJ66kgAC4/1iMB5MBHtL0BuLHu6ztTp9vtuwCx5pPUWBoRCOa0RUxfVviF5w3V8Z0D1j",
+	"F8ggbsTaGhHw+WI4BGNRbJLAbf9tP0gEO+4HOqNa4x8OvUcGkIHmKvblxUjIT/+FMWdhlx4fijeg+5Lp",
+	"Wl9mkAgm/hkA",
+}
+
+// decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
+// after base64-decoding and flate-decompressing the embedded blob.
+func decodeSpec() ([]byte, error) {
+	encoded := strings.Join(swaggerSpec, "")
+	compressed, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
+	}
+	zr := flate.NewReader(bytes.NewReader(compressed))
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(zr); err != nil {
+		return nil, fmt.Errorf("read flate: %w", err)
+	}
+	if err := zr.Close(); err != nil {
+		return nil, fmt.Errorf("close flate reader: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
+var rawSpec = decodeSpecCached()
+
+// a naive cache of the decoded OpenAPI spec
+func decodeSpecCached() func() ([]byte, error) {
+	data, err := decodeSpec()
+	return func() ([]byte, error) {
+		return data, err
+	}
+}
+
+// Constructs a synthetic filesystem for resolving external references when loading openapi specifications.
+func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
+	res := make(map[string]func() ([]byte, error))
+	if len(pathToFile) > 0 {
+		res[pathToFile] = rawSpec
+	}
+
+	return res
+}
+
+// GetSpec returns the OpenAPI specification corresponding to the generated
+// code in this file. External references in the spec are resolved through
+// PathToRawSpec; externally-referenced files must be embedded in their
+// corresponding Go packages (via the import-mapping feature). URL-based
+// external refs are not supported.
+func GetSpec() (swagger *openapi3.T, err error) {
+	resolvePath := PathToRawSpec("")
+
+	loader := openapi3.NewLoader()
+	loader.IsExternalRefsAllowed = true
+	loader.ReadFromURIFunc = func(loader *openapi3.Loader, url *url.URL) ([]byte, error) {
+		pathToFile := url.String()
+		pathToFile = path.Clean(pathToFile)
+		getSpec, ok := resolvePath[pathToFile]
+		if !ok {
+			err1 := fmt.Errorf("path not found: %s", pathToFile)
+			return nil, err1
+		}
+		return getSpec()
+	}
+	var specData []byte
+	specData, err = rawSpec()
+	if err != nil {
+		return
+	}
+	swagger, err = loader.LoadFromData(specData)
+	if err != nil {
+		return
+	}
+	return
+}
+
+// GetSpecJSON returns the raw JSON bytes of the embedded OpenAPI
+// specification: decompressed but not unmarshaled. External references
+// are not resolved here; the bytes are the spec exactly as embedded by
+// codegen. The result is cached at package init time, so repeated calls
+// are cheap.
+func GetSpecJSON() ([]byte, error) {
+	return rawSpec()
+}
+
+// GetSwagger returns the OpenAPI specification corresponding to the
+// generated code in this file.
+//
+// Deprecated: GetSwagger predates kin-openapi renaming openapi3.Swagger
+// to openapi3.T. Use [GetSpec] instead. This wrapper is retained for
+// backwards compatibility.
+func GetSwagger() (*openapi3.T, error) {
+	return GetSpec()
 }

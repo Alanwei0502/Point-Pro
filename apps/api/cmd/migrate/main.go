@@ -6,9 +6,9 @@
 //
 // 用法（在 apps/api 目錄下；本機通常透過 make migrate）：
 //
-//	DATABASE_URL=postgres://... go run ./cmd/migrate up
-//	DATABASE_URL=postgres://... go run ./cmd/migrate down
-//	DATABASE_URL=postgres://... go run ./cmd/migrate status
+//	MIGRATE_DATABASE_URL=postgres://... go run ./cmd/migrate up
+//	MIGRATE_DATABASE_URL=postgres://... go run ./cmd/migrate down
+//	MIGRATE_DATABASE_URL=postgres://... go run ./cmd/migrate status
 //	go run ./cmd/migrate create add_menu_items
 package main
 
@@ -57,8 +57,9 @@ const usage = `用法：migrate <指令> [參數]
   version         印出資料庫目前的版本
   create <名稱>   在 db/migrations 建立新的 SQL migration 檔（不需要資料庫）
 
-除了 create 以外都要設定 DATABASE_URL。make migrate 會在 api 容器裡執行，
-那裡已經設定好指向本機開發資料庫的 DATABASE_URL。`
+除了 create 以外都要設定 MIGRATE_DATABASE_URL（資料表擁有者的帳號，不是 API 用的 pointpro_app）。
+有設定 APP_DATABASE_PASSWORD 時，up 完成後會讓 pointpro_app 可以用這個密碼登入。
+make migrate 會在 api 容器裡執行，那裡已經設定好指向本機開發資料庫的值。`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -88,9 +89,9 @@ func run(args []string) error {
 		return fmt.Errorf("不支援的指令 %q\n\n%s", command, usage)
 	}
 
-	dsn := os.Getenv("DATABASE_URL")
+	dsn := os.Getenv("MIGRATE_DATABASE_URL")
 	if dsn == "" {
-		return errors.New("沒有設定 DATABASE_URL")
+		return errors.New("沒有設定 MIGRATE_DATABASE_URL")
 	}
 
 	sqlDB, err := sql.Open("pgx", dsn)
@@ -109,5 +110,27 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	return goose.RunContext(ctx, command, sqlDB, "migrations", rest...)
+	if err := goose.RunContext(ctx, command, sqlDB, "migrations", rest...); err != nil {
+		return err
+	}
+	if password := os.Getenv("APP_DATABASE_PASSWORD"); command == "up" && password != "" {
+		return allowAppLogin(ctx, sqlDB, password)
+	}
+	return nil
+}
+
+// allowAppLogin 讓 API 使用的 pointpro_app 角色可以用密碼登入。
+// 密碼不能寫在公開的 migration 裡，所以在套用完之後才設定；重複執行只是把密碼設成一樣的值。
+func allowAppLogin(ctx context.Context, sqlDB *sql.DB, password string) error {
+	// ALTER ROLE 不接受參數，先請 PostgreSQL 用 %L 把密碼加上引號與跳脫，再執行組好的指令。
+	var statement string
+	err := sqlDB.QueryRowContext(ctx,
+		"SELECT format('ALTER ROLE pointpro_app LOGIN PASSWORD %L', $1::text)", password).Scan(&statement)
+	if err != nil {
+		return fmt.Errorf("準備 pointpro_app 的登入設定失敗：%w", err)
+	}
+	if _, err := sqlDB.ExecContext(ctx, statement); err != nil {
+		return fmt.Errorf("設定 pointpro_app 的登入密碼失敗：%w", err)
+	}
+	return nil
 }

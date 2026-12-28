@@ -9,6 +9,8 @@ import (
 )
 
 type Querier interface {
+	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
+	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
 	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
 	Ping(ctx context.Context) (int32, error)
 }

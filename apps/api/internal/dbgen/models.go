@@ -88,3 +88,12 @@ type MemberLocation struct {
 	LocationID uuid.UUID
 	CreatedAt  time.Time
 }
+
+type MyMembership struct {
+	BrandID     uuid.UUID
+	BrandSlug   string
+	BrandName   string
+	MemberID    uuid.UUID
+	Role        MemberRole
+	DisplayName string
+}

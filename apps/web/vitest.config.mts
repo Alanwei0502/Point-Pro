@@ -4,7 +4,11 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // server-only 在 Next.js 以外的環境一被載入就丟錯，測試時換成它自己提供的空模組。
+      "server-only": fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)),
+    },
   },
   test: {
     // 目前只測純 TypeScript 邏輯；之後要測 React 元件時再加 jsdom 與 Testing Library。

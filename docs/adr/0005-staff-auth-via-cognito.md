@@ -8,6 +8,14 @@
 
 選 Cognito 是因為每月 10,000 MAU 內永久免費、最容易出錯的密碼與暴力破解防護交給專門服務，而 OIDC 是標準協定，日後換 IdP 主要只改設定。PIN 這一層之所以自建，是因為店員每天在同一台平板上頻繁切換，輸入 email 不實際；這也是 Square、Toast 等 POS 的標準做法。
 
+## 實作方式（2026-12，S1-2）
+
+- **本機不連 Cognito**：`make dev` 會啟動 `apps/api/cmd/devidp`，一個行為和 Cognito 相同的登入服務，輸入任何 email 就能登入。兩者都是標準 OIDC，切換只改環境變數。它不檢查密碼，所以正式環境的映像檔不包含它。
+- **access token 的檢查**：Cognito 的 access token 沒有 `aud`，改為核對 `client_id` 與 `token_use=access`；ID token 不能拿來呼叫 API。
+- **哪些 API 要登入寫在 `openapi.yaml`**（`security: bearerAuth`），執行時依契約檢查，handler 不各自判斷。
+- **「我屬於哪些品牌」**：這時還沒有選定品牌，RLS 會擋掉所有資料。用擁有者權限的 view `my_memberships`，只回傳 `app.user_sub` 本人的資料。
+- **MFA 對整個 user pool 強制**：Cognito 不能依我們資料庫裡的角色決定，所以店長也需要 TOTP，不只管理者。
+
 ## Considered Options
 
 - **全部自建（argon2id + PostgreSQL session）**：能練到驗證的底層細節，但後台的安全風險自負，也不是業界主流。

@@ -42,8 +42,10 @@ make help
 瀏覽器 → http://localhost（Caddy）─┬─ /api/* → Go API（air 熱重載）
                                    └─ 其他   → Next.js（next dev 熱更新）
 make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 連，帳號、密碼、資料庫都是 pointpro）
+       → http://localhost:8090 本機的登入服務（代替 Cognito，輸入任何 email 就能登入）
 ```
 
+- 三種網址：產品首頁 http://localhost、後台 http://app.localhost、各品牌的顧客頁面 `http://{品牌}.localhost`。Chrome 與 Firefox 會自動把 `*.localhost` 指向本機，不用改 hosts 檔。
 - 原始碼直接掛進容器，**存檔就會自動重新載入**，不需要重新執行 `make dev`。改了 `go.mod` 或 `package.json` 的依賴時，重新執行 `make dev` 即可。
 - 第一次啟動要下載依賴，約需幾分鐘；之後約 20 秒。
 - 資料庫的資料存在 Docker volume，`make down` 不會清掉；要整個重來用 `docker compose down -v`。
