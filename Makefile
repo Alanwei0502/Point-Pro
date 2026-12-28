@@ -62,7 +62,7 @@ test-api: ## 執行 Go API 的測試（整合測試需要 Docker）
 test-web: ## 執行 Web 的測試（Vitest）
 	cd $(WEB_DIR) && pnpm test
 
-test-e2e: ## 用真的 Chrome 走一遍註冊、點餐到結帳，要先 make dev；每次會建立一個新的測試品牌
+test-e2e: ## 用真的 Chrome 走完點餐到結帳、顧客線上訂位，要先 make dev；每次會建立新的測試品牌
 	cd $(WEB_DIR) && pnpm test:e2e
 
 lint: lint-api lint-web lint-infra ## 執行所有靜態檢查（Go、Web、Terraform），和 CI 跑的一樣

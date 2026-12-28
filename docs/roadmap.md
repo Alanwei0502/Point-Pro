@@ -15,6 +15,7 @@
 ## 每個切片都要符合（共通的完成定義）
 
 - API 先改 `openapi.yaml`，Go 介面與前端型別由程式產生，CI 檢查產生的程式碼沒有落差。
+- 開工前在 issue 用 Given/When/Then 寫出情境，每個情境都有測試，流程見 [`docs/agents/testing.md`](./agents/testing.md)。
 - 領域邏輯有單元測試；有碰資料庫的功能有整合測試（testcontainers 跑真的 PostgreSQL）。
 - 每張業務資料表都有 `brand_id`、RLS 規則，以及以 `brand_id` 開頭的索引；有一個測試證明「A 品牌讀不到 B 品牌的資料」。
 - 介面文字放在訊息檔，**英文與繁體中文**兩個語系都要有。

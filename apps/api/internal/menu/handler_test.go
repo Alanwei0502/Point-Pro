@@ -1,6 +1,7 @@
 package menu_test
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -80,6 +81,14 @@ func names(c apigen.MenuCategory) []string {
 	return out
 }
 
+func categoryNames(categories []apigen.MenuCategory) []string {
+	var out []string
+	for _, c := range categories {
+		out = append(out, c.Name)
+	}
+	return out
+}
+
 func TestMenuEditing(t *testing.T) {
 	f := setup(t)
 	sushi, drinks := f.category(t, "壽司"), f.category(t, "飲料")
@@ -139,6 +148,26 @@ func TestMenuEditing(t *testing.T) {
 		m := f.menu(t)
 		if m.Categories[0].Name != "飲料" || !slices.Equal(names(m.Categories[1]), []string{"鮪魚", "鮭魚"}) {
 			t.Errorf("順序不正確：%+v", m)
+		}
+	})
+
+	t.Run("修改分類名稱，順序不變", func(t *testing.T) {
+		before := f.menu(t).Categories
+		rename := func(as, brand string, category uuid.UUID) apitest.Request {
+			return apitest.Request{Method: "PUT", Path: brand + "/menu/categories/" + category.String(), As: as, Body: apigen.CategoryInput{Name: "茶飲"}}
+		}
+		apitest.WantError(t, f.API, http.StatusForbidden, "forbidden", rename(kim, brand, drinks))
+		apitest.WantError(t, f.API, http.StatusNotFound, "not_found", rename(ben, "/brands/ben-shop", drinks))
+		apitest.WantError(t, f.API, http.StatusNotFound, "not_found", rename(amy, brand, uuid.New()))
+		if got := f.menu(t).Categories; !slices.Equal(categoryNames(got), categoryNames(before)) {
+			t.Fatalf("被拒絕的修改不應該有影響：%v", categoryNames(got))
+		}
+
+		apitest.Want[any](t, f.API, http.StatusNoContent, rename(amy, brand, drinks))
+		want := categoryNames(before)
+		want[slices.Index(want, "飲料")] = "茶飲"
+		if got := categoryNames(f.menu(t).Categories); !slices.Equal(got, want) {
+			t.Errorf("預期 %v，實際 %v", want, got)
 		}
 	})
 
@@ -222,6 +251,49 @@ func TestAvailabilityAndShopMenu(t *testing.T) {
 		if len(shop.Locations) != 1 {
 			t.Errorf("只應該有自己品牌的門市：%+v", shop)
 		}
+	})
+}
+
+func TestListAvailability(t *testing.T) {
+	f := setup(t)
+	sushi := f.category(t, "壽司")
+	salmon, tuna := f.item(t, plain(sushi, "鮭魚", 60)), f.item(t, plain(sushi, "鮪魚", 80))
+	f.item(t, plain(sushi, "玉子", 40)) // 從來沒有設定過，就是供應中
+
+	set := func(item uuid.UUID, a apigen.Availability) {
+		t.Helper()
+		apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{
+			Method: "PUT", Path: brand + "/locations/main/availability/" + item.String(), As: kim, Body: apigen.AvailabilityInput{Availability: a},
+		})
+	}
+	list := func(as, location string) apitest.Request {
+		return apitest.Request{Method: "GET", Path: brand + "/locations/" + location + "/availability", As: as}
+	}
+	want := func(t *testing.T, r apitest.Request, expected map[uuid.UUID]apigen.Availability) {
+		t.Helper()
+		got := map[uuid.UUID]apigen.Availability{}
+		for _, i := range apitest.Want[[]apigen.ItemAvailability](t, f.API, http.StatusOK, r) {
+			got[i.ItemId] = i.Availability
+		}
+		if !maps.Equal(got, expected) {
+			t.Errorf("預期 %v，實際 %v", expected, got)
+		}
+	}
+	set(salmon, apigen.SoldOut)
+	set(tuna, apigen.Hidden)
+
+	t.Run("只列出不是供應中的餐點", func(t *testing.T) {
+		want(t, list(kim, "main"), map[uuid.UUID]apigen.Availability{salmon: apigen.SoldOut, tuna: apigen.Hidden})
+	})
+
+	t.Run("其他門市不受影響，店長看不到沒有被指派的門市", func(t *testing.T) {
+		want(t, list(amy, "taipei"), map[uuid.UUID]apigen.Availability{})
+		apitest.WantError(t, f.API, http.StatusNotFound, "not_found", list(kim, "taipei"))
+	})
+
+	t.Run("恢復供應之後不再列出", func(t *testing.T) {
+		set(salmon, apigen.Available)
+		want(t, list(kim, "main"), map[uuid.UUID]apigen.Availability{tuna: apigen.Hidden})
 	})
 }
 

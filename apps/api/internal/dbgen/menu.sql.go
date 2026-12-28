@@ -215,7 +215,7 @@ func (q *Queries) ImageInUse(ctx context.Context, imageKey string) (bool, error)
 }
 
 const listAvailability = `-- name: ListAvailability :many
-SELECT menu_item_id, availability FROM location_menu_items WHERE location_id = $1
+SELECT menu_item_id, availability FROM location_menu_items WHERE location_id = $1 AND availability <> 'available'
 `
 
 type ListAvailabilityRow struct {
@@ -223,6 +223,7 @@ type ListAvailabilityRow struct {
 	Availability ItemAvailability
 }
 
+// 恢復供應時資料還在，只是改成 available，所以要排除。
 func (q *Queries) ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error) {
 	rows, err := q.db.Query(ctx, listAvailability, locationID)
 	if err != nil {
