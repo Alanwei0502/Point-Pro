@@ -559,15 +559,38 @@
         "text": "包含所有功能，按月付費，隨時可以取消。"
       }
     },
-    "preview": {
-      "orders": "待出餐",
-      "new": "剛剛",
-      "table": "A1 桌",
-      "item1": "牛肉麵 × 1",
-      "note1": "加麵",
-      "item2": "紅茶 × 2",
-      "note2": "少冰",
-      "submit": "送出訂單"
+    "demo": {
+      "play": "播放示範",
+      "pause": "暫停示範",
+      "stepsLabel": "示範的步驟",
+      "steps": {
+        "seat": "帶位",
+        "order": "掃碼點餐",
+        "serve": "上菜",
+        "pay": "結帳"
+      },
+      "place": "港都熱炒 中山旗艦店",
+      "staff": "小美",
+      "kitchen": "廚房",
+      "counter": "櫃檯",
+      "restroom": "洗手間",
+      "items": {
+        "beef": "沙茶炒牛肉",
+        "chicken": "三杯雞",
+        "clams": "炒海瓜子",
+        "cabbage": "炒高麗菜",
+        "rice": "白飯"
+      },
+      "mild": "小辣"
+    },
+    "kitchen": {
+      "title": "哪些菜出了，抬頭就知道",
+      "text": "顧客一送出訂單，內場的畫面就會出現。每道菜上了幾份、還差幾份都看得到，整張訂單上完就自動消失，不用再對單，也不用出來問外場。",
+      "events": {
+        "new": "{table} 新訂單 #{number}",
+        "served": "{table} {item}，已上 {served}/{ordered}",
+        "done": "#{number} 全部上完"
+      }
     },
     "footer": "Point Pro 是作品集專案，原始碼公開在"
   },
