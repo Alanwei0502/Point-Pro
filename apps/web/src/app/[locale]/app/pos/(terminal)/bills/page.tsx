@@ -50,14 +50,16 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                       format.dateTime(new Date(b.paidAt), { ...clockFormat, timeZone: day.timeZone }),
                       t(`PaymentMethod.${b.method}`),
                       b.cashier,
-                    ].join(" · ")}
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </div>
                 <span className={b.voidedAt ? "text-muted-foreground line-through" : "font-medium"}>
                   {format.number(b.total, twd)}
                 </span>
                 {b.voidedAt ? (
-                  <Badge variant="secondary">{t("Bills.voided")}</Badge>
+                  <Badge variant="secondary">{t(b.refunding ? "Bills.refunding" : "Bills.voided")}</Badge>
                 ) : (
                   <FormDialog
                     trigger={t("Bills.void")}
@@ -68,7 +70,8 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                     action={voidBill.bind(null, brand.slug, location.slug, b.id)}
                   >
                     <p className="text-sm">
-                      {t("Bills.voidConfirm", { subject, total: format.number(b.total, twd) })}
+                      {t("Bills.voidConfirm", { subject, total: format.number(b.total, twd) })}{" "}
+                      {t(`Bills.refund.${b.method}`)}
                     </p>
                     <ApprovalFields />
                   </FormDialog>

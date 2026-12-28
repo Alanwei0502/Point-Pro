@@ -25,14 +25,17 @@ import (
 
 // Handler 處理帳單的 API。
 type Handler struct {
-	db  database.Beginner
-	now func() time.Time
+	db      database.Beginner
+	linePay *LinePay
+	now     func() time.Time
 }
 
 // NewHandler 建立 Handler。
-func NewHandler(db database.Beginner) *Handler { return &Handler{db: db, now: time.Now} }
+func NewHandler(db database.Beginner, linePay *LinePay) *Handler {
+	return &Handler{db: db, linePay: linePay, now: time.Now}
+}
 
-// CheckoutVisit 是內用結帳，涵蓋來客所有沒有取消的品項。
+// CheckoutVisit 是內用的現金結帳，涵蓋來客所有沒有取消的品項。
 func (h *Handler) CheckoutVisit(ctx context.Context, req apigen.CheckoutVisitRequestObject) (apigen.CheckoutVisitResponseObject, error) {
 	id, err := h.checkout(ctx, req.Brand, req.Location, *req.Body, subject{visitID: &req.Visit})
 	if err != nil {
@@ -41,7 +44,7 @@ func (h *Handler) CheckoutVisit(ctx context.Context, req apigen.CheckoutVisitReq
 	return apigen.CheckoutVisit201JSONResponse{Id: id}, nil
 }
 
-// CheckoutOrder 是外帶訂單結帳。
+// CheckoutOrder 是外帶訂單的現金結帳。
 func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderRequestObject) (apigen.CheckoutOrderResponseObject, error) {
 	id, err := h.checkout(ctx, req.Brand, req.Location, *req.Body, subject{orderID: &req.Order})
 	if err != nil {
@@ -53,33 +56,15 @@ func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderReq
 // subject 是結帳的對象，兩個欄位剛好有一個。
 type subject struct{ visitID, orderID *uuid.UUID }
 
-func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.CheckoutInput, s subject) (id uuid.UUID, err error) {
+func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.ExpectedTotalInput, s subject) (id uuid.UUID, err error) {
 	err = h.inLocation(ctx, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
-		// 點餐、取消品項、離席也都先鎖門市，算出來的總額在 commit 之前不會變。
-		if err := q.LockLocation(ctx, l.ID); err != nil {
-			return fmt.Errorf("鎖定門市失敗：%w", err)
-		}
-		total, err := amount(ctx, tx, l.ID, s)
-		if err != nil {
+		if err := payable(ctx, tx, l.ID, s, in.ExpectedTotal); err != nil {
 			return err
-		}
-		paid, err := q.HasLiveBill(ctx, dbgen.HasLiveBillParams{VisitID: s.visitID, OrderID: s.orderID})
-		if err != nil {
-			return fmt.Errorf("查詢帳單失敗：%w", err)
-		}
-		switch {
-		case paid:
-			return apierr.Conflict("already_paid", "already paid")
-		case total == 0:
-			return apierr.Conflict("nothing_to_pay", "there is nothing to pay")
-		case total != in.ExpectedTotal:
-			// 按下結帳之前顧客又加點了，要讓成員看到新的金額再收錢。
-			return apierr.Conflict("total_changed", "the total has changed")
 		}
 		id, err = q.CreateBill(ctx, dbgen.CreateBillParams{
 			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID,
-			Total: int32(total), Method: dbgen.PaymentMethod(in.Method), Cashier: m.DisplayName,
+			Total: int32(in.ExpectedTotal), Method: dbgen.PaymentMethodCash, Cashier: &m.DisplayName,
 		})
 		if err != nil {
 			return fmt.Errorf("建立帳單失敗：%w", err)
@@ -131,7 +116,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		for _, r := range rows {
 			b := apigen.Bill{
 				Id: r.ID, Total: int(r.Total), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
-				PaidAt: r.PaidAt, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
+				PaidAt: r.PaidAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
 			}
 			if r.OrderNumber != nil {
 				n := int(*r.OrderNumber)
@@ -151,8 +136,10 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 }
 
 // VoidBill 作廢帳單，之後可以修改訂單並重新結帳。需要主管授權。
+// 用 LINE Pay 付的會自動退款；退款沒有成功時帳單仍然作廢，由 SettleLoop 繼續退。
 func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject) (apigen.VoidBillResponseObject, error) {
 	var denied error
+	var brandID, refundID uuid.UUID
 	err := h.inLocation(ctx, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		var approver string
 		var err error
@@ -168,6 +155,11 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 		if err != nil {
 			return fmt.Errorf("作廢帳單失敗：%w", err)
 		}
+		brandID = m.BrandID
+		refundID, err = q.StartRefund(ctx, &req.Bill)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("開始退款失敗：%w", err)
+		}
 		if err := live.Publish(ctx, q, l.ID); err != nil {
 			return err
 		}
@@ -177,6 +169,11 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 	})
 	if err := errors.Join(err, denied); err != nil {
 		return nil, err
+	}
+	if refundID != uuid.Nil {
+		if err := h.linePay.refund(ctx, brandID, refundID); err != nil {
+			h.linePay.logger.WarnContext(ctx, "line pay refund failed", "payment", refundID, "error", err)
+		}
 	}
 	return apigen.VoidBill204Response{}, nil
 }

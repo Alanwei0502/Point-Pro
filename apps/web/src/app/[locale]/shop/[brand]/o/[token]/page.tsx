@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Ordering } from "@/features/ordering/ordering";
 import { OrderItemText } from "@/features/orders/order-item-text";
 import { api } from "@/lib/api/client";
@@ -8,7 +9,7 @@ import { load } from "@/lib/api/load";
 import { twd } from "@/lib/money";
 import { getShopMenu } from "@/lib/shop";
 
-import { placeOrder } from "./actions";
+import { payByLinePay, placeOrder } from "./actions";
 
 // 網址本身就是憑證：不讓搜尋引擎收錄，也不把網址帶給外部網站。
 export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
@@ -49,6 +50,11 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
                 )}
               </ul>
               <p className="text-right font-medium">{t("total", { total: format.number(visit.total, twd) })}</p>
+              {visit.linePay && !visit.paid && visit.total > 0 && (
+                <ActionForm action={payByLinePay.bind(null, token, visit.total)} className="flex flex-col items-end gap-2">
+                  <SubmitButton variant="outline">{t("linePay")}</SubmitButton>
+                </ActionForm>
+              )}
             </section>
           )}
           {visit.paid ? (

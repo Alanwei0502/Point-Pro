@@ -17,13 +17,16 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 )
 
@@ -68,6 +71,12 @@ func run() error {
 		mail = mailer.SMTP{Addr: cfg.SMTPAddr, From: cfg.MailFrom}
 	}
 
+	secrets, err := secretbox.New(cfg.SecretKey)
+	if err != nil {
+		return fmt.Errorf("SECRET_KEY 不正確：%w", err)
+	}
+	linePay := bill.NewLinePay(pool, linepay.New(cfg.LinePayURL), secrets, cfg.SiteURL, logger)
+
 	hub := live.NewHub()
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		Logger:   logger,
@@ -80,6 +89,7 @@ func run() error {
 		Mailer:  mail,
 		SiteURL: cfg.SiteURL,
 		Live:    hub,
+		LinePay: linePay,
 	})
 	if err != nil {
 		return fmt.Errorf("建立 router 失敗：%w", err)
@@ -102,6 +112,7 @@ func run() error {
 
 	go reservation.AnonymizeDaily(ctx, pool, logger)
 	go hub.Listen(ctx, pool, logger)
+	go linePay.SettleLoop(ctx)
 
 	errCh := make(chan error, 1)
 	go func() {

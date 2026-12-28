@@ -7,16 +7,17 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 
-import { deleteTable, saveRules, saveTable } from "./actions";
+import { deleteTable, removeLinePay, saveLinePay, saveRules, saveTable } from "./actions";
 import { HoursField } from "./hours-field";
 
 export default async function SettingsPage({ params }: PageProps<"/[locale]/app/[brand]/[location]/settings">) {
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, tables, t] = await Promise.all([
+  const [rules, tables, linePay, t] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/tables", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     getTranslations(),
   ]);
   const tableFields = (table?: { name: string; capacity: number }) => (
@@ -120,6 +121,54 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
           />
           <SubmitButton className="self-start">{t("Common.save")}</SubmitButton>
         </ActionForm>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">LINE Pay</h2>
+          <p className="text-sm text-muted-foreground">
+            {linePay.enabled ? t("Settings.linePayOn", { channel: linePay.channelId ?? "" }) : t("Settings.linePayOff")}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <FormDialog
+            trigger={linePay.enabled ? t("Common.edit") : t("Settings.linePaySetUp")}
+            title={t("Settings.linePaySetUp")}
+            submit={t("Common.save")}
+            action={saveLinePay.bind(null, brand, location)}
+          >
+            <Field
+              name="channelId"
+              label="Channel ID"
+              inputMode="numeric"
+              pattern="[0-9]{6,20}"
+              defaultValue={linePay.channelId}
+              autoComplete="off"
+              required
+            />
+            <Field
+              name="channelSecret"
+              label="Channel Secret"
+              hint={t("Settings.linePaySecretHint")}
+              type="password"
+              maxLength={200}
+              autoComplete="off"
+              required
+            />
+          </FormDialog>
+          {linePay.enabled && (
+            <FormDialog
+              trigger={t("Settings.linePayRemove")}
+              triggerProps={{ variant: "ghost" }}
+              title={t("Settings.linePayRemove")}
+              submit={t("Settings.linePayRemove")}
+              submitProps={{ variant: "destructive" }}
+              action={removeLinePay.bind(null, brand, location)}
+            >
+              <p className="text-sm">{t("Settings.linePayRemoveConfirm")}</p>
+            </FormDialog>
+          )}
+        </div>
       </section>
     </div>
   );

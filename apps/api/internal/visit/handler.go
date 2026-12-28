@@ -324,9 +324,9 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 	if v.LeftAt != nil {
 		return 0, errEnded
 	}
-	paid, err := q.HasLiveBill(ctx, dbgen.HasLiveBillParams{VisitID: &id})
+	paid, err := order.IsPaid(ctx, q, &id, nil)
 	if err != nil {
-		return 0, fmt.Errorf("查詢帳單失敗：%w", err)
+		return 0, err
 	}
 	if !paid {
 		orders, err := order.OfVisit(ctx, tx, id)
@@ -366,6 +366,11 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 			return err
 		}
 		res.Total = order.Total(res.Orders)
+		_, err = dbgen.New(tx).GetLinePayAccount(ctx, v.LocationID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("查詢 LINE Pay 設定失敗：%w", err)
+		}
+		res.LinePay = err == nil
 		return nil
 	})
 	if err != nil {

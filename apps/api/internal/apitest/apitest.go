@@ -4,8 +4,10 @@ package apitest
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
+	"log"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -19,14 +21,18 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devlinepay"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
 )
 
 // API 是測試用的完整 API。
@@ -37,7 +43,11 @@ type API struct {
 	Mail   *Mailbox
 	router *gin.Engine
 	live   *live.Hub
-	idp    *devidp.Server
+
+	// LinePay 是模擬的 LINE Pay，用來代替顧客授權。Payments 用來直接執行背景的 Settle。
+	LinePay  *devlinepay.Server
+	Payments *bill.LinePay
+	idp      *devidp.Server
 }
 
 // New 啟動 API 與一個新的資料庫。
@@ -75,6 +85,18 @@ func build(t *testing.T, db database.Beginner) *API {
 		t.Fatal(err)
 	}
 
+	fake := devlinepay.New("http://line-pay.test")
+	fakeSrv := httptest.NewUnstartedServer(fake)
+	fakeSrv.Config.ErrorLog = log.New(io.Discard, "", 0) // 模擬斷線時會有 panic 的紀錄
+	fakeSrv.Start()
+	t.Cleanup(fakeSrv.Close)
+	secrets, err := secretbox.New(base64.StdEncoding.EncodeToString(make([]byte, secretbox.KeySize)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	siteURL := url.URL{Scheme: "http", Host: "pointpro.test"}
+	payments := bill.NewLinePay(db, linepay.New(fakeSrv.URL), secrets, siteURL, slog.New(slog.DiscardHandler))
+
 	mail, hub := &Mailbox{}, live.NewHub()
 	router, err := httpserver.NewRouter(httpserver.Deps{
 		// 500 的細節只寫在 log，測試失敗時要看得到；一般請求的 log 不輸出。
@@ -86,13 +108,14 @@ func build(t *testing.T, db database.Beginner) *API {
 			Region: "test", Credentials: credentials.NewStaticCredentialsProvider("test", "test", ""),
 		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test"}),
 		Mailer:  mail,
-		SiteURL: url.URL{Scheme: "http", Host: "pointpro.test"},
+		SiteURL: siteURL,
 		Live:    hub,
+		LinePay: payments,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &API{router: router, idp: idp, Mail: mail, live: hub}
+	return &API{router: router, idp: idp, Mail: mail, live: hub, LinePay: fake, Payments: payments}
 }
 
 // Mailbox 代替真的寄信，把信留下來給測試檢查。

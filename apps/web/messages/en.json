@@ -36,7 +36,8 @@
     "save": "Save",
     "delete": "Delete",
     "deleteConfirm": "Delete “{name}”? This cannot be undone.",
-    "suspended": "This brand is suspended. You can view data but not change it. Please contact Point Pro."
+    "suspended": "This brand is suspended. You can view data but not change it. Please contact Point Pro.",
+    "openLink": "Open on this device"
   },
   "Onboarding": {
     "title": "Create your brand",
@@ -128,7 +129,10 @@
     "nothing_to_pay": "There is nothing to pay.",
     "total_changed": "The total has changed. Check the new amount before taking payment.",
     "approver_not_manager": "Only a manager or admin can approve this.",
-    "brand_suspended": "This brand is suspended and cannot be changed."
+    "brand_suspended": "This brand is suspended and cannot be changed.",
+    "payment_in_progress": "A LINE Pay payment is being confirmed. Try again shortly.",
+    "line_pay_unavailable": "LINE Pay is not available at this location.",
+    "line_pay_failed": "LINE Pay did not accept the payment. Try again later or pay with cash."
   },
   "Members": {
     "title": "Members",
@@ -177,7 +181,9 @@
       "bill_voided": "Voided a {total} bill at {location}, approved by {approver}",
       "visit_left_unpaid": "Guests at {subject}, {location} left without paying {total}, approved by {approver}",
       "brand_suspended": "Suspended the brand",
-      "brand_resumed": "Resumed the brand"
+      "brand_resumed": "Resumed the brand",
+      "line_pay_set": "Set up LINE Pay at {location} ({channel})",
+      "line_pay_removed": "Stopped using LINE Pay at {location}"
     }
   },
   "Invite": {
@@ -302,7 +308,13 @@
     "minutes": "{count} minutes",
     "diningMinutes": "Minutes each party keeps the table",
     "diningHint": "The last slot leaves this much time before closing.",
-    "bookingDays": "How many days ahead guests can book"
+    "bookingDays": "How many days ahead guests can book",
+    "linePayOn": "On, channel ID {channel}. Payments go to this merchant account.",
+    "linePayOff": "Let customers pay on their phones. Payments go to the location's own merchant account.",
+    "linePaySetUp": "Set up LINE Pay",
+    "linePaySecretHint": "Stored encrypted and never shown again.",
+    "linePayRemove": "Stop using",
+    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded."
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -360,7 +372,6 @@
     "qr": "Order QR code",
     "qrTitle": "Scan to order",
     "qrHint": "Everyone at the table can scan it. It stops working after they leave.",
-    "openLink": "Open on this device",
     "order": "Order",
     "end": "End visit",
     "endConfirm": "Have the guests left? The table is released and the QR code stops working.",
@@ -408,7 +419,8 @@
     "total": "Total {total}",
     "ended": "Visit ended",
     "endedHint": "Thank you. Ask our staff if you would like to order again.",
-    "paid": "This table is paid. Ask our staff if you would like to order more."
+    "paid": "This table is paid. Ask our staff if you would like to order more.",
+    "linePay": "Pay with LINE Pay"
   },
   "DateNav": {
     "previous": "Previous day",
@@ -417,7 +429,8 @@
     "go": "Go"
   },
   "PaymentMethod": {
-    "cash": "Cash"
+    "cash": "Cash",
+    "line_pay": "LINE Pay"
   },
   "Checkout": {
     "checkout": "Checkout",
@@ -426,7 +439,10 @@
     "receivedHint": "Optional. Used to work out the change.",
     "change": "Change {change}",
     "confirm": "Confirm {total} received",
-    "approval": "A manager must enter their employee number and PIN to approve."
+    "approval": "A manager must enter their employee number and PIN to approve.",
+    "linePay": "LINE Pay",
+    "linePayTitle": "Pay {total} with LINE Pay",
+    "linePayHint": "Ask the customer to scan this. The order is marked as paid automatically."
   },
   "Bills": {
     "title": "Bills",
@@ -434,7 +450,12 @@
     "empty": "No bills on this day.",
     "void": "Void",
     "voided": "Voided",
-    "voidConfirm": "Void the bill for {subject} ({total})? Refund the guest first."
+    "voidConfirm": "Void the bill for {subject} ({total})?",
+    "refunding": "Refund in progress",
+    "refund": {
+      "cash": "Return the cash to the customer first.",
+      "line_pay": "The money is refunded to the customer's LINE Pay automatically."
+    }
   },
   "Platform": {
     "title": "All brands",
@@ -448,5 +469,15 @@
     "resume": "Resume",
     "suspendConfirm": "The brand becomes read-only and its customer pages are paused.",
     "resumeConfirm": "The brand and its customer pages work again right away."
+  },
+  "Payment": {
+    "confirming": "Completing your payment. Please keep this page open.",
+    "notAuthorized": "The payment is not complete. If you already approved it in LINE Pay, try again.",
+    "retry": "Try again",
+    "unknown": "Checking the result with LINE Pay. Please wait and do not pay again.",
+    "paid": "Payment complete. Thank you! You can close this page.",
+    "failed": "The payment did not go through and you were not charged. Go back and try again, or ask the staff.",
+    "refunding": "This payment is being refunded.",
+    "refunded": "This payment has been refunded."
   }
 }

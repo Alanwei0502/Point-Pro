@@ -77,6 +77,7 @@ type Deps struct {
 	Mailer   reservation.Mailer
 	SiteURL  url.URL
 	Live     *live.Hub
+	LinePay  *bill.LinePay
 }
 
 // NewRouter 建立掛好 middleware 與所有 API 的 Gin engine。
@@ -104,7 +105,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		deviceHandler:      device.NewHandler(deps.DB),
 		visitHandler:       visit.NewHandler(deps.DB, deps.SiteURL),
 		orderHandler:       order.NewHandler(deps.DB),
-		billHandler:        bill.NewHandler(deps.DB),
+		billHandler:        bill.NewHandler(deps.DB, deps.LinePay),
 		liveHandler:        live.NewHandler(deps.DB, deps.Live),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }

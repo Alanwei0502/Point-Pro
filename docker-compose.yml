@@ -3,6 +3,7 @@
 #   瀏覽器 → caddy:80 ─┬─ /api/* → api:8080（Go，air 熱重載）
 #                      └─ 其他   → web:3000（Next.js，next dev 熱更新）
 #   瀏覽器上傳圖片 → s3:9090（模擬 S3）
+#   api 請款 → linepay:8091（模擬 LINE Pay）
 #   api 寄信 → mail:1025（Mailpit），在 http://localhost:8025 看信
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
@@ -85,6 +86,9 @@ services:
       SMTP_ADDR: mail:1025
       MAIL_FROM: no-reply@pointpro.localhost
       SITE_URL: http://localhost
+      LINE_PAY_URL: http://linepay:8091
+      # 加密 LINE Pay 密鑰用的金鑰，只用在本機。正式環境放在 SSM。
+      SECRET_KEY: bG9jYWwtb25seS1sb2NhbC1vbmx5LWxvY2FsLW9ubHk=
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod
@@ -113,6 +117,23 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - s3-data:/data
+
+  # 模擬 LINE Pay（見 apps/api/internal/devlinepay）。在門市設定填入該檔案裡的 ChannelID 與 ChannelSecret。
+  linepay:
+    build: *api-build
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /src
+    command: ["go", "run", "./cmd/devlinepay"]
+    environment:
+      HOME: /home/dev
+      GOCACHE: /home/dev/.cache/go-build
+      PUBLIC_URL: http://localhost:8091 # 顧客的瀏覽器連的網址
+    ports:
+      - "127.0.0.1:8091:8091"
+    volumes:
+      - ./apps/api:/src
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/home/dev/.cache/go-build
 
   # 收下 API 寄出的所有信，不會真的寄出去。信只放在記憶體，重新啟動就清空。
   mail:

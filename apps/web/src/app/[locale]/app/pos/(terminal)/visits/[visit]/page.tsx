@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ButtonLink } from "@/components/button-link";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
 import { checkoutVisit, leaveUnpaid } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
@@ -14,7 +15,6 @@ import { twd } from "@/lib/money";
 import { getTerminal } from "@/lib/pos";
 
 import { createOrderLink, endVisit } from "../../actions";
-import { QrDialog } from "./qr-dialog";
 
 export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos/visits/[visit]">) {
   const [{ brand, location }, { visit: id }] = await Promise.all([getTerminal(), params]);
@@ -49,7 +49,12 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
           <div className="flex flex-wrap gap-2">
             {!visit.paid && (
               <>
-                <QrDialog action={createOrderLink.bind(null, brand.slug, location.slug, id)} />
+                <QrDialog
+                  trigger={t("Visit.qr")}
+                  title={t("Visit.qrTitle")}
+                  hint={t("Visit.qrHint")}
+                  action={createOrderLink.bind(null, brand.slug, location.slug, id)}
+                />
                 <ButtonLink href={`/pos/visits/${id}/order`} variant="outline">
                   {t("Visit.order")}
                 </ButtonLink>

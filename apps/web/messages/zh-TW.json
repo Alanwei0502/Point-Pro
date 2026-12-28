@@ -36,7 +36,8 @@
     "save": "儲存",
     "delete": "刪除",
     "deleteConfirm": "確定要刪除「{name}」嗎？這個動作無法復原。",
-    "suspended": "這個品牌已被停用，目前只能查看，不能修改。請聯絡 Point Pro。"
+    "suspended": "這個品牌已被停用，目前只能查看，不能修改。請聯絡 Point Pro。",
+    "openLink": "在這台裝置打開"
   },
   "Onboarding": {
     "title": "建立你的品牌",
@@ -128,7 +129,10 @@
     "nothing_to_pay": "沒有需要付款的金額。",
     "total_changed": "金額剛剛改變了，請確認新的金額後再收款。",
     "approver_not_manager": "只有店長以上可以核准。",
-    "brand_suspended": "這個品牌已被停用，目前不能修改。"
+    "brand_suspended": "這個品牌已被停用，目前不能修改。",
+    "payment_in_progress": "LINE Pay 付款正在確認中，請稍候再試。",
+    "line_pay_unavailable": "這家門市目前沒有提供 LINE Pay。",
+    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試或改用現金。"
   },
   "Members": {
     "title": "成員",
@@ -177,7 +181,9 @@
       "bill_voided": "作廢{location}的帳單 {total}，由 {approver} 核准",
       "visit_left_unpaid": "{location} {subject} 的客人未付款離開（{total}），由 {approver} 核准",
       "brand_suspended": "停用品牌",
-      "brand_resumed": "重新啟用品牌"
+      "brand_resumed": "重新啟用品牌",
+      "line_pay_set": "設定{location}的 LINE Pay（{channel}）",
+      "line_pay_removed": "停止使用{location}的 LINE Pay"
     }
   },
   "Invite": {
@@ -302,7 +308,13 @@
     "minutes": "{count} 分鐘",
     "diningMinutes": "每組客人保留桌位幾分鐘",
     "diningHint": "最後一個時段會在打烊前保留這麼長的時間。",
-    "bookingDays": "最多可以提前幾天訂位"
+    "bookingDays": "最多可以提前幾天訂位",
+    "linePayOn": "已啟用，Channel ID {channel}。款項會進入這個商家帳戶。",
+    "linePayOff": "設定之後，顧客可以用手機付款，款項直接進入門市自己的商家帳戶。",
+    "linePaySetUp": "設定 LINE Pay",
+    "linePaySecretHint": "加密儲存，之後不會再顯示。",
+    "linePayRemove": "停止使用",
+    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -360,7 +372,6 @@
     "qr": "點餐 QR code",
     "qrTitle": "掃描點餐",
     "qrHint": "可以給同桌的每一位掃描，離席後失效。",
-    "openLink": "在這台裝置打開",
     "order": "點餐",
     "end": "離席",
     "endConfirm": "確定客人已經離開嗎？桌位會釋出，點餐 QR code 會失效。",
@@ -408,7 +419,8 @@
     "total": "合計 {total}",
     "ended": "用餐已結束",
     "endedHint": "謝謝光臨。需要再點餐時，請找店員。",
-    "paid": "已經結帳。需要再點餐時，請找店員。"
+    "paid": "已經結帳。需要再點餐時，請找店員。",
+    "linePay": "用 LINE Pay 付款"
   },
   "DateNav": {
     "previous": "前一天",
@@ -417,7 +429,8 @@
     "go": "前往"
   },
   "PaymentMethod": {
-    "cash": "現金"
+    "cash": "現金",
+    "line_pay": "LINE Pay"
   },
   "Checkout": {
     "checkout": "結帳",
@@ -426,7 +439,10 @@
     "receivedHint": "用來計算找零，可以不填。",
     "change": "找零 {change}",
     "confirm": "確認收到 {total}",
-    "approval": "請在場的店長輸入員工編號與 PIN 核准。"
+    "approval": "請在場的店長輸入員工編號與 PIN 核准。",
+    "linePay": "LINE Pay",
+    "linePayTitle": "用 LINE Pay 付款 {total}",
+    "linePayHint": "請顧客用手機掃描。付款完成後，訂單會自動變成已結帳。"
   },
   "Bills": {
     "title": "帳單",
@@ -434,7 +450,12 @@
     "empty": "這一天沒有帳單。",
     "void": "作廢",
     "voided": "已作廢",
-    "voidConfirm": "確定要作廢 {subject} 的帳單（{total}）嗎？請先把錢退還給客人。"
+    "voidConfirm": "確定要作廢 {subject} 的帳單（{total}）嗎？",
+    "refunding": "退款處理中",
+    "refund": {
+      "cash": "請先把錢退還給客人。",
+      "line_pay": "款項會自動退回客人的 LINE Pay。"
+    }
   },
   "Platform": {
     "title": "所有品牌",
@@ -448,5 +469,15 @@
     "resume": "重新啟用",
     "suspendConfirm": "停用後，品牌只能查看資料，顧客頁會暫停。",
     "resumeConfirm": "品牌與顧客頁會立刻恢復正常。"
+  },
+  "Payment": {
+    "confirming": "正在完成付款，請不要關閉這個頁面。",
+    "notAuthorized": "還沒有完成付款。如果已經在 LINE Pay 按下付款，請再試一次。",
+    "retry": "再試一次",
+    "unknown": "正在向 LINE Pay 確認結果，請稍候。請不要重複付款。",
+    "paid": "付款完成，謝謝！可以關閉這個頁面。",
+    "failed": "付款沒有完成，也沒有扣款。請回到點餐頁再試一次，或請店員協助。",
+    "refunding": "這筆付款正在退款。",
+    "refunded": "這筆付款已退款。"
   }
 }

@@ -87,7 +87,7 @@ _Avoid_: OrderMeal
 _Avoid_: Payment（指付款這個動作時才用「付款」）、發票、收據
 
 **付款方式**:
-付清帳單的管道，目前為現金或 LINE Pay；LINE Pay 的款項進入各門市自己的商家帳戶。
+付清帳單的管道，目前為現金或 LINE Pay；LINE Pay 的款項進入各門市自己的商家帳戶。以 LINE Pay 付清的帳單作廢時，款項會自動退回。
 _Avoid_: Gateway、金流
 
 ## 人員

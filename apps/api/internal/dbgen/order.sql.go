@@ -274,7 +274,11 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 }
 
 const listVisitOrders = `-- name: ListVisitOrders :many
-SELECT id, number, visit_id, customer_name, placed_by, created_at FROM orders WHERE visit_id = $1::uuid ORDER BY id
+SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.visit_id = o.visit_id AND b.voided_at IS NULL
+       ) AS paid
+FROM orders o WHERE o.visit_id = $1::uuid ORDER BY o.id
 `
 
 type ListVisitOrdersRow struct {
@@ -284,6 +288,7 @@ type ListVisitOrdersRow struct {
 	CustomerName *string
 	PlacedBy     *string
 	CreatedAt    time.Time
+	Paid         bool
 }
 
 func (q *Queries) ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error) {
@@ -302,6 +307,7 @@ func (q *Queries) ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]Lis
 			&i.CustomerName,
 			&i.PlacedBy,
 			&i.CreatedAt,
+			&i.Paid,
 		); err != nil {
 			return nil, err
 		}

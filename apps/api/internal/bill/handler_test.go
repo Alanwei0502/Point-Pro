@@ -79,8 +79,8 @@ func (f fixture) auditDetail(t *testing.T, action, key string) (actor, value str
 	return actor, value
 }
 
-func cash(total int) apigen.CheckoutInput {
-	return apigen.CheckoutInput{Method: apigen.Cash, ExpectedTotal: total}
+func cash(total int) apigen.ExpectedTotalInput {
+	return apigen.ExpectedTotalInput{ExpectedTotal: total}
 }
 
 func TestCheckoutVisit(t *testing.T) {
@@ -135,7 +135,7 @@ func TestCheckoutVisit(t *testing.T) {
 		apitest.Want[any](t, f.API, http.StatusNoContent, cancel)
 		apitest.WantError(t, f.API, http.StatusConflict, "visit_unpaid", f.post(visit+"/end", nil))
 		apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/checkout", cash(120)))
-		if day := f.bills(t); day.Total != 120 || len(day.Bills) != 2 || day.Bills[0].Cashier != "小陳" {
+		if day := f.bills(t); day.Total != 120 || len(day.Bills) != 2 || *day.Bills[0].Cashier != "小陳" {
 			t.Errorf("實收金額不含作廢的帳單：%+v", day)
 		}
 		apitest.Want[any](t, f.API, http.StatusNoContent, f.post(visit+"/end", nil))

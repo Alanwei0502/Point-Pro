@@ -69,3 +69,31 @@ export async function deleteTable(brand: string, location: string, table: string
     revalidatePath("/", "layout");
   });
 }
+
+export async function saveLinePay(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return attempt(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/line-pay", {
+        params: { path: { brand, location } },
+        body: { channelId: text(form, "channelId"), channelSecret: text(form, "channelSecret") },
+      }),
+    );
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function removeLinePay(brand: string, location: string): Promise<ActionState> {
+  const api = await sessionApi();
+  return attempt(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/locations/{location}/line-pay", { params: { path: { brand, location } } }),
+    );
+    revalidatePath("/", "layout");
+  });
+}

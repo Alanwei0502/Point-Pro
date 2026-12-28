@@ -16,7 +16,11 @@ INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_p
 VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity);
 
 -- name: ListVisitOrders :many
-SELECT id, number, visit_id, customer_name, placed_by, created_at FROM orders WHERE visit_id = @visit_id::uuid ORDER BY id;
+SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.visit_id = o.visit_id AND b.voided_at IS NULL
+       ) AS paid
+FROM orders o WHERE o.visit_id = @visit_id::uuid ORDER BY o.id;
 
 -- name: GetTakeoutOrder :one
 SELECT id, number FROM orders WHERE id = @id AND location_id = @location_id AND visit_id IS NULL;

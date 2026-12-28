@@ -32,6 +32,8 @@ type Querier interface {
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (Invitation, error)
+	CreateLinePayAccount(ctx context.Context, arg CreateLinePayAccountParams) error
+	CreateLinePayment(ctx context.Context, arg CreateLinePaymentParams) error
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error)
 	CreateMember(ctx context.Context, arg CreateMemberParams) (Member, error)
 	// 新的分類排在最後。
@@ -53,15 +55,21 @@ type Querier interface {
 	DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
 	EndVisit(ctx context.Context, arg EndVisitParams) error
+	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)
+	// 門市目前使用的商家帳戶。
+	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
+	GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaymentRow, error)
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
 	// 操作憑證對應的成員與裝置。裝置被撤銷、過期或換人之後就查不到。
 	GetOperator(ctx context.Context, operatorTokenHash []byte) (GetOperatorRow, error)
 	GetOrderItem(ctx context.Context, arg GetOrderItemParams) (GetOrderItemRow, error)
+	// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
+	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
 	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
@@ -69,7 +77,6 @@ type Querier interface {
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
 	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
-	HasLiveBill(ctx context.Context, arg HasLiveBillParams) (bool, error)
 	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
 	HoldTables(ctx context.Context, arg HoldTablesParams) error
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
@@ -131,6 +138,7 @@ type Querier interface {
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error
+	RemoveLinePayAccount(ctx context.Context, locationID uuid.UUID) (int64, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
@@ -139,11 +147,16 @@ type Querier interface {
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
+	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
+	// 帳單是用 LINE Pay 付的才會有結果。
+	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
 	TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error)
+	UnsettledLinePayments(ctx context.Context, staleBefore time.Time) ([]UnsettledLinePaymentsRow, error)
 	UpdateBookingRules(ctx context.Context, arg UpdateBookingRulesParams) error
+	UpdateLinePaySecret(ctx context.Context, arg UpdateLinePaySecretParams) error
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error

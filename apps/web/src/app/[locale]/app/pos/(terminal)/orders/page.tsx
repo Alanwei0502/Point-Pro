@@ -10,13 +10,10 @@ import { getTerminal } from "@/lib/pos";
 export default async function OrdersPage() {
   const { brand, location } = await getTerminal();
   const api = await apiVia("operator");
-  const [{ timeZone, orders }, t] = await Promise.all([
-    load(
-      api.GET("/brands/{brand}/locations/{location}/orders", {
-        params: { path: { brand: brand.slug, location: location.slug } },
-      }),
-      "/pos",
-    ),
+  const path = { params: { path: { brand: brand.slug, location: location.slug } } };
+  const [{ timeZone, orders }, linePay, t] = await Promise.all([
+    load(api.GET("/brands/{brand}/locations/{location}/orders", path), "/pos"),
+    load(api.GET("/brands/{brand}/locations/{location}/line-pay", path), "/pos"),
     getTranslations("Orders"),
   ]);
 
@@ -31,7 +28,14 @@ export default async function OrdersPage() {
       {orders.length === 0 && <p className="text-muted-foreground">{t("empty")}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {orders.map((o) => (
-          <OrderCard key={o.id} brand={brand.slug} location={location.slug} timeZone={timeZone} order={o} />
+          <OrderCard
+            key={o.id}
+            brand={brand.slug}
+            location={location.slug}
+            timeZone={timeZone}
+            order={o}
+            linePay={linePay.enabled}
+          />
         ))}
       </div>
     </div>

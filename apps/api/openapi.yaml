@@ -37,6 +37,8 @@ tags:
     description: 即時更新
   - name: platform
     description: 平台管理者
+  - name: payment
+    description: LINE Pay
 paths:
   /healthz:
     get:
@@ -1393,7 +1395,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CheckoutInput"
+              $ref: "#/components/schemas/ExpectedTotalInput"
       responses:
         "201":
           description: 已付清
@@ -1444,7 +1446,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CheckoutInput"
+              $ref: "#/components/schemas/ExpectedTotalInput"
       responses:
         "201":
           description: 已付清
@@ -1564,6 +1566,145 @@ paths:
       responses:
         "204":
           description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/line-pay:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getLinePay
+      summary: 查看門市的 LINE Pay 設定
+      tags: [payment]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinePaySettings"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setLinePay
+      summary: 設定門市的 LINE Pay 商家帳戶
+      description: channel secret 加密後儲存，之後不能再讀取。
+      tags: [payment]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinePayInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeLinePay
+      summary: 停止使用 LINE Pay
+      description: 之前的付款仍然可以退款。
+      tags: [payment]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders/{order}/line-pay:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      operationId: payOrderByLinePay
+      summary: 外帶訂單用 LINE Pay 付款
+      description: 回傳付款網址，讓顧客掃描。
+      tags: [payment]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpectedTotalInput"
+      responses:
+        "201":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLink"
+        default:
+          $ref: "#/components/responses/Error"
+  /visits/pay:
+    post:
+      operationId: payVisitByLinePay
+      summary: 顧客用 LINE Pay 付款
+      tags: [payment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestPayInput"
+      responses:
+        "201":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLink"
+        default:
+          $ref: "#/components/responses/Error"
+  /payments/lookup:
+    post:
+      operationId: lookupPayment
+      summary: 查看付款結果
+      tags: [payment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentToken"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestPayment"
+        default:
+          $ref: "#/components/responses/Error"
+  /payments/confirm:
+    post:
+      operationId: confirmPayment
+      summary: 顧客授權後完成付款
+      description: 可以重複呼叫，只會扣款一次。
+      tags: [payment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentToken"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestPayment"
         default:
           $ref: "#/components/responses/Error"
 components:
@@ -2672,8 +2813,11 @@ components:
           maxLength: 200
     GuestVisit:
       type: object
-      required: [brand, location, ended, tables, orders, total, paid]
+      required: [brand, location, ended, tables, orders, total, paid, linePay]
       properties:
+        linePay:
+          type: boolean
+          description: 可以用 LINE Pay 付款。
         paid:
           type: boolean
           description: 已經結帳。結帳後不能再點餐或取消品項。
@@ -2791,19 +2935,10 @@ components:
           maximum: 99
     PaymentMethod:
       type: string
-      enum: [cash]
-    CheckoutInput:
-      type: object
-      required: [method, expectedTotal]
-      properties:
-        method:
-          $ref: "#/components/schemas/PaymentMethod"
-        expectedTotal:
-          type: integer
-          description: 畫面上顯示的總額。和目前的金額不同時會拒絕。
+      enum: [cash, line_pay]
     Bill:
       type: object
-      required: [id, total, method, cashier, paidAt, tables]
+      required: [id, total, method, paidAt, tables, refunding]
       properties:
         id:
           type: string
@@ -2814,6 +2949,10 @@ components:
           $ref: "#/components/schemas/PaymentMethod"
         cashier:
           type: string
+          description: 收款的成員；顧客自己用手機付款時沒有。
+        refunding:
+          type: boolean
+          description: 已作廢，LINE Pay 退款還在處理。
         paidAt:
           type: string
           format: date-time
@@ -2866,6 +3005,68 @@ components:
       properties:
         suspended:
           type: boolean
+    LinePaySettings:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        channelId:
+          type: string
+    LinePayInput:
+      type: object
+      required: [channelId, channelSecret]
+      properties:
+        channelId:
+          type: string
+          pattern: '^[0-9]{6,20}$'
+        channelSecret:
+          type: string
+          minLength: 1
+          maxLength: 200
+    ExpectedTotalInput:
+      type: object
+      required: [expectedTotal]
+      properties:
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和目前的金額不同時會拒絕。
+    GuestPayInput:
+      type: object
+      required: [token, expectedTotal]
+      properties:
+        token:
+          type: string
+        expectedTotal:
+          type: integer
+    PaymentLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+    PaymentToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LinePaymentStatus:
+      type: string
+      enum: [pending, confirming, paid, failed, refunding, refunded]
+      description: pending 等待授權、confirming 正在確認結果、failed 沒有扣款。
+    GuestPayment:
+      type: object
+      required: [brandName, locationName, total, status]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        total:
+          type: integer
+        status:
+          $ref: "#/components/schemas/LinePaymentStatus"
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]

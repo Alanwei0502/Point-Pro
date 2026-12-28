@@ -8,7 +8,7 @@ import { attempt, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
 import { apiVia } from "@/lib/auth/via";
 
-const payment = (form: FormData) => ({ method: "cash" as const, expectedTotal: Number(text(form, "total")) });
+const payment = (form: FormData) => ({ expectedTotal: Number(text(form, "total")) });
 const approval = (form: FormData) => ({ employeeNumber: text(form, "employeeNumber"), pin: text(form, "pin") });
 
 // 失敗也要重新讀取：可能是顧客剛剛加點，要顯示新的金額。
@@ -52,6 +52,28 @@ export async function checkoutOrder(
       }),
     );
   });
+}
+
+// 外帶訂單的 LINE Pay 付款網址，由顧客掃描。
+export async function payOrderByLinePay(
+  brand: string,
+  location: string,
+  order: string,
+  expectedTotal: number,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  const state = await attempt(async () => {
+    return unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/orders/{order}/line-pay", {
+        params: { path: { brand, location, order } },
+        body: { expectedTotal },
+      }),
+    );
+  }, "/pos");
+  if (state.error) {
+    revalidatePath("/", "layout");
+  }
+  return state;
 }
 
 export async function leaveUnpaid(
