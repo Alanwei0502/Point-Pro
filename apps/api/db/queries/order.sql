@@ -1,5 +1,5 @@
 -- name: NextOrderNumber :one
--- 更新門市這一列也等於鎖住它：同一家門市的訂單一張一張成立。
+-- 要先用 LockLocation 鎖住門市。
 UPDATE locations SET last_order_number = last_order_number % 999 + 1 WHERE id = @id
 RETURNING last_order_number;
 

@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 )
@@ -35,9 +37,12 @@ func (i Identity) InGroup(group string) bool { return slices.Contains(i.Groups, 
 type Verifier struct {
 	issuer, clientID string
 
-	mu       sync.Mutex
-	verifier *oidc.IDTokenVerifier
+	verifier atomic.Pointer[oidc.IDTokenVerifier]
+	loading  singleflight.Group
 }
+
+// issuerTimeout 是每次連線到登入服務的上限。它沒有回應時要快點失敗，不能讓所有後台請求一直等。
+const issuerTimeout = 5 * time.Second
 
 // NewVerifier 建立 Verifier。這時還不會連到登入服務，第一次驗證時才讀取它的設定與公鑰，
 // 所以登入服務暫時連不上時 API 仍然能啟動。
@@ -46,19 +51,27 @@ func NewVerifier(issuer, clientID string) *Verifier {
 }
 
 func (v *Verifier) load(ctx context.Context) (*oidc.IDTokenVerifier, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	if v.verifier != nil {
-		return v.verifier, nil
+	if verifier := v.verifier.Load(); verifier != nil {
+		return verifier, nil
 	}
-	// 之後更新公鑰會沿用這個 context，所以不能用會隨著請求結束而取消的那一個。
-	provider, err := oidc.NewProvider(context.WithoutCancel(ctx), v.issuer)
-	if err != nil {
-		return nil, fmt.Errorf("讀取登入服務的設定失敗：%w", err)
+	// 同時進來的請求共用一次連線。各自排隊的話，前面每失敗一次，後面的人就多等一次逾時。
+	result := v.loading.DoChan("", func() (any, error) {
+		// 之後更新公鑰會沿用這個 context，所以不能用會隨著請求結束而取消的那一個。
+		background := oidc.ClientContext(context.WithoutCancel(ctx), &http.Client{Timeout: issuerTimeout})
+		provider, err := oidc.NewProvider(background, v.issuer)
+		if err != nil {
+			return nil, fmt.Errorf("讀取登入服務的設定失敗：%w", err)
+		}
+		// Cognito 的 access token 沒有 aud，client ID 放在 client_id，由 Verify 自己檢查。
+		v.verifier.Store(provider.Verifier(&oidc.Config{SkipClientIDCheck: true}))
+		return nil, nil
+	})
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case r := <-result:
+		return v.verifier.Load(), r.Err
 	}
-	// Cognito 的 access token 沒有 aud，client ID 放在 client_id，由 Verify 自己檢查。
-	v.verifier = provider.Verifier(&oidc.Config{SkipClientIDCheck: true})
-	return v.verifier, nil
 }
 
 // Verify 檢查簽章、發行者、期限，以及這是發給我們的 access token。

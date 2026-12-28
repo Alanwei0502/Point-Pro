@@ -41,7 +41,8 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
       {day.bills.length > 0 && (
         <ul className="divide-y rounded-lg border">
           {day.bills.map((b) => {
-            const subject = b.customerName
+            // 滿 12 個月的稱呼會清成空字串，仍然是外帶。
+            const subject = b.customerName !== undefined
               ? `#${b.orderNumber} ${t("Orders.takeout", { name: b.customerName })}`
               : b.tables.join("、");
             return (

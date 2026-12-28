@@ -45,10 +45,11 @@ WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
 SELECT id FROM locations WHERE id = @id FOR UPDATE;
 
 -- name: ListHolds :many
--- 和指定時間範圍重疊的桌位佔用。
-SELECT table_id, lower(period)::timestamptz AS starts_at, upper(period)::timestamptz AS ends_at
+-- 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
+SELECT table_id, lower(period)::timestamptz AS starts_at, ends_at
 FROM table_holds
 WHERE location_id = @location_id
+  AND ends_at > @from_time::timestamptz
   AND period && tstzrange(@from_time::timestamptz, @until_time::timestamptz);
 
 -- name: CountUpcomingReservations :one
@@ -103,5 +104,14 @@ RETURNING location_id;
 -- name: GetReservation :one
 SELECT id, status, starts_at, party_size, guest_name, guest_email FROM reservations WHERE id = @id AND location_id = @location_id;
 
+-- name: ListOverdueTables :many
+-- 超過預計時間、客人還沒離席的桌位。
+SELECT h.table_id FROM visits v
+JOIN table_holds h ON h.brand_id = v.brand_id AND h.visit_id = v.id
+WHERE v.location_id = @location_id AND v.left_at IS NULL AND h.ends_at <= @now::timestamptz;
+
 -- name: AnonymizeReservations :one
 SELECT anonymize_reservations(@ended_before)::bigint AS affected;
+
+-- name: AnonymizeOrders :one
+SELECT anonymize_orders(@created_before)::bigint AS affected;

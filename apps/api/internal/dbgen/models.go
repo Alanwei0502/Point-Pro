@@ -616,6 +616,7 @@ type TableHold struct {
 	ReservationID *uuid.UUID
 	Period        pgtype.Range[pgtype.Timestamptz]
 	VisitID       *uuid.UUID
+	EndsAt        time.Time
 }
 
 type Visit struct {

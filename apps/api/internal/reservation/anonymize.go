@@ -12,17 +12,27 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
 
-// Anonymize 清除結束滿 12 個月的訂位的個資，回傳處理的筆數。重複執行沒有影響。
-func Anonymize(ctx context.Context, db database.Beginner, now time.Time) (int64, error) {
-	var affected int64
+// Anonymized 是這次清除了幾筆。
+type Anonymized struct{ Reservations, Orders int64 }
+
+// Anonymize 清除滿 12 個月的顧客個資：訂位的姓名與聯絡方式，以及外帶訂單的取餐稱呼。重複執行沒有影響。
+func Anonymize(ctx context.Context, db database.Beginner, now time.Time) (Anonymized, error) {
+	var n Anonymized
+	before := now.AddDate(-1, 0, 0)
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) (err error) {
-		affected, err = dbgen.New(tx).AnonymizeReservations(ctx, now.AddDate(-1, 0, 0))
-		return err
+		q := dbgen.New(tx)
+		if n.Reservations, err = q.AnonymizeReservations(ctx, before); err != nil {
+			return fmt.Errorf("清除訂位個資失敗：%w", err)
+		}
+		if n.Orders, err = q.AnonymizeOrders(ctx, before); err != nil {
+			return fmt.Errorf("清除外帶訂單個資失敗：%w", err)
+		}
+		return nil
 	})
 	if err != nil {
-		return 0, fmt.Errorf("清除訂位個資失敗：%w", err)
+		return Anonymized{}, err
 	}
-	return affected, nil
+	return n, nil
 }
 
 // AnonymizeDaily 啟動時執行一次，之後每 24 小時一次，直到 ctx 取消。
@@ -31,10 +41,14 @@ func AnonymizeDaily(ctx context.Context, db database.Beginner, logger *slog.Logg
 	ticker := time.NewTicker(24 * time.Hour)
 	defer ticker.Stop()
 	for {
-		if n, err := Anonymize(ctx, db, time.Now()); err != nil {
-			logger.ErrorContext(ctx, "anonymize reservations failed", "error", err)
-		} else {
-			logger.InfoContext(ctx, "anonymized reservations", "count", n)
+		n, err := Anonymize(ctx, db, time.Now())
+		switch {
+		case ctx.Err() != nil: // 正在關閉，不是真的失敗；下次啟動會再執行
+			return
+		case err != nil:
+			logger.ErrorContext(ctx, "anonymize failed", "error", err)
+		default:
+			logger.InfoContext(ctx, "anonymized", "reservations", n.Reservations, "orders", n.Orders)
 		}
 		select {
 		case <-ctx.Done():

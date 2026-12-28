@@ -233,7 +233,7 @@ func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([
 
 const listNextReservations = `-- name: ListNextReservations :many
 SELECT table_id, min(lower(period))::timestamptz AS starts_at FROM table_holds
-WHERE location_id = $1 AND reservation_id IS NOT NULL AND upper(period) > $2::timestamptz
+WHERE location_id = $1 AND reservation_id IS NOT NULL AND ends_at > $2::timestamptz
 GROUP BY table_id
 `
 

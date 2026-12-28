@@ -1,10 +1,14 @@
 package auth_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
@@ -43,6 +47,45 @@ func TestVerify(t *testing.T) {
 	}
 	if !id.InGroup("platform-admin") || id.InGroup("other") {
 		t.Errorf("群組不正確：%v", id.Groups)
+	}
+}
+
+func TestVerifyDoesNotHangWithTheIssuer(t *testing.T) {
+	stop := make(chan struct{})
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		requests.Add(1)
+		<-stop
+	}))
+	t.Cleanup(srv.Close)
+	t.Cleanup(func() { close(stop) })
+	v := auth.NewVerifier(srv.URL, clientID)
+
+	// 請求自己取消時馬上結束，不等登入服務。
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := v.Verify(ctx, "token"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("應該隨著請求取消，實際 %v", err)
+	}
+
+	// 其他人共用同一次連線，一起在上限時間內失敗，而且不能當成「登入失效」。
+	start := time.Now()
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(func() {
+			_, err := v.Verify(t.Context(), "token")
+			var e *apierr.Error
+			if err == nil || errors.As(err, &e) {
+				t.Errorf("應該是伺服器錯誤，實際 %v", err)
+			}
+		})
+	}
+	wg.Wait()
+	if d := time.Since(start); d > 8*time.Second {
+		t.Errorf("等太久：%v", d)
+	}
+	if n := requests.Load(); n != 1 {
+		t.Errorf("應該只連線一次，實際 %d 次", n)
 	}
 }
 

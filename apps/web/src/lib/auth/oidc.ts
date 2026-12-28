@@ -12,6 +12,7 @@ function configuration(): Promise<client.Configuration> {
   cached ??= client
     .discovery(new URL(env.oidcIssuer), env.oidcClientId, env.oidcClientSecret, undefined, {
       // 本機的登入服務只有 http；正式環境的 issuer 是 https，不會走到這裡。
+      timeout: 5, // 秒。登入服務沒有回應時快點失敗，之後的每個請求也適用。
       execute: env.oidcIssuer.startsWith("http://") ? [client.allowInsecureRequests] : [],
     })
     .catch((error) => {
