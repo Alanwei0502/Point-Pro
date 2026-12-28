@@ -35,6 +35,8 @@ tags:
     description: 結帳與帳單
   - name: live
     description: 即時更新
+  - name: platform
+    description: 平台管理者
 paths:
   /healthz:
     get:
@@ -1524,6 +1526,46 @@ paths:
                 type: string
         default:
           $ref: "#/components/responses/Error"
+  /platform/brands:
+    get:
+      operationId: listPlatformBrands
+      summary: 列出所有品牌
+      description: 只有平台管理者可以使用。
+      tags: [platform]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlatformBrand"
+        default:
+          $ref: "#/components/responses/Error"
+  /platform/brands/{brand}/suspension:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    put:
+      operationId: setSuspension
+      summary: 停用或重新啟用品牌
+      description: 停用後，品牌的資料只能讀取，顧客頁暫停。
+      tags: [platform]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuspensionInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
     OrderId:
@@ -1699,7 +1741,7 @@ components:
           $ref: "#/components/schemas/Name"
     Brand:
       type: object
-      required: [slug, name, role, displayName, locations]
+      required: [slug, name, role, displayName, locations, suspended]
       properties:
         slug:
           $ref: "#/components/schemas/Slug"
@@ -1710,6 +1752,9 @@ components:
         displayName:
           type: string
           description: 登入的人在這個品牌的顯示名稱。
+        suspended:
+          type: boolean
+          description: 品牌已停用，只能讀取。
         locations:
           type: array
           items:
@@ -2362,12 +2407,15 @@ components:
           format: date-time
     DeviceInfo:
       type: object
-      required: [name, brand, location]
+      required: [name, brand, location, suspended]
       properties:
         name:
           type: string
         brand:
           $ref: "#/components/schemas/Location"
+        suspended:
+          type: boolean
+          description: 品牌已停用，只能讀取。
         location:
           $ref: "#/components/schemas/Location"
     Operator:
@@ -2797,6 +2845,27 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Bill"
+    PlatformBrand:
+      type: object
+      required: [slug, name, createdAt, locationCount, suspended]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        locationCount:
+          type: integer
+        suspended:
+          type: boolean
+    SuspensionInput:
+      type: object
+      required: [suspended]
+      properties:
+        suspended:
+          type: boolean
     Membership:
       type: object
       required: [brandSlug, brandName, role, displayName]
@@ -2814,8 +2883,11 @@ components:
           description: 這個人在該品牌的顯示名稱。
     Me:
       type: object
-      required: [memberships]
+      required: [memberships, platformAdmin]
       properties:
+        platformAdmin:
+          type: boolean
+          description: 是不是平台管理者。
         memberships:
           type: array
           items:

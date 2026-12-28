@@ -45,7 +45,7 @@ func Record(ctx context.Context, tx pgx.Tx, actor access.Member, action Action, 
 		return fmt.Errorf("轉換稽核紀錄失敗：%w", err)
 	}
 	err = dbgen.New(tx).CreateAuditLog(ctx, dbgen.CreateAuditLogParams{
-		BrandID: actor.BrandID, ActorMemberID: actor.ID, ActorName: actor.DisplayName,
+		BrandID: actor.BrandID, ActorMemberID: &actor.ID, ActorName: actor.DisplayName,
 		Action: string(action), Detail: raw,
 	})
 	if err != nil {

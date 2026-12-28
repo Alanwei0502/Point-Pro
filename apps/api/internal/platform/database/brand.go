@@ -5,11 +5,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 )
+
+// ErrBrandSuspended 代表品牌已被平台管理者停用，不能修改資料。
+var ErrBrandSuspended = &apierr.Error{Status: http.StatusForbidden, Code: "brand_suspended", Message: "brand is suspended"}
 
 // Beginner 是能開始交易的東西，實際上是 *pgxpool.Pool。
 type Beginner interface {
@@ -19,6 +25,8 @@ type Beginner interface {
 // InBrand 開一個交易執行 fn，交易裡只看得到、也只改得到 brandID 這個品牌的資料（ADR-0008）。
 // fn 回傳錯誤時整個交易會 rollback。
 //
+// 品牌停用時交易是唯讀的，寫入會回傳 ErrBrandSuspended。
+//
 // 所有業務資料表的讀寫都要經過這裡；直接用連線池查詢會因為沒有設定品牌而查不到任何資料。
 func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx.Tx) error) error {
 	// 零值幾乎一定是呼叫端忘記帶品牌。直接報錯，比默默查不到資料容易發現。
@@ -26,7 +34,17 @@ func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx
 		return errors.New("沒有指定品牌")
 	}
 
-	return withSetting(ctx, db, "app.brand_id", brandID.String(), fn)
+	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SELECT enter_brand($1)", brandID); err != nil {
+			return fmt.Errorf("設定目前的品牌失敗：%w", err)
+		}
+		return fn(tx)
+	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "25006" { // read_only_sql_transaction
+		return ErrBrandSuspended
+	}
+	return err
 }
 
 // AsUser 開一個交易執行 fn，交易裡可以用 my_memberships 查詢 sub 這個人屬於哪些品牌。
@@ -36,6 +54,12 @@ func AsUser(ctx context.Context, db Beginner, sub string, fn func(tx pgx.Tx) err
 		return errors.New("沒有指定登入的人")
 	}
 	return withSetting(ctx, db, "app.user_sub", sub, fn)
+}
+
+// AsPlatformAdmin 開一個交易執行 fn，交易裡可以用 platform_brands 查詢所有品牌，也可以停用品牌。
+// 呼叫的人要先確認登入的人是平台管理者。
+func AsPlatformAdmin(ctx context.Context, db Beginner, fn func(tx pgx.Tx) error) error {
+	return withSetting(ctx, db, "app.platform_admin", "on", fn)
 }
 
 func withSetting(ctx context.Context, db Beginner, name, value string, fn func(tx pgx.Tx) error) error {

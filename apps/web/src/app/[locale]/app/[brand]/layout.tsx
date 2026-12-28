@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AccountMenu } from "@/components/account-menu";
 import { NavLink } from "@/components/nav-link";
+import { SuspendedNotice } from "@/components/suspended-notice";
 import { getBrand, getMe } from "@/lib/brand";
 
 export default async function BrandLayout({ children, params }: LayoutProps<"/[locale]/app/[brand]">) {
@@ -50,6 +51,7 @@ export default async function BrandLayout({ children, params }: LayoutProps<"/[l
           ))}
         </nav>
       </header>
+      {brand.suspended && <SuspendedNotice />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </div>
   );

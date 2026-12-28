@@ -18,7 +18,7 @@ VALUES ($1, $2, $3, $4, $5)
 
 type CreateAuditLogParams struct {
 	BrandID       uuid.UUID
-	ActorMemberID uuid.UUID
+	ActorMemberID *uuid.UUID
 	ActorName     string
 	Action        string
 	Detail        []byte

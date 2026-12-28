@@ -77,4 +77,4 @@ ON CONFLICT (brand_id, location_id, menu_item_id)
 DO UPDATE SET availability = EXCLUDED.availability, updated_at = now();
 
 -- name: FindPublicBrand :one
-SELECT id, slug, name FROM public_brands WHERE slug = @slug;
+SELECT id, slug, name, suspended FROM public_brands WHERE slug = @slug;

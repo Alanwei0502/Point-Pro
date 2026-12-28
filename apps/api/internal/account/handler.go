@@ -45,5 +45,5 @@ func (h *Handler) GetMe(ctx context.Context, _ apigen.GetMeRequestObject) (apige
 			DisplayName: r.DisplayName,
 		})
 	}
-	return apigen.GetMe200JSONResponse{Memberships: memberships}, nil
+	return apigen.GetMe200JSONResponse{Memberships: memberships, PlatformAdmin: id.InGroup(auth.PlatformAdmins)}, nil
 }

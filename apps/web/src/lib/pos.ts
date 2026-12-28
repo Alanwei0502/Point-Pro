@@ -26,7 +26,7 @@ export async function getTerminal() {
   if (!device || !operator) {
     redirect("/pos");
   }
-  return { brand: device.brand, location: device.location, operator };
+  return { brand: device.brand, location: device.location, suspended: device.suspended, operator };
 }
 
 async function valid<T>(request: Promise<Parameters<typeof unwrap<T>>[0]>): Promise<T | undefined> {
