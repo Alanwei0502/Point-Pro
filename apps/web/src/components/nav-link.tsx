@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -19,7 +19,13 @@ export function NavLink({ href, segment, children }: { href: string; segment: st
         active ? "bg-muted font-medium" : "text-muted-foreground",
       )}
     >
-      {children}
+      <NavLabel>{children}</NavLabel>
     </Link>
   );
+}
+
+// 點下去到換頁之間讓文字閃動，知道有按到。要放在 <Link> 裡面才讀得到狀態。
+function NavLabel({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus();
+  return <span className={cn(pending && "animate-pulse")}>{children}</span>;
 }

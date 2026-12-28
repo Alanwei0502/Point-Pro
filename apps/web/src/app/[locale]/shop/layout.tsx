@@ -1,7 +1,7 @@
-import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 // 顧客頁面。內容依網址上的品牌決定，而且要反映最新的供應狀態，所以在請求時才產生。
@@ -18,7 +18,10 @@ export default function ShopLayout({ children }: LayoutProps<"/[locale]/shop">) 
   );
 }
 
-async function Loading() {
-  const t = await getTranslations("Common");
-  return <p className="p-8 text-sm text-muted-foreground">{t("loading")}</p>;
+function Loading() {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
+      <PageSkeleton />
+    </div>
+  );
 }

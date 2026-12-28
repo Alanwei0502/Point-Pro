@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: { default: "Point Pro", template: "%s · Point Pro" } };
 
@@ -10,7 +11,10 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]/app">) {
   return <Suspense fallback={<Loading />}>{children}</Suspense>;
 }
 
-async function Loading() {
-  const t = await getTranslations("Common");
-  return <p className="p-8 text-sm text-muted-foreground">{t("loading")}</p>;
+function Loading() {
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8">
+      <PageSkeleton />
+    </div>
+  );
 }
