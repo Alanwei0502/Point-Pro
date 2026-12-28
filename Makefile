@@ -15,15 +15,15 @@ SQLC_IMAGE := sqlc/sqlc:1.31.1
 # 版本要和 .github/workflows/ci.yml 裡 golangci-lint-action 的 version 一致，本機與 CI 的結果才相同。
 GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
 
-# 每個 Terraform root module 一個目錄；S0-7 加上 infra/prod。
-TF_DIRS := infra/bootstrap
+# 每個 Terraform root module 一個目錄，各有自己的 state。
+TF_DIRS := infra/bootstrap infra/persistent infra/prod
 
 # docker-compose.yml 用主機的 uid / gid 執行 api 與 web 容器，
 # 容器寫進原始碼目錄的檔案才會是自己的（Linux 主機上才有差別）。
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new
+.PHONY: help dev down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate migrate-new infra-up infra-check infra-down
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -101,3 +101,20 @@ migrate: ## 對本機資料庫套用所有尚未執行的 migration（goose；ma
 
 migrate-new: ## 新增一個 migration 檔，例如 make migrate-new name=add_menu_items
 	cd $(API_DIR) && go run ./cmd/migrate create '$(name)'
+
+# 以下三個會操作 AWS，在 CloudShell 執行（見 infra/README.md），不在自己的電腦上跑。
+# apply 與 destroy 都會先列出變更，輸入 yes 才會執行。
+infra-up: ## 建立正式環境（VPC、EC2、RDS），開始按小時計費；在 CloudShell 執行
+	terraform -chdir=infra/prod init -input=false
+	terraform -chdir=infra/prod apply
+	@echo
+	@echo "💰 開始計費，每小時約 US\$$0.05。make infra-check 檢查環境，用完執行 make infra-down"
+
+infra-check: ## 檢查正式環境：SSM、Docker、EC2 連到 RDS；在 CloudShell 執行
+	infra/prod/check.sh
+
+infra-down: ## 拆掉正式環境，停止計費，資料庫的資料會一起刪除；在 CloudShell 執行
+	terraform -chdir=infra/prod init -input=false
+	terraform -chdir=infra/prod destroy
+	@echo
+	@echo "✅ 按小時計費的資源都拆掉了（映像檔與 bootstrap 會保留）"

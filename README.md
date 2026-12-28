@@ -34,6 +34,7 @@ make help
 | `make migrate` | 對本機資料庫套用 migration（在 api 容器裡執行；`make dev` 會自動執行） |
 | `make migrate-new name=...` | 新增一個 migration 檔 |
 | `make run-api` / `make run-web` | 不透過 Docker，直接在本機執行 Go API（:8080）或 Next.js（:3000） |
+| `make infra-up` / `infra-check` / `infra-down` | 建立、檢查、拆掉 AWS 正式環境；在 CloudShell 執行，建立後按小時計費（見 [`infra/README.md`](infra/README.md)） |
 
 ### 本機開發環境（`make dev`）
 

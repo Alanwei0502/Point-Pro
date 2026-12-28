@@ -51,7 +51,8 @@ Terraform 在 AWS CloudShell 執行（瀏覽器裡的 Linux 終端機）。它�
    mkdir -p /tmp/tf && cd /tmp/tf
    curl -fsSO $U/$F && curl -fsSO $U/terraform_${V}_SHA256SUMS
    grep $F terraform_${V}_SHA256SUMS | sha256sum -c && unzip -oq $F   # 要看到 OK
-   export PATH=/tmp/tf:$PATH TF_DATA_DIR=/tmp/tfdata
+   mkdir -p /tmp/tfplugins
+   export PATH=/tmp/tf:$PATH TF_PLUGIN_CACHE_DIR=/tmp/tfplugins
    ```
 
 5. 確認身分：
@@ -65,7 +66,7 @@ CloudShell 的檔案放哪裡有差別：
 | 位置 | 保留多久 | 放什麼 |
 |---|---|---|
 | `~`（1 GB） | 會保留；連續 120 天沒使用會被清除 | 程式碼、`terraform.tfvars` |
-| `/tmp` | 工作階段結束就清空 | Terraform 執行檔、provider（`TF_DATA_DIR`） |
+| `/tmp` | 工作階段結束就清空 | Terraform 執行檔、provider（`TF_PLUGIN_CACHE_DIR`，三個 Terraform 目錄共用一份） |
 
 閒置約 20–30 分鐘工作階段就會中斷，所以 `apply` 執行時不要離開。
 
