@@ -559,15 +559,38 @@
         "text": "Every feature. Billed monthly, cancel any time."
       }
     },
-    "preview": {
-      "orders": "Orders to serve",
-      "new": "Just now",
-      "table": "Table A1",
-      "item1": "Beef noodles × 1",
-      "note1": "Extra noodles",
-      "item2": "Black tea × 2",
-      "note2": "Less ice",
-      "submit": "Send order"
+    "demo": {
+      "play": "Play demo",
+      "pause": "Pause demo",
+      "stepsLabel": "Demo steps",
+      "steps": {
+        "seat": "Seat",
+        "order": "Order",
+        "serve": "Serve",
+        "pay": "Checkout"
+      },
+      "place": "Gangdu Stir-Fry, Zhongshan",
+      "staff": "Mei",
+      "kitchen": "Kitchen",
+      "counter": "Counter",
+      "restroom": "Restroom",
+      "items": {
+        "beef": "Shacha beef",
+        "chicken": "Three-cup chicken",
+        "clams": "Stir-fried clams",
+        "cabbage": "Stir-fried cabbage",
+        "rice": "Rice"
+      },
+      "mild": "Mild"
+    },
+    "kitchen": {
+      "title": "The kitchen sees what has gone out",
+      "text": "An order reaches the kitchen screen the moment a guest sends it. Cooks see how many of each dish have been served and how many are left, and a finished order clears itself. No paper tickets to match, no need to ask the floor.",
+      "events": {
+        "new": "{table}: new order #{number}",
+        "served": "{table}: {item}, served {served}/{ordered}",
+        "done": "#{number} all served"
+      }
     },
     "footer": "Point Pro is a portfolio project. The source code is on"
   },

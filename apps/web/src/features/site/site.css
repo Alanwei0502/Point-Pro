@@ -1,0 +1,432 @@
+/* 產品首頁的動畫。只有首頁載入這個檔案。 */
+
+.site {
+  /* 首頁的強調色，只用在「剛剛發生的事」：新訂單、手指按下、目前的步驟。 */
+  --spark: oklch(0.62 0.21 33);
+  --spark-foreground: oklch(1 0 0);
+}
+.dark .site,
+.site .dark {
+  --spark: oklch(0.71 0.18 38);
+  --spark-foreground: oklch(0.16 0 0);
+}
+
+/* ---- 進場 ---- */
+
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+.rise {
+  animation: site-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) backwards;
+}
+
+@keyframes tablet-in {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) translateY(4rem) rotateX(18deg) scale(0.94);
+  }
+}
+.tablet-in {
+  animation: tablet-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards;
+}
+
+/* 跟著捲動出現。不支援的瀏覽器直接顯示內容。 */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: site-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+/* ---- 示範的裝置 ---- */
+
+.demo-device {
+  container-type: inline-size;
+  /* 只是圖。手、手機與進場中的平板會超出邊界，不能擋住下面的步驟按鈕。 */
+  pointer-events: none;
+}
+/* 畫面固定用 --w 的寬度排版，再依實際寬度等比縮放：
+   Tailwind 的間距、字級、圓角都由這些變數算出來，改成跟著容器寬度就好。 */
+.demo-device > * {
+  --w: 390;
+  --u: calc(100cqw / var(--w));
+  --spacing: calc(var(--u) * 4);
+  --text-xs: calc(var(--u) * 12);
+  --text-sm: calc(var(--u) * 14);
+  --text-base: calc(var(--u) * 16);
+  --text-lg: calc(var(--u) * 18);
+  --text-2xl: calc(var(--u) * 24);
+  --text-3xl: calc(var(--u) * 30);
+  --radius: calc(var(--u) * 10);
+}
+
+/* 接下來要操作的桌子。 */
+.demo-focus {
+  box-shadow:
+    0 0 0 calc(var(--u) * 3) var(--spark),
+    0 0 0 calc(var(--u) * 8) color-mix(in oklch, var(--spark) 25%, transparent);
+}
+
+@keyframes demo-overlay {
+  from {
+    opacity: 0;
+  }
+}
+.demo-overlay {
+  animation: demo-overlay 200ms ease-out;
+}
+
+@keyframes demo-dialog {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+.demo-dialog {
+  animation: demo-dialog 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes demo-arrive {
+  0% {
+    opacity: 0;
+    translate: 0 calc(var(--u) * 24);
+    scale: 0.96;
+    box-shadow: 0 0 0 0 var(--spark);
+  }
+  45% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    box-shadow: 0 0 0 calc(var(--u) * 3) var(--spark);
+  }
+  100% {
+    box-shadow: 0 0 0 calc(var(--u) * 14) transparent;
+  }
+}
+.demo-arrive {
+  border-radius: var(--radius);
+  animation: demo-arrive 1000ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes demo-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.demo-caret {
+  width: 1px;
+  height: 1.2em;
+  margin-left: 1px;
+  background: currentColor;
+  animation: demo-caret 900ms steps(1) infinite;
+}
+
+/* 手的定位點是指尖。移動時間和 tablet-demo.tsx 的 REACH 相同。 */
+.demo-hand {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transition:
+    left 620ms cubic-bezier(0.5, 0, 0.15, 1),
+    top 620ms cubic-bezier(0.5, 0, 0.15, 1),
+    opacity 300ms;
+}
+.demo-hand-art {
+  --size: calc(var(--u) * 104);
+  position: absolute;
+  width: var(--size);
+  /* 指尖在 viewBox 的 (41, 7)，寬 150。 */
+  left: calc(var(--size) * -41 / 150);
+  top: calc(var(--size) * -7 / 150);
+  transform-origin: calc(100% * 41 / 150) calc(100% * 7 / 330);
+  rotate: -24deg;
+  filter: drop-shadow(calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 8) rgb(0 0 0 / 0.22));
+  mask-image: linear-gradient(#000 78%, transparent);
+  transition: scale 160ms ease-out;
+}
+.demo-hand[data-pressed] .demo-hand-art {
+  scale: 0.93;
+}
+.demo-ripple {
+  position: absolute;
+  width: calc(var(--u) * 56);
+  height: calc(var(--u) * 56);
+  left: calc(var(--u) * -28);
+  top: calc(var(--u) * -28);
+  border-radius: 50%;
+  background: var(--spark);
+  opacity: 0;
+}
+@keyframes demo-ripple {
+  from {
+    opacity: 0.55;
+    scale: 0.2;
+  }
+  to {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+.demo-hand[data-pressed] .demo-ripple {
+  animation: demo-ripple 420ms ease-out;
+}
+
+.demo-phone {
+  position: absolute;
+  left: calc(var(--u) * 10);
+  bottom: calc(var(--u) * -14);
+  width: calc(var(--u) * 190);
+  opacity: 0;
+  translate: 0 35%;
+  rotate: -14deg;
+  transform-origin: bottom left;
+  transition:
+    opacity 300ms,
+    translate 650ms cubic-bezier(0.16, 1, 0.3, 1),
+    rotate 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.demo-phone[data-shown] {
+  opacity: 1;
+  translate: 0 0;
+  rotate: -5deg;
+}
+
+/* 剛上菜的品項閃一下。 */
+@keyframes demo-served {
+  from {
+    background: color-mix(in oklch, var(--spark) 45%, transparent);
+  }
+}
+.demo-served {
+  animation: demo-served 1400ms ease-out;
+}
+
+/* ---- 內場 ---- */
+
+.demo-slot {
+  position: absolute;
+  inset: 0 0 auto;
+  translate: 0 calc(var(--i) * var(--u) * 226);
+  transition: translate 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes demo-stamp {
+  from {
+    opacity: 0;
+    scale: 2;
+    rotate: -30deg;
+  }
+}
+.demo-stamp {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 72);
+  height: calc(var(--u) * 72);
+  border-radius: 50%;
+  background: var(--spark);
+  color: var(--spark-foreground);
+  animation: demo-stamp 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.demo-stamp > svg {
+  width: 60%;
+  height: 60%;
+}
+
+@keyframes demo-event {
+  from {
+    opacity: 0;
+    margin-top: -3.25rem;
+  }
+}
+@keyframes demo-latest {
+  from {
+    opacity: 0;
+    translate: -0.75rem 0;
+  }
+}
+.demo-latest {
+  animation: demo-latest 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.demo-event {
+  animation: demo-event 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.demo-event:not(:first-child) {
+  opacity: 0.55;
+  transition: opacity 450ms;
+}
+
+.demo-cook {
+  position: absolute;
+  --size: calc(var(--u) * 170);
+  width: var(--size);
+  left: calc(50% - var(--size) / 2);
+  bottom: calc(var(--u) * -92);
+  translate: calc(var(--look, 0) * var(--u) * 46) 0;
+  transition: translate 800ms cubic-bezier(0.5, 0, 0.15, 1);
+  mask-image: linear-gradient(#000 85%, transparent);
+}
+.cook-head {
+  transform-origin: 120px 160px;
+  rotate: calc(var(--look, 0) * 9deg);
+  transition: rotate 600ms cubic-bezier(0.5, 0, 0.15, 1);
+}
+
+@keyframes demo-steam {
+  from {
+    opacity: 0;
+    translate: 0 0;
+    scale: 0.6;
+  }
+  35% {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 0;
+    translate: calc(var(--u) * 26) calc(var(--u) * -210);
+    scale: 1.7;
+  }
+}
+.demo-steam {
+  position: absolute;
+  bottom: calc(var(--u) * -50);
+  left: 74%;
+  width: calc(var(--u) * 90);
+  height: calc(var(--u) * 120);
+  border-radius: 50%;
+  background: var(--foreground);
+  filter: blur(calc(var(--u) * 26));
+  opacity: 0;
+  pointer-events: none;
+  animation: demo-steam 5.4s ease-out infinite paused;
+}
+.demo-steam:nth-last-child(2) {
+  left: 82%;
+  animation-delay: -1.8s;
+}
+.demo-steam:last-child {
+  left: 68%;
+  animation-delay: -3.6s;
+}
+[data-running] .demo-steam {
+  animation-play-state: running;
+}
+/* 暫停時，畫面裡一直在動的東西也要停。 */
+.demo:not([data-running]) .demo-caret {
+  animation-play-state: paused;
+}
+
+/* ---- 功能的小插圖：.play 捲到時加上 data-seen 才開始 ---- */
+
+@keyframes art-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.12;
+  }
+}
+@keyframes art-grow {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes art-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes art-scan {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 6rem;
+  }
+  95% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes art-focus {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@keyframes art-travel {
+  from {
+    opacity: 1;
+    left: -0.4rem;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 0.4rem);
+  }
+}
+.art-draw {
+  stroke-dasharray: 1;
+}
+.art-grow {
+  transform-origin: left;
+}
+.art-scan,
+.art-travel {
+  opacity: 0;
+}
+[data-seen] .art-pop {
+  animation: art-pop 450ms cubic-bezier(0.3, 0.8, 0.3, 1) var(--d, 0ms) both;
+}
+[data-seen] .art-grow {
+  animation: art-grow 400ms ease-out var(--d, 0ms) both;
+}
+[data-seen] .art-draw {
+  animation: art-draw 550ms ease-in-out var(--d, 0ms) both;
+}
+[data-seen] .art-scan {
+  animation: art-scan 1600ms ease-in-out 300ms both;
+}
+[data-seen] .art-focus {
+  animation: art-focus 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+[data-seen] .art-travel {
+  animation: art-travel 800ms cubic-bezier(0.5, 0, 0.3, 1) 150ms both;
+}
+
+/* 裝置夠寬時是橫放的平板，窄的時候（手機）改成直放。斷點和元件裡的 @xl 相同。 */
+@container (min-width: 36rem) {
+  .demo-device > * {
+    --w: 832;
+  }
+  .demo-hand-art {
+    --size: calc(var(--u) * 128);
+  }
+  .demo-phone {
+    left: calc(var(--u) * -18);
+    bottom: calc(var(--u) * -22);
+    width: calc(var(--u) * 212);
+  }
+  .demo-cook {
+    --size: calc(var(--u) * 210);
+    bottom: calc(var(--u) * -64);
+  }
+  .demo-slot {
+    inset: 0 auto auto 0;
+    width: calc((100% - var(--spacing) * 6) / 3);
+    translate: calc(var(--i) * (100% + var(--spacing) * 3)) 0;
+  }
+}
