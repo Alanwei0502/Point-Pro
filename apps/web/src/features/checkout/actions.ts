@@ -6,9 +6,13 @@ import { redirect } from "next/navigation";
 import type { ActionState } from "@/lib/action-state";
 import { attempt, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
+import type { components } from "@/lib/api/schema";
 import { apiVia } from "@/lib/auth/via";
 
-const payment = (form: FormData) => ({ expectedTotal: Number(text(form, "total")) });
+const payment = (form: FormData) => ({
+  expectedTotal: Number(text(form, "total")),
+  method: text(form, "method") as components["schemas"]["CheckoutInput"]["method"],
+});
 const approval = (form: FormData) => ({ employeeNumber: text(form, "employeeNumber"), pin: text(form, "pin") });
 
 // 失敗也要重新讀取：可能是顧客剛剛加點，要顯示新的金額。

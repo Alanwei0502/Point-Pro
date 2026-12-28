@@ -1452,7 +1452,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ExpectedTotalInput"
+              $ref: "#/components/schemas/CheckoutInput"
       responses:
         "201":
           description: 已付清
@@ -1503,7 +1503,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ExpectedTotalInput"
+              $ref: "#/components/schemas/CheckoutInput"
       responses:
         "201":
           description: 已付清
@@ -3136,7 +3136,7 @@ components:
           maximum: 99
     PaymentMethod:
       type: string
-      enum: [cash, line_pay]
+      enum: [cash, line_pay, card]
     Bill:
       type: object
       required: [id, total, method, paidAt, tables, refunding]
@@ -3225,6 +3225,17 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+    CheckoutInput:
+      type: object
+      required: [expectedTotal, method]
+      properties:
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和目前的金額不同時會拒絕。
+        method:
+          type: string
+          enum: [cash, card]
+          description: 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
     ExpectedTotalInput:
       type: object
       required: [expectedTotal]

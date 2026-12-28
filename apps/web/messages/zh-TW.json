@@ -447,11 +447,15 @@
   },
   "PaymentMethod": {
     "cash": "現金",
-    "line_pay": "LINE Pay"
+    "line_pay": "LINE Pay",
+    "card": "信用卡"
   },
   "Checkout": {
     "checkout": "結帳",
+    "method": "付款方式",
     "cash": "現金結帳",
+    "card": "刷卡結帳",
+    "cardHint": "請先在刷卡機輸入 {total} 收款，成功後再按確認。這裡只記錄付款方式，不會連到刷卡機。",
     "received": "收到的金額",
     "receivedHint": "用來計算找零，可以不填。",
     "change": "找零 {change}",
@@ -471,7 +475,8 @@
     "refunding": "退款處理中",
     "refund": {
       "cash": "請先把錢退還給客人。",
-      "line_pay": "款項會自動退回客人的 LINE Pay。"
+      "line_pay": "款項會自動退回客人的 LINE Pay。",
+      "card": "請先在刷卡機上退刷，系統不會自動退款。"
     }
   },
   "Platform": {

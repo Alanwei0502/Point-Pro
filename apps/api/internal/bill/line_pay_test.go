@@ -101,7 +101,7 @@ func TestGuestPaysByLinePay(t *testing.T) {
 	}
 
 	day := f.bills(t)
-	if len(day.Bills) != 1 || day.Total != 60 || day.Bills[0].Method != apigen.LinePay || day.Bills[0].Cashier != nil {
+	if len(day.Bills) != 1 || day.Total != 60 || day.Bills[0].Method != apigen.PaymentMethodLinePay || day.Bills[0].Cashier != nil {
 		t.Fatalf("帳單不正確：%+v", day)
 	}
 	apitest.WantError(t, f.API, http.StatusConflict, "already_paid", f.post(v.visit+"/orders", f.order(1)))
