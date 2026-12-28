@@ -21,15 +21,66 @@
     "en": "English"
   },
   "AppHome": {
-    "title": "Point Pro back office",
     "logout": "Log out",
-    "loading": "Loading…",
-    "signedInAs": "Signed in as {email}",
-    "noBrand": "You are not a member of any brand yet."
+    "chooseBrand": "Choose a brand",
+    "newBrand": "Create another brand"
   },
   "Role": {
     "admin": "Admin",
     "manager": "Manager",
     "staff": "Staff"
+  },
+  "Common": {
+    "loading": "Loading…"
+  },
+  "Onboarding": {
+    "title": "Create your brand",
+    "subtitle": "You can add more locations later.",
+    "brand": "Brand",
+    "brandName": "Brand name",
+    "slug": "URL name",
+    "brandSlugHint": "3–30 lowercase letters, digits or hyphens. Guests will find you at name.{domain}. It cannot be changed later.",
+    "location": "First location",
+    "locationName": "Location name",
+    "locationSlugHint": "For example main or taipei. It appears in the location's URL and cannot be changed later.",
+    "you": "About you",
+    "displayName": "Your name",
+    "displayNameHint": "Shown to other members.",
+    "submit": "Create brand"
+  },
+  "Nav": {
+    "label": "Main",
+    "locations": "Locations",
+    "switchBrand": "Switch brand"
+  },
+  "Locations": {
+    "title": "Locations",
+    "add": "Add location",
+    "name": "Name",
+    "slug": "URL name",
+    "slugHint": "3–30 lowercase letters, digits or hyphens. It cannot be changed later.",
+    "rename": "Rename",
+    "save": "Save",
+    "empty": "You have not been assigned to a location yet. Ask an admin."
+  },
+  "LocationHome": {
+    "empty": "There is nothing to manage here yet."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The address may be wrong, or you may not have access."
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "description": "Please try again in a moment.",
+    "retry": "Try again"
+  },
+  "Errors": {
+    "internal": "Something went wrong. Please try again.",
+    "invalid_request": "Some fields are not valid. Please check them and try again.",
+    "not_found": "Not found. It may have been removed.",
+    "forbidden": "You do not have permission to do this.",
+    "slug_taken": "This URL name is already in use.",
+    "slug_reserved": "This URL name is reserved. Please choose another."
   }
 }

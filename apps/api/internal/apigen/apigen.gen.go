@@ -16,6 +16,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/oapi-codegen/runtime"
 )
 
@@ -55,6 +56,24 @@ func (e MemberRole) Valid() bool {
 	}
 }
 
+// Brand defines model for Brand.
+type Brand struct {
+	// DisplayName 登入的人在這個品牌的顯示名稱。
+	DisplayName string     `json:"displayName"`
+	Locations   []Location `json:"locations"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+
+	// Role admin 是管理者、manager 是店長、staff 是店員。
+	Role MemberRole `json:"role"`
+
+	// Slug 網址代稱：小寫英文、數字與連字號。
+	//
+	// Example: sushi-go
+	Slug Slug `json:"slug"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	// Code Example: not_found
@@ -82,6 +101,23 @@ type Health struct {
 // Example: ok
 type HealthStatus string
 
+// Location defines model for Location.
+type Location struct {
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+
+	// Slug 網址代稱：小寫英文、數字與連字號。
+	//
+	// Example: sushi-go
+	Slug Slug `json:"slug"`
+}
+
+// LocationUpdate defines model for LocationUpdate.
+type LocationUpdate struct {
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+}
+
 // Me defines model for Me.
 type Me struct {
 	Memberships []Membership `json:"memberships"`
@@ -105,8 +141,58 @@ type Membership struct {
 	Role MemberRole `json:"role"`
 }
 
+// Name 顯示名稱，不能只有空白。
+type Name = string
+
+// NewBrand defines model for NewBrand.
+type NewBrand struct {
+	// DisplayName 顯示名稱，不能只有空白。
+	DisplayName Name     `json:"displayName"`
+	Location    Location `json:"location"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+
+	// Slug 網址代稱：小寫英文、數字與連字號。
+	//
+	// Example: sushi-go
+	Slug Slug `json:"slug"`
+}
+
+// Slug 網址代稱：小寫英文、數字與連字號。
+//
+// Example: sushi-go
+type Slug = string
+
+// BrandSlug defines model for BrandSlug.
+type BrandSlug = string
+
+// LocationSlug defines model for LocationSlug.
+type LocationSlug = string
+
+// CreateBrandJSONRequestBody defines body for CreateBrand for application/json ContentType.
+type CreateBrandJSONRequestBody = NewBrand
+
+// CreateLocationJSONRequestBody defines body for CreateLocation for application/json ContentType.
+type CreateLocationJSONRequestBody = Location
+
+// UpdateLocationJSONRequestBody defines body for UpdateLocation for application/json ContentType.
+type UpdateLocationJSONRequestBody = LocationUpdate
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// CreateBrand 開店：建立品牌與第一家門市
+	// (POST /brands)
+	CreateBrand(c *gin.Context)
+	// GetBrand 品牌、自己的身分與能存取的門市
+	// (GET /brands/{brand})
+	GetBrand(c *gin.Context, brand BrandSlug)
+	// CreateLocation 新增門市（管理者）
+	// (POST /brands/{brand}/locations)
+	CreateLocation(c *gin.Context, brand BrandSlug)
+	// UpdateLocation 修改門市名稱（管理者）
+	// (PATCH /brands/{brand}/locations/{location})
+	UpdateLocation(c *gin.Context, brand BrandSlug, location LocationSlug)
 	// GetHealthz 健康檢查
 	// (GET /healthz)
 	GetHealthz(c *gin.Context)
@@ -123,6 +209,103 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// CreateBrand operation middleware
+func (siw *ServerInterfaceWrapper) CreateBrand(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateBrand(c)
+}
+
+// GetBrand operation middleware
+func (siw *ServerInterfaceWrapper) GetBrand(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetBrand(c, brand)
+}
+
+// CreateLocation operation middleware
+func (siw *ServerInterfaceWrapper) CreateLocation(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateLocation(c, brand)
+}
+
+// UpdateLocation operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLocation(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "location" -------------
+	var location LocationSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateLocation(c, brand, location)
+}
 
 // GetHealthz operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthz(c *gin.Context) {
@@ -179,9 +362,166 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	router.GET(options.BaseURL+"/me", wrapper.GetMe)
+	router.POST(options.BaseURL+"/brands", wrapper.CreateBrand)
+	router.GET(options.BaseURL+"/brands/:brand", wrapper.GetBrand)
+	router.POST(options.BaseURL+"/brands/:brand/locations", wrapper.CreateLocation)
+	router.PATCH(options.BaseURL+"/brands/:brand/locations/:location", wrapper.UpdateLocation)
 }
 
 type ErrorJSONResponse Error
+
+type CreateBrandRequestObject struct {
+	Body *CreateBrandJSONRequestBody
+}
+
+type CreateBrandResponseObject interface {
+	VisitCreateBrandResponse(w http.ResponseWriter) error
+}
+
+type CreateBrand201Response struct {
+}
+
+func (response CreateBrand201Response) VisitCreateBrandResponse(w http.ResponseWriter) error {
+	w.WriteHeader(201)
+	return nil
+}
+
+type CreateBranddefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateBranddefaultJSONResponse) VisitCreateBrandResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBrandRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+}
+
+type GetBrandResponseObject interface {
+	VisitGetBrandResponse(w http.ResponseWriter) error
+}
+
+type GetBrand200JSONResponse Brand
+
+func (response GetBrand200JSONResponse) VisitGetBrandResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBranddefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetBranddefaultJSONResponse) VisitGetBrandResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocationRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Body  *CreateLocationJSONRequestBody
+}
+
+type CreateLocationResponseObject interface {
+	VisitCreateLocationResponse(w http.ResponseWriter) error
+}
+
+type CreateLocation201JSONResponse Location
+
+func (response CreateLocation201JSONResponse) VisitCreateLocationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateLocationdefaultJSONResponse) VisitCreateLocationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLocationRequestObject struct {
+	Brand    BrandSlug    `json:"brand"`
+	Location LocationSlug `json:"location"`
+	Body     *UpdateLocationJSONRequestBody
+}
+
+type UpdateLocationResponseObject interface {
+	VisitUpdateLocationResponse(w http.ResponseWriter) error
+}
+
+type UpdateLocation200JSONResponse Location
+
+func (response UpdateLocation200JSONResponse) VisitUpdateLocationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLocationdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateLocationdefaultJSONResponse) VisitUpdateLocationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetHealthzRequestObject struct {
 }
@@ -244,6 +584,18 @@ func (response GetMedefaultJSONResponse) VisitGetMeResponse(w http.ResponseWrite
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// CreateBrand 開店：建立品牌與第一家門市
+	// (POST /brands)
+	CreateBrand(ctx context.Context, request CreateBrandRequestObject) (CreateBrandResponseObject, error)
+	// GetBrand 品牌、自己的身分與能存取的門市
+	// (GET /brands/{brand})
+	GetBrand(ctx context.Context, request GetBrandRequestObject) (GetBrandResponseObject, error)
+	// CreateLocation 新增門市（管理者）
+	// (POST /brands/{brand}/locations)
+	CreateLocation(ctx context.Context, request CreateLocationRequestObject) (CreateLocationResponseObject, error)
+	// UpdateLocation 修改門市名稱（管理者）
+	// (PATCH /brands/{brand}/locations/{location})
+	UpdateLocation(ctx context.Context, request UpdateLocationRequestObject) (UpdateLocationResponseObject, error)
 	// GetHealthz 健康檢查
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
@@ -312,6 +664,163 @@ type strictHandler struct {
 	options     StrictGinServerOptions
 }
 
+// CreateBrand operation middleware
+func (sh *strictHandler) CreateBrand(ctx *gin.Context) {
+	var request CreateBrandRequestObject
+
+	var body CreateBrandJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateBrand(ctx, request.(CreateBrandRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateBrand")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateBrandResponseObject); ok {
+		if err := validResponse.VisitCreateBrandResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBrand operation middleware
+func (sh *strictHandler) GetBrand(ctx *gin.Context, brand BrandSlug) {
+	var request GetBrandRequestObject
+
+	request.Brand = brand
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetBrand(ctx, request.(GetBrandRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBrand")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetBrandResponseObject); ok {
+		if err := validResponse.VisitGetBrandResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateLocation operation middleware
+func (sh *strictHandler) CreateLocation(ctx *gin.Context, brand BrandSlug) {
+	var request CreateLocationRequestObject
+
+	request.Brand = brand
+
+	var body CreateLocationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateLocation(ctx, request.(CreateLocationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateLocation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateLocationResponseObject); ok {
+		if err := validResponse.VisitCreateLocationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLocation operation middleware
+func (sh *strictHandler) UpdateLocation(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
+	var request UpdateLocationRequestObject
+
+	request.Brand = brand
+	request.Location = location
+
+	var body UpdateLocationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateLocation(ctx, request.(UpdateLocationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLocation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateLocationResponseObject); ok {
+		if err := validResponse.VisitUpdateLocationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealthz operation middleware
 func (sh *strictHandler) GetHealthz(ctx *gin.Context) {
 	var request GetHealthzRequestObject
@@ -365,29 +874,40 @@ func (sh *strictHandler) GetMe(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"tFbdUttGFH4VzbaXArvNTcZ3TH+StEPLJJ3pBfGUjb3YCpZWldZMaMYzwjVgYxxoQ0iNnRBDoA5QHHAz",
-	"gGx4Gby78pVfobOS8Q+G5qa98mq955zvfGfPd/YpCGFVxxrSiAkCT4GBTB1rJnI/vjIMbIhFCGsEaUQs",
-	"oa7HlBAkCtZ8j02siT0zFEUqFKtPDTQJAuATX9erz/vX9HneEomEDMLIDBmKLpyAAKBvD9mLlxdWkmZy",
-	"fK/CV8vSRAiH0YRE3+fYQoam39OVlLP7mldrfD3llBfZbKVVX5pQkWnCiDi3vMs/7DTXsjxfd6w5Xsxe",
-	"WEkgIrWD92WjG1hHBlG8JEUk8YueQFWPIRAAGiY/TeK4FgYyIDO62DKJoWgRkJBBO2a/xSMDamFJw0S6",
-	"wS4hAwP9HFcMFAaBcS9m11ewcx4/eoxCRMS5i2CMRAfhmgSSuLvqJ5EXDmgmRws2PVinhdc0WZXwVKte",
-	"aJxm6fkSe7bdOFl0qgtsLU/tPZZPtupLdLlCF9/QuW1eOGmcv2LFHM3m+XqKZy025zIoA6TFVYEYTwmU",
-	"3Yzx1ECSMngyJI4PTUNDg6qAO95O44EL+vtvQTAhg2lkmArWBlNgf23RYpluHDulJQEjk2bF/VY9TWs2",
-	"Pztg+SSrluncdqu+xIr77N2GV2+etKUwmm7VM23EHYxhNP3RSrTp7KK6rhajaLAOKlIfIcOMKrr7qRCk",
-	"mh/rgNGODUh0wkDDgDMDuHrdXw9J/H8fx9AgjzCsKprE/qjwgxJfmXesuQtrVoUajCBDbFP7ZfPF8YU1",
-	"axI4Odneoc9L/RV3vYhL6hkCGbjHQXCA0ks0bmIDRLm98R1Ur7QM3TqjyydOtX5dk7k2D2LxSL+NGTej",
-	"ylAEX2cSVkw9BmcuA/Uz0rTy1Mo2bJsWy867I/p8lmfEFWuWKvytTVdyvHzoZT/g12hT/PG6usW4Wsdu",
-	"JnIPE223/agHyyz0C4XihkJmHohQbUIRNJAxEifR7tfX2FAhAQHwzY8/gKv6+gWOaArBkmiW9ZQEQyFk",
-	"mhLBU0jzknbzcHXMddalIUqI7im2ok3iQV7HsKIRaczAEj1f4nsVaWTsnsTXU3T7N/536sJKNq18o3bG",
-	"dldZKS3u2WqlcWKJ3i5u0MpO43ye2Sutenrky/tDfr//VqueadXXH2ps9dR1xfJJOpdmq6dNK+9slYRm",
-	"zec8gZAmVDiFpAjSJqTmQo6tveerm3x1Q7qDpUYt23y16aQXvIFCX2dpevvCSj4U95koJIb6sI+M3esR",
-	"gADwD3827Be1xzrSoK6AALg17B++BWSgQxJ1i+CLusL2i1hHELlGjz/sOEdvnHqGnladUonmyxfWbPPX",
-	"Mj87cuaqrLjvpBd4YYs9+5Nv2s5uzqOunKX2siBqZUeo4clJczbbOCt6ZRJd5Q7ee2EQAHcQudvGIPeP",
-	"7c/9/v9saHshrpvabn16MHrXNa6q0JgR/T27Te1jtrvJNrYF6zDizgNzxiRIBUFx2KeiG+mjmYJTrtH5",
-	"RcFaMsWOfhdTYC/L0mvezGrUao2zF51Obti29yLoyOaEq4DvbL6euoG+UfR/MjeKrmON52ti4LqAXdlC",
-	"kzAeIzc566DrvJ66kgAC4/1iMB5MBHtL0BuLHu6ztTp9vtuwCx5pPUWBoRCOa0RUxfVviF5w3V8Z0D1j",
-	"F8ggbsTaGhHw+WI4BGNRbJLAbf9tP0gEO+4HOqNa4x8OvUcGkIHmKvblxUjIT/+FMWdhlx4fijeg+5Lp",
-	"Wl9mkAgm/hkA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
