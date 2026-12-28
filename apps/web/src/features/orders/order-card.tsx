@@ -3,11 +3,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
-import { checkoutOrder } from "@/features/checkout/actions";
+import { checkoutOrder, payOrderByLinePay } from "@/features/checkout/actions";
 import { CashDialog } from "@/features/checkout/cash-dialog";
 import type { components } from "@/lib/api/schema";
 import { clockFormat } from "@/lib/date";
+import { twd } from "@/lib/money";
 
 import { cancelItem, setItemServed } from "./actions";
 import { OrderItemText } from "./order-item-text";
@@ -17,11 +19,14 @@ type Props = {
   location: string;
   timeZone: string;
   order: components["schemas"]["Order"];
+  // 外帶訂單可以用 LINE Pay。內用由顧客在自己的點餐頁付款。
+  linePay?: boolean;
 };
 
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
-export function OrderCard({ brand, location, timeZone, order }: Props) {
+export function OrderCard({ brand, location, timeZone, order, linePay }: Props) {
   const t = useTranslations("Orders");
+  const pay = useTranslations("Checkout");
   const format = useFormatter();
   const where = order.customerName ? t("takeout", { name: order.customerName }) : order.tables.join("、");
 
@@ -97,17 +102,28 @@ export function OrderCard({ brand, location, timeZone, order }: Props) {
         })}
       </ul>
       {order.customerName && (
-        <footer className="flex items-center justify-end border-t p-3">
+        <footer className="flex items-center justify-end gap-2 border-t p-3">
           {order.paid ? (
             <Badge variant="secondary">{t("paid")}</Badge>
           ) : (
             total > 0 && (
-              <CashDialog
-                key={total}
-                total={total}
-                triggerProps={{ variant: "outline" }}
-                action={checkoutOrder.bind(null, brand, location, order.id)}
-              />
+              <>
+                {linePay && (
+                  <QrDialog
+                    key={`line-pay-${total}`}
+                    trigger={pay("linePay")}
+                    title={pay("linePayTitle", { total: format.number(total, twd) })}
+                    hint={pay("linePayHint")}
+                    action={payOrderByLinePay.bind(null, brand, location, order.id, total)}
+                  />
+                )}
+                <CashDialog
+                  key={total}
+                  total={total}
+                  triggerProps={{ variant: "outline" }}
+                  action={checkoutOrder.bind(null, brand, location, order.id)}
+                />
+              </>
             )
           )}
         </footer>

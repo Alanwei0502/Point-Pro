@@ -1355,6 +1355,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/line-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 查看門市的 LINE Pay 設定 */
+        get: operations["getLinePay"];
+        /**
+         * 設定門市的 LINE Pay 商家帳戶
+         * @description channel secret 加密後儲存，之後不能再讀取。
+         */
+        put: operations["setLinePay"];
+        post?: never;
+        /**
+         * 停止使用 LINE Pay
+         * @description 之前的付款仍然可以退款。
+         */
+        delete: operations["removeLinePay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/orders/{order}/line-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 外帶訂單用 LINE Pay 付款
+         * @description 回傳付款網址，讓顧客掃描。
+         */
+        post: operations["payOrderByLinePay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visits/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 顧客用 LINE Pay 付款 */
+        post: operations["payVisitByLinePay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 查看付款結果 */
+        post: operations["lookupPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客授權後完成付款
+         * @description 可以重複呼叫，只會扣款一次。
+         */
+        post: operations["confirmPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1869,6 +1979,8 @@ export interface components {
             token: string;
         };
         GuestVisit: {
+            /** @description 可以用 LINE Pay 付款。 */
+            linePay: boolean;
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
             paid: boolean;
             brand: components["schemas"]["Location"];
@@ -1926,18 +2038,16 @@ export interface components {
             quantity: number;
         };
         /** @enum {string} */
-        PaymentMethod: "cash";
-        CheckoutInput: {
-            method: components["schemas"]["PaymentMethod"];
-            /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
-            expectedTotal: number;
-        };
+        PaymentMethod: "cash" | "line_pay";
         Bill: {
             /** Format: uuid */
             id: string;
             total: number;
             method: components["schemas"]["PaymentMethod"];
-            cashier: string;
+            /** @description 收款的成員；顧客自己用手機付款時沒有。 */
+            cashier?: string;
+            /** @description 已作廢，LINE Pay 退款還在處理。 */
+            refunding: boolean;
             /** Format: date-time */
             paidAt: string;
             tables: string[];
@@ -1965,6 +2075,39 @@ export interface components {
         };
         SuspensionInput: {
             suspended: boolean;
+        };
+        LinePaySettings: {
+            enabled: boolean;
+            channelId?: string;
+        };
+        LinePayInput: {
+            channelId: string;
+            channelSecret: string;
+        };
+        ExpectedTotalInput: {
+            /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
+            expectedTotal: number;
+        };
+        GuestPayInput: {
+            token: string;
+            expectedTotal: number;
+        };
+        PaymentLink: {
+            url: string;
+        };
+        PaymentToken: {
+            token: string;
+        };
+        /**
+         * @description pending 等待授權、confirming 正在確認結果、failed 沒有扣款。
+         * @enum {string}
+         */
+        LinePaymentStatus: "pending" | "confirming" | "paid" | "failed" | "refunding" | "refunded";
+        GuestPayment: {
+            brandName: string;
+            locationName: string;
+            total: number;
+            status: components["schemas"]["LinePaymentStatus"];
         };
         Membership: {
             /** @example sushi-go */
@@ -3786,7 +3929,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CheckoutInput"];
+                "application/json": components["schemas"]["ExpectedTotalInput"];
             };
         };
         responses: {
@@ -3846,7 +3989,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CheckoutInput"];
+                "application/json": components["schemas"]["ExpectedTotalInput"];
             };
         };
         responses: {
@@ -3988,6 +4131,190 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getLinePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinePaySettings"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setLinePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinePayInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removeLinePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    payOrderByLinePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedTotalInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    payVisitByLinePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestPayInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    lookupPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentToken"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPayment"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentToken"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPayment"];
+                };
             };
             default: components["responses"]["Error"];
         };

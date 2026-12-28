@@ -1,8 +1,12 @@
--- name: HasLiveBill :one
+-- name: GetPaymentState :one
+-- paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
 SELECT EXISTS (
     SELECT 1 FROM bills
     WHERE voided_at IS NULL AND (visit_id = sqlc.narg(visit_id)::uuid OR order_id = sqlc.narg(order_id)::uuid)
-);
+) AS paid, EXISTS (
+    SELECT 1 FROM line_payments
+    WHERE status = 'confirming' AND (visit_id = sqlc.narg(visit_id)::uuid OR order_id = sqlc.narg(order_id)::uuid)
+) AS confirming;
 
 -- name: CreateBill :one
 INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier)
@@ -10,7 +14,8 @@ VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @method, @cashier
 RETURNING id;
 
 -- name: ListBills :many
-SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at, o.number AS order_number, o.customer_name,
+SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
+       COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -19,6 +24,7 @@ SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at, o.number AS o
        )::text[] AS table_names
 FROM bills b
 LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
+LEFT JOIN line_payments p ON p.bill_id = b.id
 WHERE b.location_id = @location_id AND b.paid_at >= @from_time AND b.paid_at < @until_time
 ORDER BY b.paid_at DESC, b.id DESC;
 

@@ -137,7 +137,7 @@ func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestOb
 		if err != nil {
 			return err
 		}
-		if err := requireUnpaid(ctx, q, item.VisitID, &item.OrderID); err != nil {
+		if err := RequireUnpaid(ctx, q, item.VisitID, &item.OrderID); err != nil {
 			return err
 		}
 		if req.Body.Quantity > int(item.Quantity-item.CancelledQuantity-item.ServedQuantity) {

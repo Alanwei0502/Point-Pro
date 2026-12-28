@@ -56,6 +56,52 @@ func (ns NullItemAvailability) Value() (driver.Value, error) {
 	return string(ns.ItemAvailability), nil
 }
 
+type LinePaymentStatus string
+
+const (
+	LinePaymentStatusPending    LinePaymentStatus = "pending"
+	LinePaymentStatusConfirming LinePaymentStatus = "confirming"
+	LinePaymentStatusPaid       LinePaymentStatus = "paid"
+	LinePaymentStatusFailed     LinePaymentStatus = "failed"
+	LinePaymentStatusRefunding  LinePaymentStatus = "refunding"
+	LinePaymentStatusRefunded   LinePaymentStatus = "refunded"
+)
+
+func (e *LinePaymentStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = LinePaymentStatus(s)
+	case string:
+		*e = LinePaymentStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for LinePaymentStatus: %T", src)
+	}
+	return nil
+}
+
+type NullLinePaymentStatus struct {
+	LinePaymentStatus LinePaymentStatus
+	Valid             bool // Valid is true if LinePaymentStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullLinePaymentStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.LinePaymentStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.LinePaymentStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullLinePaymentStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.LinePaymentStatus), nil
+}
+
 type MemberRole string
 
 const (
@@ -102,7 +148,8 @@ func (ns NullMemberRole) Value() (driver.Value, error) {
 type PaymentMethod string
 
 const (
-	PaymentMethodCash PaymentMethod = "cash"
+	PaymentMethodCash    PaymentMethod = "cash"
+	PaymentMethodLinePay PaymentMethod = "line_pay"
 )
 
 func (e *PaymentMethod) Scan(src interface{}) error {
@@ -202,7 +249,7 @@ type Bill struct {
 	OrderID    *uuid.UUID
 	Total      int32
 	Method     PaymentMethod
-	Cashier    string
+	Cashier    *string
 	PaidAt     time.Time
 	VoidedAt   *time.Time
 }
@@ -256,6 +303,33 @@ type InvitationLocation struct {
 	BrandID      uuid.UUID
 	InvitationID uuid.UUID
 	LocationID   uuid.UUID
+}
+
+type LinePayAccount struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	ChannelID     string
+	ChannelSecret []byte
+	CreatedAt     time.Time
+	RemovedAt     *time.Time
+}
+
+type LinePayment struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	AccountID     uuid.UUID
+	VisitID       *uuid.UUID
+	OrderID       *uuid.UUID
+	BillID        *uuid.UUID
+	TokenHash     []byte
+	TransactionID int64
+	Total         int32
+	Cashier       *string
+	Status        LinePaymentStatus
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type Location struct {

@@ -199,6 +199,17 @@
 - 付款確認的冪等性與失敗處理
 - **完成後**：新版功能已涵蓋舊系統，刪除 `point-pro-be/`、`point-pro-fe/`
 
+**開工時的決定**（2026-12）：
+
+- **使用 LINE Pay Online API v4**。顧客在自己的點餐頁付款；外帶由門市裝置顯示 QR code 給顧客掃描。
+- **付款和帳單分開存**：帳單只在付清時成立，進行中的付款放在 `line_payments`，狀態是 `pending → confirming → paid`（或 `failed`），作廢帳單後是 `refunding → refunded`。
+- **扣款前再檢查一次金額**：LINE Pay 是顧客授權後由我們確認才扣款。授權期間如果又加點，或已經收了現金，就不確認，顧客不會被扣款。
+- **不在資料庫交易裡呼叫 LINE Pay**：先寫下 `confirming` 再呼叫，最久可能要等 45 秒，期間不能鎖住整家門市。
+- **逾時不當成失敗**：以 LINE Pay 記錄的狀態為準。查不到就維持 `confirming`，這段期間不能改訂單、收現金或離席，由背景工作每 30 秒處理一次。
+- **作廢帳單會自動全額退款**，失敗時持續重試；不做部分退款。
+- **門市的 channel secret 用 AES-256-GCM 加密**，金鑰是環境變數 `SECRET_KEY`（正式環境放在 SSM）。密文綁定門市，搬到別的門市就解不開。更換商家帳戶時保留舊的，之前的付款才退得了款。
+- **本機與測試用模擬的 LINE Pay**（`internal/devlinepay`），還沒有在 LINE Pay 的 sandbox 實測；申請 sandbox 帳號後把 `LINE_PAY_URL` 改成 `https://sandbox-api-pay.line.me` 就能測。
+
 ## 切片 9：可觀測性
 
 - 結構化 log（`slog`）、metrics、分散式 tracing（OpenTelemetry）、錯誤告警

@@ -25,7 +25,7 @@ type CreateBillParams struct {
 	OrderID    *uuid.UUID
 	Total      int32
 	Method     PaymentMethod
-	Cashier    string
+	Cashier    *string
 }
 
 func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error) {
@@ -43,27 +43,37 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 	return id, err
 }
 
-const hasLiveBill = `-- name: HasLiveBill :one
+const getPaymentState = `-- name: GetPaymentState :one
 SELECT EXISTS (
     SELECT 1 FROM bills
     WHERE voided_at IS NULL AND (visit_id = $1::uuid OR order_id = $2::uuid)
-)
+) AS paid, EXISTS (
+    SELECT 1 FROM line_payments
+    WHERE status = 'confirming' AND (visit_id = $1::uuid OR order_id = $2::uuid)
+) AS confirming
 `
 
-type HasLiveBillParams struct {
+type GetPaymentStateParams struct {
 	VisitID *uuid.UUID
 	OrderID *uuid.UUID
 }
 
-func (q *Queries) HasLiveBill(ctx context.Context, arg HasLiveBillParams) (bool, error) {
-	row := q.db.QueryRow(ctx, hasLiveBill, arg.VisitID, arg.OrderID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+type GetPaymentStateRow struct {
+	Paid       bool
+	Confirming bool
+}
+
+// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
+func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentState, arg.VisitID, arg.OrderID)
+	var i GetPaymentStateRow
+	err := row.Scan(&i.Paid, &i.Confirming)
+	return i, err
 }
 
 const listBills = `-- name: ListBills :many
-SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at, o.number AS order_number, o.customer_name,
+SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
+       COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -72,6 +82,7 @@ SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at, o.number AS o
        )::text[] AS table_names
 FROM bills b
 LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
+LEFT JOIN line_payments p ON p.bill_id = b.id
 WHERE b.location_id = $1 AND b.paid_at >= $2 AND b.paid_at < $3
 ORDER BY b.paid_at DESC, b.id DESC
 `
@@ -86,9 +97,10 @@ type ListBillsRow struct {
 	ID           uuid.UUID
 	Total        int32
 	Method       PaymentMethod
-	Cashier      string
+	Cashier      *string
 	PaidAt       time.Time
 	VoidedAt     *time.Time
+	Refunding    bool
 	OrderNumber  *int32
 	CustomerName *string
 	TableNames   []string
@@ -110,6 +122,7 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.Cashier,
 			&i.PaidAt,
 			&i.VoidedAt,
+			&i.Refunding,
 			&i.OrderNumber,
 			&i.CustomerName,
 			&i.TableNames,

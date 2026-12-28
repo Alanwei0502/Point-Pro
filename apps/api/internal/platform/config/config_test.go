@@ -14,6 +14,8 @@ var required = map[string]string{
 	"IMAGE_BASE_URL": "http://localhost:9090/images",
 	"MAIL_FROM":      "no-reply@example.com",
 	"SITE_URL":       "http://localhost",
+	"LINE_PAY_URL":   "http://localhost:8091",
+	"SECRET_KEY":     "test",
 }
 
 // fakeEnv 以 required 為底，再用 m 覆蓋。

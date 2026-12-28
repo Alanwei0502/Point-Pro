@@ -43,6 +43,11 @@ type Config struct {
 	// MailFrom 是寄件人。有設定 SMTPAddr 就用 SMTP（本機的 Mailpit），否則用 Amazon SES。
 	MailFrom string
 	SMTPAddr string
+
+	// LinePayURL 是 LINE Pay API 的網址，正式、sandbox 與本機的模擬服務不同。
+	LinePayURL string
+	// SecretKey 用來加密存進資料庫的密鑰，32 bytes 的 base64。遺失的話所有門市都要重新設定 LINE Pay。
+	SecretKey string
 }
 
 // Load 讀取環境變數並驗證；任何一項不合法就回傳錯誤，讓程式在啟動時就失敗，
@@ -86,6 +91,8 @@ func load(getenv func(string) string) (Config, error) {
 		"IMAGE_BUCKET":   &cfg.ImageBucket,
 		"IMAGE_BASE_URL": &cfg.ImageBaseURL,
 		"MAIL_FROM":      &cfg.MailFrom,
+		"LINE_PAY_URL":   &cfg.LinePayURL,
+		"SECRET_KEY":     &cfg.SecretKey,
 	} {
 		if *target = getenv(name); *target == "" {
 			return Config{}, fmt.Errorf("沒有設定 %s", name)
