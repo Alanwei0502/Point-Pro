@@ -227,9 +227,10 @@ erDiagram
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
 | `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`） |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
+| `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |
 | `location_menu_items` | 某門市的某道菜是售完還是不供應。沒有紀錄就是供應中 |
 | `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
-| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，四個都是空的代表還沒擺放 |
+| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，使用中的桌位一定有。新增、修改與移除都在儲存座位圖時一次完成 |
 | `floor_fixtures` | 座位圖上的櫃檯、門口等固定設施，只用來認方向。每次儲存座位圖都整批換新 |
 | `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間 |
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
@@ -495,13 +496,13 @@ const orders = await load(api.GET("/brands/{brand}/locations/{location}/orders",
 ```ts
 "use server";
 export async function placeOrder(token: string, _: ActionState, form: FormData) {
-  const state = await attempt(async () => {
+  return change(async () => {
     unwrap(await api.POST("/visits/orders", { body: { token, ...orderFrom(form) } }));
-  });
-  revalidatePath("/", "layout"); // 重新讀取畫面
-  return state;                  // 失敗時是 { error: "already_paid" }，由表單翻譯成訊息
+  }); // 失敗時是 { error: "already_paid" }，由表單翻譯成訊息
 }
 ```
+
+[`attempt.ts`](../apps/web/src/lib/api/attempt.ts) 有三種包裝，差別在什麼時候重新讀取畫面：`save` 是成功才讀，`change` 是失敗也讀（別人可能剛改過），`attempt` 都不讀。
 
 所以這個專案**沒有**用 Redux 或 React Query：伺服器資料每次都由伺服器產生，瀏覽器只保存購物車這種還沒送出的狀態。
 

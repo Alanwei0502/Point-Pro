@@ -1,24 +1,23 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
-import { attempt, text } from "@/lib/api/attempt";
+import { attempt, save, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
 import type { components } from "@/lib/api/schema";
 import { sessionApi } from "@/lib/auth/session";
+import type { OptionGroupContent } from "@/lib/option-groups";
 
 export async function createCategory(brand: string, _: ActionState, form: FormData): Promise<ActionState> {
   const api = await sessionApi();
-  return attempt(async () => {
+  return save(async () => {
     unwrap(
       await api.POST("/brands/{brand}/menu/categories", {
         params: { path: { brand } },
         body: { name: text(form, "name") },
       }),
     );
-    revalidatePath("/", "layout");
   });
 }
 
@@ -29,40 +28,37 @@ export async function renameCategory(
   form: FormData,
 ): Promise<ActionState> {
   const api = await sessionApi();
-  return attempt(async () => {
+  return save(async () => {
     unwrap(
       await api.PUT("/brands/{brand}/menu/categories/{category}", {
         params: { path: { brand, category } },
         body: { name: text(form, "name") },
       }),
     );
-    revalidatePath("/", "layout");
   });
 }
 
 export async function deleteCategory(brand: string, category: string): Promise<ActionState> {
   const api = await sessionApi();
-  return attempt(async () => {
+  return save(async () => {
     unwrap(
       await api.DELETE("/brands/{brand}/menu/categories/{category}", {
         params: { path: { brand, category } },
       }),
     );
-    revalidatePath("/", "layout");
   });
 }
 
 // categoryId 是 null 時調整分類的順序，否則調整該分類底下的餐點。
 export async function orderMenu(brand: string, categoryId: string | null, ids: string[]): Promise<ActionState> {
   const api = await sessionApi();
-  return attempt(async () => {
+  return save(async () => {
     unwrap(
       await api.PUT("/brands/{brand}/menu/order", {
         params: { path: { brand } },
         body: { categoryId: categoryId ?? undefined, ids },
       }),
     );
-    revalidatePath("/", "layout");
   });
 }
 
@@ -73,7 +69,7 @@ export async function saveItem(
   form: FormData,
 ): Promise<ActionState> {
   const api = await sessionApi();
-  return attempt(async () => {
+  return save(async () => {
     const body: components["schemas"]["MenuItemInput"] = {
       categoryId: text(form, "categoryId"),
       name: text(form, "name"),
@@ -90,16 +86,56 @@ export async function saveItem(
     } else {
       unwrap(await api.POST("/brands/{brand}/menu/items", { params: { path: { brand } }, body }));
     }
-    revalidatePath("/", "layout");
     redirect(`/${brand}/menu`);
   });
 }
 
 export async function deleteItem(brand: string, item: string): Promise<ActionState> {
   const api = await sessionApi();
-  return attempt(async () => {
+  return save(async () => {
     unwrap(await api.DELETE("/brands/{brand}/menu/items/{item}", { params: { path: { brand, item } } }));
-    revalidatePath("/", "layout");
+  });
+}
+
+export async function createPreset(brand: string, group: OptionGroupContent): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/menu/option-group-presets", { params: { path: { brand } }, body: group }),
+    );
+  });
+}
+
+// 和餐點的 optionGroups 一樣，巢狀資料用 JSON 傳，內容由 Go API 檢查。
+export async function savePreset(
+  brand: string,
+  preset: string | null,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const group: OptionGroupContent = JSON.parse(text(form, "group"));
+  if (!preset) {
+    return createPreset(brand, group);
+  }
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/menu/option-group-presets/{preset}", {
+        params: { path: { brand, preset } },
+        body: group,
+      }),
+    );
+  });
+}
+
+export async function deletePreset(brand: string, preset: string): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/menu/option-group-presets/{preset}", {
+        params: { path: { brand, preset } },
+      }),
+    );
   });
 }
 

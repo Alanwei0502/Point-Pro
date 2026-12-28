@@ -36,8 +36,8 @@ func setup(t *testing.T) fixture {
 		}})
 	}
 	apitest.Want[any](t, f.API, http.StatusNoContent, saveRules(everyDay("11:00", "21:00")))
-	f.table(t, "A1", 2)
-	f.table(t, "A2", 4)
+	f.AddTable(t, main, amy, "A1", 2)
+	f.AddTable(t, main, amy, "A2", 4)
 	return f
 }
 
@@ -53,13 +53,6 @@ func saveRules(hours []apigen.OpeningHours) apitest.Request {
 	return apitest.Request{Method: "PUT", Path: main + "/booking-rules", As: amy, Body: apigen.BookingRulesInput{
 		SlotMinutes: 30, DiningMinutes: 90, BookingDays: 30, Hours: hours,
 	}}
-}
-
-func (f fixture) table(t *testing.T, name string, capacity int) uuid.UUID {
-	t.Helper()
-	return apitest.Want[apigen.Created](t, f.API, http.StatusCreated, apitest.Request{
-		Method: "POST", Path: main + "/tables", As: amy, Body: apigen.TableInput{Name: name, Capacity: capacity},
-	}).Id
 }
 
 // tomorrow 是門市當地明天的 hour 點。
@@ -332,20 +325,6 @@ func TestBookingSetup(t *testing.T) {
 			t.Errorf("營業規則不正確：%+v", rules)
 		}
 		apitest.Want[any](t, f.API, http.StatusNoContent, saveRules(everyDay("11:00", "21:00")))
-	})
-
-	t.Run("桌號不能重複，有訂位的桌子不能移除", func(t *testing.T) {
-		id := f.table(t, "B1", 10)
-		path := main + "/tables/" + id.String()
-		apitest.WantError(t, f.API, http.StatusConflict, "table_name_taken", apitest.Request{
-			Method: "PUT", Path: path, As: amy, Body: apigen.TableInput{Name: "A1", Capacity: 10},
-		})
-		tok := f.book(t, tomorrow(t, 18, 0), 9)
-		apitest.WantError(t, f.API, http.StatusConflict, "table_in_use", apitest.Request{Method: "DELETE", Path: path, As: amy})
-		apitest.Want[any](t, f.API, http.StatusNoContent, withToken("cancel", tok))
-		apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "DELETE", Path: path, As: amy})
-		apitest.WantError(t, f.API, http.StatusNotFound, "not_found", apitest.Request{Method: "DELETE", Path: path, As: amy})
-		f.table(t, "B1", 4) // 移除之後可以重複使用桌號
 	})
 }
 

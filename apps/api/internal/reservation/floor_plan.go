@@ -3,6 +3,7 @@ package reservation
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -12,6 +13,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
 
 // GetFloorPlan 回傳座位圖的大小與固定設施。
@@ -44,19 +46,16 @@ func LoadFloorPlan(ctx context.Context, q *dbgen.Queries, l dbgen.Location) (api
 	return plan, nil
 }
 
-// Placement 是桌位在座位圖上的位置，還沒擺放時是 nil。
-func Placement(t dbgen.ListTablesRow) *apigen.TablePlacement {
-	// 資料庫的限制保證四個欄位同時有值或同時沒有。
-	if t.PlanX == nil {
-		return nil
-	}
-	return &apigen.TablePlacement{
+// Placement 是桌位在座位圖上的位置。
+func Placement(t dbgen.ListTablesRow) apigen.TablePlacement {
+	// 資料庫的限制保證使用中的桌位四個欄位都有值。
+	return apigen.TablePlacement{
 		X: int(*t.PlanX), Y: int(*t.PlanY), Width: int(*t.PlanWidth), Height: int(*t.PlanHeight),
 		Shape: apigen.TablePlacementShape(t.Shape),
 	}
 }
 
-// UpdateFloorPlan 儲存整張座位圖。
+// UpdateFloorPlan 儲存整張座位圖，包含新增、修改與移除桌位。
 func (h *Handler) UpdateFloorPlan(ctx context.Context, req apigen.UpdateFloorPlanRequestObject) (apigen.UpdateFloorPlanResponseObject, error) {
 	b := req.Body
 	if err := checkFloorPlan(*b); err != nil {
@@ -64,7 +63,8 @@ func (h *Handler) UpdateFloorPlan(ctx context.Context, req apigen.UpdateFloorPla
 	}
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
-		// 先更新門市這一列：兩個人同時儲存時，後面的人會等前面的 commit，不會混在一起。
+		// 先更新門市這一列，等於拿到和訂位、入座相同的鎖（LockLocation）：
+		// 兩個人同時儲存時不會混在一起，檢查之後、移除之前也不會有新的訂位分配到要移除的桌子。
 		if err := q.SetFloorSize(ctx, dbgen.SetFloorSizeParams{
 			ID: l.ID, FloorColumns: int32(b.Plan.Columns), FloorRows: int32(b.Plan.Rows),
 		}); err != nil {
@@ -81,18 +81,11 @@ func (h *Handler) UpdateFloorPlan(ctx context.Context, req apigen.UpdateFloorPla
 				return fmt.Errorf("儲存固定設施失敗：%w", err)
 			}
 		}
-		if err := q.ClearTablePlacements(ctx, l.ID); err != nil {
-			return fmt.Errorf("清除桌位的位置失敗：%w", err)
+		if err := removeTables(ctx, q, l.ID, *b); err != nil {
+			return err
 		}
-		for _, t := range b.Tables {
-			p := t.Placement
-			// 編輯的同時桌位被別人移除時不會更新到任何一列，本來就不用擺了。
-			if err := q.PlaceTable(ctx, dbgen.PlaceTableParams{
-				ID: t.Id, LocationID: l.ID, Shape: dbgen.TableShape(p.Shape),
-				X: int32(p.X), Y: int32(p.Y), Width: int32(p.Width), Height: int32(p.Height),
-			}); err != nil {
-				return fmt.Errorf("儲存桌位的位置失敗：%w", err)
-			}
+		if err := saveTables(ctx, q, m.BrandID, l.ID, b.Tables); err != nil {
+			return err
 		}
 		return live.Publish(ctx, q, l.ID)
 	})
@@ -100,6 +93,64 @@ func (h *Handler) UpdateFloorPlan(ctx context.Context, req apigen.UpdateFloorPla
 		return nil, err
 	}
 	return apigen.UpdateFloorPlan204Response{}, nil
+}
+
+var errOutdated = apierr.Conflict("floor_plan_outdated", "tables were changed by someone else")
+
+// removeTables 移除 RemovedTables，並確認其他桌位都在 Tables 裡：
+// 編輯途中別人新增的桌位不能當成要移除，也不能留著和新的座位圖重疊。
+func removeTables(ctx context.Context, q *dbgen.Queries, location uuid.UUID, in apigen.FloorPlanInput) error {
+	current, err := q.ListTables(ctx, location)
+	if err != nil {
+		return fmt.Errorf("查詢桌位失敗：%w", err)
+	}
+	for _, t := range current {
+		if slices.ContainsFunc(in.Tables, func(x apigen.Table) bool { return x.Id == t.ID }) {
+			continue
+		}
+		if !slices.Contains(in.RemovedTables, t.ID) {
+			return errOutdated
+		}
+		busy, err := q.TableHasUpcomingHolds(ctx, t.ID)
+		if err != nil {
+			return fmt.Errorf("查詢桌位的訂位失敗：%w", err)
+		}
+		if busy {
+			return apierr.Conflict("table_in_use", "table is occupied or has upcoming reservations").About(t.Name)
+		}
+		if err := q.ArchiveTable(ctx, dbgen.ArchiveTableParams{ID: t.ID, LocationID: location}); err != nil {
+			return fmt.Errorf("移除桌位失敗：%w", err)
+		}
+	}
+	return nil
+}
+
+// saveTables 修改已經有的桌位，沒有的就新增。
+func saveTables(ctx context.Context, q *dbgen.Queries, brand, location uuid.UUID, tables []apigen.Table) error {
+	if err := q.ClearTableNames(ctx, location); err != nil {
+		return fmt.Errorf("清除桌號失敗：%w", err)
+	}
+	for _, t := range tables {
+		p := t.Placement
+		n, err := q.UpdateTable(ctx, dbgen.UpdateTableParams{
+			ID: t.Id, LocationID: location, Name: t.Name, Capacity: int32(t.Capacity), Shape: dbgen.TableShape(p.Shape),
+			X: int32(p.X), Y: int32(p.Y), Width: int32(p.Width), Height: int32(p.Height),
+		})
+		if err == nil && n == 0 {
+			err = q.CreateTable(ctx, dbgen.CreateTableParams{
+				ID: t.Id, BrandID: brand, LocationID: location, Name: t.Name, Capacity: int32(t.Capacity), Shape: dbgen.TableShape(p.Shape),
+				X: int32(p.X), Y: int32(p.Y), Width: int32(p.Width), Height: int32(p.Height),
+			})
+		}
+		// 這個 id 用過了，但不是這家門市使用中的桌位：編輯途中被別人移除了。
+		if database.ViolatesUnique(err, "dining_tables_pkey") {
+			return errOutdated
+		}
+		if err != nil {
+			return fmt.Errorf("儲存桌位失敗：%w", err)
+		}
+	}
+	return nil
 }
 
 // checkFloorPlan 確認所有東西都在範圍內，而且桌位沒有重複或互相重疊。
@@ -112,18 +163,19 @@ func checkFloorPlan(in apigen.FloorPlanInput) error {
 			return apierr.Invalid("floor_plan_invalid", "a fixture is outside the floor plan")
 		}
 	}
-	seen := map[uuid.UUID]bool{}
 	for i, t := range in.Tables {
 		p := t.Placement
 		if !inside(p.X, p.Y, p.Width, p.Height) {
 			return apierr.Invalid("floor_plan_invalid", "a table is outside the floor plan")
 		}
-		if seen[t.Id] {
-			return apierr.Invalid("floor_plan_invalid", "a table is placed more than once")
-		}
-		seen[t.Id] = true
 		for _, other := range in.Tables[:i] {
 			o := other.Placement
+			if t.Id == other.Id {
+				return apierr.Invalid("floor_plan_invalid", "a table is listed more than once")
+			}
+			if t.Name == other.Name {
+				return apierr.Conflict("table_name_taken", "table name is used more than once").About(t.Name)
+			}
 			if p.X < o.X+o.Width && o.X < p.X+p.Width && p.Y < o.Y+o.Height && o.Y < p.Y+p.Height {
 				return apierr.Invalid("floor_plan_invalid", "tables overlap")
 			}

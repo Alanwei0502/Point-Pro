@@ -37,7 +37,10 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{t("Menu.title")}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={`/${slug}/menu/options`} variant="outline">
+            {t("OptionPresets.title")}
+          </ButtonLink>
           <FormDialog
             trigger={t("Menu.addCategory")}
             triggerProps={{ variant: "outline" }}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { freeSpot, move, overlapping, overlaps, position, type Rect, resize, smallest, tableSize } from "./floor-plan";
+import { freeSpot, move, overlapping, nextName, overlaps, position, putBack, type Rect, resize, smallest } from "./floor-plan";
 
 const grid = { columns: 10, rows: 8 };
 const rect = (x: number, y: number, width = 2, height = 2) => ({ x, y, width, height });
@@ -35,9 +35,26 @@ describe("座位圖", () => {
   test("一直新增桌子，在放滿之前都不會重疊", () => {
     const placed: Rect[] = [];
     for (let i = 0; i < 20; i++) {
-      placed.push(freeSpot(tableSize(2), placed, { columns: 24, rows: 14 }));
+      placed.push(freeSpot({ width: 2, height: 2 }, placed, { columns: 24, rows: 14 }));
     }
     expect(overlapping(placed).size).toBe(0);
+  });
+
+  test("照店家的編法接著編桌號，跳過已經有的", () => {
+    expect(nextName(undefined, [])).toBe("1");
+    expect(nextName("A6", ["A6"])).toBe("A7");
+    expect(nextName("A1", ["A1", "A2", "A3"])).toBe("A4");
+    expect(nextName("01", ["01"])).toBe("02");
+    expect(nextName("2F-9", ["2F-9"])).toBe("2F-10");
+    expect(nextName("包廂", ["包廂", "包廂2"])).toBe("包廂3");
+    expect(nextName("", ["1"])).toBe("2");
+  });
+
+  test("放回拿掉的桌子：原位有空就放原位", () => {
+    expect(putBack(rect(4, 4), [rect(0, 0)], grid)).toEqual(rect(4, 4));
+    expect(putBack(rect(4, 4), [rect(5, 5)], grid)).toEqual(rect(1, 1));
+    expect(putBack(rect(9, 0), [], grid)).toEqual(rect(1, 1));
+    expect(putBack(rect(0, 0, 12, 2), [], grid)).toEqual(rect(0, 0, 10, 2));
   });
 
   test("縮小場地時不會切掉已經擺好的東西", () => {

@@ -8,6 +8,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly subject?: string,
   ) {
     super(`${status} ${code}: ${message}`);
     this.name = "ApiError";
@@ -21,6 +22,7 @@ export function unwrap<T>(result: { data?: T; error?: ApiErrorBody; response: Re
       result.response.status,
       result.error?.code ?? "internal",
       result.error?.message ?? "",
+      result.error?.subject,
     );
   }
   return result.data as T;

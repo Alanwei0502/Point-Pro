@@ -1,22 +1,18 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
-import { attempt, text } from "@/lib/api/attempt";
+import { attempt, change, refreshPages, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
+import type { components } from "@/lib/api/schema";
 import { apiVia } from "@/lib/auth/via";
 
-const payment = (form: FormData) => ({ expectedTotal: Number(text(form, "total")) });
+const payment = (form: FormData) => ({
+  expectedTotal: Number(text(form, "total")),
+  method: text(form, "method") as components["schemas"]["CheckoutInput"]["method"],
+});
 const approval = (form: FormData) => ({ employeeNumber: text(form, "employeeNumber"), pin: text(form, "pin") });
-
-// 失敗也要重新讀取：可能是顧客剛剛加點，要顯示新的金額。
-async function change(action: () => Promise<void>): Promise<ActionState> {
-  const state = await attempt(action, "/pos");
-  revalidatePath("/", "layout");
-  return state;
-}
 
 export async function checkoutVisit(
   brand: string,
@@ -33,7 +29,7 @@ export async function checkoutVisit(
         body: payment(form),
       }),
     );
-  });
+  }, "/pos");
 }
 
 export async function checkoutOrder(
@@ -51,7 +47,7 @@ export async function checkoutOrder(
         body: payment(form),
       }),
     );
-  });
+  }, "/pos");
 }
 
 // 外帶訂單的 LINE Pay 付款網址，由顧客掃描。
@@ -71,7 +67,7 @@ export async function payOrderByLinePay(
     );
   }, "/pos");
   if (state.error) {
-    revalidatePath("/", "layout");
+    refreshPages();
   }
   return state;
 }
@@ -91,9 +87,8 @@ export async function leaveUnpaid(
         body: approval(form),
       }),
     );
-    revalidatePath("/", "layout");
     redirect("/pos/floor");
-  });
+  }, "/pos");
 }
 
 export async function voidBill(
@@ -111,5 +106,5 @@ export async function voidBill(
         body: approval(form),
       }),
     );
-  });
+  }, "/pos");
 }

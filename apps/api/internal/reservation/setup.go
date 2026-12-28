@@ -13,7 +13,6 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
 
 // GetBookingRules 回傳門市的營業規則。
@@ -107,72 +106,6 @@ func (h *Handler) ListTables(ctx context.Context, req apigen.ListTablesRequestOb
 		return nil, err
 	}
 	return res, nil
-}
-
-// CreateTable 新增桌位。
-func (h *Handler) CreateTable(ctx context.Context, req apigen.CreateTableRequestObject) (apigen.CreateTableResponseObject, error) {
-	var id uuid.UUID
-	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
-		id, err = dbgen.New(tx).CreateTable(ctx, dbgen.CreateTableParams{
-			BrandID: m.BrandID, LocationID: l.ID, Name: req.Body.Name, Capacity: int32(req.Body.Capacity),
-		})
-		return tableNameError(err)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return apigen.CreateTable201JSONResponse{Id: id}, nil
-}
-
-// UpdateTable 修改桌位。
-func (h *Handler) UpdateTable(ctx context.Context, req apigen.UpdateTableRequestObject) (apigen.UpdateTableResponseObject, error) {
-	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
-		n, err := dbgen.New(tx).UpdateTable(ctx, dbgen.UpdateTableParams{
-			ID: req.Table, LocationID: l.ID, Name: req.Body.Name, Capacity: int32(req.Body.Capacity),
-		})
-		if err == nil && n == 0 {
-			return apierr.NotFound("table not found")
-		}
-		return tableNameError(err)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return apigen.UpdateTable204Response{}, nil
-}
-
-// DeleteTable 移除桌位。之後還有人要用的桌位不能移除。
-func (h *Handler) DeleteTable(ctx context.Context, req apigen.DeleteTableRequestObject) (apigen.DeleteTableResponseObject, error) {
-	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
-		q := dbgen.New(tx)
-		// 和訂位用同一個鎖：檢查之後、移除之前不會有新的訂位分配到這張桌子。
-		if err := q.LockLocation(ctx, l.ID); err != nil {
-			return fmt.Errorf("鎖定門市失敗：%w", err)
-		}
-		busy, err := q.TableHasUpcomingHolds(ctx, req.Table)
-		if err != nil {
-			return fmt.Errorf("查詢桌位的訂位失敗：%w", err)
-		}
-		if busy {
-			return apierr.Conflict("table_in_use", "table has upcoming reservations")
-		}
-		n, err := q.ArchiveTable(ctx, dbgen.ArchiveTableParams{ID: req.Table, LocationID: l.ID})
-		if err == nil && n == 0 {
-			return apierr.NotFound("table not found")
-		}
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return apigen.DeleteTable204Response{}, nil
-}
-
-func tableNameError(err error) error {
-	if database.ViolatesUnique(err, "dining_tables_name_key") {
-		return apierr.Conflict("table_name_taken", "table name is already in use")
-	}
-	return err
 }
 
 func loadRules(ctx context.Context, tx pgx.Tx, l dbgen.Location) (rules, error) {

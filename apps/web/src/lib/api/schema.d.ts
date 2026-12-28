@@ -426,6 +426,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/menu/option-group-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        /** 常用選項群組（管理者） */
+        get: operations["listOptionGroupPresets"];
+        put?: never;
+        /** 新增常用選項群組（管理者） */
+        post: operations["createOptionGroupPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/menu/option-group-presets/{preset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                preset: components["parameters"]["PresetId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 儲存常用選項群組（管理者）
+         * @description 只影響之後的選用，已經套用到餐點上的不會跟著改。
+         */
+        put: operations["updateOptionGroupPreset"];
+        post?: never;
+        /**
+         * 刪除常用選項群組（管理者）
+         * @description 已經套用到餐點上的不受影響。
+         */
+        delete: operations["deleteOptionGroupPreset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/menu/images": {
         parameters: {
             query?: never;
@@ -584,8 +633,12 @@ export interface paths {
         get: operations["getFloorPlan"];
         /**
          * 儲存座位圖
-         * @description 整份取代：沒有列出的桌位會變成「還沒擺放」。
-         *     桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；已經移除的桌位會略過。
+         * @description 整份取代，桌位也在這裡新增、修改與移除：`tables` 是儲存之後所有的桌位，沒看過的 `id` 是新增；
+         *     要移除的另外列在 `removedTables`。重送同樣的內容結果不變。
+         *
+         *     - 桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；桌號不能重複（`table_name_taken`）。
+         *     - 還有客人或之後還有訂位的桌位不能移除（`table_in_use`）。
+         *     - 有桌位兩邊都沒列出，或列出的已經被移除（`floor_plan_outdated`）：編輯途中別人改過，要重新載入。
          */
         put: operations["updateFloorPlan"];
         post?: never;
@@ -610,36 +663,8 @@ export interface paths {
         /** 桌位 */
         get: operations["listTables"];
         put?: never;
-        /** 新增桌位 */
-        post: operations["createTable"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/brands/{brand}/locations/{location}/tables/{table}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-                table: components["parameters"]["TableId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** 修改桌位 */
-        put: operations["updateTable"];
         post?: never;
-        /**
-         * 移除桌位
-         * @description 之後還有訂位的桌位不能移除。
-         */
-        delete: operations["deleteTable"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1590,6 +1615,11 @@ export interface components {
             code: string;
             /** @example brand not found */
             message: string;
+            /**
+             * @description 是哪一個造成的，例如桌號。放得進訊息裡時才有。
+             * @example A1
+             */
+            subject?: string;
         };
         /**
          * @description 網址代稱：小寫英文、數字與連字號。
@@ -1768,6 +1798,24 @@ export interface components {
              */
             id?: string;
         };
+        PresetOption: {
+            name: components["schemas"]["Name"];
+            priceDelta: components["schemas"]["Price"];
+        };
+        OptionGroupPresetInput: {
+            name: components["schemas"]["Name"];
+            minSelect: number;
+            maxSelect: number;
+            options: components["schemas"]["PresetOption"][];
+        };
+        OptionGroupPreset: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            minSelect: number;
+            maxSelect: number;
+            options: components["schemas"]["PresetOption"][];
+        };
         MenuItemInput: {
             /** Format: uuid */
             categoryId: string;
@@ -1851,16 +1899,12 @@ export interface components {
             bookingDays: number;
             hours: components["schemas"]["OpeningHours"][];
         };
-        TableInput: {
-            name: components["schemas"]["Name"];
-            capacity: number;
-        };
         Table: {
             /** Format: uuid */
             id: string;
-            name: string;
+            name: components["schemas"]["Name"];
             capacity: number;
-            placement?: components["schemas"]["TablePlacement"];
+            placement: components["schemas"]["TablePlacement"];
         };
         /** @description 從左上角算起，第幾格開始（從 0 起算）。 */
         GridStart: number;
@@ -1892,11 +1936,8 @@ export interface components {
         };
         FloorPlanInput: {
             plan: components["schemas"]["FloorPlan"];
-            tables: {
-                /** Format: uuid */
-                id: string;
-                placement: components["schemas"]["TablePlacement"];
-            }[];
+            tables: components["schemas"]["Table"][];
+            removedTables: string[];
         };
         GuestReservationInput: {
             /** Format: date-time */
@@ -2032,7 +2073,7 @@ export interface components {
             id: string;
             name: string;
             capacity: number;
-            placement?: components["schemas"]["TablePlacement"];
+            placement: components["schemas"]["TablePlacement"];
             /**
              * Format: uuid
              * @description 有人坐才有。
@@ -2193,7 +2234,7 @@ export interface components {
             quantity: number;
         };
         /** @enum {string} */
-        PaymentMethod: "cash" | "line_pay";
+        PaymentMethod: "cash" | "line_pay" | "card";
         Bill: {
             /** Format: uuid */
             id: string;
@@ -2238,6 +2279,15 @@ export interface components {
         LinePayInput: {
             channelId: string;
             channelSecret: string;
+        };
+        CheckoutInput: {
+            /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
+            expectedTotal: number;
+            /**
+             * @description 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+             * @enum {string}
+             */
+            method: "cash" | "card";
         };
         ExpectedTotalInput: {
             /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
@@ -2338,10 +2388,10 @@ export interface components {
         OrderItemId: string;
         DeviceId: string;
         StaffId: string;
-        TableId: string;
         ReservationId: string;
         CategoryId: string;
         ItemId: string;
+        PresetId: string;
         MemberId: string;
         InvitationId: string;
         /** @description 品牌的網址代稱 */
@@ -2951,6 +3001,108 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listOptionGroupPresets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 依建立順序排列 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionGroupPreset"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createOptionGroupPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionGroupPresetInput"];
+            };
+        };
+        responses: {
+            /** @description 已建立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateOptionGroupPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                preset: components["parameters"]["PresetId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionGroupPresetInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteOptionGroupPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                preset: components["parameters"]["PresetId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     createImageUpload: {
         parameters: {
             query?: never;
@@ -3214,90 +3366,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Table"][];
                 };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    createTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TableInput"];
-            };
-        };
-        responses: {
-            /** @description 已建立 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Created"];
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    updateTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-                table: components["parameters"]["TableId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TableInput"];
-            };
-        };
-        responses: {
-            /** @description 成功 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    deleteTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description 品牌的網址代稱 */
-                brand: components["parameters"]["BrandSlug"];
-                /** @description 門市的網址代稱 */
-                location: components["parameters"]["LocationSlug"];
-                table: components["parameters"]["TableId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 成功 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             default: components["responses"]["Error"];
         };
@@ -4187,7 +4255,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExpectedTotalInput"];
+                "application/json": components["schemas"]["CheckoutInput"];
             };
         };
         responses: {
@@ -4247,7 +4315,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExpectedTotalInput"];
+                "application/json": components["schemas"]["CheckoutInput"];
             };
         };
         responses: {

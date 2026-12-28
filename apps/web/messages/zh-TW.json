@@ -98,6 +98,7 @@
     "category_not_empty": "分類裡還有餐點，請先移動或刪除餐點。",
     "unknown_category": "這個分類已經不存在，請重新整理。",
     "menu_changed": "菜單剛剛被修改過，請重新整理。",
+    "preset_name_taken": "已經有同名的常用選項群組，請換一個名稱。",
     "option_group_range": "「最多選」不能超過選項的數量，也不能比「最少選」少。",
     "invalid_image": "這張圖片不能使用，請重新上傳。",
     "image_too_large": "圖片不能超過 5 MB。",
@@ -109,8 +110,8 @@
     "reservation_closed": "這筆訂位已經取消或結束。",
     "reservation_not_started": "還沒到訂位時間，不能標記未到。",
     "opening_hours_invalid": "營業時間的結束要晚於開始，同一天的各段也不能重疊。",
-    "table_name_taken": "這個桌號已經有人使用。",
-    "table_in_use": "這張桌子之後還有訂位，不能移除。",
+    "table_name_taken": "有兩張桌子都叫「{subject}」。",
+    "table_in_use": "「{subject}」還有客人，或之後還有訂位，不能刪除，已經放回座位圖。",
     "pin_incorrect": "員工編號或 PIN 不正確。連續錯 5 次會鎖定 15 分鐘，可以請店長重設 PIN。",
     "pin_too_simple": "這個 PIN 太容易被猜到，請換一個。",
     "employee_number_taken": "這個員工編號已經有人使用。",
@@ -131,11 +132,12 @@
     "brand_suspended": "這個品牌已被停用，目前不能修改。",
     "payment_in_progress": "LINE Pay 付款正在確認中，請稍候再試。",
     "line_pay_unavailable": "這家門市目前沒有提供 LINE Pay。",
-    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試或改用現金。",
+    "line_pay_failed": "LINE Pay 沒有接受這筆付款，請稍後再試，或改用其他付款方式。",
     "location_limit_reached": "已達到方案的門市數量上限。請到「方案」升級。",
     "already_subscribed": "這個品牌已經訂閱了。請重新整理頁面。",
     "not_subscribed": "這個品牌還沒有訂閱過。",
-    "floor_plan_invalid": "座位圖有桌子重疊或超出範圍，請調整後再儲存。"
+    "floor_plan_invalid": "座位圖有桌子重疊或超出範圍，請調整後再儲存。",
+    "floor_plan_outdated": "其他人剛改過桌子。請重新整理頁面，再改一次。"
   },
   "Members": {
     "title": "成員",
@@ -236,7 +238,40 @@
     "priceDelta": "加價（元）",
     "addOption": "新增選項",
     "removeOption": "移除",
-    "itemTitle": "餐點內容"
+    "itemTitle": "餐點內容",
+    "usePreset": "套用常用選項群組",
+    "savePreset": "存為常用",
+    "presetSaved": "已存為常用"
+  },
+  "OptionPresets": {
+    "title": "常用選項群組",
+    "hint": "編輯餐點時可以直接套用這裡的群組。套用後就是餐點自己的內容，之後修改或刪除這裡的群組，不會影響已經套用的餐點。",
+    "empty": "還沒有常用選項群組。可以從下面的範例開始，或自己新增。",
+    "add": "新增常用群組",
+    "edit": "編輯常用群組",
+    "delete": "刪除常用群組",
+    "examples": "快速加入範例",
+    "examplesHint": "按一下就會加入，之後可以再修改。",
+    "spice": "辣度",
+    "spiceNone": "不辣",
+    "spiceMild": "小辣",
+    "spiceMedium": "中辣",
+    "spiceHot": "大辣",
+    "sweetness": "甜度",
+    "sugarFull": "正常糖",
+    "sugarLess": "少糖",
+    "sugarHalf": "半糖",
+    "sugarLight": "微糖",
+    "sugarNone": "無糖",
+    "ice": "冰塊",
+    "iceRegular": "正常冰",
+    "iceLess": "少冰",
+    "iceNone": "去冰",
+    "iceHot": "熱飲",
+    "leaveOut": "不要加",
+    "scallion": "蔥",
+    "garlic": "蒜",
+    "cilantro": "香菜"
   },
   "Availability": {
     "title": "供應狀態",
@@ -295,14 +330,6 @@
     "cancelConfirm": "確定要取消 {name} 的訂位嗎？有留 email 的話會通知顧客。"
   },
   "Settings": {
-    "tables": "桌位",
-    "addTable": "新增桌位",
-    "editTable": "編輯桌位",
-    "deleteTable": "移除桌位",
-    "tableName": "桌號",
-    "capacity": "可坐人數",
-    "seats": "{count} 人",
-    "noTables": "還沒有桌位。新增桌位之後，顧客才能訂位。",
     "rules": "營業規則",
     "rulesHint": "時間是門市當地時間（{zone}）。修改只影響之後的訂位。",
     "hours": "營業時間",
@@ -321,8 +348,7 @@
     "linePaySetUp": "設定 LINE Pay",
     "linePaySecretHint": "加密儲存，之後不會再顯示。",
     "linePayRemove": "停止使用",
-    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。",
-    "arrange": "擺放座位圖"
+    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -365,13 +391,11 @@
     "noVisits": "目前沒有客人。",
     "seat": "入座",
     "seatReservation": "訂位客人入座",
-    "free": "空桌",
-    "noTables": "還沒有桌位，請店長到後台的「設定」新增。",
+    "noTables": "還沒有桌子，請店長到後台的「座位圖」新增。",
     "pending": "{count} 份未上",
     "people": "{count} 位",
     "since": "{at} 入座",
     "capacity": "{count} 人桌",
-    "reservedAt": "{at} 有訂位",
     "partySize": "人數",
     "chooseTables": "桌位（可以選多張併桌）",
     "occupied": "使用中",
@@ -379,7 +403,6 @@
     "map": "座位圖",
     "legendOccupied": "用餐中",
     "legendFree": "空桌",
-    "unplacedTables": "不在座位圖上的桌位",
     "reservedShort": "{at} 訂"
   },
   "Visit": {
@@ -447,11 +470,15 @@
   },
   "PaymentMethod": {
     "cash": "現金",
-    "line_pay": "LINE Pay"
+    "line_pay": "LINE Pay",
+    "card": "信用卡"
   },
   "Checkout": {
     "checkout": "結帳",
+    "method": "付款方式",
     "cash": "現金結帳",
+    "card": "刷卡結帳",
+    "cardHint": "請先在刷卡機輸入 {total} 收款，成功後再按確認。這裡只記錄付款方式，不會連到刷卡機。",
     "received": "收到的金額",
     "receivedHint": "用來計算找零，可以不填。",
     "change": "找零 {change}",
@@ -471,7 +498,8 @@
     "refunding": "退款處理中",
     "refund": {
       "cash": "請先把錢退還給客人。",
-      "line_pay": "款項會自動退回客人的 LINE Pay。"
+      "line_pay": "款項會自動退回客人的 LINE Pay。",
+      "card": "請先在刷卡機上退刷，系統不會自動退款。"
     }
   },
   "Platform": {
@@ -535,8 +563,8 @@
         "text": "顧客送出訂單，門市的平板馬上顯示。出餐進度，顧客的手機也看得到。"
       },
       "payment": {
-        "title": "現金與 LINE Pay",
-        "text": "LINE Pay 的款項直接進入門市自己的商家帳戶。作廢帳單時會自動退款。"
+        "title": "現金、刷卡與 LINE Pay",
+        "text": "LINE Pay 的款項直接進入門市自己的商家帳戶，作廢帳單時自動退款。刷卡沿用門市自己的刷卡機，每天的帳單會依付款方式分開加總。"
       },
       "locations": {
         "title": "多家門市",
@@ -597,37 +625,38 @@
   },
   "FloorPlan": {
     "title": "座位圖",
-    "hint": "把桌位擺成店裡實際的樣子，門市裝置的「現場」與「入座」會照這張圖顯示。",
-    "noTables": "還沒有桌位，先到「設定」新增。",
-    "goToSettings": "前往設定",
+    "hint": "照店裡實際的樣子加入桌子、自己取桌號。訂位、門市裝置的「現場」與「入座」都會用這張圖。",
+    "noTables": "還沒有桌子。加入桌子並儲存之後，顧客才能訂位。",
     "columns": "場地寬度（格）",
     "rows": "場地高度（格）",
-    "unplaced": "還沒擺放",
-    "place": "擺上{name}",
-    "placeAll": "全部擺上",
-    "fixtures": "加入設施",
+    "place": "加入{name}",
+    "add": "加入",
+    "table": "桌子",
     "door": "門口",
     "counter": "櫃檯",
     "kitchen": "廚房",
     "restroom": "洗手間",
     "wall": "牆",
     "other": "其他",
-    "help": "拖曳可以移動，拖右下角的圓點可以改變大小，按右上角的叉叉可以拿掉。用鍵盤時，方向鍵移動、Shift 加方向鍵改變大小、Delete 拿掉。",
+    "help": "拖曳可以移動，拖右下角的圓點可以改變大小，按右上角的叉叉可以刪除。用鍵盤時，方向鍵移動、Shift 加方向鍵改變大小、Delete 刪除。",
     "position": "第 {x} 欄、第 {y} 列，寬 {width} 格、高 {height} 格",
-    "removed": "已拿掉{name}",
+    "removed": "已刪除{name}",
     "selected": "調整{name}",
     "shape": "形狀",
     "rectangle": "方桌",
     "round": "圓桌",
+    "tableName": "桌號",
+    "capacity": "可坐人數",
     "label": "名稱",
     "width": "寬（格）",
     "height": "高（格）",
-    "remove": "從座位圖拿掉{name}",
+    "remove": "刪除{name}",
     "seats": "{count} 人",
     "decrease": "{label}減少",
     "increase": "{label}增加",
     "overlap": "有桌子重疊，移開之後才能儲存。",
-    "unnamed": "設施要有名稱才能儲存。",
+    "unnamed": "桌子和設施都要有名稱才能儲存。",
+    "duplicate": "有兩張桌子都叫「{name}」，改成不同的桌號才能儲存。",
     "unsaved": "有還沒儲存的變更。",
     "upToDate": "已儲存。",
     "leave": "座位圖還有沒儲存的變更，確定要離開嗎？"

@@ -6,7 +6,7 @@ import { FormDialog } from "@/components/forms/form-dialog";
 import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
 import { checkoutOrder, payOrderByLinePay } from "@/features/checkout/actions";
-import { CashDialog } from "@/features/checkout/cash-dialog";
+import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import type { components } from "@/lib/api/schema";
 import { clockFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
@@ -118,7 +118,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
                     action={payOrderByLinePay.bind(null, brand, location, order.id, total)}
                   />
                 )}
-                <CashDialog
+                <CheckoutDialog
                   key={total}
                   total={total}
                   triggerProps={{ variant: "outline" }}

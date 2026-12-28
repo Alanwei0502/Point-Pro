@@ -44,6 +44,24 @@ func (e Availability) Valid() bool {
 	}
 }
 
+// Defines values for CheckoutInputMethod.
+const (
+	CheckoutInputMethodCard CheckoutInputMethod = "card"
+	CheckoutInputMethodCash CheckoutInputMethod = "cash"
+)
+
+// Valid indicates whether the value is a known member of the CheckoutInputMethod enum.
+func (e CheckoutInputMethod) Valid() bool {
+	switch e {
+	case CheckoutInputMethodCard:
+		return true
+	case CheckoutInputMethodCash:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOK HealthStatus = "ok"
@@ -169,16 +187,19 @@ func (e MemberRole) Valid() bool {
 
 // Defines values for PaymentMethod.
 const (
-	Cash    PaymentMethod = "cash"
-	LinePay PaymentMethod = "line_pay"
+	PaymentMethodCard    PaymentMethod = "card"
+	PaymentMethodCash    PaymentMethod = "cash"
+	PaymentMethodLinePay PaymentMethod = "line_pay"
 )
 
 // Valid indicates whether the value is a known member of the PaymentMethod enum.
 func (e PaymentMethod) Valid() bool {
 	switch e {
-	case Cash:
+	case PaymentMethodCard:
 		return true
-	case LinePay:
+	case PaymentMethodCash:
+		return true
+	case PaymentMethodLinePay:
 		return true
 	default:
 		return false
@@ -425,6 +446,18 @@ type CategoryInput struct {
 	Name Name `json:"name"`
 }
 
+// CheckoutInput defines model for CheckoutInput.
+type CheckoutInput struct {
+	// ExpectedTotal 畫面上顯示的總額。和目前的金額不同時會拒絕。
+	ExpectedTotal int `json:"expectedTotal"`
+
+	// Method 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+	Method CheckoutInputMethod `json:"method"`
+}
+
+// CheckoutInputMethod 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+type CheckoutInputMethod string
+
 // Created defines model for Created.
 type Created struct {
 	Id openapi_types.UUID `json:"id"`
@@ -472,6 +505,11 @@ type Error struct {
 
 	// Message Example: brand not found
 	Message string `json:"message"`
+
+	// Subject 是哪一個造成的，例如桌號。放得進訊息裡時才有。
+	//
+	// Example: A1
+	Subject *string `json:"subject,omitempty"`
 }
 
 // ExpectedTotalInput defines model for ExpectedTotalInput.
@@ -516,13 +554,9 @@ type FloorPlan struct {
 
 // FloorPlanInput defines model for FloorPlanInput.
 type FloorPlanInput struct {
-	Plan   FloorPlan `json:"plan"`
-	Tables []struct {
-		Id openapi_types.UUID `json:"id"`
-
-		// Placement 桌位在座位圖上的位置。
-		Placement TablePlacement `json:"placement"`
-	} `json:"tables"`
+	Plan          FloorPlan            `json:"plan"`
+	RemovedTables []openapi_types.UUID `json:"removedTables"`
+	Tables        []Table              `json:"tables"`
 }
 
 // FloorTable defines model for FloorTable.
@@ -535,7 +569,7 @@ type FloorTable struct {
 	NextReservationAt *time.Time `json:"nextReservationAt,omitempty"`
 
 	// Placement 桌位在座位圖上的位置。
-	Placement *TablePlacement `json:"placement,omitempty"`
+	Placement TablePlacement `json:"placement"`
 
 	// VisitId 有人坐才有。
 	VisitId *openapi_types.UUID `json:"visitId,omitempty"`
@@ -950,6 +984,25 @@ type Operator struct {
 	Role        Role   `json:"role"`
 }
 
+// OptionGroupPreset defines model for OptionGroupPreset.
+type OptionGroupPreset struct {
+	Id        openapi_types.UUID `json:"id"`
+	MaxSelect int                `json:"maxSelect"`
+	MinSelect int                `json:"minSelect"`
+	Name      string             `json:"name"`
+	Options   []PresetOption     `json:"options"`
+}
+
+// OptionGroupPresetInput defines model for OptionGroupPresetInput.
+type OptionGroupPresetInput struct {
+	MaxSelect int `json:"maxSelect"`
+	MinSelect int `json:"minSelect"`
+
+	// Name 顯示名稱，不能只有空白。
+	Name    Name           `json:"name"`
+	Options []PresetOption `json:"options"`
+}
+
 // Order 有 `visitId` 是內用，有 `customerName` 是外帶。
 type Order struct {
 	CreatedAt time.Time `json:"createdAt"`
@@ -1058,6 +1111,17 @@ type PlatformBrand struct {
 	Name          string    `json:"name"`
 	Slug          string    `json:"slug"`
 	Suspended     bool      `json:"suspended"`
+}
+
+// PresetOption defines model for PresetOption.
+type PresetOption struct {
+	// Name 顯示名稱，不能只有空白。
+	Name Name `json:"name"`
+
+	// PriceDelta 新台幣，整數元。
+	//
+	// Example: 120
+	PriceDelta Price `json:"priceDelta"`
 }
 
 // Price 新台幣，整數元。
@@ -1209,18 +1273,12 @@ type SuspensionInput struct {
 type Table struct {
 	Capacity int                `json:"capacity"`
 	Id       openapi_types.UUID `json:"id"`
-	Name     string             `json:"name"`
-
-	// Placement 桌位在座位圖上的位置。
-	Placement *TablePlacement `json:"placement,omitempty"`
-}
-
-// TableInput defines model for TableInput.
-type TableInput struct {
-	Capacity int `json:"capacity"`
 
 	// Name 顯示名稱，不能只有空白。
 	Name Name `json:"name"`
+
+	// Placement 桌位在座位圖上的位置。
+	Placement TablePlacement `json:"placement"`
 }
 
 // TablePlacement 桌位在座位圖上的位置。
@@ -1322,14 +1380,14 @@ type OrderId = openapi_types.UUID
 // OrderItemId defines model for OrderItemId.
 type OrderItemId = openapi_types.UUID
 
+// PresetId defines model for PresetId.
+type PresetId = openapi_types.UUID
+
 // ReservationId defines model for ReservationId.
 type ReservationId = openapi_types.UUID
 
 // StaffId defines model for StaffId.
 type StaffId = openapi_types.UUID
-
-// TableId defines model for TableId.
-type TableId = openapi_types.UUID
 
 // VisitId defines model for VisitId.
 type VisitId = openapi_types.UUID
@@ -1390,7 +1448,7 @@ type SetItemServedJSONRequestBody = ServedInput
 type PlaceTakeoutOrderJSONRequestBody = TakeoutOrderInput
 
 // CheckoutOrderJSONRequestBody defines body for CheckoutOrder for application/json ContentType.
-type CheckoutOrderJSONRequestBody = ExpectedTotalInput
+type CheckoutOrderJSONRequestBody = CheckoutInput
 
 // PayOrderByLinePayJSONRequestBody defines body for PayOrderByLinePay for application/json ContentType.
 type PayOrderByLinePayJSONRequestBody = ExpectedTotalInput
@@ -1404,17 +1462,11 @@ type CreateStaffJSONRequestBody = NewStaff
 // UpdateStaffJSONRequestBody defines body for UpdateStaff for application/json ContentType.
 type UpdateStaffJSONRequestBody = StaffInput
 
-// CreateTableJSONRequestBody defines body for CreateTable for application/json ContentType.
-type CreateTableJSONRequestBody = TableInput
-
-// UpdateTableJSONRequestBody defines body for UpdateTable for application/json ContentType.
-type UpdateTableJSONRequestBody = TableInput
-
 // SeatVisitJSONRequestBody defines body for SeatVisit for application/json ContentType.
 type SeatVisitJSONRequestBody = SeatInput
 
 // CheckoutVisitJSONRequestBody defines body for CheckoutVisit for application/json ContentType.
-type CheckoutVisitJSONRequestBody = ExpectedTotalInput
+type CheckoutVisitJSONRequestBody = CheckoutInput
 
 // LeaveUnpaidJSONRequestBody defines body for LeaveUnpaid for application/json ContentType.
 type LeaveUnpaidJSONRequestBody = PinCredential
@@ -1439,6 +1491,12 @@ type CreateMenuItemJSONRequestBody = MenuItemInput
 
 // UpdateMenuItemJSONRequestBody defines body for UpdateMenuItem for application/json ContentType.
 type UpdateMenuItemJSONRequestBody = MenuItemInput
+
+// CreateOptionGroupPresetJSONRequestBody defines body for CreateOptionGroupPreset for application/json ContentType.
+type CreateOptionGroupPresetJSONRequestBody = OptionGroupPresetInput
+
+// UpdateOptionGroupPresetJSONRequestBody defines body for UpdateOptionGroupPreset for application/json ContentType.
+type UpdateOptionGroupPresetJSONRequestBody = OptionGroupPresetInput
 
 // OrderMenuJSONRequestBody defines body for OrderMenu for application/json ContentType.
 type OrderMenuJSONRequestBody = MenuOrder
@@ -1601,15 +1659,6 @@ type ServerInterface interface {
 	// ListTables 桌位
 	// (GET /brands/{brand}/locations/{location}/tables)
 	ListTables(c *gin.Context, brand BrandSlug, location LocationSlug)
-	// CreateTable 新增桌位
-	// (POST /brands/{brand}/locations/{location}/tables)
-	CreateTable(c *gin.Context, brand BrandSlug, location LocationSlug)
-	// DeleteTable 移除桌位
-	// (DELETE /brands/{brand}/locations/{location}/tables/{table})
-	DeleteTable(c *gin.Context, brand BrandSlug, location LocationSlug, table TableId)
-	// UpdateTable 修改桌位
-	// (PUT /brands/{brand}/locations/{location}/tables/{table})
-	UpdateTable(c *gin.Context, brand BrandSlug, location LocationSlug, table TableId)
 	// SeatVisit 入座
 	// (POST /brands/{brand}/locations/{location}/visits)
 	SeatVisit(c *gin.Context, brand BrandSlug, location LocationSlug)
@@ -1664,6 +1713,18 @@ type ServerInterface interface {
 	// UpdateMenuItem 儲存餐點（管理者）
 	// (PUT /brands/{brand}/menu/items/{item})
 	UpdateMenuItem(c *gin.Context, brand BrandSlug, item ItemId)
+	// ListOptionGroupPresets 常用選項群組（管理者）
+	// (GET /brands/{brand}/menu/option-group-presets)
+	ListOptionGroupPresets(c *gin.Context, brand BrandSlug)
+	// CreateOptionGroupPreset 新增常用選項群組（管理者）
+	// (POST /brands/{brand}/menu/option-group-presets)
+	CreateOptionGroupPreset(c *gin.Context, brand BrandSlug)
+	// DeleteOptionGroupPreset 刪除常用選項群組（管理者）
+	// (DELETE /brands/{brand}/menu/option-group-presets/{preset})
+	DeleteOptionGroupPreset(c *gin.Context, brand BrandSlug, preset PresetId)
+	// UpdateOptionGroupPreset 儲存常用選項群組（管理者）
+	// (PUT /brands/{brand}/menu/option-group-presets/{preset})
+	UpdateOptionGroupPreset(c *gin.Context, brand BrandSlug, preset PresetId)
 	// OrderMenu 調整順序（管理者）
 	// (PUT /brands/{brand}/menu/order)
 	OrderMenu(c *gin.Context, brand BrandSlug)
@@ -3140,126 +3201,6 @@ func (siw *ServerInterfaceWrapper) ListTables(c *gin.Context) {
 	siw.Handler.ListTables(c, brand, location)
 }
 
-// CreateTable operation middleware
-func (siw *ServerInterfaceWrapper) CreateTable(c *gin.Context) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "brand" -------------
-	var brand BrandSlug
-
-	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	// ------------- Path parameter "location" -------------
-	var location LocationSlug
-
-	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		middleware(c)
-		if c.IsAborted() {
-			return
-		}
-	}
-
-	siw.Handler.CreateTable(c, brand, location)
-}
-
-// DeleteTable operation middleware
-func (siw *ServerInterfaceWrapper) DeleteTable(c *gin.Context) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "brand" -------------
-	var brand BrandSlug
-
-	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	// ------------- Path parameter "location" -------------
-	var location LocationSlug
-
-	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	// ------------- Path parameter "table" -------------
-	var table TableId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "table", c.Param("table"), &table, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter table: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		middleware(c)
-		if c.IsAborted() {
-			return
-		}
-	}
-
-	siw.Handler.DeleteTable(c, brand, location, table)
-}
-
-// UpdateTable operation middleware
-func (siw *ServerInterfaceWrapper) UpdateTable(c *gin.Context) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "brand" -------------
-	var brand BrandSlug
-
-	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	// ------------- Path parameter "location" -------------
-	var location LocationSlug
-
-	err = runtime.BindStyledParameterWithOptions("simple", "location", c.Param("location"), &location, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter location: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	// ------------- Path parameter "table" -------------
-	var table TableId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "table", c.Param("table"), &table, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter table: %w", err), http.StatusBadRequest)
-		return
-	}
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		middleware(c)
-		if c.IsAborted() {
-			return
-		}
-	}
-
-	siw.Handler.UpdateTable(c, brand, location, table)
-}
-
 // SeatVisit operation middleware
 func (siw *ServerInterfaceWrapper) SeatVisit(c *gin.Context) {
 
@@ -3881,6 +3822,124 @@ func (siw *ServerInterfaceWrapper) UpdateMenuItem(c *gin.Context) {
 	siw.Handler.UpdateMenuItem(c, brand, item)
 }
 
+// ListOptionGroupPresets operation middleware
+func (siw *ServerInterfaceWrapper) ListOptionGroupPresets(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListOptionGroupPresets(c, brand)
+}
+
+// CreateOptionGroupPreset operation middleware
+func (siw *ServerInterfaceWrapper) CreateOptionGroupPreset(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateOptionGroupPreset(c, brand)
+}
+
+// DeleteOptionGroupPreset operation middleware
+func (siw *ServerInterfaceWrapper) DeleteOptionGroupPreset(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "preset" -------------
+	var preset PresetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "preset", c.Param("preset"), &preset, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter preset: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteOptionGroupPreset(c, brand, preset)
+}
+
+// UpdateOptionGroupPreset operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOptionGroupPreset(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "brand" -------------
+	var brand BrandSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "brand", c.Param("brand"), &brand, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter brand: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "preset" -------------
+	var preset PresetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "preset", c.Param("preset"), &preset, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter preset: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateOptionGroupPreset(c, brand, preset)
+}
+
 // OrderMenu operation middleware
 func (siw *ServerInterfaceWrapper) OrderMenu(c *gin.Context) {
 
@@ -4474,6 +4533,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/brands/:brand/menu/items", wrapper.CreateMenuItem)
 	router.DELETE(options.BaseURL+"/brands/:brand/menu/items/:item", wrapper.DeleteMenuItem)
 	router.PUT(options.BaseURL+"/brands/:brand/menu/items/:item", wrapper.UpdateMenuItem)
+	router.GET(options.BaseURL+"/brands/:brand/menu/option-group-presets", wrapper.ListOptionGroupPresets)
+	router.POST(options.BaseURL+"/brands/:brand/menu/option-group-presets", wrapper.CreateOptionGroupPreset)
+	router.DELETE(options.BaseURL+"/brands/:brand/menu/option-group-presets/:preset", wrapper.DeleteOptionGroupPreset)
+	router.PUT(options.BaseURL+"/brands/:brand/menu/option-group-presets/:preset", wrapper.UpdateOptionGroupPreset)
 	router.POST(options.BaseURL+"/brands/:brand/menu/images", wrapper.CreateImageUpload)
 	router.GET(options.BaseURL+"/brands/:brand/locations/:location/availability", wrapper.GetAvailability)
 	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/availability/:item", wrapper.SetAvailability)
@@ -4484,9 +4547,6 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/brands/:brand/locations/:location/floor-plan", wrapper.GetFloorPlan)
 	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/floor-plan", wrapper.UpdateFloorPlan)
 	router.GET(options.BaseURL+"/brands/:brand/locations/:location/tables", wrapper.ListTables)
-	router.POST(options.BaseURL+"/brands/:brand/locations/:location/tables", wrapper.CreateTable)
-	router.DELETE(options.BaseURL+"/brands/:brand/locations/:location/tables/:table", wrapper.DeleteTable)
-	router.PUT(options.BaseURL+"/brands/:brand/locations/:location/tables/:table", wrapper.UpdateTable)
 	router.GET(options.BaseURL+"/brands/:brand/locations/:location/reservations", wrapper.ListReservations)
 	router.POST(options.BaseURL+"/brands/:brand/locations/:location/reservations", wrapper.CreateReservation)
 	router.POST(options.BaseURL+"/brands/:brand/locations/:location/reservations/:reservation/cancel", wrapper.CancelReservation)
@@ -6059,118 +6119,6 @@ func (response ListTablesdefaultJSONResponse) VisitListTablesResponse(w http.Res
 	return err
 }
 
-type CreateTableRequestObject struct {
-	Brand    BrandSlug    `json:"brand"`
-	Location LocationSlug `json:"location"`
-	Body     *CreateTableJSONRequestBody
-}
-
-type CreateTableResponseObject interface {
-	VisitCreateTableResponse(w http.ResponseWriter) error
-}
-
-type CreateTable201JSONResponse Created
-
-func (response CreateTable201JSONResponse) VisitCreateTableResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(201)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateTabledefaultJSONResponse struct {
-	Body       Error
-	StatusCode int
-}
-
-func (response CreateTabledefaultJSONResponse) VisitCreateTableResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(response.StatusCode)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteTableRequestObject struct {
-	Brand    BrandSlug    `json:"brand"`
-	Location LocationSlug `json:"location"`
-	Table    TableId      `json:"table"`
-}
-
-type DeleteTableResponseObject interface {
-	VisitDeleteTableResponse(w http.ResponseWriter) error
-}
-
-type DeleteTable204Response struct {
-}
-
-func (response DeleteTable204Response) VisitDeleteTableResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type DeleteTabledefaultJSONResponse struct {
-	Body       Error
-	StatusCode int
-}
-
-func (response DeleteTabledefaultJSONResponse) VisitDeleteTableResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(response.StatusCode)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateTableRequestObject struct {
-	Brand    BrandSlug    `json:"brand"`
-	Location LocationSlug `json:"location"`
-	Table    TableId      `json:"table"`
-	Body     *UpdateTableJSONRequestBody
-}
-
-type UpdateTableResponseObject interface {
-	VisitUpdateTableResponse(w http.ResponseWriter) error
-}
-
-type UpdateTable204Response struct {
-}
-
-func (response UpdateTable204Response) VisitUpdateTableResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type UpdateTabledefaultJSONResponse struct {
-	Body       Error
-	StatusCode int
-}
-
-func (response UpdateTabledefaultJSONResponse) VisitUpdateTableResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(response.StatusCode)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type SeatVisitRequestObject struct {
 	Brand    BrandSlug    `json:"brand"`
 	Location LocationSlug `json:"location"`
@@ -6843,6 +6791,154 @@ type UpdateMenuItemdefaultJSONResponse struct {
 }
 
 func (response UpdateMenuItemdefaultJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOptionGroupPresetsRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+}
+
+type ListOptionGroupPresetsResponseObject interface {
+	VisitListOptionGroupPresetsResponse(w http.ResponseWriter) error
+}
+
+type ListOptionGroupPresets200JSONResponse []OptionGroupPreset
+
+func (response ListOptionGroupPresets200JSONResponse) VisitListOptionGroupPresetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOptionGroupPresetsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListOptionGroupPresetsdefaultJSONResponse) VisitListOptionGroupPresetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOptionGroupPresetRequestObject struct {
+	Brand BrandSlug `json:"brand"`
+	Body  *CreateOptionGroupPresetJSONRequestBody
+}
+
+type CreateOptionGroupPresetResponseObject interface {
+	VisitCreateOptionGroupPresetResponse(w http.ResponseWriter) error
+}
+
+type CreateOptionGroupPreset201JSONResponse Created
+
+func (response CreateOptionGroupPreset201JSONResponse) VisitCreateOptionGroupPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOptionGroupPresetdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateOptionGroupPresetdefaultJSONResponse) VisitCreateOptionGroupPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOptionGroupPresetRequestObject struct {
+	Brand  BrandSlug `json:"brand"`
+	Preset PresetId  `json:"preset"`
+}
+
+type DeleteOptionGroupPresetResponseObject interface {
+	VisitDeleteOptionGroupPresetResponse(w http.ResponseWriter) error
+}
+
+type DeleteOptionGroupPreset204Response struct {
+}
+
+func (response DeleteOptionGroupPreset204Response) VisitDeleteOptionGroupPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteOptionGroupPresetdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response DeleteOptionGroupPresetdefaultJSONResponse) VisitDeleteOptionGroupPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOptionGroupPresetRequestObject struct {
+	Brand  BrandSlug `json:"brand"`
+	Preset PresetId  `json:"preset"`
+	Body   *UpdateOptionGroupPresetJSONRequestBody
+}
+
+type UpdateOptionGroupPresetResponseObject interface {
+	VisitUpdateOptionGroupPresetResponse(w http.ResponseWriter) error
+}
+
+type UpdateOptionGroupPreset204Response struct {
+}
+
+func (response UpdateOptionGroupPreset204Response) VisitUpdateOptionGroupPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateOptionGroupPresetdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateOptionGroupPresetdefaultJSONResponse) VisitUpdateOptionGroupPresetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -8019,15 +8115,6 @@ type StrictServerInterface interface {
 	// ListTables 桌位
 	// (GET /brands/{brand}/locations/{location}/tables)
 	ListTables(ctx context.Context, request ListTablesRequestObject) (ListTablesResponseObject, error)
-	// CreateTable 新增桌位
-	// (POST /brands/{brand}/locations/{location}/tables)
-	CreateTable(ctx context.Context, request CreateTableRequestObject) (CreateTableResponseObject, error)
-	// DeleteTable 移除桌位
-	// (DELETE /brands/{brand}/locations/{location}/tables/{table})
-	DeleteTable(ctx context.Context, request DeleteTableRequestObject) (DeleteTableResponseObject, error)
-	// UpdateTable 修改桌位
-	// (PUT /brands/{brand}/locations/{location}/tables/{table})
-	UpdateTable(ctx context.Context, request UpdateTableRequestObject) (UpdateTableResponseObject, error)
 	// SeatVisit 入座
 	// (POST /brands/{brand}/locations/{location}/visits)
 	SeatVisit(ctx context.Context, request SeatVisitRequestObject) (SeatVisitResponseObject, error)
@@ -8082,6 +8169,18 @@ type StrictServerInterface interface {
 	// UpdateMenuItem 儲存餐點（管理者）
 	// (PUT /brands/{brand}/menu/items/{item})
 	UpdateMenuItem(ctx context.Context, request UpdateMenuItemRequestObject) (UpdateMenuItemResponseObject, error)
+	// ListOptionGroupPresets 常用選項群組（管理者）
+	// (GET /brands/{brand}/menu/option-group-presets)
+	ListOptionGroupPresets(ctx context.Context, request ListOptionGroupPresetsRequestObject) (ListOptionGroupPresetsResponseObject, error)
+	// CreateOptionGroupPreset 新增常用選項群組（管理者）
+	// (POST /brands/{brand}/menu/option-group-presets)
+	CreateOptionGroupPreset(ctx context.Context, request CreateOptionGroupPresetRequestObject) (CreateOptionGroupPresetResponseObject, error)
+	// DeleteOptionGroupPreset 刪除常用選項群組（管理者）
+	// (DELETE /brands/{brand}/menu/option-group-presets/{preset})
+	DeleteOptionGroupPreset(ctx context.Context, request DeleteOptionGroupPresetRequestObject) (DeleteOptionGroupPresetResponseObject, error)
+	// UpdateOptionGroupPreset 儲存常用選項群組（管理者）
+	// (PUT /brands/{brand}/menu/option-group-presets/{preset})
+	UpdateOptionGroupPreset(ctx context.Context, request UpdateOptionGroupPresetRequestObject) (UpdateOptionGroupPresetResponseObject, error)
 	// OrderMenu 調整順序（管理者）
 	// (PUT /brands/{brand}/menu/order)
 	OrderMenu(ctx context.Context, request OrderMenuRequestObject) (OrderMenuResponseObject, error)
@@ -9610,125 +9709,6 @@ func (sh *strictHandler) ListTables(ctx *gin.Context, brand BrandSlug, location 
 	}
 }
 
-// CreateTable operation middleware
-func (sh *strictHandler) CreateTable(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
-	var request CreateTableRequestObject
-
-	request.Brand = brand
-	request.Location = location
-
-	var body CreateTableJSONRequestBody
-	var err error
-	// A request validator built on kin-openapi's openapi3filter with
-	// KeepValidatedValue leaves the value it validated on the body. Bind
-	// that value, matching member names exactly, so the handler receives
-	// what was validated instead of a second, case-insensitive decode.
-	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
-		err = ctx.ShouldBindJSON(&body)
-	} else if binding.Validator != nil {
-		// ShouldBindJSON runs the struct validator after decoding; keep that.
-		err = binding.Validator.ValidateStruct(&body)
-	}
-	if err != nil {
-		sh.options.RequestErrorHandlerFunc(ctx, err)
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx *gin.Context, request any) (any, error) {
-		return sh.ssi.CreateTable(ctx, request.(CreateTableRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "CreateTable")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		sh.options.HandlerErrorFunc(ctx, err)
-	} else if validResponse, ok := response.(CreateTableResponseObject); ok {
-		if err := validResponse.VisitCreateTableResponse(ctx.Writer); err != nil {
-			sh.options.ResponseErrorHandlerFunc(ctx, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// DeleteTable operation middleware
-func (sh *strictHandler) DeleteTable(ctx *gin.Context, brand BrandSlug, location LocationSlug, table TableId) {
-	var request DeleteTableRequestObject
-
-	request.Brand = brand
-	request.Location = location
-	request.Table = table
-
-	handler := func(ctx *gin.Context, request any) (any, error) {
-		return sh.ssi.DeleteTable(ctx, request.(DeleteTableRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "DeleteTable")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		sh.options.HandlerErrorFunc(ctx, err)
-	} else if validResponse, ok := response.(DeleteTableResponseObject); ok {
-		if err := validResponse.VisitDeleteTableResponse(ctx.Writer); err != nil {
-			sh.options.ResponseErrorHandlerFunc(ctx, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// UpdateTable operation middleware
-func (sh *strictHandler) UpdateTable(ctx *gin.Context, brand BrandSlug, location LocationSlug, table TableId) {
-	var request UpdateTableRequestObject
-
-	request.Brand = brand
-	request.Location = location
-	request.Table = table
-
-	var body UpdateTableJSONRequestBody
-	var err error
-	// A request validator built on kin-openapi's openapi3filter with
-	// KeepValidatedValue leaves the value it validated on the body. Bind
-	// that value, matching member names exactly, so the handler receives
-	// what was validated instead of a second, case-insensitive decode.
-	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
-		err = ctx.ShouldBindJSON(&body)
-	} else if binding.Validator != nil {
-		// ShouldBindJSON runs the struct validator after decoding; keep that.
-		err = binding.Validator.ValidateStruct(&body)
-	}
-	if err != nil {
-		sh.options.RequestErrorHandlerFunc(ctx, err)
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx *gin.Context, request any) (any, error) {
-		return sh.ssi.UpdateTable(ctx, request.(UpdateTableRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "UpdateTable")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		sh.options.HandlerErrorFunc(ctx, err)
-	} else if validResponse, ok := response.(UpdateTableResponseObject); ok {
-		if err := validResponse.VisitUpdateTableResponse(ctx.Writer); err != nil {
-			sh.options.ResponseErrorHandlerFunc(ctx, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
 // SeatVisit operation middleware
 func (sh *strictHandler) SeatVisit(ctx *gin.Context, brand BrandSlug, location LocationSlug) {
 	var request SeatVisitRequestObject
@@ -10389,6 +10369,148 @@ func (sh *strictHandler) UpdateMenuItem(ctx *gin.Context, brand BrandSlug, item 
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(UpdateMenuItemResponseObject); ok {
 		if err := validResponse.VisitUpdateMenuItemResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOptionGroupPresets operation middleware
+func (sh *strictHandler) ListOptionGroupPresets(ctx *gin.Context, brand BrandSlug) {
+	var request ListOptionGroupPresetsRequestObject
+
+	request.Brand = brand
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListOptionGroupPresets(ctx, request.(ListOptionGroupPresetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOptionGroupPresets")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListOptionGroupPresetsResponseObject); ok {
+		if err := validResponse.VisitListOptionGroupPresetsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOptionGroupPreset operation middleware
+func (sh *strictHandler) CreateOptionGroupPreset(ctx *gin.Context, brand BrandSlug) {
+	var request CreateOptionGroupPresetRequestObject
+
+	request.Brand = brand
+
+	var body CreateOptionGroupPresetJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateOptionGroupPreset(ctx, request.(CreateOptionGroupPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOptionGroupPreset")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateOptionGroupPresetResponseObject); ok {
+		if err := validResponse.VisitCreateOptionGroupPresetResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteOptionGroupPreset operation middleware
+func (sh *strictHandler) DeleteOptionGroupPreset(ctx *gin.Context, brand BrandSlug, preset PresetId) {
+	var request DeleteOptionGroupPresetRequestObject
+
+	request.Brand = brand
+	request.Preset = preset
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DeleteOptionGroupPreset(ctx, request.(DeleteOptionGroupPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteOptionGroupPreset")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteOptionGroupPresetResponseObject); ok {
+		if err := validResponse.VisitDeleteOptionGroupPresetResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOptionGroupPreset operation middleware
+func (sh *strictHandler) UpdateOptionGroupPreset(ctx *gin.Context, brand BrandSlug, preset PresetId) {
+	var request UpdateOptionGroupPresetRequestObject
+
+	request.Brand = brand
+	request.Preset = preset
+
+	var body UpdateOptionGroupPresetJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateOptionGroupPreset(ctx, request.(UpdateOptionGroupPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOptionGroupPreset")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateOptionGroupPresetResponseObject); ok {
+		if err := validResponse.VisitUpdateOptionGroupPresetResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -11351,197 +11473,204 @@ func (sh *strictHandler) PayVisitByLinePay(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7H1rWxNZtvBfyZP3fJh5JwyobZ8ePx37Mj2+R7s5Ys88z+n2NCXZQo1JVSapoIwvz5MgSCLB0C1EgbQI",
-	"iEaUizcM4eKPMbsq+cRfOM/eu+616xJIhTjd/aVBdu3LWmuvve7rZrCPj8Z4DnBCInjmZjDGxJkoEEAc",
-	"//Y5G4mcC6OfWC54JhhjhIFgKMgxURA8E7zCRiLBUDAO/pFk4yAcPCPEkyAUTPQNgCiDvrnKx6OMEDwT",
-	"TCbZcDAUFIZi6LuEEGe5/uDwcCj4eZzhwj2RZD8aHgaJvjgbE1gerQXvpaVsTpoblbZewV9S1Z1lqfQy",
-	"GKJuBM3iuBPryl8wAujn40O2p+uTBxzxhF+CQbYP2K4Sxn8+4hrnuEFWYBDcbNdh1SFHXUsAUftVBBA9",
-	"4vzn+T68TTpR1AspWB7xRBQReaIG6eICiF4BcdsTRvGfj3jGb+NhhyX4eLhJK/iMqosgAeKDznQX18Yc",
-	"cbUegbl61V+8XGKuROyvqoD+esQV/somWMF2hUH01yOtMIw+TsR4LgEw//4qHufj6Ic+nhMAJ6AfmVgs",
-	"wpK70fn3BLpWN3Ur/FscXA2eCf6fTu1Z6CR/TXSS2fAqJl79+KU4c/9DagRmJ6XnG9J0KdDbx4dBbwBu",
-	"TorjWZjZhFOjtdWH0usdaW60VrojpjcOdnO9UZBIMP1oXH5VevukXpiQZndrqTGpOPEhNYJBJi+O9na2",
-	"rw/EBBDW+B3611icj4G4wJITX9G/KFYEaKD9Xjf0sgpJ/srfQZ8QHA4FzyYSbD8HwgpDSli5UW3puZgb",
-	"F9/sS3OjhDMRhvQhNSKtL0pTt2upsdqtPbj2AOYLYjYlFrNk2MFurp6arS0vig82pGcVaW4UnTaEL2WC",
-	"svFQMMrcOEf+eLKrS90tE48zQ3izyTArnOf7rfBg+hQ4gRtMNBbRLsuPcT4CfuwbYLh+QKGlEPqUj1tP",
-	"Ld6brO4VpbnRaqUizWyJs4gfw6lJcnDqRIKBdsOMADoENgpoY8NAYNgI3nk4zKIlmUi34USWTyyoY8Pe",
-	"bqOeGPAQRggqxw4pkFO3RCWSQYaNMFfYCCsMWSFV3Z8Xx7PV8tqHVBpOr8P13IdUulqeJP9OgAW4ZBSt",
-	"z5CZMIdJ8JHwj3wSbWaADYcBF7xs2b5x7XNcLClQkG/antPlNhzFDB3DRDRAIEHRun4fkxhgAY2GprfE",
-	"F+jaiJkpeG/xYHe+vvgUri/Vxlfhu5fSdEnMTojPFqo7D8QX++LsiPjqZ7GYtSGvvmRC4KMg/g3mohQC",
-	"8UQPoWAUCAN82A1O3cxQFHDCBTJ4OETe62+S0Su0g8LHBVjeqpVGYGEdcb7ZBWlp13AOlhNAP4ijmWIM",
-	"Gz7bwF2Jg6tJLox+sa777lV1rwh3lg52c+fPffNVoJsZCtRTKfHFfn1kFBZLtdkZaeq2YSdXeD4CGA5f",
-	"KUSJGIX2LMnMgwReYCK6kbqDDfJsGDRwNNrdJNOrWFKhpW5WDw87Ev2SGaI8GWwkYjyrE/7RNLTjo+NY",
-	"zkfDGjryf/McnVRVIJrQufFEnN6qj/9UX5w82M1Vy5Nw6rmKY/X9MEPeBEdlR8oGNKASEFChxvPXWK6f",
-	"Djj0gNreOs8AucrGE8KXXkdHmEYGy4+37SajzI1uJi4M9bD/BHTaTUR4oQHqIODqifAC9Y7Y454mnOBt",
-	"m05hwJ9h+yEFDBpAdeBSTuKA5ItJ+dKb0KySAEUGEosp+HgO5jeqOytifgpmJ+H2Pnz8rFYaqe5NErKM",
-	"MjfYKHrmTn16OhSMshz57QSNB4ZZjuX6L7BcUgC05Tby0ttRuL5UrVSq73+RZmbFxVx1Dy+auV2femBa",
-	"8ZPPunQrnuqiLTnAJ+PeMfxtDKAd/gV/ZJDMTlMEMwRz3WGcJu7RDTWRiia6nU2wTOclho0B1pVt6uhE",
-	"vw0zjEMGBCvgcCMTG4njN1ppPa2Y0N5UXKOFbOXKiJ6P6aSHhMDEhcShn3v185BuIeoesd3Psrswm4hF",
-	"mCGF5xuJQprdgWMrRHuBxVI9NQtTE6qtsb64IT2uOCozEb0+6IkKFA2S9iBw8iadvscHQTDiI65jifnq",
-	"IhqJKSrZ7/YFVoDR2GQiBrgwCNuZYuG7VzBdlKZLB7s5mF+t3dqrradgvkCXIS1EmexXDB3ySUIGROkB",
-	"q98MDe9fMFwfiNhwoH8kGU6Q9R31av/pT268ZBDEE7Ki7CJFKSND2lL0TcoGZvo2vSPetDz+kLpgHDAC",
-	"oNyHQ6rDtDWINdu6RB9ZuxHlxaNShuSX7xKNTc3RpT2aViETpLZ/+1N/EQdhwAksQ1F0Bf4a4NyXJMPs",
-	"lzjHXeVtxOxGmIxykxr5hrOTkP3lCzL8FQ+OzmjvzAIUeLXobn0VlY1SUebGecD1CwPBMydPf4KUUEEA",
-	"cQSM//n+f/7jhx8Sl//wH8oP/0ajza+isQg/BIBmMNCEuxNdJ4LGKbs6/nT55onQp8P0uRTrruky8mGT",
-	"1Mjxwo9X+SRnY/bANljjFxghAY4XAjbfmSCH19TmosLwRgz0CSB8CemcNpgD+jGUx3vmef2XpWr5Dnmn",
-	"kR+ovFdfRKIj/Dknza8j+/PcKNGTsZKcQ8aj4i1x4mfp7YwnJdm4BdpB/hzhaWCPRRjXG4c/7Y7YGllc",
-	"v8UuigY1yxBxLHhfCXspepLRKBMfsq5lr2VgCOjsMfKytjD8M3tDSMYpQpr4/Ja4uvEhlUbm8vxyPTVb",
-	"X3wI5ytwfa5WWhMLe4TVSNOl6v7t2uqkWNiGUz8hKsC6Bfw5RyT9+vikVLiDDCb7E/DJCBkvlmaRjJcb",
-	"gzvYk7gxCouy8mFE6ABg+wcEN2B9HWfDWP3Gj9UVYGETRKlQfj2hv+A//NBDu5HX2bAw0Mi6NzwNFpg4",
-	"hv1QA6NNyCYHRAuiaZSdhhRQ2WK6W74bZkYVSUZpjhW48QJu74uPdi0amk6M+4wmxl0lJNXgrVII0VVF",
-	"i/PXKdutP3/gvt1PXTmPAg55Gd1hHOFqw0qbwY4OIUdiLtAHorKz0Wl1zMu61dFU+UybjAYDDVmnrF4x",
-	"03RG5mQL0UuKWmv2ZMSYPlmrsFKdR8jYylgcuCHovOlnBSuNSfl9WCyJmYJ4d6Vanqju38aOVGQ4qRcm",
-	"4NMJcXakXrhHKNCbmHxoRMmc/VyYZuLJIsX6lykxO6l6bA7hiVPkcgXsNHypHNDqeNubdr+QVDVQY31W",
-	"prT/EL57Ui3fqT39WVq/X3v77mA3J72QORVBwsFuBu4/DHQFam/fSev3D3az5h38u24HVAvT10mQEEj8",
-	"hg8yUi1fRJ4oRVKCt7bFR7teJSWdg9qb+Qud4jzLyXK6hbtGWU7+7QSF1YJ/IEhQiWwjL75YrKfScLwi",
-	"TS9J0wvVcgqmJpAbcXyynkojn/R0CU7llH9HHhOxeKs+Pll7PF7feVh/POWJNEOaZmd40rtCnjQ9/SlC",
-	"JsQpwKRSNvqmmxnySgFWRDWkkIY8CL3KlhR+0YgnyNULkxAYIeluR2M5IO+gh3zg5HVswJ8i40Pehe3p",
-	"dRy6UQj0YYuVg8nUFUS2b0fMxX3VoC3WKzJ0wNAho8nuLZ0lOKZzc8mPg7xRI3S9YM/uWilKvmMMFB4k",
-	"YywCvJhYiMLWiKWX4wVg4jmnKDzHhHz1kTlx0u2Ziw3wnOtuuvGgptrzKVgkWwnJ0JfProLXFp1YR22C",
-	"rUw1bVHuJOE3FEkAa5koyk0NrSCRKnbhFIcxyOGwkgbfWpphAIVJUONDpK170tspWH6NwtXwD3AfvZMo",
-	"Yu32JHkkxUwBha5tZeC9dP3RWEvCRWicwmgaJDjTGRpkWGmsHB9awyCNiv4CmIgwYKUgjf2ZIIbND+KD",
-	"jQB/7WB3HgkUa8uwXCZiE5x/WM9t1FYfq7IGCvYjzqWxp3B92xjtxV9De9LMbfw1yy0KBW90oOEdg0wc",
-	"XZUE+o5smjDcb/8zeNnouDBJSWvLsFiCC+9qiziMPpsRiy+QgLpTkfbW0bZfl+DYysFuTiy+EJ8tkOBL",
-	"aaQSCINBVXLV9hgGg16uOmHJyq5okD8XZfrBd7EIz9CcFeiP/wlot270FVx7UH88Vd95KM6OwPJWtXwH",
-	"ybCpXRtXHZ7ru3iESo9JvAH6X02n0oaGtP3ppnc5pM1zI4fkXsJf3lRJA8/a+fcY6FeW6Ixx2s/XwZUY",
-	"NRwwQdWExNVpcTEDHz+Fm/mD3cyVIQEkDnazGOnIGR84HbjwuUlHOX3yk5Offdbl/IZYbBfaYeS9UKHi",
-	"ELlrctt6eSfBjRgbBwk/3E56L69j2KQlTNijp/Y8389yxFFLU4BdXaTa2Z0B3R0Hgyy43qjE6hRHHTLj",
-	"yvL3owFALxxq+6DCxPnslxQtyKI/NUo2jetTnpCDN2jDH46keVKXFUDUHLDcrHhhos2eO4ynmXwXco8x",
-	"lvU/O3Y6wHAckLPVLD60T0Mnu+hONPm7HtAXBwIN3EbjvYsbTN2EeWKHA/UAQWC5/oTLmSw7BxySf6jC",
-	"q2lbykiHTei0assjgvywLNcfkNaycH9MvJsRX9z5kEr38dxVNh5FfyGyhrRUqa1OSm+nxIfFD6n0VYaN",
-	"gHCAxG6L2WVVQFaeOnleBCt1Kk14I58bwnqVnw1H0QByXlXJTCYxvK/q+8Xq3ntpuiTNyakoxt38c6Dj",
-	"0t/w78HLnoSx/x7A47/igpflxekPWyOan/eIHYcAGyqa5e19F1Picv32mWv83YqQ6RIsv0bB8Eo0Vu3p",
-	"z7XsK2SjrNyH9xZhfhUFZ+FkmdryL9LeOpL1pkuB7nPfyPHPOHartrxoRCITjrIcFmY4ph/EPWJS3epZ",
-	"+XP1Hy4o8+DUQCvYSCpNYoCNeVfVLqjfUPW1CCMgDkq2YhXoHmwg/eLBBtx+DfObap6Rp2gL/W7NK9FQ",
-	"SHbaFFHNo9zFJi64WMjaVyLDe7cHI/0qYIINoDwwDZNpmXrRP8PK/frMuw+pdALlP8r/Au+5kD222Vy9",
-	"SuWSZDd2fOAQqD1OzLggxR4b+Po5y8Sa6guX92C+XHu9SyNZg6SsfZNIJgbYjn6e9oljhCqxGpDw1Nqz",
-	"V43EpjYaIWqbEBkyyOAe5e4LgEvSPKc4DpIFjTBILqmET7rGn+jmt9uUOtdhXdqNub3QkkjWdor39e4C",
-	"tfcSqetYL7GeoA6fEKe3xTRmXLH1VvB4U1/H+WSsMYB+q31IfTXjclyqo0EbD3ICth5wyqSmTTthwk41",
-	"MdSacAW7CXs6feQ01QmgR5OLrtiYG6IZyKK4fk92NRV/Oug2A4/fxuhS/FFjPPAmvgQRgTk6mermcj4G",
-	"uS+HPUuUudEDImhSqmsxynJOf3bhAYehKNfHQA8kbXv6k2jLe4CczX2mOlTuLojFrDQ3Gjj35cHuvFjY",
-	"hEsPUZpJeRJrO1se4w0MMNdMsl1uHj0DMujfUcNNGucHh0Fc4wEg9Djxo+H0GNDZCHiPyiEaYA7YWejy",
-	"TlkCu2B5C26+FB9s1FbfizNvZO9W5jaKza3MVMsTSEjF7hnkXsBWH/14MtIj3Niwkcy83BuFlLossYCh",
-	"YJJj/5EE8gghngRWzmFDPUPdLM2EbAnjdw4aMIwephWtsFEGdEL/wa7ins2vIuJ8VpFm91TfjSYjNBxv",
-	"/A247i2VrhFt8DDJJy2zkNlpjFQS+AZcb7Lf6iPTmL8B13H1paac/Wg3JxSMsa6khW6s+djG85o2QWal",
-	"Hd2QwWtlmBE+ofiRdGk8J86c6jIm8vzu+64Tl7En4v+f/L6r49Tl35/5vqvjNPknqluCjwHOn5mvA3At",
-	"TAtr6ULWJfHBglhcEO+vmJzCnzoLEiZoK2to5whpwLKBc5wReHdb46FsHtSLYKQIPA11Z8pbaXkPA71y",
-	"GHQvNsuNPSU5cPgv+po05M+4EAwtzeQQuZPmije0mjMoMiJfqD+ekkov4U+2IRJ+GEDU6nNUC4h67+kF",
-	"cPyOVcJR7+HPKfRPahGpxaxMRYnqO0j+cyxEdJgwKF0k/WHC5BX+pRGRLiyK7EIGqy1t/xZmfuxh5uYn",
-	"+lBB49qtowj2OEAWhP9LlxzvQxoLL9D/0KjiqB7FTu0PGdL8rSdBob5up01yrNCtmJ1MHGfqeT1drj8a",
-	"g3cewVvbdmRqG3pXfb8uTm+LsyO1J2mkNc0/rO7fJkGD0osncCpT3VmuLZZgZgWZ+ccy4vR2PX23Wrnt",
-	"KUNVb+RQIKs/jhpDq8LIApAQhSScg/bMKLHQWL9iajqsSczl1GR+ryYwE0+w7NZztAo1GPsE1bRKcHHu",
-	"8JorLePwUOUs7EJsdAShbVY+oRMUr1kBmPQUOGkTHCnHm/g38wW1lJ/iIUWlCOWI4B9jhpBgDRPyxzZR",
-	"Y0eu8dBNwl2+VQO7jfM3K+DbexKGOlKNoKZue8BSharrTydOdpz65HTHp//+mbViwR9+9/tAh1PIlWJR",
-	"sQRp2Q53qr1xTAqlZxVSyX1WKPFqHBAGxtOJUI7KsLHIHEJbUJT7L/gk16itPmEXAWooC9JQ8R+9qGrc",
-	"mlvRD5vXGhln85twexkpXzNvxJkyHLtlil4/gdPw1QSZLvyfm23cMeFLzRaixOWF/QhJblzsckkNU5OA",
-	"aClgLUwaU7UmsxCFSrYhnYtUbdMFPnhVr2iCk5qioEtLkjHmmJ8ky1QO+eO601HLZXouiKkrmu79PdCt",
-	"TnsV1DKWlmATpLw8fkbKUyNoz46I62+RLrOzXCuNiLMjJGrSBHlvZHH4t8laq5ScwAQdFzzYRbSSSFa5",
-	"MvO7V3BsBVaeyj9jG8KHVFosrsLMpjHOSo5TxWGpCczG9KI0ppIfEwP8dSpn1+3LTcRoVsi3EnPWcJwY",
-	"NUxSHyGpD44kvxETMQqU7AGMYFeVgpqw6O7ejJt7DbgnbpNi/ocWxk86Wg48eJT0vETdDA1JPVg3swGY",
-	"VZOlawFdzSpqZ1qQuuEBnhJU4E9hRGfK57y4L9B26bFpbknbTY5c85IJz0fC3yYF0rqjQdp1fPscEq51",
-	"57RsgApPY51Si9GsPjetllglljHyphhY6YnToVNdoU+7LtPolt78Rd/z5WB3Dm7m4cbz2sRLsTCO2PVM",
-	"Ga7dr2XG66ll9MPsgjmBUReRaUisNvhLTxnVGabjn0g1+cPvOtQff/9/qVqKNw+Z5TOr9nI4+ZAm6jj6",
-	"vKiYxT1W6IzoX8TVZ3vsZtcHaGG+v/vz2Yb5/rZGpx4hzsZAt1ySsIm2oZ7kFUNgpQm7qtZG8z4RqRAV",
-	"/JkuwcwmiX0hJZekkYq4tuS56pLCfM+zUZayHPGZiIVtcTFjqJddzCKmur5FkmKo9uiIfasarTYi/lyc",
-	"KdfH89RJiGioVCoxNbwpjdQLL+vpu7j+HtoWKns0s0ByF+qP0nSPGzGr/Znkc1m3VskhPQPnh5FGQge7",
-	"OUIEAdKrAvlTnj2x8+a58wi5wFkszp93Bn5150Ht1c7hgB8HHLhOpaBqeUJ8sUiOSRSseuGeR3qhFzHT",
-	"Z50Y6YlySjMCDCim3xNkhEnYM8KGbD+OFp1jqbbW1AJ1XgqV4XlsY8O1ozbA0I+Wrudlv916KJlkPGKQ",
-	"KZZg5Sn+oUAqMVT3JqW99eaU0kwMMMa6CHHQJzBcP2nBhmvSelNae9BEF3Ufk38gM7R1sU2bIpsKbOiY",
-	"uwb4pGP5OHPsiMc6C7/FAhxPLIABXYetJ2dTLKkfTXXUrlkRcFVoxFL8MdU1cqut1rAr5lCFkjz1i/IS",
-	"M6Av1awTzBOaP0ajCNfqSrZ0phSOdiY3c0L4S1LLtLaXFTNTSErC9UORnDn1BGbHSaNEuHa/Wn51tFC2",
-	"NqAbue6B3qhnssqPoEAz+VHd2RNnynbc8RAk2AjFeCAT82G8kklrTOAYRH3JOCsM9SCOItv9ABMH8bNJ",
-	"YUD77c8K9P7f3y4FzQ1Ov+D7OVbgA6hA1txogOnrA4lEAC9KMIPZFaYCPJkG+AFBiJGkPtSwQFmS1tWY",
-	"1DlApH/7p9oaIn1pK41Kjs2OwHwB7uP+qri/glz3fLcMx1ZQRQSyBRZNNQAY0j2YCIhyn4SOS3JdGoW3",
-	"xFiUL0jCjHHcLX1j1hoMZFFUoeHdivSuVJtdqGXG0R4C1e0JuJ8jO5W9R4slWZvVdQx12KsSA2y3W4RM",
-	"Vu6QYdxnN89yQqA7zgfgfk56vhE4230ugGSNlZ+kN6g3HnJz7eyRYlgoGHd6o1pOITmluAA3nqCi8JWp",
-	"g93M2S8vdnR1dZ3CFbLmfuDE6W08FUIBidLCJScQV7o9SSqrBXqjzDUQ6Adcb6A+PikWNol4EPiaD1R3",
-	"Juq/LNUy46QtLnw4ATMorvoHfDhWiADD3s92n9MFYZ0Jdv3xxB+7ZCRxTIwNngme+mPXH0/hqyUMYEru",
-	"xHZd/GOMTwjO/Y6QrJWZkkYqpq5HpiIShCZkT4vcVuZzXYt1kBA+58NDTWsrrKafDBtvNXaqmBoan+w6",
-	"QWXeqKjd8wly0a4yyYitrqHOpnYz1jhE8Mz3Rt7w/eXhy6FgQnnQgsjaUbmPbM94OQLAWmZcevECiX16",
-	"+wDTn9CqF15Gq8io6ryJ/z+MX0RAw5iCDak4Affvw8ymqXUwHNuq7hRQ5GB+VR1j7UVMQ+bXQNAwaQBr",
-	"V9PQqcMlrV2M3zgiq3xIpeVesnOjtcpzmLldy4yrvZhVGFEwhR89JgoELKV+T9+hNoQclyQcXbZiuZNJ",
-	"hlmhI8L3J3QINyLlPJsQlAbOiaNixpNQraxG8RpZsCaV9sRHZelNqp4bRQE2hU3EWIslmJ30G5ViMVV7",
-	"/xNiUIY9ZNQbcrCb1WEQg7r5GGTV3C9nFJ7TjWsFErX1vKCxPpKqtYBBEsFVKbNFFrXHmNy1/2goC9m8",
-	"fHD+oTierS2jjA4iqgVw4uQtpMLn90nki/hi0f7R00HYt5dPj0XPz19TFjeXSaRx7JY9rJhQlGbgruTi",
-	"fEs7b2q/DBO6iADiYDNi+SIY5K+ZsWyA9if0LKE7C76zvp8f1++8a8X9CbkO1gB0LkxnkQbHUzNuMu02",
-	"ntcKQPtxF9XpW3wNjetaI1uXHmrSit9Eh5dT5Ew7orMXaTU66Lyp/Dh8JJJwJ04FfBoJMULfgHPwCDHq",
-	"kCQdJE/PP5JGKnD9FnobJjeR0ovz/pBsnUHSDvkWKbr/dTGAOt0FquU7tGeDFFVrEaGSxbyRa1dLyJVA",
-	"FKngraJYsiJZS8nabBLddpqL4VKVNVSoMnMfjldIUcbq/rw4nq2W19RSGDZamKF6bkukRXPxXw8yIzmN",
-	"NJESx/yQAEI3TeYnq7qN8IpsF/qN6J8/Lun342fiL4chns6bCEOtZYQeXnWSFIZZZpLy6PZQiLT5zEy/",
-	"hOyy88LPWimXuZJprbQG1+ecadQr3VxhIxFnNfNzPMJC89ii+o8kiA9pBlU5hl7DhEvmATqWf2YhNhL5",
-	"ks5n9DaF+i9L6EnOjcGp5/Ddq+peEe4sSXOjx4FYcWGKJEeg3ZVfw8K6/jlhI5E2ZT6YiDpvov8Ndw7y",
-	"bLjNWA8ihXNhg8BvMlYUU7Un6Wp5R1pfJOXGkc0VV8Kt7qzIbT+sPgjaW/tXng2j9XziX8bcxI+Pd5H7",
-	"ZUfcngmO56+xXH9HPBkB9twLGZ/JwItJ4ln2j9no16EZNccXxJW12pM8zI77LaMa1tJArMtoaTEbUR98",
-	"qyi797K+8J548tT2ovaKjgWbzb9f+iXaVD4weh9wkyJPKPd6uYjn2Fko+FIe0wpNgqzlRX8gXmPf7xf2",
-	"kiNyJctp8CaQa/3tor5pxKsvNzZIzSKX8vxDOPLa3gj9OcuFZWD7c7nI5A1cqxNNXtr8dFJichBuW0NB",
-	"9uTT4E3tvEl+8GB71qG3nezObXGT3MfL9BtuQDQGg2gSW3NOT89XgfrMu3pqWXo39yE1oryA6er+bbi+",
-	"hLzKpRFYWEepwlhmEjMFveInFrO19TtwYgYF+eNg0UAvauLTD8K9gWplorqzJbcvKW/VXo+LhVnkUp3e",
-	"gplNuJ8j8SO19RTMF2gM4W/ItGmwLjryegHcEMiBOxJCHDBR4/U0K39W8w/e7/Fo1DjPRDH/EJDqyDHC",
-	"DoI21b2uRng+rqMviwiMu8z7KfuSBWhCrxKCfXwWPZI5gCJmpkv1x1PEUErulg69uCZeO+O3Q0k7ojIR",
-	"ckg1HwIWS4Her7+6FOgkEbW9KDIt0KtmofTamIgxHrtJwo+/xIIXoT3ASnqH71KzulAb60fizJvqzh7M",
-	"F6o7ywe7c3KBa2z8V4uUiMVbtfU7YmbqQypHYiHEexVxev9DahLH/ZFRxP9U2xpDn26MwuIkehS2F8i/",
-	"Vys/S/Pl+vikVLhzsJvpxRT3I6K4H1lukImw4V4cnzgvxyw/3anPPtbvQJpZqafvKnGGNMXNSFrNFyzV",
-	"+T8elc2dBL1yiAjLgY4YM2SU/kxP6/YEYcWkb3R1Z1Ia3ZIzKlMptVGeWWSM8oNA7tfXRjIjTBfFtSUS",
-	"9KN2xNaBUU4/xLfY7lW0PVUTPZembos0Q/Sx2eHEhRWpOKFKPFpjceJcsIHmsfNEuUFlIIGbXAZQucyN",
-	"2ygMHN8pzNUm9FkU9rJtj5EGfHCb67uHtjdHIjinEAOcuQ3Xt2D5tZjZopKEVx6FU3o6sLlH9k52kipG",
-	"beYpUKuOmtwFpvggvHU0zCfakRf4SP2TJGNJzSmq5YtqWpGOiDBJHI2ESOmgdichGh9D4aplBBCkjuey",
-	"9dwGzrrBuf/T26R+rw3XQlOTCk4+EZ++PNTH6hwnomq1fKdauQ2396s7e0elPGd7uFxj1UdpwljMlaY8",
-	"jWVIyXjVr30sITTKrYfrskfH6OhTYH88FnIj4nDFAX0Gu08Xypok32LjN4lnDdvYvFGK1vNjsc7IWU24",
-	"fYQtpTR2Sztv4v8Pd/YNgL5rvFyQoN1eB0fhQt64nxT5lT6Tvw1JEmmp5bFjIUkdMZKk7MNHKZgoUq+n",
-	"tzlFWhJbkN8QWw5IaPLBbq62fo9ELYt3b4n5PE1Y6WaG8OSfD/mraR0/Nevry7eVmm8gZ521JECweSSd",
-	"zlw12FY4uqgfeLhAQlr+ujSzBYsokE+8vyIWFw52c/VHU7XSGgqL3rkDHz8zlT85hhhEU4VmWsgCdvgd",
-	"d7ChvIs2MYZTmRDyYebvS+/mkEaJt4swn59C6f64wFktM45SzmfK9dkpmNmyz7LTIcUvDYpa3/Gw2ebH",
-	"GKy3syx3pHKmj8NwjM6but/a1Bp00VAE2iHUppiVZmYDuF5nAHfOxw9j8RbxtNdTc9LCCpUg8anNBNnu",
-	"lh3/qYHjO3BV84+FHIxYvcDEr33D96ADtDc6xdJsrfRAplbZvbh5ZLwmlMLEtgIB5o8tiR0kK3kIHYSV",
-	"+/Deov/1PGQTu7xc24QO0t5JDUu+JKLLqGkntbM1ueey1cOWAhq6Z503SU62S+wfcuTa3Lpj8zqRQIK2",
-	"uAnu40mlcgeLPulXHuiNsVxvQMwqpRhLayhRBMfgPak9Xa7PPq7fLcD1Ofsgdz+vna7eent7JOXM3iPf",
-	"Ea3+oe1jdIkMacVrhJfy8hqR0JrjC5hrM02Q9joRWPplsFfrJ/8K3ydSlcGFEBq7gJ038f+H3UKU9nEQ",
-	"WzGrKfi6+DXyXtAY55d4So0i2ul9a58L5T6e0L1DjjZ5odrp6h3zC9WkW4IDkBMtr1xCL+CY34eP3sD1",
-	"JZI1EOg1tMLqpUclMAIp+exXRAIjNEATLWPHuIvbsdhhyMrWCPbGCK7zJv7/sFP6gIZXn2zkZAFqNRAc",
-	"pn8cdk+8MirgaHZKH0OmgPv4v8ot/b0nFRjR366+cu1cbr5yP5nPb75yey70FMWxHdFLbqJFwIU/AjI0",
-	"+SPHJ+B4hcgCyA2JS7ertbtwj6EMKgqNZVsUHrXzAHkJxn+qLyLnFRFv6/NLsLxGe16/4sI2XLitrMnk",
-	"AE17lDojgBkEHUlOKaD/cZFE8yqKnEdw+I6A4beiIvS6vasknqE+v1QvTDSPBEnMcQSFdXxsBCgn9+Bu",
-	"MKRCPK7knVHSgFACEOJGMxkazZEnR2lucy3o4+umLUJLIcXhRsdBUwRmJlau1mZsMoklPjrJC8fO4mF+",
-	"xin+FjJrYXXz74l2QijTW7wscREl3ItKoo5S5de12QW1i4Na2xJ1lcDPF/WJYhPCBXmRVhjSyVqeLOm4",
-	"xLPvJlO8Cszcry2WfK4+bo/eBlyBMvzazlbqtR63r+o3AY67GVQHxOZzPjJ5IyV3j9sSinGHYgmf/lzL",
-	"vkJ9sV3qOjtVV4/K7dPtrFK4vbqPRik8Py1cE/cWPBbGj6sByOs3syTtZRvwdxrb0ftVZd3Qwd6vbEoy",
-	"/a/co4ca5C8+dLqPdpVjTeTQeVP+ecjxqSFeOQt+26SGQGYVPTg46I0UzkYKuTcI+fr6qMTq8P5cBBwT",
-	"bdObc9whIxiFbqXZXUidjTL9zeN6lszfQPd3lwLinTukPRzKlRx5DTObgWQswjPh7+KRg93cFwR9HZeG",
-	"YiBQe5KGP+dILzi5JezcqDRfhlM5h2Yy6BDf4Sl9og7dCg0QSJcf61P9RxiwasLS6QCijakHcOwpsXv4",
-	"zmJwa0JYLEjZcWRyMWznsJSpaEd+Psc+FjZQpv+VP8XkxTkaFeiq/Lu/wCpK2+n19QgFf3sNuRRqqKfL",
-	"9Udj0v5j6e2oWLyF6yWh4oxIWhh7Cte3xZk30ttRUqXLPqiz/a7VMZe/OuINIMauo/JBmmyFTY6qeukP",
-	"quQe4+1dE2j1vTjzpv7oNqzkD4OmGMs5KvBD3ayvhQbJAtTGhKhCBSkTIs6OEBUg0AuisQg/BMA3SWSV",
-	"6PUdvEqzUL0TsMlR8LbFZyw2XSRgWlovky7KCETZSeLOtKlIo+HyV+eapJSeoWJWdu96DGVPJK/odm9/",
-	"iXr043y8S4Z1WpnfbrQRK+VkxcK2uJiRi7qOO3AnAxybbiTTz96cECp7Zy4uZ0SqFJNC7oFPuv4UYCJx",
-	"wISHfpR3cgWEqTdUYOIupNI8GbtHiLMx0M30AxqhkL/KxQfqj9KaP7UlOVcEgGoVzPqjtGfaccN/jI8L",
-	"TMQf7Iv5+er7ReSbm1z8kEpLxQlpdldaKSH2rSTk1gsvUbv+fVQ4jDxp5B/r6bs6guF4wYVYLjAc0w/a",
-	"iloIglpPLTJhKDRTf5TGvaIaIBiZxztwcLt6/F1N77lwlfe3YwY5q01kWGoW5jfJWmr3DEtDdMOLSH7p",
-	"VHwiTlruV1z4W2VYa4UBlwiSt1PiLwtEiqJLdnZUYX+c5tGFugbtPcd7RnyyUmkBnPC7bliTLgfTA+1S",
-	"y/XcRuB0QHyxiHIucXZl4IRi7fuQGkFdVrF6rkq2MDtZLaeqe4ZFbZ9OAzbaQsJtbVsUWQ/A7WQOdnMn",
-	"TgbgZh49Ks00pDqxj9puGSU8eBenBwATEQb+6RTvIi1VaquTgbPd5wJSaQJW8ih/t1iCC+9qiznSMkNc",
-	"XRIXVkjXDFh5jinphfhsAYn269twtoRe5PVbMPNYLLyDMwtwYgau58TMFAoBxg135IrsxWzt3U+BKNtP",
-	"KMum/P5f5E37eOfJEjQcIziIa8uwXK6nJxC/Gh7WYwCmV2DlHQGI/skbSgggKgNd3xCd6esDMSILU23N",
-	"Z/HffW93b+o4fyxOCnJUENb2Ymd/vvMIjq34bn++uwLz95U+74hapZGKHCRlE5qhR2wsDgZZcF2PWeNB",
-	"BATogDi9jy4TNpDWUjnSq1j1xIiI/ZLGAbNo2NoDmC9Ib1L13GhtmdqZqpss+6sgGG0P8qnpRiyEQAJg",
-	"30mGlIrXr2hDKVFgz3Kz87XSDrx950MqTdgiEbLFTIEQfnVnp7o3A++lpWyOPMgHu7leMn1igI0legOI",
-	"hp4h16cNB70A/A0JogYoK4GSTRKVHA0gurXgyxdiYRfeW61W5gnQdEhh+vr4pFrLT67sl+js47mrbDxq",
-	"f3n1MePwp12Yf45ixvOrqJJVdhn1jbDtHfcFmVsuhOiXqERmx3ez1dfya3Qa5XhNt4FpqpJcUxNljKC+",
-	"BligcCnWqCI4wvPXkjH7Z/c8/vtvODoijghDlOuhvp0SHxbtURNhBFSAUrYdOUmkSADdfg3zm6p9gVxH",
-	"0ufELuq6W17gczJ/K4KvDUt6jcFuhU8ZRbCL2RQCpJkjKnigo0Vn0kvEAJeQze5Nd7zAdBHpDPtIwVBf",
-	"OlnByK+iFk24XQnSHzAbqD9Ki3PPYbpo43jp0bbrU+K9usBH4VnG4BUzBdLXEM4sIGi7kAK2oNuritLb",
-	"J/VbJWnvVW3stVh8gZwO88vi3afkVmJNb1lVEeu39ogSJWYnpfX75NSoq6M6ILVcLU8i31qmQHo+Yh0y",
-	"J5toT3edshFtLpJdHptuiHLhLac8MiNFzcdw7qsMteIknJi10y8N5SJ15UIdOrTg98D/cq+6FRp49pp+",
-	"TUwyhOwaULyRlqKdiQE+RgOtVYhohYZHRJN2xVWTRRT9MZteE9osSmJhxRMZoB/Vt9DR74y+8dPfjOan",
-	"WUkILz8qYMg0aoaKFRhHdRQbAEnPAr1C+sw7QVluRf8lrpvvoWh6jIkLQz3sP0HQTND6SupR5gYbTUaD",
-	"Z06cDAWjLCf/okpxLCeAfhydFPrXrs2uAy9NZp0dEdffNkFVkIusE1leq2tGpm8m5R2qA60HSnVLxUKX",
-	"1e90LHWNpqdkWUvzWlKs2hc15g4M7VKbsUVyl3mZYwkqpwsUtAedJI0f7OaI76n6Hvkr4cYoSv3ApeOP",
-	"TMP67gj0J14uPnCcMp6ftZrw3Mcn19mWMiOlceB+LtALuDDqzS8+2AigPcnd+W9PkiY7R7PoO4h+9dQs",
-	"Mt4u5hzpQleMwr7qAz6qn1UftAX+5Uo/mDBkKeJgRYnSMIqOD2YI05zfHZYUw+q/XnMlE0I890hC36I+",
-	"mfJTa64FjuIE6gUUpxcMBZPxSPBMcEAQYmc68UMeGeATwpnPuj7rwk+pPL3F9PR6R3r7UppIiWMTmvgt",
-	"20SGQ5bhOu+Qpu5ho432teIZsn5uVYrkT67IZt6b1Moa6APsGdQ+iCrFOSw7LO2Jj8rkidBtKRlmaRsi",
-	"chjq6rM/L45nzXDAYqn1K9VwimP1EG8loesEOtrn+KJRtji+IK6s1Z7kYXb8QypNSrqRQpDkTZU/j+s1",
-	"+BBdByLhRh9SaVLGXItZURQpErJi/ZwUeEH1wnCZT+QxNZYhQkBXiq3Jkw2Sp8e6FfylvpSl/AFPclCs",
-	"EMDl/FBoafm14QNc1o9CN5OvkTIz/0YsbGqDI+wg7WQmB4c2XjXKWr/RNXhXBiseHhsiJmYOFCqNA8W1",
-	"Dw0hmsOXh/93AA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

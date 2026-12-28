@@ -1,7 +1,8 @@
 "use client";
 
+import { PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useState, useTransition } from "react";
 
 import { ActionForm, FormError, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
@@ -12,30 +13,38 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionState } from "@/lib/action-state";
 import type { components } from "@/lib/api/schema";
+import {
+  copyGroup,
+  editGroup,
+  groupContent,
+  type GroupDraft,
+  newGroup,
+  type OptionGroupContent,
+  withoutNames,
+} from "@/lib/option-groups";
+
+import { GroupEditor } from "../group-editor";
 
 type Item = components["schemas"]["MenuItem"];
-// key 只給 React 辨識每一列，不會送出；id 是資料庫原有的 ID，新增的沒有。
-type OptionDraft = { key: string; id?: string; name: string; priceDelta: number };
-type GroupDraft = {
-  key: string;
-  id?: string;
-  name: string;
-  minSelect: number;
-  maxSelect: number;
-  options: OptionDraft[];
-};
+type CreatePreset = (group: OptionGroupContent) => Promise<ActionState>;
 
 const maxImageSize = 5 * 1024 * 1024;
 
 export function ItemForm({
   action,
   createUpload,
+  createPreset,
+  presets,
+  examples,
   categories,
   categoryId,
   item,
 }: {
   action: ComponentProps<typeof ActionForm>["action"];
   createUpload: (contentType: string, size: number) => Promise<ActionState>;
+  createPreset: CreatePreset;
+  presets: OptionGroupContent[];
+  examples: OptionGroupContent[];
   categories: { id: string; name: string }[];
   categoryId?: string;
   item?: Item;
@@ -70,7 +79,12 @@ export function ItemForm({
       <Field name="description" label={t("Menu.description")}>
         <Textarea id="description" name="description" maxLength={500} defaultValue={item?.description} />
       </Field>
-      <OptionGroups initial={item?.optionGroups ?? []} />
+      <OptionGroups
+        initial={item?.optionGroups ?? []}
+        presets={presets}
+        examples={examples}
+        createPreset={createPreset}
+      />
       <SubmitButton size="lg" disabled={uploading}>
         {t("Common.save")}
       </SubmitButton>
@@ -155,130 +169,114 @@ function ImageField({
   );
 }
 
-const newOption = (): OptionDraft => ({ key: crypto.randomUUID(), name: "", priceDelta: 0 });
-
-function OptionGroups({ initial }: { initial: Item["optionGroups"] }) {
+function OptionGroups({
+  initial,
+  presets,
+  examples: currentExamples,
+  createPreset,
+}: {
+  initial: Item["optionGroups"];
+  presets: OptionGroupContent[];
+  examples: OptionGroupContent[];
+  createPreset: CreatePreset;
+}) {
   const t = useTranslations("Menu");
-  const [groups, setGroups] = useState<GroupDraft[]>(() =>
-    initial.map((g) => ({ ...g, key: g.id, options: g.options.map((o) => ({ ...o, key: o.id })) })),
-  );
-
-  const patch = (key: string, change: Partial<GroupDraft>) =>
-    setGroups((all) => all.map((g) => (g.key === key ? { ...g, ...change } : g)));
-  const patchOption = (group: GroupDraft, key: string, change: Partial<OptionDraft>) =>
-    patch(group.key, { options: group.options.map((o) => (o.key === key ? { ...o, ...change } : o)) });
-
-  const payload = groups.map(({ id, name, minSelect, maxSelect, options }) => ({
-    id,
-    name: name.trim(),
-    minSelect,
-    maxSelect,
-    options: options.map((o) => ({ id: o.id, name: o.name.trim(), priceDelta: o.priceDelta })),
-  }));
+  const [groups, setGroups] = useState<GroupDraft[]>(() => initial.map(editGroup));
+  // 還沒有自己的常用群組時才顯示範例。只在打開頁面時決定，
+  // 否則按下「存為常用」之後，其他範例會突然消失。
+  const [examples] = useState(presets.length === 0 ? currentExamples : []);
+  const choices = [...presets, ...withoutNames(examples, presets)];
+  const add = (group: GroupDraft) => setGroups((all) => [...all, group]);
 
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="mb-2 font-medium">{t("optionGroups")}</legend>
       <p className="text-sm text-muted-foreground">{t("optionGroupsHint")}</p>
-      <input type="hidden" name="optionGroups" value={JSON.stringify(payload)} />
+      <input type="hidden" name="optionGroups" value={JSON.stringify(groups.map(groupContent))} />
       {groups.map((g) => (
-        <div key={g.key} className="flex flex-col gap-3 rounded-lg border p-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <Field
-              id={`${g.key}-name`}
-              name=""
-              label={t("groupName")}
-              value={g.name}
-              onChange={(e) => patch(g.key, { name: e.target.value })}
-              {...nameInput}
-            />
-            <Field
-              id={`${g.key}-min`}
-              name=""
-              label={t("minSelect")}
-              type="number"
-              min={0}
-              max={g.maxSelect}
-              required
-              className="w-20"
-              value={g.minSelect}
-              onChange={(e) => patch(g.key, { minSelect: e.target.valueAsNumber || 0 })}
-            />
-            <Field
-              id={`${g.key}-max`}
-              name=""
-              label={t("maxSelect")}
-              type="number"
-              min={1}
-              max={g.options.length}
-              required
-              className="w-20"
-              value={g.maxSelect}
-              onChange={(e) => patch(g.key, { maxSelect: e.target.valueAsNumber || 0 })}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setGroups((all) => all.filter((x) => x.key !== g.key))}
-            >
-              {t("removeGroup")}
-            </Button>
-          </div>
-          {g.options.map((o) => (
-            <div key={o.key} className="flex items-center gap-2">
-              <Input
-                aria-label={t("optionName")}
-                placeholder={t("optionName")}
-                value={o.name}
-                onChange={(e) => patchOption(g, o.key, { name: e.target.value })}
-                {...nameInput}
-              />
-              <Input
-                aria-label={t("priceDelta")}
-                type="number"
-                min={0}
-                max={1000000}
-                required
-                className="w-28"
-                value={o.priceDelta}
-                onChange={(e) => patchOption(g, o.key, { priceDelta: e.target.valueAsNumber || 0 })}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={g.options.length === 1}
-                onClick={() => patch(g.key, { options: g.options.filter((x) => x.key !== o.key) })}
-              >
-                {t("removeOption")}
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onClick={() => patch(g.key, { options: [...g.options, newOption()] })}
+        <div key={g.key} className="rounded-lg border p-4">
+          <GroupEditor
+            group={g}
+            onChange={(next) => setGroups((all) => all.map((x) => (x.key === g.key ? next : x)))}
+            onRemove={() => setGroups((all) => all.filter((x) => x.key !== g.key))}
           >
-            {t("addOption")}
-          </Button>
+            <SavePreset group={g} presets={presets} createPreset={createPreset} />
+          </GroupEditor>
         </div>
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        className="self-start"
-        onClick={() =>
-          setGroups((all) => [
-            ...all,
-            { key: crypto.randomUUID(), name: "", minSelect: 1, maxSelect: 1, options: [newOption()] },
-          ])
-        }
-      >
+      {choices.length > 0 && (
+        <div role="group" aria-labelledby="use-preset" className="flex flex-wrap items-center gap-2">
+          <span id="use-preset" className="text-sm text-muted-foreground">
+            {t("usePreset")}
+          </span>
+          {choices.map((preset) => (
+            <Button
+              key={preset.name}
+              type="button"
+              variant="secondary"
+              size="sm"
+              // 同一道餐點不需要兩個相同的群組。
+              disabled={groups.some((g) => g.name.trim() === preset.name)}
+              focusableWhenDisabled
+              onClick={() => add(copyGroup(preset))}
+            >
+              <PlusIcon aria-hidden />
+              {preset.name}
+            </Button>
+          ))}
+        </div>
+      )}
+      <Button type="button" variant="outline" className="self-start" onClick={() => add(newGroup())}>
         {t("addGroup")}
       </Button>
     </fieldset>
+  );
+}
+
+// 把餐點上的群組存成常用。已經有同名的常用群組時不顯示。
+function SavePreset({
+  group,
+  presets,
+  createPreset,
+}: {
+  group: GroupDraft;
+  presets: OptionGroupContent[];
+  createPreset: CreatePreset;
+}) {
+  const t = useTranslations("Menu");
+  const [pending, startTransition] = useTransition();
+  const [savedName, setSavedName] = useState<string>();
+  const [error, setError] = useState<string>();
+  const { name, minSelect, maxSelect, options } = groupContent(group);
+  const saved = savedName === name;
+  if (!saved && presets.some((p) => p.name === name)) {
+    return null;
+  }
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={saved || pending || !name || options.some((o) => !o.name)}
+        focusableWhenDisabled
+        onClick={() =>
+          startTransition(async () => {
+            const result = await createPreset({ name, minSelect, maxSelect, options });
+            setError(result.error);
+            if (!result.error) {
+              setSavedName(name);
+            }
+          })
+        }
+      >
+        {saved ? t("presetSaved") : t("savePreset")}
+      </Button>
+      {error && (
+        <div className="basis-full">
+          <FormError code={error} />
+        </div>
+      )}
+    </>
   );
 }

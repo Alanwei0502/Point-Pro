@@ -502,6 +502,81 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/option-group-presets:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: listOptionGroupPresets
+      summary: 常用選項群組（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 依建立順序排列
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OptionGroupPreset"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createOptionGroupPreset
+      summary: 新增常用選項群組（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionGroupPresetInput"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/menu/option-group-presets/{preset}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/PresetId"
+    put:
+      operationId: updateOptionGroupPreset
+      summary: 儲存常用選項群組（管理者）
+      description: 只影響之後的選用，已經套用到餐點上的不會跟著改。
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionGroupPresetInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteOptionGroupPreset
+      summary: 刪除常用選項群組（管理者）
+      description: 已經套用到餐點上的不受影響。
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/menu/images:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -667,8 +742,12 @@ paths:
       operationId: updateFloorPlan
       summary: 儲存座位圖
       description: |
-        整份取代：沒有列出的桌位會變成「還沒擺放」。
-        桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；已經移除的桌位會略過。
+        整份取代，桌位也在這裡新增、修改與移除：`tables` 是儲存之後所有的桌位，沒看過的 `id` 是新增；
+        要移除的另外列在 `removedTables`。重送同樣的內容結果不變。
+
+        - 桌位不能超出範圍，也不能互相重疊（`floor_plan_invalid`）；桌號不能重複（`table_name_taken`）。
+        - 還有客人或之後還有訂位的桌位不能移除（`table_in_use`）。
+        - 有桌位兩邊都沒列出，或列出的已經被移除（`floor_plan_outdated`）：編輯途中別人改過，要重新載入。
       tags: [reservation]
       security:
         - bearerAuth: []
@@ -703,61 +782,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Table"
-        default:
-          $ref: "#/components/responses/Error"
-    post:
-      operationId: createTable
-      summary: 新增桌位
-      tags: [reservation]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TableInput"
-      responses:
-        "201":
-          description: 已建立
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Created"
-        default:
-          $ref: "#/components/responses/Error"
-  /brands/{brand}/locations/{location}/tables/{table}:
-    parameters:
-      - $ref: "#/components/parameters/BrandSlug"
-      - $ref: "#/components/parameters/LocationSlug"
-      - $ref: "#/components/parameters/TableId"
-    put:
-      operationId: updateTable
-      summary: 修改桌位
-      tags: [reservation]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TableInput"
-      responses:
-        "204":
-          description: 成功
-        default:
-          $ref: "#/components/responses/Error"
-    delete:
-      operationId: deleteTable
-      summary: 移除桌位
-      description: 之後還有訂位的桌位不能移除。
-      tags: [reservation]
-      security:
-        - bearerAuth: []
-      responses:
-        "204":
-          description: 成功
         default:
           $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/reservations:
@@ -1452,7 +1476,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ExpectedTotalInput"
+              $ref: "#/components/schemas/CheckoutInput"
       responses:
         "201":
           description: 已付清
@@ -1503,7 +1527,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ExpectedTotalInput"
+              $ref: "#/components/schemas/CheckoutInput"
       responses:
         "201":
           description: 已付清
@@ -1864,13 +1888,6 @@ components:
       schema:
         type: string
         format: uuid
-    TableId:
-      name: table
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
     ReservationId:
       name: reservation
       in: path
@@ -1887,6 +1904,13 @@ components:
         format: uuid
     ItemId:
       name: item
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PresetId:
+      name: preset
       in: path
       required: true
       schema:
@@ -1954,6 +1978,10 @@ components:
         message:
           type: string
           example: brand not found
+        subject:
+          type: string
+          description: 是哪一個造成的，例如桌號。放得進訊息裡時才有。
+          example: A1
     Slug:
       type: string
       minLength: 3
@@ -2277,6 +2305,51 @@ components:
           type: string
           format: uuid
           description: 原有的 ID；新增的不用帶。
+    PresetOption:
+      type: object
+      required: [name, priceDelta]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        priceDelta:
+          $ref: "#/components/schemas/Price"
+    OptionGroupPresetInput:
+      type: object
+      required: [name, minSelect, maxSelect, options]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        minSelect:
+          type: integer
+          minimum: 0
+          maximum: 50
+        maxSelect:
+          type: integer
+          minimum: 1
+          maximum: 50
+        options:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/PresetOption"
+    OptionGroupPreset:
+      type: object
+      required: [id, name, minSelect, maxSelect, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        minSelect:
+          type: integer
+        maxSelect:
+          type: integer
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PresetOption"
     MenuItemInput:
       type: object
       required: [categoryId, name, description, price, optionGroups]
@@ -2447,27 +2520,19 @@ components:
           maxItems: 50
           items:
             $ref: "#/components/schemas/OpeningHours"
-    TableInput:
+    Table:
       type: object
-      required: [name, capacity]
+      required: [id, name, capacity, placement]
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           $ref: "#/components/schemas/Name"
         capacity:
           type: integer
           minimum: 1
           maximum: 50
-    Table:
-      type: object
-      required: [id, name, capacity]
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        capacity:
-          type: integer
         placement:
           $ref: "#/components/schemas/TablePlacement"
     GridStart:
@@ -2536,7 +2601,7 @@ components:
             $ref: "#/components/schemas/FloorFixture"
     FloorPlanInput:
       type: object
-      required: [plan, tables]
+      required: [plan, tables, removedTables]
       properties:
         plan:
           $ref: "#/components/schemas/FloorPlan"
@@ -2544,14 +2609,13 @@ components:
           type: array
           maxItems: 300
           items:
-            type: object
-            required: [id, placement]
-            properties:
-              id:
-                type: string
-                format: uuid
-              placement:
-                $ref: "#/components/schemas/TablePlacement"
+            $ref: "#/components/schemas/Table"
+        removedTables:
+          type: array
+          maxItems: 300
+          items:
+            type: string
+            format: uuid
     GuestReservationInput:
       type: object
       required: [startsAt, partySize, name, phone, email, note, locale]
@@ -2810,7 +2874,7 @@ components:
           $ref: "#/components/schemas/Pin"
     FloorTable:
       type: object
-      required: [id, name, capacity]
+      required: [id, name, capacity, placement]
       properties:
         id:
           type: string
@@ -3136,7 +3200,7 @@ components:
           maximum: 99
     PaymentMethod:
       type: string
-      enum: [cash, line_pay]
+      enum: [cash, line_pay, card]
     Bill:
       type: object
       required: [id, total, method, paidAt, tables, refunding]
@@ -3225,6 +3289,17 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+    CheckoutInput:
+      type: object
+      required: [expectedTotal, method]
+      properties:
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和目前的金額不同時會拒絕。
+        method:
+          type: string
+          enum: [cash, card]
+          description: 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
     ExpectedTotalInput:
       type: object
       required: [expectedTotal]
