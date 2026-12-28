@@ -35,7 +35,8 @@
     "edit": "Edit",
     "save": "Save",
     "delete": "Delete",
-    "deleteConfirm": "Delete “{name}”? This cannot be undone."
+    "deleteConfirm": "Delete “{name}”? This cannot be undone.",
+    "suspended": "This brand is suspended. You can view data but not change it. Please contact Point Pro."
   },
   "Onboarding": {
     "title": "Create your brand",
@@ -126,7 +127,8 @@
     "already_paid": "Already paid. Void the bill first to make changes.",
     "nothing_to_pay": "There is nothing to pay.",
     "total_changed": "The total has changed. Check the new amount before taking payment.",
-    "approver_not_manager": "Only a manager or admin can approve this."
+    "approver_not_manager": "Only a manager or admin can approve this.",
+    "brand_suspended": "This brand is suspended and cannot be changed."
   },
   "Members": {
     "title": "Members",
@@ -173,7 +175,9 @@
       "device_revoked": "Revoked device {device} at {location}",
       "order_item_cancelled": "Cancelled {item} × {quantity} from order #{order} at {location}",
       "bill_voided": "Voided a {total} bill at {location}, approved by {approver}",
-      "visit_left_unpaid": "Guests at {subject}, {location} left without paying {total}, approved by {approver}"
+      "visit_left_unpaid": "Guests at {subject}, {location} left without paying {total}, approved by {approver}",
+      "brand_suspended": "Suspended the brand",
+      "brand_resumed": "Resumed the brand"
     }
   },
   "Invite": {
@@ -235,7 +239,9 @@
     "menu": "View menu",
     "soldOut": "Sold out",
     "emptyMenu": "The menu is coming soon.",
-    "book": "Book a table"
+    "book": "Book a table",
+    "pausedTitle": "Temporarily unavailable",
+    "pausedHint": "Online service is paused. Please contact the restaurant directly."
   },
   "ReservationStatus": {
     "confirmed": "Confirmed",
@@ -429,5 +435,18 @@
     "void": "Void",
     "voided": "Voided",
     "voidConfirm": "Void the bill for {subject} ({total})? Refund the guest first."
+  },
+  "Platform": {
+    "title": "All brands",
+    "brand": "Brand",
+    "locations": "Locations",
+    "createdAt": "Created",
+    "status": "Status",
+    "active": "Active",
+    "suspended": "Suspended",
+    "suspend": "Suspend",
+    "resume": "Resume",
+    "suspendConfirm": "The brand becomes read-only and its customer pages are paused.",
+    "resumeConfirm": "The brand and its customer pages work again right away."
   }
 }

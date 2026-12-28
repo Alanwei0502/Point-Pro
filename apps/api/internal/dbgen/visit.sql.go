@@ -116,7 +116,7 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 
 const getVisitByToken = `-- name: GetVisitByToken :one
 SELECT v.id, v.location_id, v.left_at, l.slug AS location_slug, l.name AS location_name,
-       b.slug AS brand_slug, b.name AS brand_name
+       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended
 FROM visit_tokens k
 JOIN visits v ON v.brand_id = k.brand_id AND v.id = k.visit_id
 JOIN locations l ON l.brand_id = v.brand_id AND l.id = v.location_id
@@ -132,6 +132,7 @@ type GetVisitByTokenRow struct {
 	LocationName string
 	BrandSlug    string
 	BrandName    string
+	Suspended    bool
 }
 
 func (q *Queries) GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error) {
@@ -145,6 +146,7 @@ func (q *Queries) GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVis
 		&i.LocationName,
 		&i.BrandSlug,
 		&i.BrandName,
+		&i.Suspended,
 	)
 	return i, err
 }

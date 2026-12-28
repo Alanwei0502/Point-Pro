@@ -35,7 +35,8 @@
     "edit": "編輯",
     "save": "儲存",
     "delete": "刪除",
-    "deleteConfirm": "確定要刪除「{name}」嗎？這個動作無法復原。"
+    "deleteConfirm": "確定要刪除「{name}」嗎？這個動作無法復原。",
+    "suspended": "這個品牌已被停用，目前只能查看，不能修改。請聯絡 Point Pro。"
   },
   "Onboarding": {
     "title": "建立你的品牌",
@@ -126,7 +127,8 @@
     "already_paid": "已經結帳了，不能再修改。需要修改時請先作廢帳單。",
     "nothing_to_pay": "沒有需要付款的金額。",
     "total_changed": "金額剛剛改變了，請確認新的金額後再收款。",
-    "approver_not_manager": "只有店長以上可以核准。"
+    "approver_not_manager": "只有店長以上可以核准。",
+    "brand_suspended": "這個品牌已被停用，目前不能修改。"
   },
   "Members": {
     "title": "成員",
@@ -173,7 +175,9 @@
       "device_revoked": "撤銷{location}的裝置「{device}」",
       "order_item_cancelled": "取消{location}訂單 #{order} 的 {item} × {quantity}",
       "bill_voided": "作廢{location}的帳單 {total}，由 {approver} 核准",
-      "visit_left_unpaid": "{location} {subject} 的客人未付款離開（{total}），由 {approver} 核准"
+      "visit_left_unpaid": "{location} {subject} 的客人未付款離開（{total}），由 {approver} 核准",
+      "brand_suspended": "停用品牌",
+      "brand_resumed": "重新啟用品牌"
     }
   },
   "Invite": {
@@ -235,7 +239,9 @@
     "menu": "看菜單",
     "soldOut": "售完",
     "emptyMenu": "菜單準備中。",
-    "book": "訂位"
+    "book": "訂位",
+    "pausedTitle": "暫停服務",
+    "pausedHint": "這家店目前沒有開放線上服務，請直接聯絡店家。"
   },
   "ReservationStatus": {
     "confirmed": "已預訂",
@@ -429,5 +435,18 @@
     "void": "作廢",
     "voided": "已作廢",
     "voidConfirm": "確定要作廢 {subject} 的帳單（{total}）嗎？請先把錢退還給客人。"
+  },
+  "Platform": {
+    "title": "所有品牌",
+    "brand": "品牌",
+    "locations": "門市",
+    "createdAt": "建立日期",
+    "status": "狀態",
+    "active": "正常",
+    "suspended": "已停用",
+    "suspend": "停用",
+    "resume": "重新啟用",
+    "suspendConfirm": "停用後，品牌只能查看資料，顧客頁會暫停。",
+    "resumeConfirm": "品牌與顧客頁會立刻恢復正常。"
   }
 }

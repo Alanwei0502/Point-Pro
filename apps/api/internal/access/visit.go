@@ -29,6 +29,9 @@ func InVisit(ctx context.Context, db database.Beginner, raw string, fn func(tx p
 		if err != nil {
 			return fmt.Errorf("查詢來客失敗：%w", err)
 		}
+		if v.Suspended { // 顧客頁暫停，連查看也不行
+			return database.ErrBrandSuspended
+		}
 		return fn(tx, brandID, v)
 	})
 }

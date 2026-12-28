@@ -148,13 +148,18 @@ func (q *Queries) DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, erro
 }
 
 const findPublicBrand = `-- name: FindPublicBrand :one
-SELECT id, slug, name FROM public_brands WHERE slug = $1
+SELECT id, slug, name, suspended FROM public_brands WHERE slug = $1
 `
 
 func (q *Queries) FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error) {
 	row := q.db.QueryRow(ctx, findPublicBrand, slug)
 	var i PublicBrand
-	err := row.Scan(&i.ID, &i.Slug, &i.Name)
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Suspended,
+	)
 	return i, err
 }
 

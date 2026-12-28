@@ -26,6 +26,7 @@ type Member struct {
 	BrandName   string
 	Role        dbgen.MemberRole
 	DisplayName string
+	Suspended   bool // 品牌已停用，只能讀取
 
 	// DeviceID 在門市裝置上操作時才有值；用帳號登入後台時是零值。
 	DeviceID uuid.UUID
@@ -67,7 +68,7 @@ func find(ctx context.Context, db database.Beginner, brandSlug string) (Member, 
 		if r.BrandSlug == brandSlug {
 			return Member{
 				ID: r.MemberID, BrandID: r.BrandID, BrandSlug: r.BrandSlug, BrandName: r.BrandName,
-				Role: r.Role, DisplayName: r.DisplayName,
+				Role: r.Role, DisplayName: r.DisplayName, Suspended: r.Suspended,
 			}, nil
 		}
 	}

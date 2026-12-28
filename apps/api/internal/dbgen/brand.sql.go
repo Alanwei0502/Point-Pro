@@ -7,6 +7,7 @@ package dbgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -193,6 +194,46 @@ func (q *Queries) ListLocations(ctx context.Context) ([]Location, error) {
 	return items, nil
 }
 
+const listPlatformBrands = `-- name: ListPlatformBrands :many
+SELECT slug, name, created_at, suspended_at, location_count::integer AS location_count
+FROM platform_brands ORDER BY id DESC
+`
+
+type ListPlatformBrandsRow struct {
+	Slug          string
+	Name          string
+	CreatedAt     time.Time
+	SuspendedAt   *time.Time
+	LocationCount int32
+}
+
+// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
+func (q *Queries) ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error) {
+	rows, err := q.db.Query(ctx, listPlatformBrands)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPlatformBrandsRow
+	for rows.Next() {
+		var i ListPlatformBrandsRow
+		if err := rows.Scan(
+			&i.Slug,
+			&i.Name,
+			&i.CreatedAt,
+			&i.SuspendedAt,
+			&i.LocationCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const renameLocation = `-- name: RenameLocation :one
 UPDATE locations SET name = $1, updated_at = now() WHERE id = $2
 RETURNING id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number
@@ -220,4 +261,20 @@ func (q *Queries) RenameLocation(ctx context.Context, arg RenameLocationParams) 
 		&i.LastOrderNumber,
 	)
 	return i, err
+}
+
+const setBrandSuspended = `-- name: SetBrandSuspended :one
+SELECT set_brand_suspended($1, $2)::boolean AS found
+`
+
+type SetBrandSuspendedParams struct {
+	Slug    string
+	Suspend bool
+}
+
+func (q *Queries) SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, setBrandSuspended, arg.Slug, arg.Suspend)
+	var found bool
+	err := row.Scan(&found)
+	return found, err
 }

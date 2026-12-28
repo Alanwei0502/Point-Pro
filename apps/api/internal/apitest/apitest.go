@@ -130,6 +130,8 @@ type Request struct {
 	Method, Path string
 	// As 是登入的人的 email；空字串代表沒有登入。
 	As string
+	// PlatformAdmin 讓登入的人屬於平台管理者群組。
+	PlatformAdmin bool
 	// Device、Operator 是門市裝置的憑證與操作憑證。
 	Device, Operator string
 	// Body 會轉成 JSON；nil 代表沒有內容。
@@ -177,7 +179,7 @@ func (a *API) request(t *testing.T, r Request) *http.Request {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if r.As != "" {
-		token, err := a.idp.AccessToken(devidp.User{Email: r.As})
+		token, err := a.idp.AccessToken(devidp.User{Email: r.As, PlatformAdmin: r.PlatformAdmin})
 		if err != nil {
 			t.Fatal(err)
 		}

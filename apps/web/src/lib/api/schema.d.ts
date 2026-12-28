@@ -1312,6 +1312,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 列出所有品牌
+         * @description 只有平台管理者可以使用。
+         */
+        get: operations["listPlatformBrands"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/brands/{brand}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 停用或重新啟用品牌
+         * @description 停用後，品牌的資料只能讀取，顧客頁暫停。
+         */
+        put: operations["setSuspension"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1348,6 +1391,8 @@ export interface components {
             role: components["schemas"]["MemberRole"];
             /** @description 登入的人在這個品牌的顯示名稱。 */
             displayName: string;
+            /** @description 品牌已停用，只能讀取。 */
+            suspended: boolean;
             locations: components["schemas"]["Location"][];
         };
         /**
@@ -1688,6 +1733,8 @@ export interface components {
         DeviceInfo: {
             name: string;
             brand: components["schemas"]["Location"];
+            /** @description 品牌已停用，只能讀取。 */
+            suspended: boolean;
             location: components["schemas"]["Location"];
         };
         Operator: {
@@ -1908,6 +1955,17 @@ export interface components {
             total: number;
             bills: components["schemas"]["Bill"][];
         };
+        PlatformBrand: {
+            slug: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            locationCount: number;
+            suspended: boolean;
+        };
+        SuspensionInput: {
+            suspended: boolean;
+        };
         Membership: {
             /** @example sushi-go */
             brandSlug: string;
@@ -1918,6 +1976,8 @@ export interface components {
             displayName: string;
         };
         Me: {
+            /** @description 是不是平台管理者。 */
+            platformAdmin: boolean;
             memberships: components["schemas"]["Membership"][];
         };
         Health: {
@@ -3881,6 +3941,53 @@ export interface operations {
                 content: {
                     "text/event-stream": string;
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listPlatformBrands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformBrand"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setSuspension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspensionInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

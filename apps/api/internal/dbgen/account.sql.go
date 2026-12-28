@@ -10,7 +10,7 @@ import (
 )
 
 const listMyMemberships = `-- name: ListMyMemberships :many
-SELECT brand_id, brand_slug, brand_name, member_id, role, display_name
+SELECT brand_id, brand_slug, brand_name, member_id, role, display_name, suspended
 FROM my_memberships
 ORDER BY brand_name, brand_id
 `
@@ -32,6 +32,7 @@ func (q *Queries) ListMyMemberships(ctx context.Context) ([]MyMembership, error)
 			&i.MemberID,
 			&i.Role,
 			&i.DisplayName,
+			&i.Suspended,
 		); err != nil {
 			return nil, err
 		}

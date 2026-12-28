@@ -68,7 +68,7 @@ INSERT INTO visit_tokens (token_hash, brand_id, visit_id) VALUES (@token_hash, @
 
 -- name: GetVisitByToken :one
 SELECT v.id, v.location_id, v.left_at, l.slug AS location_slug, l.name AS location_name,
-       b.slug AS brand_slug, b.name AS brand_name
+       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended
 FROM visit_tokens k
 JOIN visits v ON v.brand_id = k.brand_id AND v.id = k.visit_id
 JOIN locations l ON l.brand_id = v.brand_id AND l.id = v.location_id

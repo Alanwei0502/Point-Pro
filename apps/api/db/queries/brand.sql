@@ -27,3 +27,11 @@ RETURNING *;
 
 -- name: GetLocationBySlug :one
 SELECT * FROM locations WHERE slug = @slug;
+
+-- name: ListPlatformBrands :many
+-- 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
+SELECT slug, name, created_at, suspended_at, location_count::integer AS location_count
+FROM platform_brands ORDER BY id DESC;
+
+-- name: SetBrandSuspended :one
+SELECT set_brand_suspended(@slug, @suspend)::boolean AS found;

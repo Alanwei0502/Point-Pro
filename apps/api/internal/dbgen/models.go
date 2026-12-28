@@ -187,7 +187,7 @@ func (ns NullReservationStatus) Value() (driver.Value, error) {
 type AuditLog struct {
 	ID            uuid.UUID
 	BrandID       uuid.UUID
-	ActorMemberID uuid.UUID
+	ActorMemberID *uuid.UUID
 	ActorName     string
 	Action        string
 	Detail        []byte
@@ -208,11 +208,12 @@ type Bill struct {
 }
 
 type Brand struct {
-	ID        uuid.UUID
-	Slug      string
-	Name      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID          uuid.UUID
+	Slug        string
+	Name        string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	SuspendedAt *time.Time
 }
 
 type Device struct {
@@ -329,6 +330,7 @@ type MyMembership struct {
 	MemberID    uuid.UUID
 	Role        MemberRole
 	DisplayName string
+	Suspended   bool
 }
 
 type OpeningHour struct {
@@ -386,10 +388,20 @@ type OrderItem struct {
 	Version           int32
 }
 
+type PlatformBrand struct {
+	ID            uuid.UUID
+	Slug          string
+	Name          string
+	CreatedAt     time.Time
+	SuspendedAt   *time.Time
+	LocationCount int64
+}
+
 type PublicBrand struct {
-	ID   uuid.UUID
-	Slug string
-	Name string
+	ID        uuid.UUID
+	Slug      string
+	Name      string
+	Suspended bool
 }
 
 type Reservation struct {

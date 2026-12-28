@@ -109,9 +109,10 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 	var res apigen.GetDevice200JSONResponse
 	err := h.inDevice(ctx, func(_ pgx.Tx, d dbgen.GetDeviceRow) error {
 		res = apigen.GetDevice200JSONResponse{
-			Name:     d.Name,
-			Brand:    apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
-			Location: apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
+			Name:      d.Name,
+			Brand:     apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
+			Location:  apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
+			Suspended: d.Suspended,
 		}
 		return nil
 	})

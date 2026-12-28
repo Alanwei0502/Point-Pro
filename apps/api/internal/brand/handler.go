@@ -74,7 +74,7 @@ func (h *Handler) GetBrand(ctx context.Context, req apigen.GetBrandRequestObject
 			return fmt.Errorf("查詢門市失敗：%w", err)
 		}
 		res = apigen.GetBrand200JSONResponse{
-			Slug: m.BrandSlug, Name: m.BrandName, Role: apigen.MemberRole(m.Role), DisplayName: m.DisplayName,
+			Slug: m.BrandSlug, Name: m.BrandName, Role: apigen.MemberRole(m.Role), DisplayName: m.DisplayName, Suspended: m.Suspended,
 			Locations: make([]apigen.Location, 0, len(locations)),
 		}
 		for _, l := range locations {

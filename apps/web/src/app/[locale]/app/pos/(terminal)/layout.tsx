@@ -4,12 +4,13 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { LiveUpdates } from "@/components/live-updates";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavLink } from "@/components/nav-link";
+import { SuspendedNotice } from "@/components/suspended-notice";
 import { getTerminal } from "@/lib/pos";
 
 import { endOperator } from "../actions";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
-  const [{ brand, location, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+  const [{ brand, location, suspended, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -47,6 +48,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
         </nav>
       </header>
       <LiveUpdates url="/pos/live" />
+      {suspended && <SuspendedNotice />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </div>
   );

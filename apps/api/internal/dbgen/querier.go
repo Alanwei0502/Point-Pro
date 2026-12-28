@@ -102,6 +102,8 @@ type Querier interface {
 	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
 	// 只看最近一天，歷史訂單再多也不會變慢。
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
+	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
+	ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error)
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
@@ -135,6 +137,7 @@ type Querier interface {
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
+	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
 	// 重設 PIN 也會解除鎖定。

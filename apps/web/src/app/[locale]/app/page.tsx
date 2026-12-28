@@ -8,11 +8,11 @@ import { getMe } from "@/lib/brand";
 
 // 後台首頁：沒有品牌就去開店，只有一個就直接進去，多個才需要選擇。
 export default async function AppHomePage() {
-  const { memberships } = await getMe();
+  const { memberships, platformAdmin } = await getMe();
   if (memberships.length === 0) {
-    redirect("/onboarding");
+    redirect(platformAdmin ? "/platform" : "/onboarding");
   }
-  if (memberships.length === 1) {
+  if (memberships.length === 1 && !platformAdmin) {
     redirect(`/${memberships[0].brandSlug}`);
   }
 
@@ -36,6 +36,11 @@ export default async function AppHomePage() {
       <Link href="/onboarding" className="text-sm underline underline-offset-4">
         {t("AppHome.newBrand")}
       </Link>
+      {platformAdmin && (
+        <Link href="/platform" className="text-sm underline underline-offset-4">
+          {t("Platform.title")}
+        </Link>
+      )}
     </main>
   );
 }

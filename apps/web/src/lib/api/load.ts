@@ -15,6 +15,10 @@ export async function load<T>(
     if (error instanceof ApiError && error.status === 404) {
       notFound();
     }
+    // 讀取時只有顧客頁會收到：品牌已停用，顧客頁暫停。
+    if (error instanceof ApiError && error.code === "brand_suspended") {
+      redirect("/paused");
+    }
     if (error instanceof ApiError && error.status === 401) {
       redirect(loginPath);
     }
