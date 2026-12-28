@@ -21,6 +21,7 @@ nvm use            # 切換到 .nvmrc 指定的 Node.js 版本（有用 nvm 的�
 pnpm install       # 安裝依賴
 pnpm dev           # 開發伺服器 http://localhost:3000
 pnpm test          # Vitest
+pnpm test:e2e      # Playwright，要先 make dev
 pnpm lint          # ESLint
 pnpm typecheck     # 產生路由型別後執行 tsc
 pnpm gen:api       # 由 ../api/openapi.yaml 產生 src/lib/api/schema.d.ts

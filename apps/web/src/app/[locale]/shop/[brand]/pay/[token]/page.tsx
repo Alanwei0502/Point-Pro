@@ -1,8 +1,12 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 
+import { Link } from "@/components/link";
 import { RefreshEvery } from "@/components/refresh-every";
+import { buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
+import { VISIT_COOKIE } from "@/lib/auth/cookies";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
 
@@ -21,6 +25,14 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
     getFormatter(),
   ]);
 
+  // 換了瀏覽器（例如從 LINE 的內建瀏覽器回來）或外帶付款時沒有這個 cookie，就不顯示連結。
+  const visit = (await cookies()).get(VISIT_COOKIE)?.value;
+  const back = visit && (
+    <Link href={`/o/${encodeURIComponent(visit)}`} className={buttonVariants({ variant: "outline" })}>
+      {t("back")}
+    </Link>
+  );
+
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 py-10">
       <header>
@@ -30,14 +42,17 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
         <h1 className="text-3xl font-semibold tabular-nums">{format.number(payment.total, twd)}</h1>
       </header>
       {payment.status === "pending" && cancelled === undefined ? (
-        <Confirm action={confirmPayment.bind(null, token)} />
+        <Confirm action={confirmPayment.bind(null, token)}>{back}</Confirm>
       ) : payment.status === "confirming" ? (
         <p role="status">
           {t("unknown")}
           <RefreshEvery seconds={5} />
         </p>
       ) : (
-        <p>{t(payment.status === "pending" ? "failed" : payment.status)}</p>
+        <div className="flex flex-col items-start gap-4">
+          <p>{t(payment.status === "pending" ? "failed" : payment.status)}</p>
+          {back}
+        </div>
       )}
     </main>
   );

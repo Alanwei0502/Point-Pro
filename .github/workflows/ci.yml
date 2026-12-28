@@ -3,7 +3,8 @@
 #   api ──────┐
 #   web ──────┤
 #   codegen ──┤
-#   infra ────┼──► ci-ok（main 的必要檢查只要求這一個）
+#   infra ────┤
+#   e2e ──────┼──► ci-ok（main 的必要檢查只要求這一個）
 #   image ────┘    （api、web 兩個 Docker image）
 #
 # 想在本機先跑一遍：make lint test check-gen
@@ -124,6 +125,45 @@ jobs:
       # 真正的 plan / apply 目前由人在 AWS CloudShell 執行（見 infra/bootstrap/README.md）。
       - run: make lint-infra
 
+  e2e:
+    name: e2e (order to checkout)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+
+      # 和 make preview 相同：網站用正式環境的映像檔，其他是本機的模擬服務。
+      - name: 啟動整套環境
+        run: |
+          export HOST_UID=$(id -u) HOST_GID=$(id -g)
+          docker compose -f docker-compose.yml -f docker-compose.preview.yml up --detach --build --wait --wait-timeout 600
+          make migrate
+
+      # runner 已經內建 Chrome，不用下載瀏覽器。
+      - run: make test-e2e
+
+      - if: failure()
+        run: docker compose logs --tail 200 api web caddy
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
   image:
     name: image (${{ matrix.app }})
     # 正式環境是 EC2 t4g（arm64），直接在 arm64 的 runner 上建，
@@ -154,7 +194,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [api, web, codegen, infra, image]
+    needs: [api, web, codegen, infra, e2e, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

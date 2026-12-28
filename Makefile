@@ -23,7 +23,7 @@ TF_DIRS := infra/bootstrap infra/persistent infra/prod
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev preview observe down logs test test-api test-web lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down
+.PHONY: help dev preview observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -61,6 +61,9 @@ test-api: ## 執行 Go API 的測試（整合測試需要 Docker）
 
 test-web: ## 執行 Web 的測試（Vitest）
 	cd $(WEB_DIR) && pnpm test
+
+test-e2e: ## 用真的 Chrome 走一遍註冊、點餐到結帳，要先 make dev；每次會建立一個新的測試品牌
+	cd $(WEB_DIR) && pnpm test:e2e
 
 lint: lint-api lint-web lint-infra ## 執行所有靜態檢查（Go、Web、Terraform），和 CI 跑的一樣
 

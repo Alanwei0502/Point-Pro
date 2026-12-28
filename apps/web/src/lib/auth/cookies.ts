@@ -13,6 +13,10 @@ export const LOGIN_COOKIE = "pp_login";
 export const DEVICE_COOKIE = "pp_device";
 export const OPERATOR_COOKIE = "pp_operator";
 
+// 顧客用 LINE Pay 付款前所在的點餐頁，付款後才回得去。只放在品牌自己的子網域。
+export const VISIT_COOKIE = "pp_visit";
+
+export const VISIT_MAX_AGE = 60 * 60;
 export const DEVICE_MAX_AGE = 60 * 60 * 24 * 400; // 瀏覽器允許的上限
 export const OPERATOR_MAX_AGE = 60 * 60 * 12; // 和 API 的有效期限相同
 
