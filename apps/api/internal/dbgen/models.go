@@ -3,3 +3,88 @@
 //   sqlc v1.31.1
 
 package dbgen
+
+import (
+	"database/sql/driver"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type MemberRole string
+
+const (
+	MemberRoleAdmin   MemberRole = "admin"
+	MemberRoleManager MemberRole = "manager"
+	MemberRoleStaff   MemberRole = "staff"
+)
+
+func (e *MemberRole) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MemberRole(s)
+	case string:
+		*e = MemberRole(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MemberRole: %T", src)
+	}
+	return nil
+}
+
+type NullMemberRole struct {
+	MemberRole MemberRole
+	Valid      bool // Valid is true if MemberRole is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMemberRole) Scan(value interface{}) error {
+	if value == nil {
+		ns.MemberRole, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MemberRole.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMemberRole) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MemberRole), nil
+}
+
+type Brand struct {
+	ID        uuid.UUID
+	Slug      string
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Location struct {
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	Slug      string
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Member struct {
+	ID          uuid.UUID
+	BrandID     uuid.UUID
+	CognitoSub  *string
+	Role        MemberRole
+	DisplayName string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type MemberLocation struct {
+	BrandID    uuid.UUID
+	MemberID   uuid.UUID
+	LocationID uuid.UUID
+	CreatedAt  time.Time
+}

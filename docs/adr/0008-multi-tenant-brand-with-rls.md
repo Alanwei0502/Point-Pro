@@ -4,6 +4,13 @@ Point Pro 是多品牌 SaaS，租戶是**品牌**（不是門市）：品牌是�
 
 網址上，顧客頁面用品牌子網域加門市路徑（`{brand}.pointpro.xxx/{location}/...`），後台與登入集中在 `app.pointpro.xxx`，因為 Cognito 的回跳網址不支援萬用字元。
 
+## 實作方式（2026-12，S1-1）
+
+- **目前的品牌放在交易裡**：每個請求開一個交易，用 `set_config('app.brand_id', ..., true)` 設定品牌，RLS 規則透過 `current_brand_id()` 讀取。設定只在該交易內有效，連線還給連線池後不會帶到下一個請求。沒有設定時查不到任何資料，忘記設定只會少資料，不會外洩。
+- **API 用 `pointpro_app` 角色**：不是資料表擁有者、不是 superuser，也沒有 `BYPASSRLS`，權限逐表授予。migration 用擁有資料表的帳號執行。
+- **不用 `FORCE ROW LEVEL SECURITY`**：它會讓資料表擁有者也受限制，之後補資料的 migration 會查不到任何一列，卻不會報錯。
+- **跨表參照用 `(brand_id, id)` 複合外鍵**：PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 參照的話，A 品牌的成員可以被指派到 B 品牌的門市。
+
 ## Considered Options
 
 - **每個品牌一個 schema / 一個資料庫**：隔離更強，但 migration 要對每個租戶跑、連線數與成本隨租戶線性成長，對這個規模不划算。

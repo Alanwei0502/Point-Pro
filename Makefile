@@ -44,7 +44,7 @@ logs: ## 持續顯示本機開發環境的 log（Ctrl+C 離開）
 
 test: test-api test-web ## 執行所有測試（Go 與 Web）
 
-test-api: ## 執行 Go API 的測試
+test-api: ## 執行 Go API 的測試（整合測試需要 Docker）
 	cd $(API_DIR) && go test ./...
 
 test-web: ## 執行 Web 的測試（Vitest）

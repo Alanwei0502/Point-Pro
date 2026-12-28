@@ -8,7 +8,7 @@ Point Pro 的後端 API：Go + [Gin](https://gin-gonic.com/)，API 契約以 [`o
 |---|---|
 | `make dev` | 用 Docker Compose 啟動 API（air 熱重載）、資料庫與前端，`curl localhost/api/healthz` 確認 |
 | `make run-api` | 不透過 Docker，直接在本機執行 API，`curl localhost:8080/healthz` 確認 |
-| `make test-api` | 執行測試 |
+| `make test-api` | 執行測試；整合測試會用 Docker 啟動 PostgreSQL，Docker 要先執行（`go test -short ./...` 只跑不需要 Docker 的） |
 | `make gen-api` | 改完 `openapi.yaml` 後重新產生 `internal/apigen/apigen.gen.go` |
 | `make gen-sql` | 改完 `db/queries/` 或 migration 後重新產生 `internal/dbgen/`（sqlc） |
 | `make migrate` | 在 api 容器裡對本機資料庫套用 migration（要先 `make dev`） |
@@ -56,6 +56,7 @@ apps/api/
     ├── health/             # 領域 package 範例：/healthz
     └── platform/           # 跨領域的基礎設施
         ├── config/         #   環境變數設定
+        ├── database/       #   InBrand：限定在一個品牌內讀寫資料；dbtest/ 是整合測試用的資料庫
         └── logging/        #   slog 與請求 log middleware
 ```
 
@@ -72,5 +73,19 @@ apps/api/
 2. `make migrate` 套用到本機資料庫。
 3. 在 `db/queries/<領域>.sql` 寫查詢，`-- name: 函式名稱 :one|:many|:exec` 開頭（見 [ADR-0004](../../docs/adr/0004-sqlc-instead-of-orm.md)）。
 4. `make gen-sql`，`internal/dbgen` 會多出對應的 Go 函式與型別。
+
+新的業務資料表要照 [`00002_brands_locations_members.sql`](./db/migrations/00002_brands_locations_members.sql) 開頭的四點來寫（`brand_id`、複合外鍵、RLS、授權），並加進 [`brand_test.go`](./internal/platform/database/brand_test.go) 的 `businessTables`；漏掉時測試會失敗。
+
+### 品牌隔離
+
+讀寫業務資料都要透過 `database.InBrand`，交易裡只看得到該品牌的資料（見 [ADR-0008](../../docs/adr/0008-multi-tenant-brand-with-rls.md)）：
+
+```go
+err := database.InBrand(ctx, pool, brandID, func(tx pgx.Tx) error {
+	// 用 tx 查詢，不要用 pool
+})
+```
+
+本機的 `pointpro` 帳號是 superuser，會略過 RLS，不能用來驗證隔離是否有效；整合測試用的是 API 實際使用的 `pointpro_app`。
 
 之後會加入 `menu`、`reservation` 等領域 package。
