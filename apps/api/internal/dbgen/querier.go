@@ -30,6 +30,8 @@ type Querier interface {
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
 	CountLocations(ctx context.Context) (int32, error)
+	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
+	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
@@ -141,7 +143,7 @@ type Querier interface {
 	// 依陣列的順序重新編號。
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
-	// 確認資料庫連得上；之後 /healthz 回報資料庫狀態時使用。
+	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
 	PlaceTable(ctx context.Context, arg PlaceTableParams) error
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error

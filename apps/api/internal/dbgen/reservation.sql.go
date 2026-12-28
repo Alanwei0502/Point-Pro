@@ -69,6 +69,31 @@ func (q *Queries) CloseReservation(ctx context.Context, arg CloseReservationPara
 	return location_id, err
 }
 
+const countUpcomingReservations = `-- name: CountUpcomingReservations :one
+SELECT count(*) FILTER (WHERE status = 'confirmed') AS active, count(*) AS total
+FROM reservations
+WHERE location_id = $1 AND starts_at > $2 AND lower(guest_email) = lower($3::text)
+`
+
+type CountUpcomingReservationsParams struct {
+	LocationID uuid.UUID
+	AfterTime  time.Time
+	Email      string
+}
+
+type CountUpcomingReservationsRow struct {
+	Active int64
+	Total  int64
+}
+
+// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
+func (q *Queries) CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error) {
+	row := q.db.QueryRow(ctx, countUpcomingReservations, arg.LocationID, arg.AfterTime, arg.Email)
+	var i CountUpcomingReservationsRow
+	err := row.Scan(&i.Active, &i.Total)
+	return i, err
+}
+
 const createOpeningHours = `-- name: CreateOpeningHours :exec
 INSERT INTO opening_hours (brand_id, location_id, weekday, opens_at, closes_at)
 VALUES ($1, $2, $3, CAST($4::text AS time), CAST($5::text AS time))

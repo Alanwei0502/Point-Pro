@@ -102,6 +102,8 @@
     "invalid_image": "這張圖片不能使用，請重新上傳。",
     "image_too_large": "圖片不能超過 5 MB。",
     "upload_failed": "圖片上傳失敗，請再試一次。",
+    "busy": "目前有其他操作正在處理，請稍後再試一次。",
+    "too_many_requests": "訂位次數太多，請稍後再試，或直接聯絡門市。",
     "slot_unavailable": "這個時間不能訂位，請重新選擇。",
     "slot_full": "這個時段剛剛客滿了，請選擇其他時段。",
     "reservation_closed": "這筆訂位已經取消或結束。",

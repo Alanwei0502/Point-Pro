@@ -4,6 +4,7 @@ import { LOGIN_COOKIE, saveTokens } from "@/lib/auth/cookies";
 import { finishLogin, type LoginAttempt, type Tokens } from "@/lib/auth/oidc";
 import { safeReturnTo } from "@/lib/auth/return-to";
 import { env } from "@/lib/env";
+import { logError } from "@/lib/log";
 
 // 登入服務跳轉回來：核對並換到 token，存進 HttpOnly cookie。
 export async function GET(request: NextRequest) {
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     attempt = JSON.parse(saved) as LoginAttempt;
     tokens = await finishLogin(request.nextUrl.search, attempt);
   } catch (error) {
-    console.error("登入失敗", error);
+    logError("login failed", error);
     // 不自動重試：如果是設定錯誤，會變成無限跳轉。
     const response = new NextResponse("Login failed. Please go back and try again.", { status: 400 });
     response.cookies.delete(LOGIN_COOKIE);

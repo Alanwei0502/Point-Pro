@@ -17,6 +17,9 @@ import (
 // ErrBrandSuspended 代表品牌已被平台管理者停用，不能修改資料。
 var ErrBrandSuspended = &apierr.Error{Status: http.StatusForbidden, Code: "brand_suspended", Message: "brand is suspended"}
 
+// ErrBusy 代表等太久還拿不到鎖：同一家門市有別的操作卡住了，稍後重試就好。
+var ErrBusy = &apierr.Error{Status: http.StatusServiceUnavailable, Code: "busy", Message: "another operation is in progress"}
+
 // Beginner 是能開始交易的東西，實際上是 *pgxpool.Pool。
 type Beginner interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
@@ -25,7 +28,7 @@ type Beginner interface {
 // InBrand 開一個交易執行 fn，交易裡只看得到、也只改得到 brandID 這個品牌的資料（ADR-0008）。
 // fn 回傳錯誤時整個交易會 rollback。
 //
-// 品牌停用時交易是唯讀的，寫入會回傳 ErrBrandSuspended。
+// 品牌停用時交易是唯讀的，寫入會回傳 ErrBrandSuspended。等鎖太久會回傳 ErrBusy。
 //
 // 所有業務資料表的讀寫都要經過這裡；直接用連線池查詢會因為沒有設定品牌而查不到任何資料。
 func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx.Tx) error) error {
@@ -41,8 +44,13 @@ func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx
 		return fn(tx)
 	})
 	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "25006" { // read_only_sql_transaction
-		return ErrBrandSuspended
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "25006": // read_only_sql_transaction
+			return ErrBrandSuspended
+		case "55P03": // lock_not_available
+			return ErrBusy
+		}
 	}
 	return err
 }

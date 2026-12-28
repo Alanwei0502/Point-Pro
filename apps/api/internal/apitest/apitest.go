@@ -193,6 +193,8 @@ type Request struct {
 	PlatformAdmin bool
 	// Device、Operator 是門市裝置的憑證與操作憑證。
 	Device, Operator string
+	// ClientIP 是顧客的 IP，正式環境由 Caddy 填入。
+	ClientIP string
 	// Body 會轉成 JSON；nil 代表沒有內容。
 	Body any
 }
@@ -249,6 +251,9 @@ func (a *API) request(t *testing.T, r Request) *http.Request {
 	}
 	if r.Operator != "" {
 		req.Header.Set(auth.OperatorHeader, r.Operator)
+	}
+	if r.ClientIP != "" {
+		req.Header.Set("X-Real-IP", r.ClientIP)
 	}
 	return req
 }

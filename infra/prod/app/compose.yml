@@ -37,6 +37,13 @@ services:
       - "80:80" # 安全群組只允許 CloudFront 連進來
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    # 定期走一次完整的路：Caddy → Next.js，再 Caddy → API → 資料庫。
+    # API 會記下 /readyz 的結果，一段時間沒有成功的紀錄就會告警（infra/prod/monitoring.tf）。
+    # 網頁放前面：網頁壞掉就不會檢查 /readyz，同樣會告警。
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/ && wget -qO /dev/null http://127.0.0.1/api/readyz"]
+      interval: 30s
+      timeout: 10s
     logging:
       <<: *logging
       options: { <<: *log-options, awslogs-stream: caddy }

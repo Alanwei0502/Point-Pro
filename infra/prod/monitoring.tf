@@ -31,11 +31,12 @@ resource "aws_sns_topic_subscription" "alerts" {
   endpoint  = var.alert_email
 }
 
-# API 的 log 是 JSON，level 是 ERROR 的都算：500 回應、付款或寄信失敗。
+# 三個服務的 log 都是 JSON。API 與網頁的 level 是 ERROR：500 回應、付款或寄信失敗、頁面出錯；
+# Caddy 用小寫的 error：連不到 API 或網頁。
 resource "aws_cloudwatch_log_metric_filter" "errors" {
   name           = "point-pro-prod-errors"
   log_group_name = aws_cloudwatch_log_group.app.name
-  pattern        = "{ $.level = \"ERROR\" }"
+  pattern        = "{ $.level = \"ERROR\" || $.level = \"error\" }"
 
   metric_transformation {
     namespace = "PointPro"
@@ -46,15 +47,45 @@ resource "aws_cloudwatch_log_metric_filter" "errors" {
 
 resource "aws_cloudwatch_metric_alarm" "errors" {
   alarm_name          = "point-pro-prod-errors"
-  alarm_description   = "The API logged several errors. Search the log group for level ERROR and follow the trace_id."
+  alarm_description   = "Several errors were logged. Search the log group for level ERROR (or error in the caddy stream) and follow the trace_id."
   namespace           = "PointPro"
   metric_name         = "Errors"
   statistic           = "Sum"
   period              = 300
   evaluation_periods  = 1
-  threshold           = 3
+  threshold           = 5 # API 的一次 500 會記兩筆，網頁再記一筆，所以大約是兩次失敗
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching" # 沒有錯誤時不會有資料
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
+# 反過來數「正常」的次數：主機上每 30 秒檢查一次網頁、API 與資料庫（app/compose.yml），成功時 API 會留下紀錄。
+# 不管哪裡壞掉、當掉或卡住，結果都是紀錄消失，不必事先想到每一種故障。
+# 檢查從主機內部發出，所以 DNS 與 CloudFront 的問題不包含在內。
+resource "aws_cloudwatch_log_metric_filter" "ready" {
+  name           = "point-pro-prod-ready"
+  log_group_name = aws_cloudwatch_log_group.app.name
+  pattern        = "{ $.path = \"/readyz\" && $.status = 200 }"
+
+  metric_transformation {
+    namespace = "PointPro"
+    name      = "Ready"
+    value     = "1"
+  }
+}
+
+# 剛建立環境、還沒部署程式之前也會告警，部署完成後自動恢復。
+resource "aws_cloudwatch_metric_alarm" "not_ready" {
+  alarm_name          = "point-pro-prod-not-ready"
+  alarm_description   = "The site, the API or the database has not passed a health check for 5 minutes."
+  namespace           = "PointPro"
+  metric_name         = "Ready"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 5
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching" # 沒有資料就是沒有成功過
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 

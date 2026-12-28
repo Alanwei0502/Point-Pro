@@ -14,6 +14,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/db"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
 
 // image 要和 docker-compose.yml、正式環境的 RDS 用同一個主要版本。
@@ -94,7 +95,7 @@ func newProvider(t *testing.T, dsn string) *goose.Provider {
 
 func newPool(t *testing.T, dsn string, configure func(*pgxpool.Config)) *pgxpool.Pool {
 	t.Helper()
-	cfg, err := pgxpool.ParseConfig(dsn)
+	cfg, err := database.PoolConfig(dsn)
 	if err != nil {
 		t.Fatalf("解析連線字串失敗：%v", err)
 	}

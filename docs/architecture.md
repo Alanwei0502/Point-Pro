@@ -119,7 +119,7 @@ flowchart TB
 | EC2 | 跑三個容器：Caddy、Next.js、Go API | [`prod/compute.tf`](../infra/prod/compute.tf) |
 | RDS | 代管的 PostgreSQL | [`prod/database.tf`](../infra/prod/database.tf) |
 | CloudFront | 網站的入口 | [`prod/cdn.tf`](../infra/prod/cdn.tf) |
-| CloudWatch、SNS | 收 log、錯誤太多時寄信 | [`prod/monitoring.tf`](../infra/prod/monitoring.tf) |
+| CloudWatch、SNS | 收 log；錯誤太多或健康檢查一直沒有成功時寄信 | [`prod/monitoring.tf`](../infra/prod/monitoring.tf) |
 | SSM Parameter Store | 環境變數與密鑰 | [`prod/settings.tf`](../infra/prod/settings.tf)、[`persistent/settings.tf`](../infra/persistent/settings.tf) |
 | SSM Session Manager、Run Command | 不開 SSH 就能管理主機與部署 | [`prod/run.sh`](../infra/prod/run.sh) |
 | Route 53、ACM、SES | 網域、HTTPS 憑證、寄信網域 | [`persistent/domain.tf`](../infra/persistent/domain.tf) |
@@ -434,6 +434,9 @@ sequenceDiagram
 - **log**：JSON 格式，每一行都有 `trace_id`，可以找出同一個請求的所有紀錄。
 - **trace**：一個請求花的時間分在哪裡，包含每個 SQL 與外部呼叫。只記錄 SQL，不記錄參數，因為裡面有顧客的姓名與電話。
 - **指標與告警**：延遲、連線池與付款狀態。
+- **健康檢查**：`/healthz` 只代表程序有在執行；`/readyz` 還會確認資料庫。正式環境每 30 秒檢查一次網頁與 `/readyz`，5 分鐘沒有成功就告警。
+
+所有品牌共用一個連線池，所以每條連線都有等待上限（[`database/pool.go`](../apps/api/internal/platform/database/pool.go)）：等鎖最多 3 秒，超過就回「忙碌中」並歸還連線，一家門市卡住才不會拖垮其他品牌。
 
 本機執行 `make observe`，到 `http://localhost:16686`（Jaeger）看 trace，`http://localhost:9091`（Prometheus）看指標。正式環境用 CloudWatch。
 

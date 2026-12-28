@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -120,10 +121,11 @@ func TestGuestReservation(t *testing.T) {
 		}
 	})
 
-	t.Run("確認信有連結，時間是門市的時區", func(t *testing.T) {
+	t.Run("確認信有連結，時間是門市的時區，不含顧客填的姓名", func(t *testing.T) {
 		mail := f.Mail.Take()
 		if len(mail) != 1 || mail[0].To != "guest@example.com" ||
-			!strings.Contains(mail[0].Text, "http://sushi-go.pointpro.test/r/"+tok) || !strings.Contains(mail[0].Text, "18:00") {
+			!strings.Contains(mail[0].Text, "http://sushi-go.pointpro.test/r/"+tok) || !strings.Contains(mail[0].Text, "18:00") ||
+			strings.Contains(mail[0].Text, "王小明") {
 			t.Errorf("確認信不正確：%+v", mail)
 		}
 	})
@@ -174,6 +176,65 @@ func TestGuestReservation(t *testing.T) {
 			apitest.WantError(t, f.API, http.StatusNotFound, "not_found", withToken("lookup", bad))
 		}
 	})
+}
+
+func TestGuestBookingLimits(t *testing.T) {
+	f := setup(t)
+	noon := tomorrow(t, 12, 0)
+	day := 0
+	from := func(ip, email string) apitest.Request { // 每次訂不同天，不會因為客滿被拒絕
+		day++
+		r := guest(noon.AddDate(0, 0, day), 2)
+		body := r.Body.(apigen.GuestReservationInput)
+		body.Email = email
+		r.Body, r.ClientIP = body, ip
+		return r
+	}
+
+	t.Run("同一個 email 最多三筆還沒到的，取消後可以再訂，但不能無限次", func(t *testing.T) {
+		var tokens []string
+		book := func() {
+			t.Helper()
+			r := from("203.0.113.1", "a@example.com")
+			tokens = append(tokens, apitest.Want[apigen.ReservationToken](t, f.API, http.StatusCreated, r).Token)
+		}
+		book()
+		book()
+		book()
+		apitest.WantError(t, f.API, http.StatusTooManyRequests, "too_many_requests", from("203.0.113.1", "A@Example.com"))
+		for i := range 3 {
+			apitest.Want[any](t, f.API, http.StatusNoContent, withToken("cancel", tokens[i]))
+			book()
+		}
+		apitest.Want[any](t, f.API, http.StatusNoContent, withToken("cancel", tokens[3]))
+		apitest.WantError(t, f.API, http.StatusTooManyRequests, "too_many_requests", from("203.0.113.1", "a@example.com"))
+		if n := len(f.Mail.Take()); n != 6 {
+			t.Errorf("被拒絕的不能寄信：預期 6 封，實際 %d", n)
+		}
+	})
+
+	t.Run("換 email 也不能超過每個 IP 的次數，別的 IP 不受影響", func(t *testing.T) {
+		email := func(i int) string { return strconv.Itoa(i) + "@example.com" }
+		for i := range 10 {
+			apitest.Want[any](t, f.API, http.StatusCreated, from("203.0.113.2", email(i)))
+		}
+		apitest.WantError(t, f.API, http.StatusTooManyRequests, "too_many_requests", from("203.0.113.2", email(10)))
+		apitest.Want[any](t, f.API, http.StatusCreated, from("203.0.113.3", email(11)))
+	})
+}
+
+func TestBookingGivesUpWaiting(t *testing.T) {
+	f := setup(t)
+	tx, err := f.DB.Admin.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(t.Context(), "SELECT id FROM locations FOR UPDATE"); err != nil {
+		t.Fatal(err)
+	}
+	// 門市一直被鎖住時要放棄並歸還連線，不能無限等待，否則其他品牌也會跟著卡住。
+	apitest.WantError(t, f.API, http.StatusServiceUnavailable, "busy", guest(tomorrow(t, 18, 0), 2))
 }
 
 func TestLastTableGoesToOneGuest(t *testing.T) {

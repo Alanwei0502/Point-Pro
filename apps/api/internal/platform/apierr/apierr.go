@@ -50,6 +50,11 @@ func Unauthorized(message string) *Error {
 	return &Error{Status: http.StatusUnauthorized, Code: "unauthorized", Message: message}
 }
 
+// TooManyRequests 代表做得太頻繁或太多，要等一段時間。
+func TooManyRequests(message string) *Error {
+	return &Error{Status: http.StatusTooManyRequests, Code: "too_many_requests", Message: message}
+}
+
 // Write 把錯誤寫成回應並中止後續處理。不是 *Error 的錯誤一律回 500，
 // 細節只寫進 log：裡面可能有 SQL 或內部位址，不能給使用者看。
 func Write(c *gin.Context, logger *slog.Logger, err error) {

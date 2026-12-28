@@ -51,6 +51,12 @@ FROM table_holds
 WHERE location_id = @location_id
   AND period && tstzrange(@from_time::timestamptz, @until_time::timestamptz);
 
+-- name: CountUpcomingReservations :one
+-- 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
+SELECT count(*) FILTER (WHERE status = 'confirmed') AS active, count(*) AS total
+FROM reservations
+WHERE location_id = @location_id AND starts_at > @after_time AND lower(guest_email) = lower(@email::text);
+
 -- name: CreateReservation :one
 INSERT INTO reservations (brand_id, location_id, token_hash, starts_at, ends_at, party_size,
                           guest_name, guest_phone, guest_email, note)

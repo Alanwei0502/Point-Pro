@@ -13,9 +13,29 @@ export interface paths {
         };
         /**
          * 健康檢查
-         * @description 給負載平衡器、部署腳本與監控確認 API 程序是否正常運作。
+         * @description 只確認 API 程序有在執行，不檢查資料庫。本機的容器用它判斷啟動完成，這時還沒有跑 migration。
          */
         get: operations["getHealthz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readyz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 能不能正常服務
+         * @description 給部署腳本與監控使用，連資料庫都正常才算成功。資料庫連不上或連線用完時回 503。
+         */
+        get: operations["getReadyz"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2288,7 +2308,7 @@ export interface components {
         };
         Health: {
             /**
-             * @description 目前固定回傳 ok；之後接上資料庫時，可加入相依服務的狀態。
+             * @description 固定是 ok；不正常時會回錯誤，不會有這個內容。
              * @example ok
              * @enum {string}
              */
@@ -2353,6 +2373,27 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    getReadyz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description API 與資料庫都正常 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            default: components["responses"]["Error"];
         };
     };
     getMe: {

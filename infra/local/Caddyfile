@@ -13,11 +13,16 @@
 	# 這條路徑留給瀏覽器必須直連 Go 的情況，例如金流回呼。
 	# /api/* 整段都屬於 Go：Next.js 的 Route Handler 不要放在 app/api/，否則經過這裡會被送到 Go 而 404。
 	handle_path /api/* {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			# 線上訂位依 IP 限制次數。會蓋掉使用者自己送的值。
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	# 其他全部交給 Next.js（含開發模式熱更新用的 WebSocket，Caddy 會自動處理）。
 	handle {
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 }

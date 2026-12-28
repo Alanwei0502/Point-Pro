@@ -102,6 +102,8 @@
     "invalid_image": "This photo cannot be used. Please upload it again.",
     "image_too_large": "The photo must be 5 MB or smaller.",
     "upload_failed": "The upload failed. Please try again.",
+    "busy": "Another operation is in progress. Please try again shortly.",
+    "too_many_requests": "Too many bookings. Please try again later or contact the restaurant.",
     "slot_unavailable": "This time cannot be booked. Please choose another.",
     "slot_full": "This time has just filled up. Please choose another.",
     "reservation_closed": "This reservation is no longer active.",
