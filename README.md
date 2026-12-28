@@ -26,6 +26,7 @@ make help
 | 指令 | 用途 |
 |---|---|
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
+| `make seed` | 在本機建立示範品牌「港都熱炒」：菜單與照片、桌位、一週的訂位、帳號 |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make observe` | 額外啟動 Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |
 | `make test` | 執行所有測試（Go 與 Web） |
@@ -48,6 +49,18 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
        → http://localhost:9090 本機的模擬 S3（存放餐點圖片）
        → http://localhost:8025 本機的收信匣（API 寄出的信都在這裡）
 ```
+
+**第一次使用**，資料庫是空的，先建立示範品牌：
+
+```bash
+make seed
+```
+
+1. 開 http://app.localhost，按「以港都熱炒的管理者登入」，可以看菜單、訂位與各種設定。
+2. 現場操作（入座、點餐、出餐、結帳）在門市裝置上：到「中山旗艦店 → 店員與裝置」按「綁定這台裝置」，再開 http://app.localhost/pos，用 `make seed` 最後印出的員工編號與 PIN 登入。
+3. 顧客頁面是 http://gangdu.localhost/zhongshan/menu 與 http://gangdu.localhost/zhongshan/book 。
+
+重複執行 `make seed` 不會覆蓋改過的資料，只會補上缺少的照片，並在接下來一週都沒有訂位時補上訂位。照片從 imgur 下載，需要網路。
 
 - 三種網址：產品首頁 http://localhost、後台 http://app.localhost、各品牌的顧客頁面 `http://{品牌}.localhost`。Chrome 與 Firefox 會自動把 `*.localhost` 指向本機，不用改 hosts 檔。
 - 原始碼直接掛進容器，**存檔就會自動重新載入**，不需要重新執行 `make dev`。改了 `go.mod` 或 `package.json` 的依賴時，重新執行 `make dev` 即可。

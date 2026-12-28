@@ -26,6 +26,9 @@ import (
 	"github.com/google/uuid"
 )
 
+// DemoAdmin 是示範品牌「港都熱炒」管理者的 email，資料由 make seed 建立（見 package devseed）。
+const DemoAdmin = "admin@example.com"
+
 const (
 	tokenTTL = time.Hour
 	codeTTL  = time.Minute
@@ -159,12 +162,20 @@ body{font:16px/1.6 system-ui;max-width:24rem;margin:12vh auto;padding:0 1rem;col
 input[type=email]{width:100%;box-sizing:border-box;padding:.5rem;font:inherit}
 button{margin-top:1rem;width:100%;padding:.6rem;font:inherit;background:#222;color:#fff;border:0;border-radius:.4rem}
 p{color:#666;font-size:.9rem}
+hr{margin:2rem 0;border:0;border-top:1px solid #ddd}
 </style>
 <h1>本機登入</h1>
-<p>只在開發環境使用，代替 Cognito。輸入任何 email 都能登入，不需要密碼；沒用過的 email 就是新註冊的人。</p>
+<p>只在開發環境使用，代替 Cognito，不需要密碼。</p>
 <form method="post">
-<label>Email<input type="email" name="email" required autofocus autocomplete="off"></label>
-<p><label><input type="checkbox" name="platform_admin" value="1"> 以平台管理者身分登入</label></p>
+<input type="hidden" name="email" value="{{.}}">
+<button>以港都熱炒的管理者登入</button>
+<p>示範資料用 make seed 建立。</p>
+</form>
+<hr>
+<form method="post">
+<label>用其他 email 登入<input type="email" name="email" required autocomplete="off"></label>
+<p>沒用過的 email 就是新註冊的人，可以開一個新品牌。</p>
+<p><label><input type="checkbox" name="platform_admin" value="1"> 同時是平台管理者（查看與停用所有品牌，不能操作品牌裡的資料）</label></p>
 <button>登入</button>
 </form>`))
 
@@ -174,7 +185,7 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = loginTemplate.Execute(w, nil)
+	_ = loginTemplate.Execute(w, DemoAdmin)
 }
 
 func (s *Server) checkAuthorize(q url.Values) error {

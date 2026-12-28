@@ -52,6 +52,16 @@ describe("proxy 依網域分流", () => {
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
+  it.each([
+    ["http://app.localhost/en/platform?page=2", "http://app.localhost/platform?page=2", "en"],
+    ["http://app.localhost/zh-TW", "http://app.localhost/", "zh-TW"],
+    ["http://sushi-go.localhost/en/main/menu", "http://sushi-go.localhost/main/menu", "en"],
+  ])("切換語系：%s 轉到 %s，並記住 %s", async (url, target, locale) => {
+    const response = await visit(url);
+    expect(response.headers.get("location")).toBe(target);
+    expect(response.cookies.get("NEXT_LOCALE")?.value).toBe(locale);
+  });
+
   it("/start 轉到後台", async () => {
     const response = await visit("http://localhost/start");
     expect(response.headers.get("location")).toBe("http://app.localhost/");
