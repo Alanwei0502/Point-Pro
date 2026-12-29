@@ -34,7 +34,7 @@ export async function createReservation(
     const { id } = unwrap(
       await api.POST("/brands/{brand}/locations/{location}/reservations", {
         params: { path: { brand, location } },
-        body: inputFrom(form),
+        body: { requestId: text(form, "requestId"), ...inputFrom(form) },
       }),
     );
     return { id };

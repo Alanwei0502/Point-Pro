@@ -198,6 +198,40 @@ func (q *Queries) CreateReservation(ctx context.Context, arg CreateReservationPa
 	return id, err
 }
 
+const findReservationByToken = `-- name: FindReservationByToken :one
+SELECT id, location_id, status, starts_at, party_size, guest_name, guest_phone, guest_email, note
+FROM reservations WHERE token_hash = $1
+`
+
+type FindReservationByTokenRow struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+	Status     ReservationStatus
+	StartsAt   time.Time
+	PartySize  int32
+	GuestName  string
+	GuestPhone string
+	GuestEmail *string
+	Note       string
+}
+
+func (q *Queries) FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error) {
+	row := q.db.QueryRow(ctx, findReservationByToken, tokenHash)
+	var i FindReservationByTokenRow
+	err := row.Scan(
+		&i.ID,
+		&i.LocationID,
+		&i.Status,
+		&i.StartsAt,
+		&i.PartySize,
+		&i.GuestName,
+		&i.GuestPhone,
+		&i.GuestEmail,
+		&i.Note,
+	)
+	return i, err
+}
+
 const getReservation = `-- name: GetReservation :one
 SELECT id, status, starts_at, ends_at, party_size, guest_name, guest_email FROM reservations WHERE id = $1 AND location_id = $2
 `

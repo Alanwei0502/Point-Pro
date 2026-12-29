@@ -2027,7 +2027,14 @@ export interface components {
             tables: components["schemas"]["Table"][];
             removedTables: string[];
         };
+        /**
+         * Format: uuid
+         * @description 每次送出產生一個亂數。沒有收到回應時用同一個重送，會得到同一筆訂位，不會多訂一筆。
+         *     確認信的連結由它推導出來，所以不能重複使用，也不能讓別人知道。
+         */
+        BookingRequestId: string;
         GuestReservationInput: {
+            requestId: components["schemas"]["BookingRequestId"];
             /** Format: date-time */
             startsAt: string;
             partySize: number;
@@ -2036,6 +2043,9 @@ export interface components {
             email: components["schemas"]["Email"];
             note: string;
             locale: components["schemas"]["Locale"];
+        };
+        NewStaffReservation: components["schemas"]["StaffReservationInput"] & {
+            requestId: components["schemas"]["BookingRequestId"];
         };
         StaffReservationInput: {
             /** Format: date-time */
@@ -3565,7 +3575,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StaffReservationInput"];
+                "application/json": components["schemas"]["NewStaffReservation"];
             };
         };
         responses: {

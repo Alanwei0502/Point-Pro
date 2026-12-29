@@ -108,6 +108,7 @@
     "too_many_requests": "Too many bookings. Please try again later or contact the restaurant.",
     "slot_unavailable": "This time cannot be booked. Please choose another.",
     "slot_full": "This time has just filled up. Please choose another.",
+    "already_booked": "Your previous attempt did go through, so these changes were not saved. Check that reservation first. To book another one, submit again.",
     "reservation_closed": "This reservation is no longer active.",
     "reservation_not_started": "You can only mark a no-show after the start time.",
     "opening_hours_invalid": "Closing time must be after opening time, and hours on the same day cannot overlap.",

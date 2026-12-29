@@ -68,7 +68,7 @@ func tomorrow(t *testing.T, hour, minute int) time.Time {
 
 func guest(at time.Time, party int) apitest.Request {
 	return apitest.Request{Method: "POST", Path: shop + "/reservations", Body: apigen.GuestReservationInput{
-		StartsAt: at, PartySize: party, Name: "王小明", Phone: "0912-345-678", Email: "guest@example.com", Locale: apigen.ZhTW,
+		RequestId: uuid.New(), StartsAt: at, PartySize: party, Name: "王小明", Phone: "0912-345-678", Email: "guest@example.com", Locale: apigen.ZhTW,
 	}}
 }
 
@@ -270,8 +270,8 @@ func TestStaffManagesReservations(t *testing.T) {
 	at := tomorrow(t, 18, 0)
 
 	staff := func(as string, party int) apitest.Request {
-		return apitest.Request{Method: "POST", Path: main + "/reservations", As: as, Body: apigen.StaffReservationInput{
-			StartsAt: at, PartySize: party, Name: "林先生", Phone: "0987654321",
+		return apitest.Request{Method: "POST", Path: main + "/reservations", As: as, Body: apigen.NewStaffReservation{
+			RequestId: uuid.New(), StartsAt: at, PartySize: party, Name: "林先生", Phone: "0987654321",
 		}}
 	}
 	act := func(id uuid.UUID, action string) apitest.Request {
@@ -355,8 +355,8 @@ func TestOverdueTableIsNotBookable(t *testing.T) {
 	soon := now.Truncate(30 * time.Minute).Add(time.Hour) // 30–60 分鐘後的時段
 	later := soon.Add(time.Hour)                          // 90 分鐘以後的時段
 	book := func(at time.Time) apitest.Request {
-		return apitest.Request{Method: "POST", Path: main + "/reservations", As: amy, Body: apigen.StaffReservationInput{
-			StartsAt: at, PartySize: party, Name: "林先生", Phone: "0987654321",
+		return apitest.Request{Method: "POST", Path: main + "/reservations", As: amy, Body: apigen.NewStaffReservation{
+			RequestId: uuid.New(), StartsAt: at, PartySize: party, Name: "林先生", Phone: "0987654321",
 		}}
 	}
 	apitest.WantError(t, f.API, http.StatusConflict, "slot_full", book(soon))

@@ -830,7 +830,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/StaffReservationInput"
+              $ref: "#/components/schemas/NewStaffReservation"
       responses:
         "201":
           description: 成功
@@ -2710,10 +2710,18 @@ components:
           items:
             type: string
             format: uuid
+    BookingRequestId:
+      type: string
+      format: uuid
+      description: |
+        每次送出產生一個亂數。沒有收到回應時用同一個重送，會得到同一筆訂位，不會多訂一筆。
+        確認信的連結由它推導出來，所以不能重複使用，也不能讓別人知道。
     GuestReservationInput:
       type: object
-      required: [startsAt, partySize, name, phone, email, note, locale]
+      required: [requestId, startsAt, partySize, name, phone, email, note, locale]
       properties:
+        requestId:
+          $ref: "#/components/schemas/BookingRequestId"
         startsAt:
           type: string
           format: date-time
@@ -2732,6 +2740,14 @@ components:
           maxLength: 300
         locale:
           $ref: "#/components/schemas/Locale"
+    NewStaffReservation:
+      allOf:
+        - $ref: "#/components/schemas/StaffReservationInput"
+        - type: object
+          required: [requestId]
+          properties:
+            requestId:
+              $ref: "#/components/schemas/BookingRequestId"
     StaffReservationInput:
       type: object
       required: [startsAt, partySize, name, phone, note]

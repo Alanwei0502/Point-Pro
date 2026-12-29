@@ -4,7 +4,7 @@ import { addTable, createBrand, fill, hydrated, openEveryDay } from "./support";
 
 const MAIL_URL = process.env.E2E_MAIL_URL ?? "http://localhost:8025";
 
-// 顧客從訂位、收信到取消。線上訂位限制每個 IP 每小時 10 次，這個測試每次會用掉 2 次。
+// 顧客從訂位、收信到取消。線上訂位限制每個 IP 每小時 10 次，這個測試每次會用掉 3 次。
 test("顧客訂到最後一張桌子，其他人訂不到，取消後又可以訂", async ({ page, browser, request }) => {
   const brand = await test.step("Given 門市每天營業，只有一張桌子", async () => {
     const brand = await createBrand(page, "e2e-book");
@@ -27,8 +27,19 @@ test("顧客訂到最後一張桌子，其他人訂不到，取消後又可以�
     }
   });
 
-  await test.step("When 第一位訂 18:00，Then 看到已預訂", async () => {
+  await test.step("When 第一位訂 18:00，已經成立但回應在路上遺失，Then 填好的內容還在", async () => {
+    await guest.route(bookingUrl.href, async (route) => {
+      await route.fetch({ maxRedirects: 0 }); // 伺服器收到了，只有瀏覽器不知道
+      await route.abort();
+    });
     await book(guest, "王小明", email);
+    await expect(guest.getByText("沒有收到回應")).toBeVisible();
+    await expect(guest.getByLabel("姓名")).toHaveValue("王小明");
+    await guest.unroute(bookingUrl.href);
+  });
+
+  await test.step("When 再送一次，Then 看到已預訂，而不是客滿", async () => {
+    await guest.getByRole("button", { name: "確認訂位" }).click();
     await expect(guest.getByText("已預訂")).toBeVisible();
     await expect(guest.getByText("王小明")).toBeVisible();
     await expect(guest.getByText("2 位")).toBeVisible();

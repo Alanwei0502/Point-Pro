@@ -73,6 +73,7 @@ type Querier interface {
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
+	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)

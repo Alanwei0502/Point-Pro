@@ -81,6 +81,7 @@ export default async function BookPage({ params, searchParams }: Props) {
           <ActionForm
             key={`${day.date}/${partySize}`}
             action={book.bind(null, { brand, location, partySize, locale })}
+            withRequestId
             className="flex flex-col gap-4"
           >
             <fieldset>

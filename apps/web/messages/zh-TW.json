@@ -108,6 +108,7 @@
     "too_many_requests": "訂位次數太多，請稍後再試，或直接聯絡門市。",
     "slot_unavailable": "這個時間不能訂位，請重新選擇。",
     "slot_full": "這個時段剛剛客滿了，請選擇其他時段。",
+    "already_booked": "上一次送出的訂位其實已經成立，這次修改的內容沒有儲存。請先查看那筆訂位；如果還要再訂一筆，請再送出一次。",
     "reservation_closed": "這筆訂位已經取消或結束。",
     "reservation_not_started": "還沒到訂位時間，不能標記未到。",
     "opening_hours_invalid": "營業時間的結束要晚於開始，同一天的各段也不能重疊。",

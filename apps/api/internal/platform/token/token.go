@@ -21,12 +21,20 @@ var ErrMalformed = errors.New("token 格式不正確")
 
 // New 產生 brandID 的 token。token 只在這時拿得到，資料庫只存 hash。
 func New(brandID uuid.UUID) (token string, hash []byte) {
-	raw := make([]byte, 0, len(brandID)+secretSize)
-	raw = append(raw, brandID[:]...)
 	secret := make([]byte, secretSize)
 	// crypto/rand.Read 保證成功，系統拿不到亂數時會直接中止程式。
 	_, _ = rand.Read(secret)
-	raw = append(raw, secret...)
+	return encode(brandID, secret)
+}
+
+// FromRequest 由請求的識別碼推導出 token：同一個請求重送時得到同一個 token，不用把 token 存進資料庫。
+// 識別碼要是亂數，而且不能存下來或寫進 log，拿到它就等於拿到 token。
+func FromRequest(brandID, requestID uuid.UUID) (token string, hash []byte) {
+	return encode(brandID, sum(append([]byte("request:"), requestID[:]...)))
+}
+
+func encode(brandID uuid.UUID, secret []byte) (token string, hash []byte) {
+	raw := append(brandID[:], secret...)
 	return base64.RawURLEncoding.EncodeToString(raw), sum(raw)
 }
 

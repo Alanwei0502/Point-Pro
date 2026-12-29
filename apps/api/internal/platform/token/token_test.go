@@ -29,3 +29,23 @@ func TestParseRejectsMalformed(t *testing.T) {
 		}
 	}
 }
+
+func TestFromRequest(t *testing.T) {
+	brand, request := uuid.New(), uuid.New()
+	tok, hash := FromRequest(brand, request)
+
+	if again, _ := FromRequest(brand, request); again != tok {
+		t.Errorf("同一個請求應該得到同一個 token：%s、%s", tok, again)
+	}
+	if got, parsed, err := Parse(tok); err != nil || got != brand || !bytes.Equal(parsed, hash) {
+		t.Errorf("解出來的品牌或 hash 不正確：%v %v", got, err)
+	}
+	for name, other := range map[string]func() (string, []byte){
+		"別的請求": func() (string, []byte) { return FromRequest(brand, uuid.New()) },
+		"別的品牌": func() (string, []byte) { return FromRequest(uuid.New(), request) },
+	} {
+		if got, _ := other(); got == tok {
+			t.Errorf("%s不能得到同一個 token", name)
+		}
+	}
+}
