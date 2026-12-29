@@ -28,6 +28,7 @@ export async function book(
         params: { path: { brand, location } },
         headers: await clientIp(),
         body: {
+          requestId: text(form, "requestId"),
           startsAt: text(form, "startsAt"),
           partySize,
           name: text(form, "name"),

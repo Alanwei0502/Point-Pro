@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/action-state";
 import { replyOf } from "@/lib/reply";
+import { RequestId } from "@/lib/request-id";
 
 const PendingContext = createContext(false);
 
@@ -28,14 +29,22 @@ type Props = Omit<ComponentProps<"form">, "action" | "onSubmit"> & {
   resetOnSuccess?: boolean;
   // 成功後畫面沒有其他變化時，要告訴使用者已經存好了。
   successMessage?: string;
+  // 送出時多帶一個 requestId 欄位，沒收到回應再送時會相同，讓 API 不要重複新增。
+  withRequestId?: boolean;
 };
 
 // 呼叫 Server Action 的表單：顯示錯誤訊息，送出期間停用按鈕。
-export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, children, ...props }: Props) {
-  const [state, dispatch, pending] = useActionState<ActionState, FormData>(
-    (previous, form) => replyOf(action(previous, form)),
-    {},
-  );
+export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, withRequestId, children, ...props }: Props) {
+  const [requestId] = useState(() => new RequestId());
+  const [state, dispatch, pending] = useActionState<ActionState, FormData>(async (previous, form) => {
+    let result: ActionState = {};
+    try {
+      result = await replyOf(action(previous, form));
+      return result;
+    } finally {
+      requestId.settle(result.error); // redirect() 會丟例外離開，那也是成功。
+    }
+  }, {});
   const [edited, setEdited] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const success = useRef(onSuccess);
@@ -82,6 +91,9 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, 
           setEdited(false);
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           const data = new FormData(event.currentTarget, submitter);
+          if (withRequestId) {
+            data.set("requestId", requestId.take());
+          }
           startTransition(() => dispatch(data));
         }}
       >

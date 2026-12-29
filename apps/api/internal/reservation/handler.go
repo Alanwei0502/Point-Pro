@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -47,6 +48,7 @@ func NewHandler(db database.Beginner, mail Mailer, siteURL url.URL) *Handler {
 
 // booking 是建立訂位需要的內容，顧客線上訂位與成員代訂共用。
 type booking struct {
+	request            uuid.UUID // 送出的識別碼，重送時相同
 	startsAt           time.Time
 	party              int
 	name, phone, note  string
@@ -58,9 +60,10 @@ type booking struct {
 
 // booked 是訂位成立之後的結果。
 type booked struct {
-	id    uuid.UUID
-	token string
-	mail  mailInfo
+	resent bool // 重送的請求，訂位先前就成立了
+	id     uuid.UUID
+	token  string
+	mail   mailInfo
 }
 
 // GetBookingDay 列出某一天的時段，以及指定人數還坐不坐得下。
@@ -118,7 +121,7 @@ func (h *Handler) CreateGuestReservation(ctx context.Context, req apigen.CreateG
 			return err
 		}
 		res, err = h.book(ctx, tx, location, booking{
-			startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: &email, note: b.Note,
+			request: b.RequestId, startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: &email, note: b.Note,
 			brandSlug: brand.Slug, brand: brand.Name, allowedOnlineRules: true,
 		})
 		return err
@@ -126,7 +129,9 @@ func (h *Handler) CreateGuestReservation(ctx context.Context, req apigen.CreateG
 	if err != nil {
 		return nil, err
 	}
-	h.send(ctx, confirmation(b.Locale, res.mail))
+	if !res.resent {
+		h.send(ctx, confirmation(b.Locale, res.mail))
+	}
 	return apigen.CreateGuestReservation201JSONResponse{Token: res.token}, nil
 }
 
@@ -136,7 +141,7 @@ func (h *Handler) CreateReservation(ctx context.Context, req apigen.CreateReserv
 	b := req.Body
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, location dbgen.Location) (err error) {
 		res, err = h.book(ctx, tx, location, booking{
-			startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: b.Email, note: b.Note,
+			request: b.RequestId, startsAt: b.StartsAt, party: b.PartySize, name: b.Name, phone: b.Phone, email: b.Email, note: b.Note,
 			brandSlug: m.BrandSlug, brand: m.BrandName, tables: tableIDs(b.TableIds),
 		})
 		return err
@@ -144,7 +149,7 @@ func (h *Handler) CreateReservation(ctx context.Context, req apigen.CreateReserv
 	if err != nil {
 		return nil, err
 	}
-	if b.Email != nil {
+	if b.Email != nil && !res.resent {
 		h.send(ctx, confirmation(apigen.ZhTW, res.mail))
 	}
 	return apigen.CreateReservation201JSONResponse{Id: res.id}, nil
@@ -157,6 +162,14 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 	// 先鎖再讀空桌：兩個人同時訂最後一張桌子時，後面的人會看到桌子已經被訂走。
 	if err := q.LockLocation(ctx, location.ID); err != nil {
 		return res, fmt.Errorf("鎖定門市失敗：%w", err)
+	}
+	// 要在檢查空桌與次數之前：重送時，桌子正是被自己先前那一筆佔用。
+	tok, hash := token.FromRequest(location.BrandID, b.request)
+	switch id, err := findResent(ctx, q, location.ID, hash, b); {
+	case err != nil:
+		return res, err
+	case id != uuid.Nil:
+		return booked{resent: true, id: id, token: tok}, nil
 	}
 	r, err := loadRules(ctx, tx, location)
 	if err != nil {
@@ -183,7 +196,6 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		return res, err
 	}
 
-	tok, hash := token.New(location.BrandID)
 	id, err := q.CreateReservation(ctx, dbgen.CreateReservationParams{
 		BrandID: location.BrandID, LocationID: location.ID, TokenHash: hash, StartsAt: b.startsAt, EndsAt: endsAt,
 		PartySize: int32(b.party), GuestName: b.name, GuestPhone: b.phone, GuestEmail: b.email, Note: b.note,
@@ -206,6 +218,36 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		res.mail.to = *b.email
 	}
 	return res, nil
+}
+
+// findResent 找出同一次送出先前成立的訂位，沒有就回傳 uuid.Nil。
+//
+// 內容改過就拒絕：默默沿用舊的，顧客會以為改成功了；再訂一筆，又會多佔一張桌子。
+func findResent(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID, hash []byte, b booking) (uuid.UUID, error) {
+	r, err := q.FindReservationByToken(ctx, hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("查詢先前的訂位失敗：%w", err)
+	}
+	if r.Status != dbgen.ReservationStatusConfirmed {
+		return uuid.Nil, errReservationClosed
+	}
+	same := r.LocationID == locationID && r.StartsAt.Equal(b.startsAt) && int(r.PartySize) == b.party &&
+		r.GuestName == b.name && r.GuestPhone == b.phone && r.Note == b.note &&
+		(r.GuestEmail == nil) == (b.email == nil) && (b.email == nil || *r.GuestEmail == *b.email)
+	if same && len(b.tables) > 0 {
+		held, err := q.ListReservationTables(ctx, r.ID)
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("查詢訂位的桌位失敗：%w", err)
+		}
+		same = len(held) == len(b.tables) && !slices.ContainsFunc(held, func(id uuid.UUID) bool { return !slices.Contains(b.tables, id) })
+	}
+	if !same {
+		return uuid.Nil, apierr.Conflict("already_booked", "an earlier attempt was booked with different details")
+	}
+	return r.ID, nil
 }
 
 // manageURL 是顧客查看與取消訂位的網址。

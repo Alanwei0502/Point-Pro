@@ -156,7 +156,7 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	at := time.Date(tomorrow.Year(), tomorrow.Month(), tomorrow.Day(), 18, 0, 0, 0, tomorrow.Location())
 	var reservation, visit, bill uuid.UUID
 	announced("訂位", func() {
-		reservation = create(main+"/reservations", apigen.StaffReservationInput{StartsAt: at, PartySize: 2, Name: "林", Phone: "0912345678"})
+		reservation = create(main+"/reservations", apigen.NewStaffReservation{RequestId: uuid.New(), StartsAt: at, PartySize: 2, Name: "林", Phone: "0912345678"})
 	})
 	announced("修改訂位", ok(as("PUT", main+"/reservations/"+reservation.String(), apigen.StaffReservationInput{StartsAt: at, PartySize: 3, Name: "林", Phone: "0912345678"})))
 	announced("取消訂位", ok(as("POST", main+"/reservations/"+reservation.String()+"/cancel", nil)))

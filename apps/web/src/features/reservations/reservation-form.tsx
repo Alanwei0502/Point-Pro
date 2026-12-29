@@ -46,6 +46,7 @@ export function ReservationForm({
           : createReservation.bind(null, via, brand, location)
       }
       onSuccess={(state) => state.data && onDone(state.data.id)}
+      withRequestId
       className="flex flex-col gap-4"
     >
       <input type="hidden" name="startsAt" value={when?.startsAt ?? ""} />

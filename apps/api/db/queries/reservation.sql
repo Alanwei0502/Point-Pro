@@ -56,6 +56,10 @@ VALUES (@brand_id, @location_id, @token_hash, @starts_at, @ends_at, @party_size,
         @guest_name, @guest_phone, @guest_email, @note)
 RETURNING id;
 
+-- name: FindReservationByToken :one
+SELECT id, location_id, status, starts_at, party_size, guest_name, guest_phone, guest_email, note
+FROM reservations WHERE token_hash = @token_hash;
+
 -- name: UpdateReservation :exec
 -- token_hash 是 NULL 時沿用原本的連結。
 UPDATE reservations

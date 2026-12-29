@@ -15,6 +15,8 @@
 | 小組客人訂位 | 分配坐得下的最小桌位，不浪費大桌 | `TestAssign`、`TestGuestReservation` |
 | 人數超過任何一張桌子 | 自動併桌 | `TestAssign`、`TestGuestReservation` |
 | 訂位途中時段被別人訂走 | 顯示客滿，時段變成不能選 | E2E `guest-booking` |
+| 送出訂位時斷線，不知道有沒有成功就再送一次 | 得到同一筆，不會多佔一張桌子或多寄一封信；店員代訂也一樣 | `TestGuestResends`、`TestStaffResends`、`TestSentTwiceTogether`、`src/lib/request-id.test.ts`、E2E `guest-booking` |
+| 重送之前改了時間或人數 | 不會多一筆，也不會偷偷改掉原本的，說明第一次已經成立 | `TestGuestResends`、`TestStaffResends` |
 | 訂在營業時間外、午休或快打烊 | 不能訂；用餐時間不會超過打烊 | `TestSlotsOn`、`TestIsSlot`、`TestOpeningHoursChange` |
 | 日光節約時間換日 | 時段仍然正確 | `TestSlotsOnDaylightSavingDay` |
 | 太晚訂、訂太遠、人數太多 | 不能線上訂，請顧客聯絡門市 | `TestOnlineBookable`、`TestGuestInput` |
@@ -161,7 +163,6 @@
 
 這些情況會發生，目前沒有特別處理：
 
-- **線上訂位時斷線再重送**：如果第一次其實成功了，會多一筆訂位。同一個 email 最多三筆，顧客也能從確認信取消。
 - **斷線時畫面沒有提示**：重新連上後會自己更新，但斷線期間看不出資料是舊的。
 - **作廢後改天才重新結帳**：新的金額算在重新結帳的那一天。
 - **外帶訂單超過 24 小時**：會離開「待出餐」清單，畫面上找不到，不能再結帳。

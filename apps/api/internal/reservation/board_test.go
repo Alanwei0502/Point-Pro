@@ -41,7 +41,15 @@ func input(at time.Time, party int, tables ...uuid.UUID) apigen.StaffReservation
 }
 
 func create(in apigen.StaffReservationInput) apitest.Request {
-	return apitest.Request{Method: "POST", Path: main + "/reservations", As: amy, Body: in}
+	return resend(uuid.New(), in)
+}
+
+// resend 用指定的識別碼新增訂位。
+func resend(request uuid.UUID, in apigen.StaffReservationInput) apitest.Request {
+	return apitest.Request{Method: "POST", Path: main + "/reservations", As: amy, Body: apigen.NewStaffReservation{
+		RequestId: request, StartsAt: in.StartsAt, PartySize: in.PartySize, Name: in.Name, Phone: in.Phone,
+		Email: in.Email, Note: in.Note, TableIds: in.TableIds,
+	}}
 }
 
 func update(id uuid.UUID, in apigen.StaffReservationInput) apitest.Request {

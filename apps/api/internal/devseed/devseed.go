@@ -285,8 +285,8 @@ func (s *Seeder) createReservations(ctx context.Context, tx pgx.Tx, guests []gue
 		for n := range slots {
 			_, err := h.CreateReservation(ctx, apigen.CreateReservationRequestObject{
 				Brand: Brand, Location: Location,
-				Body: &apigen.StaffReservationInput{
-					StartsAt: slots[(i+n)%len(slots)], PartySize: g.People, Name: g.Name, Phone: g.Phone, Note: g.Note,
+				Body: &apigen.NewStaffReservation{
+					RequestId: uuid.New(), StartsAt: slots[(i+n)%len(slots)], PartySize: g.People, Name: g.Name, Phone: g.Phone, Note: g.Note,
 				},
 			})
 			var apiErr *apierr.Error
