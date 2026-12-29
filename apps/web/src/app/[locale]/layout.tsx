@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { ClientMessages } from "@/components/client-messages";
 import { ThemeScript } from "@/components/theme-script";
 import { routing } from "@/i18n/routing";
 
@@ -16,6 +16,7 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false, // 只有後台的兩個頁面用到，用到時才下載
 });
 
 // 建置時先為每個語系產生靜態外殼；動態的部分（例如 API 狀態）在請求時串流補上。
@@ -47,7 +48,8 @@ export default async function RootLayout({
         <ThemeScript />
       </head>
       <body className="flex min-h-full flex-col">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        {/* 這裡只給 error.tsx 用；site、app、shop 各自決定要送哪些翻譯。 */}
+        <ClientMessages only={["ErrorPage"]}>{children}</ClientMessages>
       </body>
     </html>
   );

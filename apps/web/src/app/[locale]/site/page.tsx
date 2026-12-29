@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 
+import { ClientMessages } from "@/components/client-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { featureArt, LocationDots } from "@/features/site/feature-art";
@@ -38,93 +39,95 @@ export default async function HomePage() {
   const other = locale === "en" ? { href: "/", lang: "zh-TW", label: "繁體中文" } : { href: "/en", lang: "en", label: "English" };
 
   return (
-    <div className="site flex flex-1 flex-col overflow-x-clip">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
-          <span className="text-lg font-semibold tracking-tight">Point Pro</span>
-          <nav aria-label={t("navLabel")} className="flex items-center gap-1">
-            <a href={other.href} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
-              {other.label}
-            </a>
-            <ThemeToggle />
-            <StartLink variant="outline">
-              {t("logIn")}
-            </StartLink>
-          </nav>
-        </div>
-      </header>
+    <ClientMessages>
+      <div className="site flex flex-1 flex-col overflow-x-clip">
+        <header className="border-b">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
+            <span className="text-lg font-semibold tracking-tight">Point Pro</span>
+            <nav aria-label={t("navLabel")} className="flex items-center gap-1">
+              <a href={other.href} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
+                {other.label}
+              </a>
+              <ThemeToggle />
+              <StartLink variant="outline">
+                {t("logIn")}
+              </StartLink>
+            </nav>
+          </div>
+        </header>
 
-      <main>
-        <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pt-10 pb-14 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14 lg:py-20">
-          <div className="flex flex-col items-start gap-6">
-            <h1 className="rise text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl md:leading-tight">
-              {t("headline")}
-            </h1>
-            <p style={delay(100)} className="rise text-lg text-pretty text-muted-foreground">
-              {t("lead")}
-            </p>
-            <div style={delay(200)} className="rise">
-              <StartLink size="lg">{t("start")}</StartLink>
+        <main>
+          <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pt-10 pb-14 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14 lg:py-20">
+            <div className="flex flex-col items-start gap-6">
+              <h1 className="rise text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl md:leading-tight">
+                {t("headline")}
+              </h1>
+              <p style={delay(100)} className="rise text-lg text-pretty text-muted-foreground">
+                {t("lead")}
+              </p>
+              <div style={delay(200)} className="rise">
+                <StartLink size="lg">{t("start")}</StartLink>
+              </div>
             </div>
-          </div>
-          <TabletDemo />
-        </section>
+            <TabletDemo />
+          </section>
 
-        {/* 固定用深色：和前後的段落分開，深色主題的門市畫面也長這樣。 */}
-        <section className="dark border-y bg-background text-foreground">
-          <div className="mx-auto w-full max-w-7xl px-4 py-14 lg:py-24">
-            <KitchenDemo />
-          </div>
-        </section>
+          {/* 固定用深色：和前後的段落分開，深色主題的門市畫面也長這樣。 */}
+          <section className="dark border-y bg-background text-foreground">
+            <div className="mx-auto w-full max-w-7xl px-4 py-14 lg:py-24">
+              <KitchenDemo />
+            </div>
+          </section>
 
-        <section className="mx-auto w-full max-w-7xl px-4 py-14 lg:py-24">
-          <h2 className="reveal text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("featuresTitle")}</h2>
-          <ul className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((key) => {
-              const Art = featureArt[key];
-              return (
-                <li key={key} className="reveal">
-                  <InView className="flex flex-col gap-2">
-                    <div aria-hidden className="mb-2 flex h-36 sm:mb-3 sm:h-44 items-center justify-center overflow-hidden rounded-xl bg-muted select-none">
-                      <Art />
+          <section className="mx-auto w-full max-w-7xl px-4 py-14 lg:py-24">
+            <h2 className="reveal text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("featuresTitle")}</h2>
+            <ul className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {features.map((key) => {
+                const Art = featureArt[key];
+                return (
+                  <li key={key} className="reveal">
+                    <InView className="flex flex-col gap-2">
+                      <div aria-hidden className="mb-2 flex h-36 sm:mb-3 sm:h-44 items-center justify-center overflow-hidden rounded-xl bg-muted select-none">
+                        <Art />
+                      </div>
+                      <h3 className="text-lg font-semibold">{t(`features.${key}.title`)}</h3>
+                      <p className="text-pretty text-muted-foreground">{t(`features.${key}.text`)}</p>
+                    </InView>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="border-t bg-muted/40">
+            <div className="mx-auto w-full max-w-7xl px-4 py-14 lg:py-24">
+              <h2 className="reveal text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("plansTitle")}</h2>
+              <div className="mt-10 grid gap-6 md:grid-cols-2">
+                {plans.map(({ key, locations }) => (
+                  <InView key={key} className="reveal flex flex-col gap-2 rounded-xl border bg-background p-6">
+                    <h3 className="text-xl font-semibold">{t(`plans.${key}.title`)}</h3>
+                    <p className="text-2xl font-semibold">{t(`plans.${key}.limit`)}</p>
+                    <p className="text-pretty text-muted-foreground">{t(`plans.${key}.text`)}</p>
+                    <div className="mt-4">
+                      <LocationDots count={locations} />
                     </div>
-                    <h3 className="text-lg font-semibold">{t(`features.${key}.title`)}</h3>
-                    <p className="text-pretty text-muted-foreground">{t(`features.${key}.text`)}</p>
                   </InView>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section className="border-t bg-muted/40">
-          <div className="mx-auto w-full max-w-7xl px-4 py-14 lg:py-24">
-            <h2 className="reveal text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("plansTitle")}</h2>
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
-              {plans.map(({ key, locations }) => (
-                <InView key={key} className="reveal flex flex-col gap-2 rounded-xl border bg-background p-6">
-                  <h3 className="text-xl font-semibold">{t(`plans.${key}.title`)}</h3>
-                  <p className="text-2xl font-semibold">{t(`plans.${key}.limit`)}</p>
-                  <p className="text-pretty text-muted-foreground">{t(`plans.${key}.text`)}</p>
-                  <div className="mt-4">
-                    <LocationDots count={locations} />
-                  </div>
-                </InView>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
+        </main>
 
-      <footer className="mt-auto border-t">
-        <p className="mx-auto w-full max-w-7xl px-4 py-8 text-sm text-muted-foreground">
-          {t("footer")}{" "}
-          <a href={repository} className="underline underline-offset-4">
-            GitHub
-          </a>
-        </p>
-      </footer>
-    </div>
+        <footer className="mt-auto border-t">
+          <p className="mx-auto w-full max-w-7xl px-4 py-8 text-sm text-muted-foreground">
+            {t("footer")}{" "}
+            <a href={repository} className="underline underline-offset-4">
+              GitHub
+            </a>
+          </p>
+        </footer>
+      </div>
+    </ClientMessages>
   );
 }
 
