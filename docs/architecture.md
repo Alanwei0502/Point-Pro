@@ -657,7 +657,7 @@ stateDiagram-v2
 | VPC、EC2、RDS | 2026-12 在 AWS 建立並測試過，之後拆掉 |
 | Cognito、S3、SES | 只用本機的模擬服務測過 |
 | LINE Pay | 只用自己寫的模擬服務測過，沒有接過 LINE Pay 的 sandbox |
-| Stripe | 同上。另外要先確認 Stripe 是否支援台灣的商家，不支援的話要換金流 |
+| Stripe | 同上。另外 **Stripe 不支援台灣的商家**，要先決定訂閱費怎麼收（見 [payment-accounts.md](payment-accounts.md)） |
 | CloudWatch 告警 | 沒有實際觸發過 |
 | 用真的手機掃 QR code | 沒有測過 |
 

@@ -170,7 +170,7 @@
 
 這些情況會發生，目前沒有特別處理：
 
-- **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox。
+- **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
 - **大量同時使用**：沒有做壓力測試。
 
 ## 不支援的情境
