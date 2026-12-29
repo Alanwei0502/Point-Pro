@@ -19,9 +19,10 @@ test("dateIn 用當地的日期，不是 UTC 的", () => {
   expect(dateIn("2026-12-31T16:30:00Z", "America/New_York")).toBe("2026-12-31");
 });
 
-test("訂單不是今天的，時間要加上日期", () => {
-  const shown = (iso: string, now: string) =>
-    new Intl.DateTimeFormat("zh-TW", stampFormat(iso, now, "Asia/Taipei")).format(new Date(iso)).replace(/\s/, " ");
-  expect(shown("2026-12-29T04:05:00Z", "2026-12-29T15:59:00Z")).toBe("12:05");
-  expect(shown("2026-12-29T04:05:00Z", "2026-12-29T16:01:00Z")).toBe("12/29 12:05"); // 門市已經過了午夜
+test("不是同一天的，時間要加上日期", () => {
+  const shown = (iso: string, day: string) =>
+    new Intl.DateTimeFormat("zh-TW", stampFormat(iso, day, "Asia/Taipei")).format(new Date(iso)).replace(/\s/, " ");
+  expect(shown("2026-12-29T04:05:00Z", "2026-12-29")).toBe("12:05");
+  expect(shown("2026-12-29T04:05:00Z", "2026-12-30")).toBe("12/29 12:05");
+  expect(shown("2026-12-28T16:30:00Z", "2026-12-29")).toBe("00:30"); // 以門市的午夜為準，不是 UTC
 });

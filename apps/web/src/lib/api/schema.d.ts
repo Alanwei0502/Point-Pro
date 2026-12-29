@@ -2407,7 +2407,10 @@ export interface components {
             cashier?: string;
             /** @description 已作廢，LINE Pay 退款還在處理。 */
             refunding: boolean;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description 真正結帳的時間。作廢後改天才重新結帳時，會晚於帳單所在的日期。
+             */
             paidAt: string;
             tables: string[];
             /** Format: date-time */

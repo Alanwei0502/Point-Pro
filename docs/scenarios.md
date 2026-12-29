@@ -109,6 +109,7 @@
 | 打烊對帳時才發現記錯，客人已經走了 | 一樣可以作廢並重新結帳 | `TestVoidAfterLeaving`、E2E `service-to-closing` |
 | 半夜 12 點前後結帳 | 用門市當地的日期分日 | `TestDailyBills` |
 | 隔天才作廢 | 只影響原本那一天 | `TestDailyBills` |
+| 隔天才作廢並重新結帳 | 算在原本那一天，並標出真正結帳的日期與時間 | `TestCheckoutAgainOnAnotherDay` |
 | 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
 | 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
 
@@ -169,7 +170,6 @@
 
 這些情況會發生，目前沒有特別處理：
 
-- **作廢後改天才重新結帳**：新的金額算在重新結帳的那一天。
 - **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox。
 - **大量同時使用**：沒有做壓力測試。
 

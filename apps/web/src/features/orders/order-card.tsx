@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { checkoutOrder, payOrderByLinePay } from "@/features/checkout/actions";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import type { components } from "@/lib/api/schema";
-import { stampFormat } from "@/lib/date";
+import { dateIn, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 
 import { cancelItem, setItemServed } from "./actions";
@@ -30,6 +30,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
   const format = useFormatter();
   const where = order.customerName ? t("takeout", { name: order.customerName }) : order.tables.join("、");
 
+  const today = dateIn(new Date().toISOString(), timeZone);
   const total = order.items.reduce((sum, i) => sum + i.unitPrice * (i.quantity - i.cancelledQuantity), 0);
 
   return (
@@ -38,7 +39,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
         <h2 className="text-lg font-semibold">#{order.number}</h2>
         {where && <span className="font-medium">{where}</span>}
         <span className="ml-auto text-sm text-muted-foreground">
-          {format.dateTime(new Date(order.createdAt), stampFormat(order.createdAt, new Date().toISOString(), timeZone))} · {order.placedBy ?? t("byGuest")}
+          {format.dateTime(new Date(order.createdAt), stampFormat(order.createdAt, today, timeZone))} · {order.placedBy ?? t("byGuest")}
         </span>
       </header>
       <ul className="divide-y">

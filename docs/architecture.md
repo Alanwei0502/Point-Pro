@@ -238,7 +238,7 @@ erDiagram
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
-| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除 |
+| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是真正結帳的時間，`sold_at` 決定算在哪一天的實收 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
