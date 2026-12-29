@@ -16,6 +16,10 @@ export const env = {
   get appUrl() {
     return process.env.APP_URL ?? "http://app.localhost";
   },
+  // 測試用的環境不讓搜尋引擎收錄。
+  get noindex() {
+    return process.env.NOINDEX === "true";
+  },
   get oidcIssuer() {
     return required("OIDC_ISSUER");
   },

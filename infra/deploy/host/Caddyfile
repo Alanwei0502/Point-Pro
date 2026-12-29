@@ -1,0 +1,30 @@
+# QA 與 prod 的反向代理，分流規則和本機的 infra/local/Caddyfile 相同。
+{
+	# HTTPS 由 CloudFront 處理，這裡只收它從 VPC 內部送來的 HTTP。
+	auto_https off
+	admin off
+
+	servers {
+		# 來源一定是 VPC 內的 CloudFront，所以相信它帶來的 X-Forwarded-*。
+		trusted_proxies static private_ranges
+		# 從右邊開始找顧客的 IP：CloudFront 把它加在最後面，左邊的是使用者自己能偽造的。
+		trusted_proxies_strict
+	}
+}
+
+:80 {
+	# LINE Pay 與 Stripe 的通知也走這裡，例如 /api/webhooks/stripe。
+	handle_path /api/* {
+		reverse_proxy api:8080 {
+			# 線上訂位依 IP 限制次數（apps/api/internal/httpserver/rate_limit.go）。會蓋掉使用者自己送的值。
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle {
+		encode zstd gzip
+		reverse_proxy web:3000 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+}

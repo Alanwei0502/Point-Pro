@@ -1,7 +1,7 @@
-// Package devseed 建立本機用的示範品牌「港都熱炒」，資料來自舊版 Point Pro。
+// Package devseed 建立本機與 QA 用的示範品牌「港都熱炒」，資料來自舊版 Point Pro。
 //
 // 資料都經過 API 真正的 handler 寫入，不自己寫 INSERT：桌位分配、代稱與 PIN 的檢查都沿用同一份程式，
-// 不會出現實際操作不出來的資料。只在開發環境使用，正式環境的映像檔不會包含這個 package。
+// 不會出現實際操作不出來的資料。API 的映像檔不包含這個 package，QA 用另外的映像檔執行。
 package devseed
 
 import (
@@ -27,7 +27,6 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/brand"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/member"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/menu"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
@@ -46,7 +45,7 @@ const (
 // 訂位分散在今天起的幾天內。
 const reservationDays = 7
 
-// Staff 是可以在門市裝置上操作的人。PIN 只用在本機的示範資料。
+// Staff 是可以在門市裝置上操作的人。PIN 是公開的，只用在示範資料。
 var Staff = []struct{ Name, Number, PIN string }{
 	{"admin", "1", "258036"}, // 管理者，也用來核准作廢帳單
 	{"staff1", "101", "147025"},
@@ -89,6 +88,8 @@ type Seeder struct {
 	HTTP *http.Client
 	Log  *slog.Logger
 	Now  func() time.Time
+	// AdminSubject 是示範品牌管理者的登入帳號（token 的 sub）。
+	AdminSubject string
 }
 
 // Run 建立示範品牌。已經建立過就不動原有的資料，只補上缺少的照片，
@@ -98,7 +99,7 @@ func (s *Seeder) Run(ctx context.Context) error {
 	if err := json.Unmarshal(source, &d); err != nil {
 		return fmt.Errorf("讀取 gangdu.json 失敗：%w", err)
 	}
-	ctx = auth.WithIdentity(ctx, auth.Identity{Subject: devidp.User{Email: devidp.DemoAdmin}.Subject()})
+	ctx = auth.WithIdentity(ctx, auth.Identity{Subject: s.AdminSubject})
 
 	_, err := s.brandID(ctx)
 	exists := err == nil

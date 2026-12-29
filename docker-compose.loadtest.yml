@@ -20,7 +20,7 @@ services:
   caddy:
     cpuset: "0,1"
     volumes: !override
-      - ./infra/prod/app/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/deploy/host/Caddyfile:/etc/caddy/Caddyfile:ro
 
   db:
     cpuset: "2,3"

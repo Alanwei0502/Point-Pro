@@ -50,6 +50,7 @@ docker run --rm -p 3000:3000 -e API_URL=http://host.docker.internal:8080 point-p
 | `PORT` | `3000` | 監聽的 port（Docker 映像檔） |
 | `ROOT_DOMAIN` | `localhost` | 主網域；後台是 `app.` 子網域，其他子網域是各品牌的顧客頁面 |
 | `APP_URL` | `http://app.localhost` | 後台的完整網址，用來組登入後的回跳網址 |
+| `NOINDEX` | 無 | `true` 代表整個網站都不讓搜尋引擎收錄，只有 QA 會設定 |
 | `OIDC_ISSUER`、`OIDC_CLIENT_ID`、`OIDC_CLIENT_SECRET` | 必填 | 登入服務；`make dev` 會指向本機的 `devidp` |
 
 ## 結構

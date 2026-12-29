@@ -89,7 +89,7 @@ Makefile             所有常用指令
 
 ## 2. AWS 架構
 
-> 相關決定：[ADR-0007](./adr/0007-ec2-compose-and-rds-deployment.md)。目前 AWS 上**沒有**正式環境在執行，原因見[第 8 節](#8-還沒完成與還沒驗證的部分)。
+> 相關決定：[ADR-0007](./adr/0007-ec2-compose-and-rds-deployment.md)。QA 與 prod 的架構相同，下面畫的是其中一個。目前 AWS 上**沒有**任何環境在執行，原因見[第 8 節](#8-還沒完成與還沒驗證的部分)。
 
 ### 2.1 一個請求怎麼走
 
@@ -129,43 +129,48 @@ flowchart TB
 
 | 服務 | 用途 | 設定檔 |
 |---|---|---|
-| VPC、子網路、安全群組 | 隔離的私有網路，以及每台機器的防火牆 | [`prod/network.tf`](../infra/prod/network.tf) |
-| EC2 | 跑三個容器：Caddy、Next.js、Go API | [`prod/compute.tf`](../infra/prod/compute.tf) |
-| RDS | 代管的 PostgreSQL | [`prod/database.tf`](../infra/prod/database.tf) |
-| CloudFront | 網站的入口 | [`prod/cdn.tf`](../infra/prod/cdn.tf) |
-| CloudWatch、SNS | 收 log；錯誤太多或健康檢查一直沒有成功時寄信 | [`prod/monitoring.tf`](../infra/prod/monitoring.tf) |
-| SSM Parameter Store | 環境變數與密鑰 | [`prod/settings.tf`](../infra/prod/settings.tf)、[`persistent/settings.tf`](../infra/persistent/settings.tf) |
-| SSM Session Manager、Run Command | 不開 SSH 就能管理主機與部署 | [`prod/run.sh`](../infra/prod/run.sh) |
-| Route 53、ACM、SES | 網域、HTTPS 憑證、寄信網域 | [`persistent/domain.tf`](../infra/persistent/domain.tf) |
-| Cognito | 後台帳號的註冊、登入與兩步驟驗證 | [`persistent/cognito.tf`](../infra/persistent/cognito.tf) |
-| S3 + CloudFront | 餐點圖片 | [`persistent/images.tf`](../infra/persistent/images.tf) |
-| ECR | 存放 Docker 映像檔 | [`persistent/ecr.tf`](../infra/persistent/ecr.tf) |
+| VPC、子網路、安全群組 | 隔離的私有網路，以及每台機器的防火牆 | [`modules/app/network.tf`](../infra/modules/app/network.tf) |
+| EC2 | 跑三個容器：Caddy、Next.js、Go API | [`modules/app/compute.tf`](../infra/modules/app/compute.tf) |
+| RDS | 代管的 PostgreSQL | [`modules/app/database.tf`](../infra/modules/app/database.tf) |
+| CloudFront | 網站的入口 | [`modules/app/cdn.tf`](../infra/modules/app/cdn.tf) |
+| CloudWatch、SNS | 收 log；錯誤太多或健康檢查一直沒有成功時寄信 | [`modules/app/monitoring.tf`](../infra/modules/app/monitoring.tf) |
+| SSM Parameter Store | 環境變數與密鑰 | [`modules/app/settings.tf`](../infra/modules/app/settings.tf)、[`modules/persistent/settings.tf`](../infra/modules/persistent/settings.tf) |
+| SSM Session Manager、Run Command | 不開 SSH 就能管理主機與部署 | [`deploy/run.sh`](../infra/deploy/run.sh) |
+| Route 53、ACM | 網域、HTTPS 憑證 | [`modules/persistent/domain.tf`](../infra/modules/persistent/domain.tf) |
+| SES | 寄信 | [`shared/mail.tf`](../infra/shared/mail.tf) |
+| Cognito | 後台帳號的註冊、登入與兩步驟驗證 | [`modules/persistent/cognito.tf`](../infra/modules/persistent/cognito.tf) |
+| S3 + CloudFront | 餐點圖片 | [`modules/persistent/images.tf`](../infra/modules/persistent/images.tf) |
+| ECR | 存放 Docker 映像檔 | [`shared/ecr.tf`](../infra/shared/ecr.tf) |
 | IAM | 每個角色能做什麼 | 分散在各檔案 |
 | Budgets | 花費超過 US$10 / 20 / 30 時寄信 | [`bootstrap/budgets.tf`](../infra/bootstrap/budgets.tf) |
 
-### 2.3 為什麼 Terraform 分成三個目錄
+### 2.3 為什麼 Terraform 分成這些目錄
 
-依**生命週期**分，每個目錄有自己的 state（Terraform 記錄「我建過什麼」的檔案），刪除一個不會影響其他的。
+先依**環境**分，再依**生命週期**分。每個目錄有自己的 state（Terraform 記錄「我建過什麼」的檔案），刪除一個不會影響其他的。
 
 | 目錄 | 什麼時候建 | 為什麼分開 |
 |---|---|---|
 | `bootstrap/` | 一次 | 存放 state 的 bucket 必須先存在，其他目錄的 state 才有地方放 |
-| `persistent/` | 一次，常駐 | 幾乎免費，但重建很麻煩：刪掉 Cognito，所有人的帳號就沒了 |
-| `prod/` | 需要時建，用完就拆 | EC2 與 RDS 按小時計費，整組每小時約 US$0.05 |
+| `shared/` | 一次，常駐 | 映像檔與寄信網域，兩個環境共用 |
+| `envs/{qa,prod}/persistent/` | 每個環境一次，常駐 | 幾乎免費，但重建很麻煩：刪掉 Cognito，所有人的帳號就沒了 |
+| `envs/qa/app/` | 測試時建，用完就拆 | EC2 與 RDS 按小時計費，整組每小時約 US$0.05 |
+| `envs/prod/app/` | 有餐廳使用時建，之後常駐 | 有真實的顧客資料，開啟備份與刪除保護 |
+
+`envs/` 底下幾乎只有「用哪個網域、要不要備份」這類差異，實際的內容都在 [`modules/`](../infra/modules)，兩個環境才會一直保持相同。兩個環境的差別見 [`infra/README.md`](../infra/README.md#qa-與-prod)。
 
 ### 2.4 權限與密鑰
 
 這裡沒有任何長期的 AWS 密鑰，全部用臨時憑證：
 
-- **GitHub Actions 部署**：GitHub 發一個 JWT 證明「我是這個 repo 的 main 分支」，AWS 驗證後給一小時的憑證（OIDC）。它只能推映像檔、找出正式主機，以及對它執行指令（[`deploy_role.tf`](../infra/persistent/deploy_role.tf)）。
-- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳與刪除圖片、寄信、寫 log、拉映像檔、讀 SSM 的設定，以及讓 SSM 管理這台主機。
+- **GitHub Actions 部署**：GitHub 發一個 JWT 證明「我是這個 repo 的 main 分支」，AWS 驗證後給一小時的憑證（OIDC）。分成三個 role：一個只能推映像檔與找出主機，另外兩個各自只能對 QA 或 prod 的主機執行指令，prod 的還要先有人核准（[`github_oidc.tf`](../infra/bootstrap/github_oidc.tf)、[`deploy_role.tf`](../infra/modules/persistent/deploy_role.tf)）。
+- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳與刪除圖片、寄信、寫 log、拉映像檔、讀 SSM 裡**自己環境**的設定，以及讓 SSM 管理這台主機。AWS 內建的 SSM 政策可以讀整個帳號的參數，所以另外用 Deny 擋掉，QA 的主機才讀不到 prod 的密碼。
 - **密碼**：由 Terraform 產生後直接寫進 SSM，用 write-only 參數，所以 state 裡也看不到。例外是 Cognito 的 client secret，它本來就是 state 裡的屬性。
 
 環境變數的流向：
 
 ```text
-Terraform ──寫入──► SSM  /point-pro/prod/api/DATABASE_URL
-                         /point-pro/prod/web/APP_URL ...
+Terraform ──寫入──► SSM  /point-pro/{qa 或 prod}/api/DATABASE_URL
+                         /point-pro/{qa 或 prod}/web/APP_URL ...
 部署時主機 ──讀出整個路徑──► api.env、web.env ──► 容器的環境變數
 ```
 
@@ -745,10 +750,10 @@ stateDiagram-v2
   │
 合併到 main ──► 再跑一次 CI ──► Deploy
                                  ├─ 沒有設定網域或主機沒在執行：略過
-                                 └─ 建置 → 推到 ECR → 主機更新 → 從外面檢查
+                                 └─ 建置 → 推到 ECR → QA → 等人核准 → prod（同一個映像檔）
 ```
 
-主機更新的步驟在 [`up.sh`](../infra/prod/app/up.sh)：讀設定、跑 migration、換上新版本、檢查。**先改資料庫再換程式**，所以 migration 必須讓舊程式也能執行。例如要刪欄位，得先部署不再使用它的程式，下一次才刪。
+主機更新的步驟在 [`up.sh`](../infra/deploy/host/up.sh)：讀設定、跑 migration、換上新版本、檢查。**先改資料庫再換程式**，所以 migration 必須讓舊程式也能執行。例如要刪欄位，得先部署不再使用它的程式，下一次才刪。
 
 另外還有三個不影響合併的自動檢查：
 
@@ -772,7 +777,7 @@ stateDiagram-v2
 
 | 項目 | 狀態 |
 |---|---|
-| 正式環境（網域、CloudFront、自動部署） | 程式寫好、語法檢查通過，正式環境的 compose 也在本機跑過。**沒有在 AWS 上套用**，要先買網域。最不確定的是 VPC origin 能不能連到公有子網路的主機，備案寫在 ADR-0007 |
+| QA 與 prod（網域、CloudFront、自動部署與核准） | 程式寫好、語法檢查通過，正式環境的 compose 也在本機跑過。**沒有在 AWS 上套用**，要先買網域。最不確定的是 VPC origin 能不能連到公有子網路的主機，備案寫在 ADR-0007 |
 | VPC、EC2、RDS | 2026-12 在 AWS 建立並測試過，之後拆掉 |
 | Cognito、S3、SES | 只用本機的模擬服務測過。SES 的新帳號只能寄給驗證過的 email，要對外寄信得另外申請 |
 | LINE Pay | 只用自己寫的模擬服務測過，沒有接過 LINE Pay 的 sandbox |
@@ -780,7 +785,7 @@ stateDiagram-v2
 | CloudWatch 告警 | 沒有實際觸發過 |
 | 用真的手機掃 QR code | 沒有測過 |
 | 正式主機的效能 | 沒有測過，目前的數字來自 GitHub 的測試機器（7.4） |
-| 資料庫備份 | **沒有開啟**，刪除保護也關著，因為正式環境目前用完就拆。有真實資料之前要改 [`database.tf`](../infra/prod/database.tf)，該改的值寫在註解裡 |
+| 資料庫備份 | prod 設定成備份 7 天並開啟刪除保護（[`database.tf`](../infra/modules/app/database.tf)），但**還沒有建立過，也沒有練習過還原**。QA 不備份 |
 | 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
 決定不做的功能（拆帳、電子發票、折扣等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)。
@@ -803,6 +808,6 @@ stateDiagram-v2
 | 8 | 第 5.6、7.4 節與 `refresh-every.tsx` | 用 `make preview` 打開點餐頁，在瀏覽器的 Network 面板看每 15 秒送出什麼；再從後台改價，看多送了什麼、收到多大的內容。想一想，為什麼版本不能由手機第一次查詢決定 |
 | 9 | 第 5.7 節、`cart.ts` 與 `request-id.ts` | 在 Network 面板切成離線後送出訂單，恢復後再送一次，確認只成立一張；想一想，為什麼購物車的內容一改就要換新的識別碼 |
 | 10 | 第 6.4 節與 `bill.sql` | 結帳、作廢、再結帳，用 `psql` 看 `bills` 多了幾筆、`paid_at` 與 `sold_at` 差在哪裡 |
-| 11 | 第 2 節與 `infra/prod/network.tf` | 對照圖找出每個資源，說明為什麼 RDS 從網際網路連不到 |
+| 11 | 第 2 節與 `infra/modules/app/network.tf` | 對照圖找出每個資源，說明為什麼 RDS 從網際網路連不到 |
 
 看不懂某個決定時，先查 ADR；看不懂某個名詞時，先查 GLOSSARY。

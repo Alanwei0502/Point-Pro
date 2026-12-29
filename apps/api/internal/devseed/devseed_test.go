@@ -37,8 +37,9 @@ func TestRun(t *testing.T) {
 	var uploads atomic.Int32
 	var broken atomic.Bool
 	broken.Store(true)
+	const admin = "0b3f1c1e-6f0a-4a57-9d8e-2f3f5a1c7d10"
 	s := &Seeder{
-		DB: db.App, Images: fakeImages{}, Log: slog.New(slog.DiscardHandler),
+		DB: db.App, Images: fakeImages{}, Log: slog.New(slog.DiscardHandler), AdminSubject: admin,
 		// 晚上打烊後執行：今天已經沒有時段，訂位要從明天開始排。
 		Now: func() time.Time {
 			y, m, d := time.Now().UTC().Date()
@@ -67,6 +68,14 @@ func TestRun(t *testing.T) {
 	}
 	if got := uploads.Load(); got != 122 {
 		t.Errorf("總共上傳了 %d 張照片，應該是 122 張", got)
+	}
+
+	var subject string
+	if err := db.Admin.QueryRow(t.Context(), "SELECT cognito_sub FROM members WHERE cognito_sub IS NOT NULL").Scan(&subject); err != nil {
+		t.Fatal(err)
+	}
+	if subject != admin {
+		t.Errorf("管理者是 %s，應該是指定的 %s", subject, admin)
 	}
 
 	// 用擁有者查詢，確認真正寫進資料庫的數量。
@@ -98,7 +107,7 @@ func TestRun(t *testing.T) {
 func TestRunLeavesNothingBehindOnFailure(t *testing.T) {
 	db := dbtest.New(t)
 	s := &Seeder{
-		DB: db.App, Images: fakeImages{}, Log: slog.New(slog.DiscardHandler),
+		DB: db.App, Images: fakeImages{}, Log: slog.New(slog.DiscardHandler), AdminSubject: "admin",
 		// 時段都已經過了，最後一步建立訂位會失敗。
 		Now: func() time.Time { return time.Now().AddDate(0, -1, 0) },
 	}

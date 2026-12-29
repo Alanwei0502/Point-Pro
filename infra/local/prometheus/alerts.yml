@@ -1,4 +1,4 @@
-# 告警規則。正式環境用 CloudWatch 監看同樣的情況（infra/prod/monitoring.tf）。
+# 告警規則。正式環境用 CloudWatch 監看同樣的情況（infra/modules/app/monitoring.tf）。
 groups:
   - name: point-pro
     rules:

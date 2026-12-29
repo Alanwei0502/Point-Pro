@@ -16,14 +16,17 @@ SQLC_IMAGE := sqlc/sqlc:1.31.1
 GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
 
 # 每個 Terraform root module 一個目錄，各有自己的 state。
-TF_DIRS := infra/bootstrap infra/persistent infra/prod
+TF_DIRS := infra/bootstrap infra/shared infra/envs/qa/persistent infra/envs/qa/app infra/envs/prod/persistent infra/envs/prod/app
+
+# infra-* 操作哪個環境，預設是 QA：make infra-up ENV=prod
+ENV ?= qa
 
 # docker-compose.yml 用主機的 uid / gid 執行 api 與 web 容器，
 # 容器寫進原始碼目錄的檔案才會是自己的（Linux 主機上才有差別）。
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev preview observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down
+.PHONY: help dev preview observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down infra-seed infra-env
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -73,13 +76,18 @@ lint-api: ## 用 golangci-lint 檢查 Go 程式碼（用 Docker 執行，不用�
 lint-web: ## 用 ESLint 與 TypeScript 檢查 Web 程式碼
 	cd $(WEB_DIR) && pnpm lint && pnpm typecheck
 
-# -backend=false：只下載 provider 做語法檢查，不碰遠端 state，也不需要 AWS 憑證。
-lint-infra: ## 檢查 Terraform 的格式與語法（不連 AWS）
+# -backend=false：只下載 provider 做檢查，不碰遠端 state，也不需要 AWS 憑證。
+# 每個目錄用同一份 provider（約 700 MB），不用各下載一次。
+lint-infra: export TF_PLUGIN_CACHE_DIR ?= $(CURDIR)/.cache/terraform
+lint-infra: ## 檢查 Terraform 的格式與語法，並測試 QA 與 prod 互相隔離（不連 AWS）
 	terraform fmt -check -recursive infra
+	@mkdir -p "$$TF_PLUGIN_CACHE_DIR"
 	@for dir in $(TF_DIRS); do \
 		echo "→ terraform validate $$dir"; \
 		terraform -chdir=$$dir init -backend=false -input=false >/dev/null && terraform -chdir=$$dir validate || exit 1; \
 	done
+	terraform -chdir=infra/modules/app init -backend=false -input=false >/dev/null
+	terraform -chdir=infra/modules/app test
 
 gen: gen-api gen-sql gen-web ## 由 openapi.yaml 與 SQL 重新產生程式碼（oapi-codegen、sqlc、openapi-typescript）
 
@@ -120,19 +128,28 @@ seed: ## 在本機建立示範品牌「港都熱炒」（菜單、桌位、訂�
 migrate-new: ## 新增一個 migration 檔，例如 make migrate-new name=add_menu_items
 	cd $(API_DIR) && go run ./cmd/migrate create '$(name)'
 
-# 以下三個會操作 AWS，在 CloudShell 執行（見 infra/README.md），不在自己的電腦上跑。
+# 以下幾個會操作 AWS，在 CloudShell 執行（見 infra/README.md），不在自己的電腦上跑。
 # apply 與 destroy 都會先列出變更，輸入 yes 才會執行。
-infra-up: ## 建立正式環境（VPC、EC2、RDS），開始按小時計費；在 CloudShell 執行
-	terraform -chdir=infra/prod init -input=false
-	terraform -chdir=infra/prod apply
-	@echo
-	@echo "💰 開始計費，每小時約 US\$$0.05。make infra-check 檢查環境，用完執行 make infra-down"
+infra-env:
+	@case "$(ENV)" in qa|prod) ;; *) echo "✗ ENV 只能是 qa 或 prod，收到「$(ENV)」" >&2; exit 1 ;; esac
 
-infra-check: ## 檢查正式環境：SSM、Docker、EC2 連到 RDS；在 CloudShell 執行
-	infra/prod/check.sh
-
-infra-down: ## 拆掉正式環境，停止計費，資料庫的資料會一起刪除；在 CloudShell 執行
-	terraform -chdir=infra/prod init -input=false
-	terraform -chdir=infra/prod destroy
+infra-up: infra-env ## 建立 QA（VPC、EC2、RDS），開始按小時計費；prod 加上 ENV=prod。在 CloudShell 執行
+	terraform -chdir=infra/envs/$(ENV)/app init -input=false
+	terraform -chdir=infra/envs/$(ENV)/app apply
 	@echo
-	@echo "✅ 按小時計費的資源都拆掉了（映像檔與 bootstrap 會保留）"
+	@echo "💰 $(ENV) 開始計費，每小時約 US\$$0.05。用 make infra-check ENV=$(ENV) 檢查環境"
+
+infra-check: infra-env ## 檢查 QA：SSM、Docker、EC2 連到 RDS；prod 加上 ENV=prod。在 CloudShell 執行
+	infra/deploy/check.sh $(ENV)
+
+infra-seed: ## 在 QA 建立示範品牌，EMAIL 是已經在 QA 註冊的管理者；在 CloudShell 執行
+	@test -n "$(EMAIL)" || { echo "✗ 用法：make infra-seed EMAIL=你在 QA 註冊的 email" >&2; exit 1; }
+	infra/deploy/seed.sh "$(EMAIL)"
+
+# 只能拆 QA。prod 有真實的顧客資料，而且 RDS 的刪除保護只擋得住資料庫，主機還是會先被刪掉。
+infra-down: ## 拆掉 QA，停止計費，資料庫的資料會一起刪除；在 CloudShell 執行
+	@test "$(ENV)" = qa || { echo "✗ 只能拆 QA。真的要拆 prod，步驟見 infra/README.md" >&2; exit 1; }
+	terraform -chdir=infra/envs/qa/app init -input=false
+	terraform -chdir=infra/envs/qa/app destroy
+	@echo
+	@echo "✅ QA 按小時計費的資源都拆掉了（映像檔、帳號與圖片會保留）"

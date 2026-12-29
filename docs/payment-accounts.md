@@ -18,7 +18,7 @@
 3. 到「Developer Tools → Manage Link Key」（管理連結金鑰）按 View，輸入寄到 email 的驗證碼，就會看到 Channel ID 與 Channel Secret Key。
 4. 準備一支有登入 LINE 個人帳號的手機，測試付款時要用。
 
-申請到之後，在門市的「設定 → LINE Pay」填入 Channel ID 與 Channel Secret，並把 `LINE_PAY_URL` 改成 `https://sandbox-api-pay.line.me`。正式環境預設就是 sandbox（`infra/prod/variables.tf`）。
+申請到之後，在門市的「設定 → LINE Pay」填入 Channel ID 與 Channel Secret，並把 `LINE_PAY_URL` 改成 `https://sandbox-api-pay.line.me`。QA 已經設定成 sandbox，prod 是正式的 LINE Pay（`infra/envs/*/app/main.tf`）。
 
 **要在測試時確認的事**，官方文件沒有寫：
 
@@ -38,7 +38,7 @@
 ## 訂閱收費：不使用 Stripe
 
 [Stripe 支援的國家](https://stripe.com/global)沒有台灣，台灣的公司或個人不能開通正式收款，所以**決定不使用**。
-程式裡現有的 Stripe 串接還在，但正式環境的密鑰只有佔位的值（`infra/persistent/settings.tf`），付費方案不能訂閱。替代的金流確定後會整個換掉。
+程式裡現有的 Stripe 串接還在，但正式環境的密鑰只有佔位的值（`infra/modules/persistent/settings.tf`），付費方案不能訂閱。替代的金流確定後會整個換掉。
 
 ### 建議：綠界的信用卡定期定額
 

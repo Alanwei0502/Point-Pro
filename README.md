@@ -38,7 +38,7 @@ make help
 | `make migrate` | 對本機資料庫套用 migration（在 api 容器裡執行；`make dev` 會自動執行） |
 | `make migrate-new name=...` | 新增一個 migration 檔 |
 | `make run-api` / `make run-web` | 不透過 Docker，直接在本機執行 Go API（:8080）或 Next.js（:3000） |
-| `make infra-up` / `infra-check` / `infra-down` | 建立、檢查、拆掉 AWS 正式環境；在 CloudShell 執行，建立後按小時計費（見 [`infra/README.md`](infra/README.md)） |
+| `make infra-up` / `infra-check` / `infra-seed` / `infra-down` | 建立、檢查 AWS 上的 QA，放入示範資料，用完拆掉；在 CloudShell 執行，建立後按小時計費（見 [`infra/README.md`](infra/README.md)） |
 
 ### 本機開發環境（`make dev`）
 
@@ -80,8 +80,8 @@ make seed
 | `api (lint, test)` | golangci-lint、`go test -race` | `make lint-api test-api` |
 | `web (lint, typecheck, test)` | ESLint、`tsc --noEmit`、Vitest | `make lint-web test-web` |
 | `codegen (no drift)` | 重新產生程式碼後不能有差異 | `make check-gen` |
-| `infra (fmt, validate)` | Terraform 格式與語法（不連 AWS） | `make lint-infra` |
-| `image (api)`、`image (web)` | 在 arm64 上建置正式環境的 Docker image（不推送） | — |
+| `infra (fmt, validate, test)` | Terraform 格式與語法、QA 與 prod 互相隔離（不連 AWS） | `make lint-infra` |
+| `image (api)`、`image (web)`、`image (seed)` | 在 arm64 上建置部署用的 Docker image（不推送） | — |
 | `e2e` | 啟動整套環境，用 Chrome 走完點餐到結帳、顧客線上訂位 | `make preview` 後 `make test-e2e` |
 | `ci-ok` | 上面全部通過才會通過；`main` 的必要檢查只設這一個 | — |
 
