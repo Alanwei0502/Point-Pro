@@ -17,6 +17,7 @@ import (
 
 const (
 	// CloudFront 會切斷 30 秒沒有資料的連線（ADR-0007）。
+	// 瀏覽器也靠它判斷連線是否還在，調整時要一起改網頁的 SILENCE_MS（src/lib/live.ts）。
 	heartbeat = 15 * time.Second
 	// 定期結束連線讓瀏覽器重連，權限才會重新檢查。
 	maxDuration = time.Hour
@@ -76,7 +77,7 @@ func (s stream) VisitWatchLocationResponse(w http.ResponseWriter) error {
 	end := time.NewTimer(maxDuration)
 	defer end.Stop()
 	for {
-		text := ": ping\n\n"
+		text := "event: ping\ndata:\n\n" // 不能用註解（: 開頭），瀏覽器的程式收不到
 		select {
 		case <-s.ctx.Done():
 			return nil

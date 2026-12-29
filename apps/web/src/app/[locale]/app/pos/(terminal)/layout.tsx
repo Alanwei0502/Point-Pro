@@ -53,7 +53,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
           </NavLink>
         </nav>
       </header>
-      <LiveUpdates url="/pos/live" />
+      <LiveUpdates url="/pos/live" className="mx-auto w-full max-w-6xl px-4 pt-4" />
       {suspended && <SuspendedNotice />}
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none">
         {children}
