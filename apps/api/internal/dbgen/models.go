@@ -550,15 +550,16 @@ type OptionGroupPreset struct {
 }
 
 type Order struct {
-	ID           uuid.UUID
-	BrandID      uuid.UUID
-	LocationID   uuid.UUID
-	Number       int32
-	VisitID      *uuid.UUID
-	CustomerName *string
-	PlacedBy     *string
-	RequestID    uuid.UUID
-	CreatedAt    time.Time
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	Number        int32
+	VisitID       *uuid.UUID
+	CustomerName  *string
+	PlacedBy      *string
+	RequestID     uuid.UUID
+	CreatedAt     time.Time
+	UnpaidTakeout bool
 }
 
 type OrderItem struct {

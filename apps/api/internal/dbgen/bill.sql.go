@@ -13,6 +13,9 @@ import (
 )
 
 const createBill = `-- name: CreateBill :one
+WITH paid_takeout AS (
+    UPDATE orders SET unpaid_takeout = false WHERE id = $4
+)
 INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id
@@ -140,9 +143,14 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 }
 
 const voidBill = `-- name: VoidBill :one
-UPDATE bills SET voided_at = now()
-WHERE id = $1 AND location_id = $2 AND voided_at IS NULL
-RETURNING total
+WITH voided AS (
+    UPDATE bills SET voided_at = now()
+    WHERE bills.id = $1 AND bills.location_id = $2 AND voided_at IS NULL
+    RETURNING total, order_id
+), unpaid_takeout AS (
+    UPDATE orders SET unpaid_takeout = true WHERE id = (SELECT order_id FROM voided)
+)
+SELECT total FROM voided
 `
 
 type VoidBillParams struct {

@@ -132,7 +132,7 @@ type Querier interface {
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
 	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
 	// 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
-	// 只看最近一天，歷史訂單再多也不會變慢。
+	// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢的外帶例外，不管過了幾天都要找得到。
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
 	ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error)

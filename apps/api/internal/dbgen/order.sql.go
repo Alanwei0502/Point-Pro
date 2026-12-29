@@ -32,8 +32,9 @@ func (q *Queries) CancelItem(ctx context.Context, arg CancelItemParams) (int64, 
 }
 
 const createOrder = `-- name: CreateOrder :one
-INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout)
+VALUES ($1, $2, $3, $4, $5::text, $6, $7,
+        $5::text IS NOT NULL)
 RETURNING id
 `
 
@@ -219,15 +220,13 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
            ORDER BY t.name
        )::text[] AS table_names
 FROM orders o
-WHERE o.location_id = $1 AND o.created_at > now() - interval '24 hours' AND NOT EXISTS (
+WHERE o.location_id = $1 AND (o.created_at > now() - interval '24 hours' OR o.unpaid_takeout) AND NOT EXISTS (
     SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL
 ) AND EXISTS (
     SELECT 1 FROM order_items i
     WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND (
         i.served_quantity + i.cancelled_quantity < i.quantity
-        OR (o.visit_id IS NULL AND i.cancelled_quantity < i.quantity AND i.unit_price > 0 AND NOT EXISTS (
-            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.order_id = o.id AND b.voided_at IS NULL
-        ))
+        OR (o.unpaid_takeout AND i.cancelled_quantity < i.quantity AND i.unit_price > 0)
     )
 )
 ORDER BY o.id
@@ -246,7 +245,7 @@ type ListPendingOrdersRow struct {
 
 // 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
 // 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
-// 只看最近一天，歷史訂單再多也不會變慢。
+// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢的外帶例外，不管過了幾天都要找得到。
 func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error) {
 	rows, err := q.db.Query(ctx, listPendingOrders, locationID)
 	if err != nil {

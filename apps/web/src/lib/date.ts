@@ -33,3 +33,10 @@ export const clockFormat = { hour: "2-digit", minute: "2-digit", hourCycle: "h23
 
 // 一眼看得出是哪一天，用在空間小的地方。
 export const shortDayFormat = { timeZone: "UTC", month: "numeric", day: "numeric", weekday: "short" } as const;
+
+// 訂單的時間。通常只要幾點幾分；不是今天的要加上日期，否則會以為是今天的。
+export function stampFormat(iso: string, now: string, timeZone: string) {
+  const time = { ...clockFormat, timeZone };
+  const today = dateIn(iso, timeZone) === dateIn(now, timeZone);
+  return today ? time : ({ ...time, month: "numeric", day: "numeric" } as const);
+}
