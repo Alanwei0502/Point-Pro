@@ -1,0 +1,55 @@
+# 壓力測試：模擬用餐尖峰，找出正式環境的規格撐得住幾家門市（見 docs/load-test.md）。
+# 修改壓力測試本身時自動執行；其他時候從 Actions 頁面手動執行。不是合併的必要檢查。
+name: Load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      stages:
+        description: 每一階段的門市數量
+        default: "5,10,20,30,40,60,80"
+  pull_request:
+    paths:
+      - .github/workflows/load-test.yml
+      - docker-compose.loadtest.yml
+      - apps/api/cmd/loadtest/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  load-test:
+    name: load test
+    # 和正式環境一樣是 arm64，4 個核心剛好分成主機與資料庫兩半。
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.preview.yml:docker-compose.loadtest.yml
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      - name: 啟動和正式環境相同大小的環境
+        run: |
+          export HOST_UID=$(id -u) HOST_GID=$(id -g)
+          docker compose up --detach --build --wait --wait-timeout 600 db api idp mail web caddy
+          docker compose exec -T api /migrate up
+
+      - name: 執行壓力測試
+        env:
+          STAGES: ${{ inputs.stages || '5,10,20,30,40,60,80' }}
+        run: |
+          (cd apps/api && go build -o /tmp/loadtest ./cmd/loadtest)
+          set -o pipefail
+          taskset --cpu-list 2,3 /tmp/loadtest -stages "$STAGES" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - if: always()
+        run: docker compose logs --tail 50 api web db

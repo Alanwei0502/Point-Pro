@@ -1,0 +1,29 @@
+# 壓力測試的環境：和正式環境用同樣的映像檔，並限制成同樣大小的主機。
+# 由 .github/workflows/load-test.yml 使用，疊在 docker-compose.yml 與 docker-compose.preview.yml 上面，需要 4 個 CPU 核心。
+#
+#   核心 0、1：api、web、caddy（正式環境是 t4g.small，2 vCPU、2 GB）
+#   核心 2、3：db（db.t4g.micro，2 vCPU、1 GB），以及產生流量的程式
+services:
+  api:
+    image: point-pro-api-loadtest
+    build: !override
+      context: apps/api
+    user: !reset null
+    command: !reset null
+    volumes: !reset []
+    healthcheck: { disable: true } # 正式映像檔沒有 shell 與 curl
+    cpuset: "0,1"
+
+  web:
+    cpuset: "0,1"
+
+  caddy:
+    cpuset: "0,1"
+    volumes: !override
+      - ./infra/prod/app/Caddyfile:/etc/caddy/Caddyfile:ro
+
+  db:
+    cpuset: "2,3"
+    mem_limit: 1g
+    # RDS 依記憶體大小決定的預設值。
+    command: ["postgres", "-c", "shared_buffers=184MB", "-c", "max_connections=112"]
