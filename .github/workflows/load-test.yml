@@ -1,0 +1,75 @@
+# 壓力測試：模擬用餐尖峰，找出正式環境的規格撐得住幾家門市（見 docs/load-test.md）。
+# 修改壓力測試本身時自動執行；其他時候從 Actions 頁面手動執行。不是合併的必要檢查。
+name: Load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      stages:
+        description: 每一階段的門市數量
+        default: "5,10,20,25,30,35,40,50"
+  pull_request:
+    paths:
+      - .github/workflows/load-test.yml
+      - docker-compose.loadtest.yml
+      - apps/api/cmd/loadtest/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  load-test:
+    name: load test (${{ matrix.run }})
+    # 和正式環境一樣是 arm64，4 個核心剛好分成主機與資料庫兩半。
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    # 同樣的程式每次的結果可以差到將近一倍，所以同時跑三次，看範圍而不是單一數字。
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.preview.yml:docker-compose.loadtest.yml
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      - name: 啟動和正式環境相同大小的環境
+        run: |
+          export HOST_UID=$(id -u) HOST_GID=$(id -g)
+          docker compose build api idp web
+          docker compose up --detach --wait db idp mail
+          # 和部署時一樣先跑 migration（infra/prod/app/up.sh）。
+          docker compose run --rm --no-deps --entrypoint /migrate api up
+          docker compose up --detach --no-deps api web caddy
+          # 正式的 API 映像檔沒有健康檢查，直接從網站確認。
+          for path in / /api/readyz; do
+            curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 1 --retry-all-errors "http://localhost$path"
+          done
+
+      # 網站用滿一個核心就到頂，所以單一核心的速度決定結果。拿同一行指令在正式主機執行，就能換算。
+      - name: 量測單一核心的速度
+        run: |
+          lscpu | grep "Model name"
+          for _ in 1 2 3; do
+            docker compose exec -T web node -e 'const t = performance.now(); let x = 0; for (let i = 0; i < 1e9; i++) x = (x * 31 + i) | 0; console.log(`單一核心：${Math.round(performance.now() - t)} ms（越小越快）`, x ? "" : " ")'
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 執行壓力測試
+        env:
+          STAGES: ${{ inputs.stages || '5,10,20,25,30,35,40,50' }}
+        run: |
+          (cd apps/api && go build -o /tmp/loadtest ./cmd/loadtest)
+          set -o pipefail
+          taskset --cpu-list 2,3 /tmp/loadtest -stages "$STAGES" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - if: always()
+        run: docker compose logs --tail 50 api web db
