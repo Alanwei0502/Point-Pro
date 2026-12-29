@@ -10,15 +10,27 @@ export type Hold = Schemas["TableHold"];
 const ms = (iso: string) => Date.parse(iso);
 const MINUTE = 60_000;
 
-export type Period = { from: number; until: number };
+// start 是訂位的時間，from 是桌子從什麼時候開始要空著，通常相同。
+export type Period = { start: number; from: number; until: number };
 
-const overlaps = (hold: Hold, { from, until }: Period) => ms(hold.startsAt) < until && ms(hold.endsAt) > from;
+const overlaps = (hold: Hold, { from, until }: Pick<Period, "from" | "until">) => ms(hold.startsAt) < until && ms(hold.endsAt) > from;
 
-// 從某個時間開始訂位，會保留到什麼時候。修改訂位而時間不變時，沿用原本的結束時間，和 API 相同。
-export function periodFrom(day: Day, start: string, editing?: Reservation): Period {
-  const from = ms(start);
-  const same = editing && ms(editing.startsAt) === from;
-  return { from, until: same ? ms(editing.endsAt) : from + day.diningMinutes * MINUTE };
+// 從某個時間開始訂位，桌子要保留多久。修改訂位而時間不變時，和 API 相同：沿用原本的結束時間；
+// 客人遲到的話，桌子只要從現在開始空著，換得到剛空出來的桌子。
+export function periodFrom(day: Day, time: string, editing?: Reservation): Period {
+  const start = ms(time);
+  if (!editing || ms(editing.startsAt) !== start) {
+    return { start, from: start, until: start + day.diningMinutes * MINUTE };
+  }
+  const now = ms(day.now);
+  const until = ms(editing.endsAt);
+  return { start, from: now < until ? Math.max(start, now) : start, until };
+}
+
+// 看這段時間的座位圖時，桌子的狀態以什麼時候為準：正在進行就是現在，否則是開始的時候。
+export function momentOf(day: Day, { from, until }: Period): number {
+  const now = ms(day.now);
+  return now > from && now < until ? now : from;
 }
 
 // 時間列上的時間：所有時段，加上不在時段裡的訂位（營業規則改過之後會有）。
@@ -62,15 +74,17 @@ export function startTime(day: Day, times: string[]): string | undefined {
   );
 }
 
-// 這張桌子在這段時間裡最早的佔用。except 是正在修改的訂位，自己的桌子不算被佔用；
+// 這張桌子在這段時間裡最早的佔用；已經離開的排在後面，才看得到現在是誰的桌子。except 是正在修改的訂位，自己的桌子不算被佔用；
 // 時間不變時，就算上一組客人坐超時還沒走，原本保留的桌子也可以留著，和 API 相同。
 export function holdOf(day: Day, table: string, period: Period, except?: Reservation): Hold | undefined {
-  if (except && ms(except.startsAt) === period.from && day.holds.some((h) => h.tableId === table && h.reservationId === except.id)) {
+  if (except && ms(except.startsAt) === period.start && day.holds.some((h) => h.tableId === table && h.reservationId === except.id)) {
     return undefined;
   }
+  const moment = momentOf(day, period);
+  const gone = (h: Hold) => Number(ms(h.endsAt) <= moment);
   return day.holds
     .filter((h) => h.tableId === table && overlaps(h, period) && (!except || h.reservationId !== except.id))
-    .sort((a, b) => ms(a.startsAt) - ms(b.startsAt))
+    .sort((a, b) => gone(a) - gone(b) || ms(a.startsAt) - ms(b.startsAt))
     .at(0);
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bookable, type Day, freeTables, holdOf, lateness, peopleAt, periodFrom, type Reservation, startTime, timesOf } from "./day";
+import { bookable, type Day, freeTables, holdOf, lateness, momentOf, peopleAt, periodFrom, type Reservation, startTime, timesOf } from "./day";
 
 const at = (clock: string) => `2027-01-08T${clock}:00+08:00`;
 const utc = (clock: string) => new Date(at(clock)).toISOString();
@@ -72,6 +72,39 @@ describe("一天的訂位", () => {
     const freeAt = (start: string) => freeTables(crowded, periodFrom(crowded, at(start), early), early).map((t) => t.id);
     expect(freeAt("18:00")).toEqual(["A1", "A2"]);
     expect(freeAt("18:30")).toEqual([]);
+  });
+
+  describe("客人遲到，訂位時間已經過了 20 分鐘", () => {
+    const booked = reservation("booked", "18:00", "19:30", 2);
+    const left = { tableId: "A2", startsAt: at("16:30"), endsAt: at("18:10"), partySize: 4, visitId: "left" };
+    const now: Day = { ...day, now: at("18:20"), holds: [left, hold("A1", booked)], reservations: [booked] };
+    const freeAt = (start: string, d = now) => freeTables(d, periodFrom(d, at(start), booked), booked).map((t) => t.id);
+
+    it("可以換到剛空出來的桌子", () => {
+      expect(freeAt("18:00")).toEqual(["A1", "A2"]);
+    });
+
+    it("還沒離席，或結束之前有下一組，就不能換", () => {
+      expect(freeAt("18:00", { ...now, holds: [{ ...left, endsAt: at("19:00") }, hold("A1", booked)] })).toEqual(["A1"]);
+      const next = reservation("next", "19:00", "20:30", 4);
+      expect(freeAt("18:00", { ...now, holds: [...now.holds, hold("A2", next)] })).toEqual(["A1"]);
+    });
+
+    it("訂位還沒開始，或已經過了結束時間，整段時間都要空著", () => {
+      expect(freeAt("18:00", { ...now, now: at("17:00") })).toEqual(["A1"]);
+      expect(freeAt("18:00", { ...now, now: at("19:40") })).toEqual(["A1"]);
+      // 訂位之前就會離開的客人不影響。
+      const before = { ...now, now: at("17:00"), holds: [{ ...left, endsAt: at("17:50") }, hold("A1", booked)] };
+      expect(freeAt("18:00", before)).toEqual(["A1", "A2"]);
+    });
+
+    it("換過去之後，座位圖上那張桌子是這組客人的，不是已經離開的", () => {
+      const moved = { ...now, holds: [left, { ...hold("A2", booked), startsAt: at("18:20") }], now: at("18:25") };
+      const period = periodFrom(moved, at("18:00"));
+      expect(holdOf(moved, "A2", period)?.reservationId).toBe("booked");
+      expect(momentOf(moved, period)).toBe(Date.parse(at("18:25")));
+      expect(holdOf(now, "A2", period)?.visitId).toBe("left");
+    });
   });
 
   it("併桌的客人只算一次人數，剛離開的不算", () => {

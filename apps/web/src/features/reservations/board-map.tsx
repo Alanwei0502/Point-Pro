@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Fixtures, FloorMap, tableClass } from "@/components/floor-map";
 import { position } from "@/lib/floor-plan";
 
-import { type Day, holdOf, type Period, type Reservation } from "./day";
+import { type Day, holdOf, momentOf, type Period, type Reservation } from "./day";
 
 // 填寫訂位時選桌子。
 type Choice = {
@@ -66,7 +66,7 @@ export function BoardMap({
         {day.tables.map((table) => {
           const hold = holdOf(day, table.id, period, choice?.editing);
           const reservation = day.reservations.find((r) => r.id === hold?.reservationId);
-          const later = hold !== undefined && Date.parse(hold.startsAt) > period.from;
+          const later = hold !== undefined && Date.parse(hold.startsAt) > momentOf(day, period);
           const picked = choice?.picked.includes(table.id) ?? false;
           const look: Look = picked
             ? "selected"
