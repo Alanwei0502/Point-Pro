@@ -30,6 +30,7 @@
 | 臨時公休 | 不能再訂；原本的訂位保留，由店員逐筆處理 | `TestOpeningHoursChange` |
 | 用餐時間改短 | 已經訂好的不變，新的照新規則 | `TestOpeningHoursChange` |
 | 客人遲到或沒來 | 開始之後可以標記未到，釋出桌子 | `TestStaffManagesReservations`、`TestReservationArrives`（`visit`） |
+| 遲到的客人想換到剛空出來的桌子 | 只要從現在到結束都空著就能換；訂位的時間不變 | `TestLateGuestMovesToFreedTable`、`TestLateGuestCannotTakeBusyTable`、`src/features/reservations/day.test.ts` |
 | 移除還有訂位或客人的桌子 | 不能移除 | `TestRemoveTableInUse` |
 | 新增桌子 | 馬上可以訂 | `TestMoreTables` |
 | 顧客的個資保留太久 | 到期自動清除 | `TestAnonymize` |
@@ -169,7 +170,6 @@
 這些情況會發生，目前沒有特別處理：
 
 - **作廢後改天才重新結帳**：新的金額算在重新結帳的那一天。
-- **遲到的客人想換到剛空出來的桌子**：不能用修改訂位的方式，要直接入座到那張桌子。
 - **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox。
 - **大量同時使用**：沒有做壓力測試。
 

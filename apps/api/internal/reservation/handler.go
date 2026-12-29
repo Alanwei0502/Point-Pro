@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -242,7 +241,7 @@ func findResent(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID, has
 		if err != nil {
 			return uuid.Nil, fmt.Errorf("查詢訂位的桌位失敗：%w", err)
 		}
-		same = len(held) == len(b.tables) && !slices.ContainsFunc(held, func(id uuid.UUID) bool { return !slices.Contains(b.tables, id) })
+		same = sameTables(held, b.tables)
 	}
 	if !same {
 		return uuid.Nil, apierr.Conflict("already_booked", "an earlier attempt was booked with different details")
