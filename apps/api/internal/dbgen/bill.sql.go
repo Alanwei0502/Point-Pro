@@ -72,7 +72,7 @@ func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams
 }
 
 const listBills = `-- name: ListBills :many
-SELECT b.id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -95,6 +95,7 @@ type ListBillsParams struct {
 
 type ListBillsRow struct {
 	ID           uuid.UUID
+	VisitID      *uuid.UUID
 	Total        int32
 	Method       PaymentMethod
 	Cashier      *string
@@ -117,6 +118,7 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 		var i ListBillsRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.VisitID,
 			&i.Total,
 			&i.Method,
 			&i.Cashier,

@@ -2267,6 +2267,8 @@ export interface components {
             orders: components["schemas"]["Order"][];
         };
         Visit: {
+            /** @description 還有金額要收。離席之後通常不能再結帳，作廢過帳單的例外。 */
+            canCheckout: boolean;
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
             paid: boolean;
             /** Format: uuid */
@@ -2352,6 +2354,11 @@ export interface components {
         Bill: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description 內用的來客；外帶沒有。
+             */
+            visitId?: string;
             total: number;
             method: components["schemas"]["PaymentMethod"];
             /** @description 收款的成員；顧客自己用手機付款時沒有。 */

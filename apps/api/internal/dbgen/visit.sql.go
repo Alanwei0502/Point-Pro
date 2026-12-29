@@ -73,6 +73,9 @@ SELECT v.id, v.party_size, v.seated_at, v.left_at, COALESCE(r.guest_name, '')::t
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
        ) AS paid,
+       EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
+       ) AS voided,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -96,6 +99,7 @@ type GetVisitRow struct {
 	LeftAt     *time.Time
 	GuestName  string
 	Paid       bool
+	Voided     bool
 	TableNames []string
 }
 
@@ -109,6 +113,7 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 		&i.LeftAt,
 		&i.GuestName,
 		&i.Paid,
+		&i.Voided,
 		&i.TableNames,
 	)
 	return i, err
@@ -301,7 +306,10 @@ func (q *Queries) ListOccupiedTables(ctx context.Context, locationID uuid.UUID) 
 }
 
 const lockVisit = `-- name: LockVisit :one
-SELECT id, left_at FROM visits WHERE id = $1 AND location_id = $2 FOR UPDATE
+SELECT v.id, v.left_at, EXISTS (
+    SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
+) AS voided
+FROM visits v WHERE v.id = $1 AND v.location_id = $2 FOR UPDATE
 `
 
 type LockVisitParams struct {
@@ -312,14 +320,16 @@ type LockVisitParams struct {
 type LockVisitRow struct {
 	ID     uuid.UUID
 	LeftAt *time.Time
+	Voided bool
 }
 
 // 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
 // 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
+// voided：有作廢過的帳單，離席之後仍然可以重新結帳。
 func (q *Queries) LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error) {
 	row := q.db.QueryRow(ctx, lockVisit, arg.ID, arg.LocationID)
 	var i LockVisitRow
-	err := row.Scan(&i.ID, &i.LeftAt)
+	err := row.Scan(&i.ID, &i.LeftAt, &i.Voided)
 	return i, err
 }
 

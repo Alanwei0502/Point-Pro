@@ -220,3 +220,23 @@ func TestCheckoutTakeout(t *testing.T) {
 	dineIn := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(1))).Id
 	apitest.WantError(t, f.API, http.StatusNotFound, "not_found", f.post(main+"/orders/"+dineIn.String()+"/checkout", cash(60)))
 }
+
+// 打烊對帳時才發現付款方式記錯，這時客人早就離席了。
+func TestVoidAfterLeaving(t *testing.T) {
+	f := setup(t)
+	void := func(bill uuid.UUID) apitest.Request {
+		return f.post(main+"/bills/"+bill.String()+"/void", apigen.PinCredential{EmployeeNumber: "1", Pin: good})
+	}
+	visit := f.seat(t)
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(2)))
+	bill := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(visit+"/checkout", cash(120))).Id
+	apitest.Want[any](t, f.API, http.StatusNoContent, f.post(visit+"/end", nil))
+	apitest.WantError(t, f.API, http.StatusConflict, "visit_ended", f.post(visit+"/checkout", card(120)))
+
+	apitest.Want[any](t, f.API, http.StatusNoContent, void(bill))
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/checkout", card(120)))
+	if day := f.bills(t); day.Total != 120 || day.Bills[0].Method != apigen.PaymentMethodCard {
+		t.Errorf("實收應該改記成信用卡：%+v", day)
+	}
+	f.seat(t) // 重新結帳不會把桌子要回來
+}

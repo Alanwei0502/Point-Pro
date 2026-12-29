@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { DateNav } from "@/components/date-nav";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Link } from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { voidBill } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
@@ -63,7 +64,15 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
             return (
               <li key={b.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="mr-auto">
-                  <p className="font-medium">{subject}</p>
+                  <p className="font-medium">
+                    {b.visitId ? (
+                      <Link href={`/pos/visits/${b.visitId}`} className="underline underline-offset-4">
+                        {subject}
+                      </Link>
+                    ) : (
+                      subject
+                    )}
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {[
                       format.dateTime(new Date(b.paidAt), { ...clockFormat, timeZone: day.timeZone }),

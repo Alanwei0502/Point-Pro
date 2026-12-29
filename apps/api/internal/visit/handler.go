@@ -216,9 +216,11 @@ func (h *Handler) GetVisit(ctx context.Context, req apigen.GetVisitRequestObject
 		if err != nil {
 			return err
 		}
+		total := order.Total(orders)
 		res = apigen.GetVisit200JSONResponse{
 			Id: v.ID, TimeZone: l.Timezone, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, LeftAt: v.LeftAt, GuestName: v.GuestName,
-			Tables: v.TableNames, Orders: orders, Total: order.Total(orders), Paid: v.Paid,
+			Tables: v.TableNames, Orders: orders, Total: total, Paid: v.Paid,
+			CanCheckout: !v.Paid && total > 0 && (v.LeftAt == nil || v.Voided),
 		}
 		return nil
 	})
