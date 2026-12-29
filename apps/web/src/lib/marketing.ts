@@ -9,9 +9,14 @@ export function marketingPath(pathname: string): { locale: Locale; pathname: str
   return { locale: "zh-TW", pathname };
 }
 
+// 首頁某個語系的連結。basePath 是網站所在的路徑，放在網域的根目錄時是空的。
+export function marketingHref(locale: Locale, basePath = ""): string {
+  return basePath + (locale === "en" ? "/en" : "/");
+}
+
 export function marketingUrls(siteUrl: string): { locale: Locale; url: string }[] {
   return [
-    { locale: "zh-TW", url: `${siteUrl}/` },
-    { locale: "en", url: `${siteUrl}/en` },
+    { locale: "zh-TW", url: marketingHref("zh-TW", siteUrl) },
+    { locale: "en", url: marketingHref("en", siteUrl) },
   ];
 }

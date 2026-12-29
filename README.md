@@ -2,7 +2,7 @@
 
 提供給多個餐飲品牌使用的訂位與點餐 SaaS：顧客線上訂位、入座後掃碼點餐，各門市的成員在後台接單、管理訂位與菜單並結帳。
 
-以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來，同時也是軟體工程的學習專案。進度見 [Roadmap issue](https://github.com/Alanwei0502/Point-Pro/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
+以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來，同時也是軟體工程的學習專案。**[看產品首頁與操作示範](https://alanwei0502.github.io/Point-Pro/)**。進度見 [Roadmap issue](https://github.com/Alanwei0502/Point-Pro/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
 
 ## 目錄
 
@@ -27,6 +27,7 @@ make help
 |---|---|
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
 | `make preview` | 網站改用正式版本，速度和正式環境相同。`make dev` 因為每一頁都要當場編譯，會慢很多；改程式後要重新執行，回到開發模式用 `make dev` |
+| `make showcase` | 把產品首頁輸出成靜態檔；`main` 的網站有變動時，GitHub Actions 會用它發布到 GitHub Pages |
 | `make seed` | 在本機建立示範品牌「港都熱炒」：菜單與照片、桌位與座位圖、一週的訂位、帳號 |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make observe` | 額外啟動 Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |

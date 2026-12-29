@@ -1,0 +1,50 @@
+# 作品展示頁：把產品首頁輸出成靜態檔，發布到 GitHub Pages。和 AWS 的部署無關，AWS 沒開的時候也看得到。
+name: Showcase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - Makefile
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # 手動執行時可以選分支，但只有 main 能發布。
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+      - run: make showcase
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/out
+      - id: deployment
+        uses: actions/deploy-pages@v5

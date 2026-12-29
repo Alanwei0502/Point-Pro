@@ -26,7 +26,7 @@ ENV ?= qa
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev preview observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down infra-seed infra-env
+.PHONY: help dev preview showcase observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down infra-seed infra-env
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -44,6 +44,14 @@ preview: ## 網站改用正式版本（速度和正式環境相同，改程式�
 	docker compose -f docker-compose.yml -f docker-compose.preview.yml up --detach --build --wait --no-deps web
 	@echo
 	@echo "✅ 正式版本的網站：http://localhost（make dev 回到開發模式）"
+
+showcase: ## 把產品首頁輸出成靜態檔（apps/web/out），main 有變動時由 GitHub Actions 發布到 GitHub Pages
+	cd $(WEB_DIR) && SHOWCASE_BASE_PATH=/Point-Pro pnpm build
+	rm -rf $(WEB_DIR)/out && mkdir -p $(WEB_DIR)/out/_next
+	cp $(WEB_DIR)/.next/server/app/zh-TW/site.html $(WEB_DIR)/out/index.html
+	cp $(WEB_DIR)/.next/server/app/en/site.html $(WEB_DIR)/out/en.html
+	cp $(WEB_DIR)/src/app/favicon.ico $(WEB_DIR)/out/
+	cp -R $(WEB_DIR)/.next/static $(WEB_DIR)/out/_next/
 
 observe: ## 額外啟動 Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev
 	OTEL_TRACES=http://jaeger:4318/v1/traces OTEL_METRICS=http://prometheus:9090/api/v1/otlp/v1/metrics \
