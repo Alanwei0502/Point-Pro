@@ -3436,6 +3436,7 @@ components:
         paidAt:
           type: string
           format: date-time
+          description: 真正結帳的時間。作廢後改天才重新結帳時，會晚於帳單所在的日期。
         tables:
           type: array
           items:

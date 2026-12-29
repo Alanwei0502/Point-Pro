@@ -37,6 +37,7 @@ type Querier interface {
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
+	// 重新結帳時，金額算在第一次結帳的那一天。
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error

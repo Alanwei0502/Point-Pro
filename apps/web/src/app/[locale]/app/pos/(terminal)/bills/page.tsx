@@ -8,7 +8,7 @@ import { voidBill } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
-import { calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
+import { calendarDate, dayFormat, parseDate, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
@@ -75,7 +75,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {[
-                      format.dateTime(new Date(b.paidAt), { ...clockFormat, timeZone: day.timeZone }),
+                      format.dateTime(new Date(b.paidAt), stampFormat(b.paidAt, day.date, day.timeZone)),
                       t(`PaymentMethod.${b.method}`),
                       b.cashier,
                     ]

@@ -9,11 +9,15 @@ SELECT EXISTS (
 ) AS confirming;
 
 -- name: CreateBill :one
+-- 重新結帳時，金額算在第一次結帳的那一天。
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = @order_id
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier)
-VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @method, @cashier)
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier, sold_at)
+VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @method, @cashier, COALESCE((
+    SELECT min(b.sold_at) FROM bills b
+    WHERE b.voided_at IS NOT NULL AND (b.visit_id = @visit_id OR b.order_id = @order_id)
+), now()))
 RETURNING id;
 
 -- name: ListBills :many
@@ -28,8 +32,8 @@ SELECT b.id, b.visit_id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
 FROM bills b
 LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
 LEFT JOIN line_payments p ON p.bill_id = b.id
-WHERE b.location_id = @location_id AND b.paid_at >= @from_time AND b.paid_at < @until_time
-ORDER BY b.paid_at DESC, b.id DESC;
+WHERE b.location_id = @location_id AND b.sold_at >= @from_time AND b.sold_at < @until_time
+ORDER BY b.sold_at DESC, b.id DESC;
 
 -- name: VoidBill :one
 WITH voided AS (

@@ -16,8 +16,11 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE((
+    SELECT min(b.sold_at) FROM bills b
+    WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
+), now()))
 RETURNING id
 `
 
@@ -31,6 +34,7 @@ type CreateBillParams struct {
 	Cashier    *string
 }
 
+// 重新結帳時，金額算在第一次結帳的那一天。
 func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createBill,
 		arg.BrandID,
@@ -86,8 +90,8 @@ SELECT b.id, b.visit_id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
 FROM bills b
 LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
 LEFT JOIN line_payments p ON p.bill_id = b.id
-WHERE b.location_id = $1 AND b.paid_at >= $2 AND b.paid_at < $3
-ORDER BY b.paid_at DESC, b.id DESC
+WHERE b.location_id = $1 AND b.sold_at >= $2 AND b.sold_at < $3
+ORDER BY b.sold_at DESC, b.id DESC
 `
 
 type ListBillsParams struct {
