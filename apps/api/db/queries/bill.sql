@@ -9,6 +9,9 @@ SELECT EXISTS (
 ) AS confirming;
 
 -- name: CreateBill :one
+WITH paid_takeout AS (
+    UPDATE orders SET unpaid_takeout = false WHERE id = @order_id
+)
 INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier)
 VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @method, @cashier)
 RETURNING id;
@@ -29,6 +32,11 @@ WHERE b.location_id = @location_id AND b.paid_at >= @from_time AND b.paid_at < @
 ORDER BY b.paid_at DESC, b.id DESC;
 
 -- name: VoidBill :one
-UPDATE bills SET voided_at = now()
-WHERE id = @id AND location_id = @location_id AND voided_at IS NULL
-RETURNING total;
+WITH voided AS (
+    UPDATE bills SET voided_at = now()
+    WHERE bills.id = @id AND bills.location_id = @location_id AND voided_at IS NULL
+    RETURNING total, order_id
+), unpaid_takeout AS (
+    UPDATE orders SET unpaid_takeout = true WHERE id = (SELECT order_id FROM voided)
+)
+SELECT total FROM voided;

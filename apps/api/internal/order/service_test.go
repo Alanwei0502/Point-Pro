@@ -269,3 +269,50 @@ func TestOrderRejected(t *testing.T) {
 		}
 	})
 }
+
+// 外帶做好了一直沒有人來拿：過了幾天仍然要找得到，才能收錢或取消。
+func TestUnpaidTakeoutStays(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	old := f.takeout(t, "陳小姐", f.lines(1), 60)
+	paid := f.takeout(t, "林先生", f.lines(1), 60)
+	apitest.Want[any](t, f.API, http.StatusCreated, post(paid+"/checkout", pay(60)))
+	apitest.Want[any](t, f.API, http.StatusNoContent, served(f.pending(t)[0].Items[0], 1))
+	if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE orders SET created_at = now() - interval '3 days'"); err != nil {
+		t.Fatal(err)
+	}
+	f.takeout(t, "王小姐", f.lines(1), 60)
+	names := func() (names []string) {
+		for _, o := range f.pending(t) {
+			names = append(names, *o.CustomerName)
+		}
+		return names
+	}
+
+	t.Run("還沒結帳的一直都在，已經付款的舊訂單不列", func(t *testing.T) {
+		if got := names(); !slices.Equal(got, []string{"陳小姐", "王小姐"}) {
+			t.Errorf("清單不正確：%v", got)
+		}
+	})
+
+	t.Run("結帳之後離開，帳單作廢又回來", func(t *testing.T) {
+		bill := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, post(old+"/checkout", pay(60))).Id
+		if got := names(); !slices.Equal(got, []string{"王小姐"}) {
+			t.Errorf("結帳之後不應該列出：%v", got)
+		}
+		manager := apigen.PinCredential{EmployeeNumber: "1", Pin: "274913"}
+		apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: "/brands/sushi-go/pin", As: amy, Body: manager})
+		apitest.Want[any](t, f.API, http.StatusNoContent, post(main+"/bills/"+bill.String()+"/void", manager))
+		if got := names(); !slices.Equal(got, []string{"陳小姐", "王小姐"}) {
+			t.Errorf("作廢之後要能重新結帳：%v", got)
+		}
+	})
+
+	t.Run("客人沒來，全部取消之後離開", func(t *testing.T) {
+		apitest.Want[any](t, f.API, http.StatusNoContent, served(f.pending(t)[0].Items[0], 0))
+		apitest.Want[any](t, f.API, http.StatusNoContent, cancel(f.pending(t)[0].Items[0], 1))
+		if got := names(); !slices.Equal(got, []string{"王小姐"}) {
+			t.Errorf("取消之後不應該列出：%v", got)
+		}
+	})
+}

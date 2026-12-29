@@ -236,7 +236,7 @@ erDiagram
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
-| `orders` | 一次送出的點餐。`request_id` 防止重複送出 |
+| `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存 |

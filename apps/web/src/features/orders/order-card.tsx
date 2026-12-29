@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { checkoutOrder, payOrderByLinePay } from "@/features/checkout/actions";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import type { components } from "@/lib/api/schema";
-import { clockFormat } from "@/lib/date";
+import { stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 
 import { cancelItem, setItemServed } from "./actions";
@@ -38,7 +38,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
         <h2 className="text-lg font-semibold">#{order.number}</h2>
         {where && <span className="font-medium">{where}</span>}
         <span className="ml-auto text-sm text-muted-foreground">
-          {format.dateTime(new Date(order.createdAt), { ...clockFormat, timeZone })} · {order.placedBy ?? t("byGuest")}
+          {format.dateTime(new Date(order.createdAt), stampFormat(order.createdAt, new Date().toISOString(), timeZone))} · {order.placedBy ?? t("byGuest")}
         </span>
       </header>
       <ul className="divide-y">
