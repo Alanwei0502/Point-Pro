@@ -86,6 +86,7 @@
   },
   "Errors": {
     "internal": "發生錯誤，請稍後再試一次。",
+    "no_response": "沒有收到回應，可能是網路斷線。請確認網路後再試一次。",
     "invalid_request": "有欄位的內容不符合規則，請檢查後再送出。",
     "not_found": "找不到資料，可能已經被刪除。",
     "forbidden": "你沒有權限執行這個操作。",
@@ -463,6 +464,7 @@
     "order": "點餐",
     "end": "離席",
     "endConfirm": "確定客人已經離開嗎？桌位會釋出，點餐 QR code 會失效。",
+    "endUnserved": "還有 {count} 份沒上，離席後不會再出餐。",
     "left": "已離席",
     "noOrders": "還沒有點餐。",
     "leaveUnpaid": "未付款離開",
@@ -545,7 +547,7 @@
     "empty": "這一天沒有帳單。",
     "void": "作廢",
     "voided": "已作廢",
-    "voidConfirm": "確定要作廢 {subject} 的帳單（{total}）嗎？",
+    "voidConfirm": "確定要作廢 {subject} 的帳單（{total}）嗎？之後可以重新結帳。",
     "refunding": "退款處理中",
     "refund": {
       "cash": "請先把錢退還給客人。",

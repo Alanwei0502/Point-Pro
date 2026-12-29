@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/action-state";
+import { replyOf } from "@/lib/reply";
 
 // 顧客從 LINE Pay 回來後自動完成付款。用按鈕同樣的 Server Action，而不是在開啟頁面時直接扣款：
 // 瀏覽器或通訊軟體可能會預先讀取網址，讀取頁面不能有副作用。
@@ -14,7 +15,7 @@ export function Confirm({ action, children }: { action: () => Promise<ActionStat
   const [pending, startTransition] = useTransition();
   const confirm = () =>
     startTransition(async () => {
-      await action();
+      await replyOf(action()); // 斷線時也可以再試一次。
       setTried(true);
     });
   // 只在第一次顯示時執行。重複執行也不會重複扣款。

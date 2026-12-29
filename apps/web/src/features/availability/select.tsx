@@ -7,6 +7,7 @@ import { FormError } from "@/components/forms/action-form";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { ActionState } from "@/lib/action-state";
 import type { components } from "@/lib/api/schema";
+import { replyOf } from "@/lib/reply";
 
 type Availability = components["schemas"]["Availability"];
 
@@ -37,7 +38,7 @@ export function AvailabilitySelect({
           const next = choices.find((c) => c === event.target.value) ?? "available";
           startTransition(async () => {
             setShown(next);
-            setError((await save(next)).error);
+            setError((await replyOf(save(next))).error);
           });
         }}
       >
