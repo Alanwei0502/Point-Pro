@@ -337,6 +337,7 @@ type Bill struct {
 	Cashier    *string
 	PaidAt     time.Time
 	VoidedAt   *time.Time
+	SoldAt     time.Time
 }
 
 type Brand struct {

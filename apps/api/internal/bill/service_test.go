@@ -28,6 +28,14 @@ func (f fixture) billsOn(t *testing.T, location string, date time.Time) apigen.B
 	})
 }
 
+// backdate 把帳單改成在 at 結帳。
+func (f fixture) backdate(t *testing.T, bill uuid.UUID, at time.Time) {
+	t.Helper()
+	if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE bills SET paid_at = $2, sold_at = $2 WHERE id = $1", bill, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (f fixture) auditCount(t *testing.T, action string) (n int) {
 	t.Helper()
 	if err := f.DB.Admin.QueryRow(t.Context(), "SELECT count(*) FROM audit_logs WHERE action = $1", action).Scan(&n); err != nil {
@@ -118,9 +126,7 @@ func TestDailyBills(t *testing.T) {
 		apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(quantity)))
 		id := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(visit+"/checkout", cash(60*quantity))).Id
 		apitest.Want[any](t, f.API, http.StatusNoContent, f.post(visit+"/end", nil))
-		if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE bills SET paid_at = $2 WHERE id = $1", id, paidAt); err != nil {
-			t.Fatal(err)
-		}
+		f.backdate(t, id, paidAt)
 		return id
 	}
 	last := sell(1, midnight.Add(-time.Second))
@@ -156,6 +162,63 @@ func TestDailyBills(t *testing.T) {
 			t.Errorf("收款的成員不正確：%+v", b)
 		}
 	})
+}
+
+// 作廢後改天才重新結帳。情境見 https://github.com/Alanwei0502/Point-Pro/issues/110。
+func TestCheckoutAgainOnAnotherDay(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	now := time.Now()
+	yesterday := now.AddDate(0, 0, -1)
+	pay := func(subject string, in apigen.CheckoutInput) uuid.UUID {
+		t.Helper()
+		return apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(subject+"/checkout", in)).Id
+	}
+	void := func(bill uuid.UUID) {
+		t.Helper()
+		apitest.Want[any](t, f.API, http.StatusNoContent, f.void(bill, "1", good))
+	}
+	wantTotals := func(before, today int) {
+		t.Helper()
+		if got := f.billsOn(t, main, yesterday).Total; got != before {
+			t.Errorf("昨天的實收應該是 %d：%d", before, got)
+		}
+		if got := f.bills(t).Total; got != today {
+			t.Errorf("今天的實收應該是 %d：%d", today, got)
+		}
+	}
+
+	visit := f.seat(t)
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(1)))
+	first := pay(visit, cash(60))
+	apitest.Want[any](t, f.API, http.StatusNoContent, f.post(visit+"/end", nil))
+	f.backdate(t, first, yesterday)
+
+	void(first)
+	second := pay(visit, card(60))
+	wantTotals(60, 0)
+	bills := f.billsOn(t, main, yesterday).Bills
+	if len(bills) != 2 || bills[0].Id != second || bills[0].Method != apigen.PaymentMethodCard || bills[0].PaidAt.Before(now.Add(-time.Minute)) {
+		t.Errorf("新的帳單要排在作廢的前面，並留下真正結帳的時間：%+v", bills)
+	}
+
+	void(second)
+	pay(visit, cash(60))
+	wantTotals(60, 0)
+
+	other := f.seat(t)
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(other+"/orders", f.order(2)))
+	pay(other, cash(120))
+	wantTotals(60, 120)
+
+	takeout := main + "/orders/" + apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(main+"/orders", apigen.TakeoutOrderInput{
+		RequestId: uuid.New(), CustomerName: "王先生", ExpectedTotal: 180, Items: f.order(3).Items,
+	})).Id.String()
+	bill := pay(takeout, cash(180))
+	f.backdate(t, bill, yesterday)
+	void(bill)
+	pay(takeout, card(180))
+	wantTotals(240, 120)
 }
 
 func TestApproval(t *testing.T) {
