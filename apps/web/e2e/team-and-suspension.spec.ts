@@ -44,6 +44,11 @@ test("邀請店長加入；平台停用品牌後只能查看，重新啟用就�
     await operator.getByRole("dialog").getByRole("button", { name: action, exact: true }).click();
   };
 
+  // 公開菜單會快取，停用與恢復都要馬上反映出來。
+  const menu = new URL("/main/menu", shop);
+  await manager.goto(menu.href);
+  await expect(manager.getByRole("heading", { name: "本店" })).toBeVisible();
+
   await test.step("When 平台管理者停用品牌，Then 後台顯示已停用，顧客頁暫停", async () => {
     await operator.goto("/platform");
     await login(operator, `${brand}-platform@example.com`, { platformAdmin: true });
@@ -53,6 +58,8 @@ test("邀請店長加入；平台停用品牌後只能查看，重新啟用就�
     await expect(page.getByText("這個品牌已被停用")).toBeVisible();
     await manager.goto(shop.href);
     await expect(manager.getByRole("link", { name: /菜單|訂位/ })).toHaveCount(0);
+    await manager.goto(menu.href);
+    await expect(manager.getByRole("heading", { name: "暫停服務" })).toBeVisible();
   });
 
   await test.step("When 重新啟用，Then 恢復正常", async () => {
@@ -60,6 +67,8 @@ test("邀請店長加入；平台停用品牌後只能查看，重新啟用就�
     await expect(row.getByText("正常")).toBeVisible();
     await page.reload();
     await expect(page.getByText("這個品牌已被停用")).toBeHidden();
+    await manager.goto(menu.href);
+    await expect(manager.getByRole("heading", { name: "本店" })).toBeVisible();
   });
 });
 

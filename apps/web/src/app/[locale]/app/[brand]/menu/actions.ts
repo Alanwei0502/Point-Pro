@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
-import { attempt, save, text } from "@/lib/api/attempt";
+import { attempt, save, savePublic, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
 import type { components } from "@/lib/api/schema";
 import { sessionApi } from "@/lib/auth/session";
@@ -11,7 +11,7 @@ import type { OptionGroupContent } from "@/lib/option-groups";
 
 export async function createCategory(brand: string, _: ActionState, form: FormData): Promise<ActionState> {
   const api = await sessionApi();
-  return save(async () => {
+  return savePublic(brand, async () => {
     unwrap(
       await api.POST("/brands/{brand}/menu/categories", {
         params: { path: { brand } },
@@ -28,7 +28,7 @@ export async function renameCategory(
   form: FormData,
 ): Promise<ActionState> {
   const api = await sessionApi();
-  return save(async () => {
+  return savePublic(brand, async () => {
     unwrap(
       await api.PUT("/brands/{brand}/menu/categories/{category}", {
         params: { path: { brand, category } },
@@ -40,7 +40,7 @@ export async function renameCategory(
 
 export async function deleteCategory(brand: string, category: string): Promise<ActionState> {
   const api = await sessionApi();
-  return save(async () => {
+  return savePublic(brand, async () => {
     unwrap(
       await api.DELETE("/brands/{brand}/menu/categories/{category}", {
         params: { path: { brand, category } },
@@ -52,7 +52,7 @@ export async function deleteCategory(brand: string, category: string): Promise<A
 // categoryId 是 null 時調整分類的順序，否則調整該分類底下的餐點。
 export async function orderMenu(brand: string, categoryId: string | null, ids: string[]): Promise<ActionState> {
   const api = await sessionApi();
-  return save(async () => {
+  return savePublic(brand, async () => {
     unwrap(
       await api.PUT("/brands/{brand}/menu/order", {
         params: { path: { brand } },
@@ -69,7 +69,7 @@ export async function saveItem(
   form: FormData,
 ): Promise<ActionState> {
   const api = await sessionApi();
-  return save(async () => {
+  return savePublic(brand, async () => {
     const body: components["schemas"]["MenuItemInput"] = {
       categoryId: text(form, "categoryId"),
       name: text(form, "name"),
@@ -92,7 +92,7 @@ export async function saveItem(
 
 export async function deleteItem(brand: string, item: string): Promise<ActionState> {
   const api = await sessionApi();
-  return save(async () => {
+  return savePublic(brand, async () => {
     unwrap(await api.DELETE("/brands/{brand}/menu/items/{item}", { params: { path: { brand, item } } }));
   });
 }

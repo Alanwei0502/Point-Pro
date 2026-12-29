@@ -3,8 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 // 各個 E2E 測試共用的操作。
 
 // 用新的帳號註冊並建立一個品牌，回傳品牌的網址代稱。每次執行都是新的品牌，不會動到其他資料。
-export async function createBrand(page: Page, prefix: string) {
-  const brand = `${prefix}-${Date.now().toString(36)}`;
+export async function createBrand(page: Page, prefix: string, brand = `${prefix}-${Date.now().toString(36)}`) {
   await page.goto("/onboarding");
   await login(page, `${brand}@example.com`);
   await fill(page.locator("main"), {

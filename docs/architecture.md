@@ -563,9 +563,9 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 }
 ```
 
-[`attempt.ts`](../apps/web/src/lib/api/attempt.ts) 有三種包裝，差別在什麼時候重新讀取畫面：`save` 是成功才讀，`change` 是失敗也讀（別人可能剛改過），`attempt` 都不讀。
+[`attempt.ts`](../apps/web/src/lib/api/attempt.ts) 有四種包裝，差別在什麼時候重新讀取畫面：`save` 是成功才讀，`change` 是失敗也讀（別人可能剛改過），`attempt` 都不讀。`savePublic` 和 `save` 相同，另外清掉這個品牌的公開菜單快取（5.8）。
 
-所以這個專案**沒有**用 Redux 或 React Query：伺服器資料每次都由伺服器產生，瀏覽器只保存購物車這種還沒送出的狀態。
+所以這個專案**沒有**用 Redux 或 React Query：伺服器資料由伺服器產生，瀏覽器只保存購物車這種還沒送出的狀態。
 
 ### 5.4 登入與 cookie
 
@@ -614,6 +614,22 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 - **再送一次**：帶同一個識別碼，API 才認得出是重送（4.4）。訂位表單用 [`RequestId`](../apps/web/src/lib/request-id.ts)，只在**不確定有沒有成功**時沿用，收到明確的結果就換新的。點餐的識別碼跟著購物車（[`cart.ts`](../apps/web/src/lib/cart.ts)），內容改變才換。
 - **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到；點餐頁查詢版本時就知道了，不另外確認。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
+
+### 5.8 頁面在什麼時候產生
+
+| 頁面 | 什麼時候產生 | 為什麼 |
+|---|---|---|
+| 產品首頁 | 建置時（SSG） | 內容只跟著程式改變 |
+| 公開菜單 `/{location}/menu` | 第一次有人打開時，之後都用快取（ISR） | 每位顧客看到的都相同 |
+| 其他頁面 | 先送出建置時產生的骨架，再串流補上內容（PPR） | 依登入的人而不同，或必須是最新的 |
+
+**公開菜單的快取**（[`shop.ts`](../apps/web/src/lib/shop.ts) 的 `getPublicMenu`）：
+
+- 會影響公開菜單的修改（餐點、供應狀態、門市名稱、停用品牌）都用 `savePublic`，下一位打開的顧客就看到新的內容。**新增這類修改時也要用它**；忘了的話，最慢約一分鐘後才會更新。
+- 一般的修改不會清掉它。以前每次修改都清掉全站的快取，但隨時都有門市在點餐，等於沒有快取。
+- 點餐時用的是 `getShopMenu`，永遠讀取最新的菜單，才不會點到剛售完的餐點。
+- 快取只放在記憶體，重新部署就清空。
+- **不能讓 CloudFront 快取顧客頁**：語系存在 cookie，同一個網址有中英文兩種內容，而且清除快取時不會通知 CloudFront。
 
 ---
 

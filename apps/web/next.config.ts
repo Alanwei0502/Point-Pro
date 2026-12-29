@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   basePath: process.env.SHOWCASE_BASE_PATH,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // 公開菜單的快取只放在記憶體（上限 50 MB，滿了就丟掉最久沒用的）。
+    // 寫進磁碟沒有上限，有人一直打開不存在的網址就會把主機塞滿。
+    isrFlushToDisk: false,
+  },
   turbopack: {
     rules: {
       "*.css": {

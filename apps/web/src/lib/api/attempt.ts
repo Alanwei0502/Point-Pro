@@ -1,10 +1,11 @@
 import "server-only";
 
-import { revalidatePath } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 
 import type { ActionState } from "../action-state";
 import { logError } from "../log";
+import { publicTag } from "../public-tag";
 import { ApiError } from "./result";
 
 // Server Action 用：把 API 的錯誤轉成表單可以顯示的代碼。
@@ -30,9 +31,9 @@ export async function attempt(
   }
 }
 
-// 讓所有頁面下次都重新讀取，目前的頁面立刻更新。
-// 不逐頁指定：同一筆資料會出現在很多頁（例如桌位在座位圖、現場、入座），漏掉一頁就會看到舊的內容。
-export const refreshPages = () => revalidatePath("/", "layout");
+// 目前的頁面立刻更新，這個瀏覽器看過的其他頁面下次也會重新讀取。
+// 不用 revalidatePath("/", "layout")：它會清掉全站的公開菜單快取，而隨時都有門市在點餐。
+export const refreshPages = () => refresh();
 
 // 修改資料：成功後重新讀取頁面。失敗時不重新讀取，API 連不上時才不會把填到一半的表單換成錯誤頁。
 export async function save(...args: Parameters<typeof attempt>): Promise<ActionState> {
@@ -46,6 +47,16 @@ export async function save(...args: Parameters<typeof attempt>): Promise<ActionS
     if (!failed) {
       refreshPages();
     }
+  }
+}
+
+// 修改會出現在公開菜單上的資料（餐點、供應狀態、門市名稱、品牌停用）：另外清掉這個品牌的快取。
+// 失敗時也清掉：沒收到 API 的回應時，資料可能已經改了；多清一次只是多產生一次頁面。
+export async function savePublic(brand: string, ...args: Parameters<typeof attempt>): Promise<ActionState> {
+  try {
+    return await save(...args);
+  } finally {
+    updateTag(publicTag(brand));
   }
 }
 
