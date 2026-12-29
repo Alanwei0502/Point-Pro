@@ -17,6 +17,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/action-state";
+import { replyOf } from "@/lib/reply";
 
 const PendingContext = createContext(false);
 
@@ -31,7 +32,10 @@ type Props = Omit<ComponentProps<"form">, "action" | "onSubmit"> & {
 
 // 呼叫 Server Action 的表單：顯示錯誤訊息，送出期間停用按鈕。
 export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, children, ...props }: Props) {
-  const [state, dispatch, pending] = useActionState(action, {});
+  const [state, dispatch, pending] = useActionState<ActionState, FormData>(
+    (previous, form) => replyOf(action(previous, form)),
+    {},
+  );
   const [edited, setEdited] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const success = useRef(onSuccess);

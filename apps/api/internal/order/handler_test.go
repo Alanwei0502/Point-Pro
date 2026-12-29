@@ -221,3 +221,18 @@ func TestOrderWaitsForLeaving(t *testing.T) {
 		t.Errorf("已經離席：預期 409，收到 %d", code)
 	}
 }
+
+// 客人已經走了，廚房不用再做；同一張桌子可能已經坐了下一組客人，照單子送會送錯。
+func TestKitchenStopsWhenGuestsLeave(t *testing.T) {
+	f := setup(t)
+	visit, _ := f.seat(t)
+	apitest.Want[any](t, f.API, http.StatusCreated, post(visit+"/orders", apigen.OrderInput{RequestId: uuid.New(), Items: f.lines(1), ExpectedTotal: 60}))
+	apitest.Want[any](t, f.API, http.StatusCreated, post(visit+"/checkout", apigen.CheckoutInput{ExpectedTotal: 60, Method: "cash"}))
+	if n := len(f.pending(t)); n != 1 {
+		t.Fatalf("付清但還沒上菜，要留在清單上：%d", n)
+	}
+	apitest.Want[any](t, f.API, http.StatusNoContent, post(visit+"/end", nil))
+	if orders := f.pending(t); len(orders) != 0 {
+		t.Errorf("離席後不應該再出餐：%+v", orders)
+	}
+}

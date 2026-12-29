@@ -27,6 +27,7 @@ SELECT id, number FROM orders WHERE id = @id AND location_id = @location_id AND 
 
 -- name: ListPendingOrders :many
 -- 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+-- 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
 -- 只看最近一天，歷史訂單再多也不會變慢。
 SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
        EXISTS (
@@ -39,7 +40,9 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
            ORDER BY t.name
        )::text[] AS table_names
 FROM orders o
-WHERE o.location_id = @location_id AND o.created_at > now() - interval '24 hours' AND EXISTS (
+WHERE o.location_id = @location_id AND o.created_at > now() - interval '24 hours' AND NOT EXISTS (
+    SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL
+) AND EXISTS (
     SELECT 1 FROM order_items i
     WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND (
         i.served_quantity + i.cancelled_quantity < i.quantity

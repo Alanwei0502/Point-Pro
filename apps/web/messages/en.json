@@ -86,6 +86,7 @@
   },
   "Errors": {
     "internal": "Something went wrong. Please try again.",
+    "no_response": "No response. You may be offline. Check your connection and try again.",
     "invalid_request": "Some fields are not valid. Please check them and try again.",
     "not_found": "Not found. It may have been removed.",
     "forbidden": "You do not have permission to do this.",
@@ -463,6 +464,7 @@
     "order": "Order",
     "end": "End visit",
     "endConfirm": "Have the guests left? The table is released and the QR code stops working.",
+    "endUnserved": "{count} still to serve. The kitchen will stop showing them.",
     "left": "Left",
     "noOrders": "Nothing ordered yet.",
     "leaveUnpaid": "Left without paying",
@@ -545,7 +547,7 @@
     "empty": "No bills on this day.",
     "void": "Void",
     "voided": "Voided",
-    "voidConfirm": "Void the bill for {subject} ({total})?",
+    "voidConfirm": "Void the bill for {subject} ({total})? You can check out again afterwards.",
     "refunding": "Refund in progress",
     "refund": {
       "cash": "Return the cash to the customer first.",

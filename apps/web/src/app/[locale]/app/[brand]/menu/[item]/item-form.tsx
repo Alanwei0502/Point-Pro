@@ -22,6 +22,7 @@ import {
   type OptionGroupContent,
   withoutNames,
 } from "@/lib/option-groups";
+import { replyOf } from "@/lib/reply";
 
 import { GroupEditor } from "../group-editor";
 
@@ -262,7 +263,7 @@ function SavePreset({
         focusableWhenDisabled
         onClick={() =>
           startTransition(async () => {
-            const result = await createPreset({ name, minSelect, maxSelect, options });
+            const result = await replyOf(createPreset({ name, minSelect, maxSelect, options }));
             setError(result.error);
             if (!result.error) {
               setSavedName(name);

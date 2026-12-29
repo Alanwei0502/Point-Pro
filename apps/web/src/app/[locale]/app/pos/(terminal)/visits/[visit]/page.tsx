@@ -32,7 +32,16 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
     getTranslations(),
     getFormatter(),
   ]);
-  const unpaid = !visit.paid && visit.total > 0;
+  const unserved = visit.orders
+    .flatMap((o) => o.items)
+    .reduce((sum, i) => sum + i.quantity - i.cancelledQuantity - i.servedQuantity, 0);
+  const checkout = visit.canCheckout && (
+    <CheckoutDialog
+      key={visit.total}
+      total={visit.total}
+      action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
+    />
+  );
   const seatedAt = format.dateTime(new Date(visit.seatedAt), { ...clockFormat, timeZone: visit.timeZone });
 
   return (
@@ -47,7 +56,10 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
           </p>
         </header>
         {visit.leftAt ? (
-          <p>{t("Visit.left")}</p>
+          <div className="flex items-center gap-3">
+            <p>{t("Visit.left")}</p>
+            {checkout}
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             {!visit.paid && (
@@ -63,13 +75,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
                 </ButtonLink>
               </>
             )}
-            {unpaid ? (
-              <CheckoutDialog
-                key={visit.total}
-                total={visit.total}
-                action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
-              />
-            ) : (
+            {checkout || (
               <FormDialog
                 trigger={t("Visit.end")}
                 title={t("Visit.end")}
@@ -77,6 +83,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
                 action={endVisit.bind(null, brand.slug, location.slug, id)}
               >
                 <p className="text-sm">{t("Visit.endConfirm")}</p>
+                {unserved > 0 && <p className="text-sm font-medium">{t("Visit.endUnserved", { count: unserved })}</p>}
               </FormDialog>
             )}
           </div>
@@ -93,7 +100,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
           {visit.paid && <Badge variant="secondary">{t("Floor.paid")}</Badge>}
         </p>
       )}
-      {unpaid && !visit.leftAt && (
+      {visit.canCheckout && !visit.leftAt && (
         <div className="self-end">
           <FormDialog
             trigger={t("Visit.leaveUnpaid")}

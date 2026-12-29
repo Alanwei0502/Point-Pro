@@ -1,26 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { createBrand, dialog, fill, openEveryDay } from "./support";
+import { addItem, addToCart, clockIn, createBrand, dialog, fill, openEveryDay, seatAtA1, setUpCounter } from "./support";
 
 // 從註冊品牌、點餐到結帳。每次執行都建立一個新的品牌，不會動到其他資料。
 test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, browser }) => {
   const brand = await test.step("註冊並建立品牌", () => createBrand(page, "e2e"));
 
   await test.step("設定菜單、LINE Pay 與店員", async () => {
-    await page.goto(`/${brand}/menu`);
-    await dialog(page, "新增分類", { name: "主食" });
-    await page.getByRole("link", { name: "新增餐點" }).click();
-    await fill(page.locator("main"), { name: "牛肉麵", price: "180" });
-    await page.getByRole("button", { name: "儲存" }).click();
-    await expect(page.getByRole("link", { name: "牛肉麵" })).toBeVisible();
+    await addItem(page, brand, "牛肉麵", "180");
 
     await page.goto(`/${brand}/main/settings`);
     // 模擬的 LINE Pay 只接受這組密鑰，見 apps/api/internal/devlinepay。
     await dialog(page, "設定 LINE Pay", { channelId: "1234567890", channelSecret: "local-line-pay-secret" });
 
-    await page.goto(`/${brand}/main/team`);
-    await dialog(page, "新增店員", { displayName: "小陳", employeeNumber: "101", pin: "640719" });
-    await dialog(page, "綁定這台裝置", { name: "櫃台" });
+    await setUpCounter(page, brand);
   });
 
   await test.step("在座位圖加入桌子，拖曳後儲存", async () => {
@@ -68,29 +61,18 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     ).toBeVisible();
   });
 
-  await test.step("店員輸入 PIN，讓客人入座", async () => {
-    await page.goto("/pos");
-    await fill(page.locator("main"), { employeeNumber: "101", pin: "640719" });
-    await page.getByRole("button", { name: "開始操作" }).click();
-    await page.getByRole("link", { name: "入座" }).click();
-    // 勾選框看不見，點的是桌子。要指定範圍：Next.js 會把上一頁藏在畫面裡，那裡也有 A1。
-    await page.getByRole("group", { name: /桌位/ }).getByText("A1").click();
-    await expect(page.getByRole("checkbox", { name: /A1/ })).toBeChecked();
-    await page.getByRole("button", { name: "入座" }).click();
-    await expect(page.getByRole("heading", { name: "A1" })).toBeVisible();
+  const orderUrl = await test.step("店員輸入 PIN，讓客人入座", async () => {
+    await clockIn(page);
+    return seatAtA1(page);
   });
-
-  await page.getByRole("button", { name: "點餐 QR code" }).click();
-  const orderUrl = await page.getByRole("link", { name: "在這台裝置打開" }).getAttribute("href");
-  await page.keyboard.press("Escape");
   // 兩位客人用各自的手機，和店員的裝置分開。
   const [guest, friend] = await Promise.all(
     [0, 1].map(async () => (await browser.newContext({ locale: "zh-TW" })).newPage()),
   );
-  await Promise.all([guest.goto(orderUrl!), friend.goto(orderUrl!)]);
+  await Promise.all([guest.goto(orderUrl), friend.goto(orderUrl)]);
 
   await test.step("重新整理頁面後，購物車還在", async () => {
-    await addToCart(guest);
+    await addToCart(guest, "牛肉麵");
     await guest.reload();
     await expect(guest.getByRole("button", { name: /送出訂單.*180/ })).toBeVisible();
   });
@@ -124,7 +106,7 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
 
   await test.step("外帶用現金結帳", async () => {
     await page.goto("/pos/takeout");
-    await addToCart(page);
+    await addToCart(page, "牛肉麵");
     await fill(page.locator("main"), { customerName: "林先生" });
     await page.getByRole("button", { name: /送出訂單/ }).click();
     await page.getByRole("button", { name: "結帳", exact: true }).click();
@@ -134,11 +116,6 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
   });
 });
-
-async function addToCart(page: Page) {
-  await page.getByRole("button", { name: /牛肉麵/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /^加入/ }).click();
-}
 
 const center = (box: { x: number; y: number; width: number; height: number }) => ({
   x: box.x + box.width / 2,

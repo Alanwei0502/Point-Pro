@@ -111,3 +111,69 @@ func settle(events <-chan string) {
 		}
 	}
 }
+
+// 門市的畫面不用重新整理，靠的是每一種操作都有送出通知；漏掉一種，廚房或櫃台就會看到舊的畫面。
+func TestEveryOperationIsAnnounced(t *testing.T) {
+	t.Parallel()
+	api := apitest.New(t)
+	const main = brand + "/locations/main"
+	as := func(method, path string, body any) apitest.Request {
+		return apitest.Request{Method: method, Path: path, As: amy, Body: body}
+	}
+	create := func(path string, body any) uuid.UUID {
+		t.Helper()
+		return apitest.Want[apigen.Created](t, api, http.StatusCreated, as("POST", path, body)).Id
+	}
+	apitest.Want[any](t, api, http.StatusCreated, as("POST", "/brands", apigen.NewBrand{Slug: "sushi-go", Name: "x", DisplayName: "Owner", Location: apigen.Location{Slug: "main", Name: "總店"}}))
+	pin := apigen.PinCredential{EmployeeNumber: "1", Pin: "274913"}
+	apitest.Want[any](t, api, http.StatusNoContent, as("PUT", brand+"/pin", pin))
+	category := create(brand+"/menu/categories", apigen.CategoryInput{Name: "壽司"})
+	salmon := create(brand+"/menu/items", apigen.MenuItemInput{CategoryId: category, Name: "鮭魚", Price: 60, OptionGroups: []apigen.MenuOptionGroupInput{}})
+	table := api.AddTable(t, main, amy, "A1", 4)
+	var hours []apigen.OpeningHours
+	for d := range 7 {
+		hours = append(hours, apigen.OpeningHours{Weekday: d, OpensAt: "11:00", ClosesAt: "21:00"})
+	}
+	apitest.Want[any](t, api, http.StatusNoContent, as("PUT", main+"/booking-rules", apigen.BookingRulesInput{SlotMinutes: 30, DiningMinutes: 90, BookingDays: 30, Hours: hours}))
+
+	events := watch(t, api, "main")
+	settle(events)
+	announced := func(what string, do func()) {
+		t.Helper()
+		do()
+		select {
+		case <-events:
+		case <-time.After(5 * time.Second):
+			t.Errorf("%s之後沒有通知", what)
+		}
+		settle(events)
+	}
+	ok := func(r apitest.Request) func() {
+		return func() { apitest.Want[any](t, api, http.StatusNoContent, r) }
+	}
+
+	tomorrow := time.Now().In(time.FixedZone("Asia/Taipei", 8*60*60)).AddDate(0, 0, 1)
+	at := time.Date(tomorrow.Year(), tomorrow.Month(), tomorrow.Day(), 18, 0, 0, 0, tomorrow.Location())
+	var reservation, visit, bill uuid.UUID
+	announced("訂位", func() {
+		reservation = create(main+"/reservations", apigen.StaffReservationInput{StartsAt: at, PartySize: 2, Name: "林", Phone: "0912345678"})
+	})
+	announced("修改訂位", ok(as("PUT", main+"/reservations/"+reservation.String(), apigen.StaffReservationInput{StartsAt: at, PartySize: 3, Name: "林", Phone: "0912345678"})))
+	announced("取消訂位", ok(as("POST", main+"/reservations/"+reservation.String()+"/cancel", nil)))
+	announced("入座", func() {
+		visit = create(main+"/visits", apigen.SeatInput{PartySize: 2, TableIds: []uuid.UUID{table}})
+	})
+	path := main + "/visits/" + visit.String()
+	announced("點餐", func() {
+		create(path+"/orders", apigen.OrderInput{RequestId: uuid.New(), ExpectedTotal: 180, Items: []apigen.OrderLineInput{{ItemId: salmon, Quantity: 3, OptionIds: []uuid.UUID{}}}})
+	})
+	item := func(action, method string, body func(version int) any) apitest.Request {
+		i := apitest.Want[apigen.Visit](t, api, http.StatusOK, as("GET", path, nil)).Orders[0].Items[0]
+		return as(method, main+"/order-items/"+i.Id.String()+"/"+action, body(i.Version))
+	}
+	announced("上菜", ok(item("served", "PUT", func(v int) any { return apigen.ServedInput{Version: v, ServedQuantity: 1} })))
+	announced("取消品項", ok(item("cancel", "POST", func(v int) any { return apigen.CancelInput{Version: v, Quantity: 1} })))
+	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
+	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))
+	announced("未付款離開", ok(as("POST", path+"/leave-unpaid", pin)))
+}

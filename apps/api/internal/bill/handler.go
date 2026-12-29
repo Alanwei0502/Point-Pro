@@ -37,7 +37,7 @@ func NewHandler(db database.Beginner, linePay *LinePay) *Handler {
 
 // CheckoutVisit 是內用的結帳，由店員當面收現金或刷卡，涵蓋來客所有沒有取消的品項。
 func (h *Handler) CheckoutVisit(ctx context.Context, req apigen.CheckoutVisitRequestObject) (apigen.CheckoutVisitResponseObject, error) {
-	id, err := h.checkout(ctx, req.Brand, req.Location, *req.Body, subject{visitID: &req.Visit})
+	id, err := h.checkout(ctx, req.Brand, req.Location, *req.Body, subject{visitID: &req.Visit, afterLeaving: true})
 	if err != nil {
 		return nil, err
 	}
@@ -53,8 +53,13 @@ func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderReq
 	return apigen.CheckoutOrder201JSONResponse{Id: id}, nil
 }
 
-// subject 是結帳的對象，兩個欄位剛好有一個。
-type subject struct{ visitID, orderID *uuid.UUID }
+// subject 是結帳的對象，visitID 與 orderID 剛好有一個。
+type subject struct {
+	visitID, orderID *uuid.UUID
+	// afterLeaving 讓店員在作廢帳單之後，替已經離席的客人重新結帳，例如打烊對帳時才發現付款方式記錯。
+	// 顧客自己付款時是 false：離席後 QR code 就失效了。
+	afterLeaving bool
+}
 
 func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.CheckoutInput, s subject) (id uuid.UUID, err error) {
 	err = access.InLocation(ctx, h.db, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
@@ -86,7 +91,7 @@ func amount(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject) (in
 	if err != nil {
 		return 0, fmt.Errorf("鎖定來客失敗：%w", err)
 	}
-	if v.LeftAt != nil {
+	if v.LeftAt != nil && (!s.afterLeaving || !v.Voided) {
 		return 0, apierr.Conflict("visit_ended", "the visit has ended")
 	}
 	orders, err := order.OfVisit(ctx, tx, v.ID)
@@ -115,7 +120,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		res = apigen.ListBills200JSONResponse{TimeZone: l.Timezone, Date: openapi_types.Date{Time: start}, Bills: []apigen.Bill{}}
 		for _, r := range rows {
 			b := apigen.Bill{
-				Id: r.ID, Total: int(r.Total), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
+				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
 				PaidAt: r.PaidAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
 			}
 			if r.OrderNumber != nil {

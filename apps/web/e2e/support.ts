@@ -6,8 +6,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function createBrand(page: Page, prefix: string) {
   const brand = `${prefix}-${Date.now().toString(36)}`;
   await page.goto("/onboarding");
-  await page.getByLabel("用其他 email 登入").fill(`${brand}@example.com`);
-  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await login(page, `${brand}@example.com`);
   await fill(page.locator("main"), {
     name: "測試食堂",
     slug: brand,
@@ -18,6 +17,73 @@ export async function createBrand(page: Page, prefix: string) {
   await page.getByRole("button", { name: "建立品牌" }).click();
   await page.waitForURL(`**/${brand}`);
   return brand;
+}
+
+// 在本機的登入頁用 email 登入。
+export async function login(page: Page, email: string, { platformAdmin = false } = {}) {
+  await page.getByLabel("用其他 email 登入").fill(email);
+  if (platformAdmin) {
+    await page.getByLabel(/同時是平台管理者/).check();
+  }
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+}
+
+// 在「主食」分類新增一道餐點。
+export async function addItem(page: Page, brand: string, name: string, price: string) {
+  await page.goto(`/${brand}/menu`);
+  await dialog(page, "新增分類", { name: "主食" });
+  await page.getByRole("link", { name: "新增餐點" }).click();
+  await fill(page.locator("main"), { name, price });
+  await page.getByRole("button", { name: "儲存" }).click();
+  await expect(page.getByRole("link", { name })).toBeVisible();
+}
+
+const staff = { employeeNumber: "101", pin: "640719" };
+
+// 新增店員小陳，並把這個瀏覽器綁定成門市裝置。
+export async function setUpCounter(page: Page, brand: string) {
+  await page.goto(`/${brand}/main/team`);
+  await dialog(page, "新增店員", { displayName: "小陳", ...staff });
+  await dialog(page, "綁定這台裝置", { name: "櫃台" });
+}
+
+// 在座位圖加入一張桌子，桌號是 A1。
+export async function addTable(page: Page, brand: string) {
+  await page.goto(`/${brand}/main/floor-plan`);
+  const add = page.getByRole("button", { name: "加入桌子" });
+  await hydrated(add);
+  await add.click();
+  await page.getByLabel("桌號", { exact: true }).fill("A1");
+  await page.getByRole("button", { name: "儲存" }).click();
+  await expect(page.getByText("已儲存")).toBeVisible();
+}
+
+// 小陳在門市裝置上輸入 PIN。
+export async function clockIn(page: Page) {
+  await page.goto("/pos");
+  await fill(page.locator("main"), staff);
+  await page.getByRole("button", { name: "開始操作" }).click();
+  await expect(page.getByRole("link", { name: "入座" })).toBeVisible();
+}
+
+// 讓客人坐到 A1，停在這組客人的頁面，回傳點餐 QR code 的網址。
+export async function seatAtA1(page: Page) {
+  await page.getByRole("link", { name: "入座" }).click();
+  // 勾選框看不見，點的是桌子。要指定範圍：Next.js 會把上一頁藏在畫面裡，那裡也有 A1。
+  await page.getByRole("group", { name: /桌位/ }).getByText("A1").click();
+  await expect(page.getByRole("checkbox", { name: /A1/ })).toBeChecked();
+  await page.getByRole("button", { name: "入座" }).click();
+  await expect(page.getByRole("heading", { name: "A1" })).toBeVisible();
+  await page.getByRole("button", { name: "點餐 QR code" }).click();
+  const url = await page.getByRole("link", { name: "在這台裝置打開" }).getAttribute("href");
+  await page.keyboard.press("Escape");
+  return url!;
+}
+
+// 把一份餐點放進購物車。
+export async function addToCart(page: Page, name: string) {
+  await page.getByRole("button", { name: new RegExp(name) }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^加入/ }).click();
 }
 
 // 每天都用預設的時間營業。

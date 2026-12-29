@@ -3190,8 +3190,11 @@ components:
             $ref: "#/components/schemas/Order"
     Visit:
       type: object
-      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, total, paid]
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, total, paid, canCheckout]
       properties:
+        canCheckout:
+          type: boolean
+          description: 還有金額要收。離席之後通常不能再結帳，作廢過帳單的例外。
         paid:
           type: boolean
           description: 已經結帳。結帳後不能再點餐或取消品項。
@@ -3365,6 +3368,10 @@ components:
         id:
           type: string
           format: uuid
+        visitId:
+          type: string
+          format: uuid
+          description: 內用的來客；外帶沒有。
         total:
           type: integer
         method:

@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
-import { createBrand, fill, hydrated, openEveryDay } from "./support";
+import { addTable, createBrand, fill, hydrated, openEveryDay } from "./support";
 
 const MAIL_URL = process.env.E2E_MAIL_URL ?? "http://localhost:8025";
 
@@ -9,12 +9,7 @@ test("顧客訂到最後一張桌子，其他人訂不到，取消後又可以�
   const brand = await test.step("Given 門市每天營業，只有一張桌子", async () => {
     const brand = await createBrand(page, "e2e-book");
     await openEveryDay(page, brand);
-    await page.goto(`/${brand}/main/floor-plan`);
-    const addTable = page.getByRole("button", { name: "加入桌子" });
-    await hydrated(addTable);
-    await addTable.click();
-    await page.getByRole("button", { name: "儲存" }).click();
-    await expect(page.getByText("已儲存")).toBeVisible();
+    await addTable(page, brand);
     return brand;
   });
 

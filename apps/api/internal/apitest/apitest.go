@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"log/slog"
@@ -22,6 +23,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
@@ -64,6 +66,8 @@ type API struct {
 func New(t *testing.T) *API {
 	t.Helper()
 	db := dbtest.New(t)
+	// 正式環境也有很多條連線。只有一條的話，同時送出的請求會排隊，測不出有沒有上鎖。
+	db.App = db.AppPool(t, 10)
 	api := build(t, db.App)
 	api.DB = db
 	ctx, stop := context.WithCancel(context.Background())
@@ -206,12 +210,23 @@ func (b *ImageBucket) Deleted() []string {
 type Mailbox struct {
 	mu   sync.Mutex
 	sent []mailer.Message
+	down bool
+}
+
+// Break 讓之後的信都寄不出去。
+func (b *Mailbox) Break() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.down = true
 }
 
 // Send 記下這封信。
 func (b *Mailbox) Send(_ context.Context, m mailer.Message) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if b.down {
+		return errors.New("mail server is down")
+	}
 	b.sent = append(b.sent, m)
 	return nil
 }
@@ -330,17 +345,54 @@ func WantError(t *testing.T, a *API, status int, code string, r Request) {
 	}
 }
 
+// Together 讓所有請求真的重疊在一起，依原本的順序回傳狀態碼。
+//
+// 只是同時送出的話，幾乎每次都是一個做完另一個才開始，就算程式忘了上鎖也測不出來。
+// 所以先鎖住 table 的所有資料，等每個請求都停下來等這個鎖，再一起放行。
+func (a *API) Together(t *testing.T, table string, requests ...Request) []int {
+	t.Helper()
+	tx, err := a.DB.Admin.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(t.Context(), "SELECT FROM "+pgx.Identifier{table}.Sanitize()+" FOR UPDATE"); err != nil {
+		t.Fatal(err)
+	}
+
+	codes := make([]int, len(requests))
+	done := make(chan int, len(requests))
+	var wg sync.WaitGroup
+	for i, r := range requests {
+		wg.Go(func() {
+			codes[i] = a.Do(t, r).Code
+			done <- codes[i]
+		})
+	}
+	a.waitUntilBlocked(t, len(requests), done)
+	if err := tx.Rollback(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	return codes
+}
+
 // WaitUntilBlocked 等到請求停下來等鎖。請求沒有等待就完成，代表程式忘了上鎖。
 func (a *API) WaitUntilBlocked(t *testing.T, done <-chan int) {
 	t.Helper()
+	a.waitUntilBlocked(t, 1, done)
+}
+
+func (a *API) waitUntilBlocked(t *testing.T, requests int, done <-chan int) {
+	t.Helper()
 	for range 200 {
-		var blocked bool
+		var blocked int
 		err := a.DB.Admin.QueryRow(t.Context(),
-			"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')").Scan(&blocked)
+			"SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").Scan(&blocked)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if blocked {
+		if blocked >= requests {
 			return
 		}
 		select {

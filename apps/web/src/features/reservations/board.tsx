@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Via } from "@/lib/auth/via";
 import { calendarDate, clockFormat, dateIn, dayFormat, shortDayFormat } from "@/lib/date";
+import { replyOf } from "@/lib/reply";
 
 import { searchReservations } from "./actions";
 import { BoardMap } from "./board-map";
@@ -108,10 +109,10 @@ export function Board({ target, day, today, href }: { target: Target; day: Day; 
       return;
     }
     startSearch(async () => {
-      const { error, found } = await searchReservations(target.via, target.brand, target.location, query);
-      setSearchError(error);
-      if (!error) {
-        show({ kind: "search", query, found });
+      const reply = await replyOf(searchReservations(target.via, target.brand, target.location, query));
+      setSearchError(reply.error);
+      if (!reply.error && "found" in reply) {
+        show({ kind: "search", query, found: reply.found });
       }
     });
   }

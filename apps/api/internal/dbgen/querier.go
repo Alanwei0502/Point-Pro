@@ -130,6 +130,7 @@ type Querier interface {
 	ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]ListOverdueTablesRow, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
 	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+	// 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
 	// 只看最近一天，歷史訂單再多也不會變慢。
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
@@ -153,6 +154,7 @@ type Querier interface {
 	LockReservation(ctx context.Context, id uuid.UUID) error
 	// 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
 	// 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
+	// voided：有作廢過的帳單，離席之後仍然可以重新結帳。
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
 	// 要先用 LockLocation 鎖住門市。
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
