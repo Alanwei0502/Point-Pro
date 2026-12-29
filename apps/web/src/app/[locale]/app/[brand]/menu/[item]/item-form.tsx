@@ -23,6 +23,7 @@ import {
   withoutNames,
 } from "@/lib/option-groups";
 import { replyOf } from "@/lib/reply";
+import { shrinkImage } from "@/lib/shrink-image";
 
 import { GroupEditor } from "../group-editor";
 
@@ -108,15 +109,16 @@ function ImageField({
   const [image, setImage] = useState({ key: initial?.imageKey, url: initial?.imageUrl });
   const [error, setError] = useState<string>();
 
-  // 先向 API 拿上傳許可，再由瀏覽器把檔案直接傳到 S3。
-  async function upload(file: File) {
+  // 先縮小並向 API 拿上傳許可，再由瀏覽器把檔案直接傳到 S3。
+  async function upload(original: File) {
     setError(undefined);
-    if (file.size > maxImageSize) {
+    if (original.size > maxImageSize) {
       setError("image_too_large");
       return;
     }
     setUploading(true);
     try {
+      const file = await shrinkImage(original);
       const { data, error } = await createUpload(file.type, file.size);
       if (!data) {
         setError(error);

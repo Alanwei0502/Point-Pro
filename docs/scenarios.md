@@ -139,6 +139,7 @@
 | 很多餐點有同樣的選項（辣度、甜度） | 存成常用群組重複使用 | `TestOptionGroupPresets` |
 | 刪除還有餐點的分類 | 不能刪除 | `TestMenuEditing` |
 | 換掉餐點照片 | 舊的照片自動刪除 | `TestUnusedImagesAreDeleted` |
+| 上傳手機拍的大照片 | 上傳前先縮小，顧客開菜單時不用下載原檔 | `src/lib/shrink-image.test.ts`、E2E `menu-image` |
 
 ## 店員、裝置與權限
 
