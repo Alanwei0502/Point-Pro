@@ -279,4 +279,4 @@
 - **續訂扣款失敗時不立刻中斷**：Stripe 重試期間（`past_due`）仍是專業方案，畫面提醒更新付款方式。
 - **通知只當作提醒**：Stripe 的通知可能重複、延遲或不照順序，所以收到後一律重新查詢目前的訂閱，並以「開始查詢的時間」決定要不要採用，舊的結果不會蓋掉新的。
 - **再次訂閱前直接向 Stripe 確認**，通知遺失時也不會重複收費。正式環境還要在 Stripe 後台開啟「每位客戶只能有一筆訂閱」，擋下同時開兩個付款頁的情況。
-- **本機與測試用模擬的 Stripe**（`internal/devstripe`），還沒有在 Stripe 的測試模式實測。Stripe 不支援台灣的商家，正式收費的方式還沒決定（見 [payment-accounts.md](payment-accounts.md)）。
+- **本機與測試用模擬的 Stripe**（`internal/devstripe`），還沒有在 Stripe 的測試模式實測。**決定不使用 Stripe**，因為不支援台灣的商家；現有的串接要換成台灣的金流（見 [payment-accounts.md](payment-accounts.md)）。

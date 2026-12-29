@@ -1,4 +1,4 @@
-# 申請 LINE Pay 與 Stripe 的測試帳號
+# 金流的帳號與選擇
 
 程式目前只用模擬的服務測過（`internal/devlinepay`、`internal/devstripe`）。要接真正的測試環境，得先由人申請帳號。
 內容依照 2026 年 12 月的官方文件，連結附在每一節。
@@ -6,7 +6,7 @@
 | 服務 | 用途 | 現在能不能申請 |
 |---|---|---|
 | LINE Pay sandbox | 顧客在店裡付款，款項進入各門市自己的帳戶 | 可以 |
-| Stripe | 品牌付月費給 Point-Pro | 測試可以；**正式收款不行，Stripe 不支援台灣的商家** |
+| 訂閱收費 | 品牌付月費給 Point-Pro | 不用 Stripe，建議改用綠界；測試不用申請 |
 
 申請到的密鑰不要貼在聊天、issue 或 commit 裡。
 
@@ -35,25 +35,28 @@
 
 來源：[Sandbox](https://developers-pay.line.me/sandbox)、[FAQ](https://developers-pay.line.me/faq)、[合作商店申請](https://pay.line.me/portal/tw/merchant-apply/)
 
-## Stripe
+## 訂閱收費：不使用 Stripe
 
-[Stripe 支援的國家](https://stripe.com/global)沒有台灣，用台灣的公司或個人不能開通正式收款。**要先決定訂閱費怎麼收**，再決定要不要申請：
+[Stripe 支援的國家](https://stripe.com/global)沒有台灣，台灣的公司或個人不能開通正式收款，所以**決定不使用**。
+程式裡現有的 Stripe 串接還在，正式環境沒有設定密鑰，付費方案不能訂閱。替代的金流確定後會整個換掉。
 
-| 選擇 | 影響 |
+### 建議：綠界的信用卡定期定額
+
+| | 綠界 |
 |---|---|
-| 改用台灣的金流定期定額 | 程式要改：重寫 `internal/platform/stripe` 與訂閱的通知處理，付款與管理頁面可能要自己做 |
-| 在 Stripe 支援的國家成立公司 | 程式不用改，但有設立、報稅與維護的費用 |
-| 先不開放付費方案 | 不用改。免費方案只能有一家門市，要開多店的品牌得等收費方式決定 |
+| 開發與測試 | 官方公開共用的測試商店與測試卡號，**不用申請就能開始** |
+| 正式收款 | 註冊一般賣家並通過審核。30 天收款上限：個人 20 萬元、商務 50 萬元 |
+| 費用 | 一般賣家國內信用卡 2.75%（最低 5 元），每筆另加 1 元處理費，沒有月費 |
+| 卡號 | 顧客在綠界的頁面輸入，我們不會碰到 |
 
-如果確定用 Stripe，測試環境的步驟（註冊時的國家清單可能沒有台灣）：
+和 Stripe 不同、會影響設計的地方：
 
-1. 在 <https://dashboard.stripe.com> 註冊，從帳號選單選「Switch to sandbox → Create sandbox」。
-2. 在 sandbox 建立一個商品與每月收費的價格，記下價格 ID（`price_…`）。
-3. 在 sandbox 的 API keys 頁面取得 secret key（`sk_test_…`）。
-4. 到 [Checkout 設定](https://dashboard.stripe.com/settings/checkout#subscriptions)開啟「每位客戶只能有一筆訂閱」，並保留客戶入口網站的登入連結，關掉登入連結會讓這個限制失效。
-5. 到 Customer portal 設定按一次儲存，管理訂閱的頁面才有設定可以用。
-6. 有公開的 HTTPS 網址之後，在 Workbench 的 Webhooks 新增 `https://<網域>/api/webhooks/stripe`，格式選 **Snapshot**，事件選 `customer.subscription.created`、`updated`、`deleted`，記下 signing secret（`whsec_…`）。
+- **沒有管理頁面**：看方案、取消訂閱的畫面要自己做。
+- **不能換卡、不能改金額**：API 只有取消與補授權。換卡或調整月費，要取消後重新訂閱。
+- **每一期只通知一次**：漏掉就不會再送，要另外定期向綠界查詢。
+- **扣款失敗六次就自動取消**，第一次授權就失敗則不會成立。
+- **取消後不能恢復**，要重新訂閱。
 
-對應的環境變數是 `STRIPE_SECRET_KEY`、`STRIPE_PRICE_ID`、`STRIPE_WEBHOOK_SECRET`，`STRIPE_URL` 是 `https://api.stripe.com`。
+藍新與 TapPay 還沒有比較：藍新的文件網站擋掉自動讀取，TapPay 的公開首頁沒有寫定期扣款的方式。
 
-來源：[Sandboxes](https://docs.stripe.com/sandboxes)、[限制一筆訂閱](https://docs.stripe.com/payments/checkout/limit-subscriptions)、[Webhooks](https://docs.stripe.com/webhooks)、[Customer portal](https://docs.stripe.com/customer-management/integrate-customer-portal)
+來源：[測試介接資訊](https://developers.ecpay.com.tw/2856/)、[定期定額](https://developers.ecpay.com.tw/2868/)、[取消與補授權](https://developers.ecpay.com.tw/2900/)、[付款結果通知](https://developers.ecpay.com.tw/5631/)、[查詢](https://developers.ecpay.com.tw/2892/)、[費率](https://www.ecpay.com.tw/Business/payment_fees)

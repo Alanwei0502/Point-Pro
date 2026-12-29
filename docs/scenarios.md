@@ -170,7 +170,8 @@
 
 這些情況會發生，目前沒有特別處理：
 
-- **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
+- **真正的 LINE Pay**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
+- **還不能真的收訂閱費**：Stripe 不支援台灣的商家，決定不使用，要換成台灣的金流。
 - **大量同時使用**：沒有做壓力測試。
 
 ## 不支援的情境
