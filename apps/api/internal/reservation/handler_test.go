@@ -80,7 +80,7 @@ func (f fixture) book(t *testing.T, at time.Time, party int) string {
 func (f fixture) available(t *testing.T, at time.Time, party string) bool {
 	t.Helper()
 	day := apitest.Want[apigen.BookingDay](t, f.API, http.StatusOK, apitest.Request{
-		Method: "GET", Path: shop + "/booking?partySize=" + party + "&date=" + at.Format(time.DateOnly),
+		Method: "GET", Path: shop + "/booking?partySize=" + party + "&date=" + apitest.Date(at),
 	})
 	for _, s := range day.Slots {
 		if s.StartsAt.Equal(at) {
@@ -94,7 +94,7 @@ func (f fixture) available(t *testing.T, at time.Time, party string) bool {
 func (f fixture) list(t *testing.T, at time.Time) []apigen.Reservation {
 	t.Helper()
 	return apitest.Want[apigen.ReservationDay](t, f.API, http.StatusOK, apitest.Request{
-		Method: "GET", Path: main + "/reservations?date=" + at.Format(time.DateOnly), As: amy,
+		Method: "GET", Path: main + "/reservations?date=" + apitest.Date(at), As: amy,
 	}).Reservations
 }
 

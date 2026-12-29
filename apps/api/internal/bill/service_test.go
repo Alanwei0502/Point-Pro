@@ -24,7 +24,7 @@ func (f fixture) void(bill uuid.UUID, number, pin string) apitest.Request {
 func (f fixture) billsOn(t *testing.T, location string, date time.Time) apigen.BillDay {
 	t.Helper()
 	return apitest.Want[apigen.BillDay](t, f.API, http.StatusOK, apitest.Request{
-		Method: "GET", Path: location + "/bills?date=" + date.Format(time.DateOnly), As: amy,
+		Method: "GET", Path: location + "/bills?date=" + apitest.Date(date), As: amy,
 	})
 }
 
