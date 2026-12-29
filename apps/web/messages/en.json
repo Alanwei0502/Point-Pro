@@ -84,6 +84,9 @@
     "description": "Please try again in a moment.",
     "retry": "Try again"
   },
+  "Live": {
+    "lost": "Connection lost. This screen shows the state as of {time} and will update once the connection is back."
+  },
   "Errors": {
     "internal": "Something went wrong. Please try again.",
     "no_response": "No response. You may be offline. Check your connection and try again.",

@@ -61,6 +61,7 @@
 |---|---|---|
 | 同桌的人各自用手機同時點餐 | 每一張都成立，號碼不重複 | `TestOrderingTogether`、E2E `order-to-checkout` |
 | 網路不穩，重複送出 | 只成立一張 | `TestGuestOrders`、`TestOrderingTogether` |
+| 顧客看菜單時手機斷線 | 菜單與購物車都還在，恢復後繼續自動更新 | E2E `offline`、`src/lib/reachable.test.ts` |
 | 送單時 Wi-Fi 斷線 | 購物車還在，恢復後可以再送 | E2E `service-to-closing`、`src/lib/reply.test.ts` |
 | 點餐到一半餐點售完 | 整張訂單都不成立，請顧客修改 | `TestOrderRejected`、E2E `service-to-closing` |
 | 點餐到一半價格或選項改了 | 不會用舊價格成立，要重新確認金額 | `TestGuestOrders`、`TestPrice` |
@@ -83,6 +84,8 @@
 | 廚房上菜的同時，外場取消 | 只有一邊成功 | `TestServing` |
 | 已經上的餐點要取消 | 不能；要先退回 | `TestOrderProgress`、`TestServing` |
 | 餐點還沒上完客人就走了 | 離席前提醒；離席後不再出餐 | `TestKitchenStopsWhenGuestsLeave`、E2E `service-to-closing` |
+| 店裡的網路斷掉一陣子 | 門市的畫面提示連線中斷，並說明停在幾點的內容；恢復後自動更新 | `src/lib/live.test.ts`、E2E `offline` |
+| Wi-Fi 還在但對外斷線，或平板休眠後醒來 | 一段時間沒收到伺服器的訊號就自己重新連線，不會默默停住 | `TestHeartbeat`、`src/lib/live.test.ts` |
 | 廚房的平板斷線，或剛打開畫面就有新訂單 | 連上後自己更新，不會漏單 | E2E `service-to-closing` |
 | 外帶先付款、後取餐，或相反 | 付清而且給完餐才離開清單 | `TestTakeout`、`TestCheckoutTakeout`（`bill`） |
 | 外帶的客人沒來拿 | 全部取消後離開清單，不用付錢 | `TestTakeout` |
@@ -163,7 +166,6 @@
 
 這些情況會發生，目前沒有特別處理：
 
-- **斷線時畫面沒有提示**：重新連上後會自己更新，但斷線期間看不出資料是舊的。
 - **作廢後改天才重新結帳**：新的金額算在重新結帳的那一天。
 - **外帶訂單超過 24 小時**：會離開「待出餐」清單，畫面上找不到，不能再結帳。
 - **改價不會通知開著的點餐頁**：送出時才會要求重新確認金額。

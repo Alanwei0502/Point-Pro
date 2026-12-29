@@ -18,8 +18,22 @@ const (
 	brand = "/brands/sushi-go"
 )
 
-// watch 開啟連線，回傳收到的事件名稱。
+// watch 開啟連線，回傳收到的事件名稱，不含 heartbeat。
 func watch(t *testing.T, api *apitest.API, location string) <-chan string {
+	t.Helper()
+	all, events := connect(t, api, location), make(chan string, 10)
+	go func() {
+		defer close(events)
+		for name := range all {
+			if name != "ping" {
+				events <- name
+			}
+		}
+	}()
+	return events
+}
+
+func connect(t *testing.T, api *apitest.API, location string) <-chan string {
 	t.Helper()
 	res := api.Stream(t, apitest.Request{Method: "GET", Path: brand + "/locations/" + location + "/events", As: amy})
 	t.Cleanup(func() { _ = res.Body.Close() })
@@ -48,6 +62,27 @@ func cutEvent(line string) (string, bool) {
 		return "", false
 	}
 	return line[len(prefix):], true
+}
+
+// 瀏覽器看不到 SSE 的註解，所以 heartbeat 要是事件，才能發現連線已經無聲無息地斷掉。
+func TestHeartbeat(t *testing.T) {
+	t.Parallel()
+	api := apitest.New(t)
+	apitest.Want[any](t, api, http.StatusCreated, apitest.Request{Method: "POST", Path: "/brands", As: amy, Body: apigen.NewBrand{
+		Slug: "sushi-go", Name: "x", DisplayName: "Owner", Location: apigen.Location{Slug: "main", Name: "總店"},
+	}})
+	events := connect(t, api, "main")
+	deadline := time.After(20 * time.Second)
+	for {
+		select {
+		case e := <-events:
+			if e == "ping" {
+				return
+			}
+		case <-deadline:
+			t.Fatal("一段時間沒有變動時，應該收到 heartbeat")
+		}
+	}
 }
 
 func TestWatchLocation(t *testing.T) {

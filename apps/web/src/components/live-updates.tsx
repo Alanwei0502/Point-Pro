@@ -1,44 +1,43 @@
 "use client";
 
+import { cn } from "cn";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { coalesce } from "@/lib/coalesce";
+import { watchLive } from "@/lib/live";
 
-const RETRY_MS = 5_000;
 // 忙的時候一秒內可能有好幾筆變動，合併成一次重新讀取。
 const REFRESH_MS = 1_000;
 
-// 門市的資料有變動時，重新讀取目前的畫面。放在 layout，切換分頁時連線不會中斷。
-export function LiveUpdates({ url }: { url: string }) {
+// 門市的資料有變動時，重新讀取目前的畫面；連線中斷時，提示畫面停在什麼時候。
+// 放在 layout，切換分頁時連線不會中斷。className 是提示的留白，依放的位置而定。
+export function LiveUpdates({ url, className }: { url: string; className?: string }) {
   const router = useRouter();
+  const t = useTranslations("Live");
+  const format = useFormatter();
+  const [lostSince, setLostSince] = useState<Date>();
 
   useEffect(() => {
-    let source: EventSource | undefined;
-    let retry: ReturnType<typeof setTimeout> | undefined;
     const refresh = coalesce(() => router.refresh(), REFRESH_MS);
-
-    const connect = () => {
-      source = new EventSource(url);
-      source.addEventListener("changed", refresh.trigger);
-      // 還沒連上時的變動不會補送，所以每次連上都要重新讀取。
-      // 第一次也一樣：從伺服器產生頁面到連上之間，可能已經有新的訂單。
-      source.addEventListener("open", refresh.trigger);
-      source.addEventListener("error", () => {
-        // 網路中斷時瀏覽器會自動重連；伺服器回應錯誤（例如正在部署）時不會，要自己再試。
-        if (source?.readyState === EventSource.CLOSED) {
-          retry = setTimeout(connect, RETRY_MS);
-        }
-      });
-    };
-
-    connect();
+    const stop = watchLive(() => new EventSource(url), { onChange: refresh.trigger, onLost: setLostSince });
     return () => {
-      clearTimeout(retry);
+      stop();
       refresh.cancel();
-      source?.close();
     };
   }, [router, url]);
 
-  return null;
+  return (
+    lostSince && (
+      <div className={cn("sticky top-0 z-30", className)}>
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("lost", { time: format.dateTime(lostSince, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })}
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  );
 }
