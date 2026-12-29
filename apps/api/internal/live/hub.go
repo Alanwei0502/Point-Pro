@@ -27,6 +27,14 @@ func Publish(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) error 
 	return nil
 }
 
+// PublishBrand 通知品牌的每一家門市，用在所有門市共用的資料，例如菜單。
+func PublishBrand(ctx context.Context, q *dbgen.Queries, brandID uuid.UUID) error {
+	if err := q.NotifyBrandChanged(ctx, brandID); err != nil {
+		return fmt.Errorf("送出變動通知失敗：%w", err)
+	}
+	return nil
+}
+
 // Hub 把資料庫的通知分給訂閱的人。
 type Hub struct {
 	mu          sync.Mutex

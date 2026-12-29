@@ -11,6 +11,15 @@ import (
 	"github.com/google/uuid"
 )
 
+const notifyBrandChanged = `-- name: NotifyBrandChanged :exec
+SELECT pg_notify('location_changed', id::text) FROM locations WHERE brand_id = $1
+`
+
+func (q *Queries) NotifyBrandChanged(ctx context.Context, brandID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyBrandChanged, brandID)
+	return err
+}
+
 const notifyLocationChanged = `-- name: NotifyLocationChanged :exec
 SELECT pg_notify('location_changed', CAST($1::uuid AS text))
 `

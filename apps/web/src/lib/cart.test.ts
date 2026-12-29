@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addLine, isComplete, type MenuItem, newCart, parseCart, priceCart, toggleOption, unitPrice } from "./cart";
+import { addLine, type CartLine, isComplete, type MenuItem, newCart, parseCart, priceCart, toggleOption, unitPrice } from "./cart";
 
 const option = (id: string, priceDelta = 0) => ({ id, name: id, priceDelta });
 const noodle = { id: "noodle", name: "麵條", minSelect: 1, maxSelect: 1, options: [option("細"), option("粗")] };
@@ -48,6 +48,39 @@ describe("購物車", () => {
     expect(priceCart([{ ...line, quantity: 2 }], items, new Set())).toMatchObject({ total: 440, orderable: true });
     const raised = new Map([[ramen.id, { ...ramen, price: 210 }]]);
     expect(priceCart([line], raised, new Set()).total).toBe(230);
+  });
+
+  describe("加入之後店家改價", () => {
+    const seen = { ...line, unitPrice: 220 }; // 200 加蛋 20
+    const priced = (lines: CartLine[], item: Partial<MenuItem>, soldOut: string[] = []) =>
+      priceCart(lines, new Map([[ramen.id, { ...ramen, ...item }]]), new Set(soldOut));
+
+    it("漲價、降價或選項加價改變，都標出原本的單價，總額用新的", () => {
+      const pricier = { ...topping, options: [option("蛋", 30)] };
+      for (const [item, total] of [
+        [{ price: 230 }, 250],
+        [{ price: 150 }, 170],
+        [{ optionGroups: [noodle, pricier] }, 230],
+      ] as const) {
+        expect(priced([seen], item as Partial<MenuItem>)).toMatchObject({ total, lines: [{ previousPrice: 220 }] });
+      }
+    });
+
+    it("價格沒變，或舊的購物車沒有記下單價，就不提示", () => {
+      expect(priced([seen], {}).lines[0].previousPrice).toBeUndefined();
+      expect(priced([line], { price: 230 }).lines[0].previousPrice).toBeUndefined();
+    });
+
+    it("不能點的只說明不能點", () => {
+      expect(priced([seen], { price: 230 }, ["ramen"]).lines[0].previousPrice).toBeUndefined();
+      expect(priceCart([seen], new Map(), new Set()).lines[0].previousPrice).toBeUndefined();
+    });
+
+    it("再加一份相同的，代表已經看到新的價格", () => {
+      const lines = addLine([seen], { ...seen, unitPrice: 250 });
+      expect(lines).toHaveLength(1);
+      expect(priced(lines, { price: 230 })).toMatchObject({ total: 500, lines: [{ quantity: 2, previousPrice: undefined }] });
+    });
   });
 
   it("售完、已刪除或空的購物車不能送出", () => {

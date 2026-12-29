@@ -481,6 +481,8 @@
     "cart": "購物車",
     "removed": "已下架的餐點",
     "unavailable": "請移除",
+    "priceWas": "價格更新了，原本一份 {price}",
+    "pricesChanged": "有餐點剛剛改了價格，請確認金額。",
     "submit": "送出訂單 {total}",
     "add": "加入 {total}",
     "chooseOne": "必選 1 項",

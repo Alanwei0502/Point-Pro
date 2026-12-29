@@ -481,6 +481,8 @@
     "cart": "Cart",
     "removed": "Removed item",
     "unavailable": "Remove",
+    "priceWas": "Price updated. Was {price} each",
+    "pricesChanged": "Some prices have just changed. Please check the total.",
     "submit": "Place order {total}",
     "add": "Add {total}",
     "chooseOne": "Choose 1",
