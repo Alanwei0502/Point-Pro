@@ -16,7 +16,7 @@ import (
 func (f fixture) day(t *testing.T, at time.Time) apigen.ReservationDay {
 	t.Helper()
 	return apitest.Want[apigen.ReservationDay](t, f.API, http.StatusOK, apitest.Request{
-		Method: "GET", Path: main + "/reservations?date=" + at.Format(time.DateOnly), As: amy,
+		Method: "GET", Path: main + "/reservations?date=" + apitest.Date(at), As: amy,
 	})
 }
 
@@ -99,7 +99,7 @@ func TestReservationDay(t *testing.T) {
 	}
 	for _, d := range day.Week {
 		want := apigen.ReservationWeekday{Date: d.Date, Open: true}
-		if d.Date.String() == at.Format(time.DateOnly) { // 取消的不算
+		if d.Date.String() == apitest.Date(at) { // 取消的不算
 			want.Reservations, want.People = 1, 2
 		}
 		if d != want {
