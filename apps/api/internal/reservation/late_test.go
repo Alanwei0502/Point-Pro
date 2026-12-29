@@ -74,9 +74,10 @@ func TestLateGuestMovesToFreedTable(t *testing.T) {
 	if again := f.held(t, id); len(again) != 1 || !again[0].StartsAt.Equal(holds[0].StartsAt) {
 		t.Errorf("保留的時間不應該改變：%+v", again)
 	}
-	i := slices.IndexFunc(f.list(t, time.Now()), func(r apigen.Reservation) bool { return r.Id == id })
-	if r := f.list(t, time.Now())[i]; !r.StartsAt.Equal(starts) || !slices.Equal(r.Tables, []string{"A2"}) {
-		t.Errorf("訂位的時間不能改變：%+v", r)
+	list := f.list(t, starts)
+	if i := slices.IndexFunc(list, func(r apigen.Reservation) bool { return r.Id == id }); i < 0 ||
+		!list[i].StartsAt.Equal(starts) || !slices.Equal(list[i].Tables, []string{"A2"}) {
+		t.Errorf("訂位的時間不能改變：%+v", list)
 	}
 	// 原本的桌子放開了，別的客人可以馬上入座。
 	apitest.Want[any](t, f.API, http.StatusCreated, apitest.Request{
@@ -129,5 +130,22 @@ func TestChangingTablesInAdvance(t *testing.T) {
 	apitest.Want[any](t, f.API, http.StatusNoContent, update(id, input(at, 2, f.table(t, "A2"))))
 	if holds := f.day(t, at).Holds; len(holds) != 1 || holds[0].TableId != f.table(t, "A2") || !holds[0].StartsAt.Equal(at) {
 		t.Errorf("應該從訂位的時間開始保留 A2：%+v", holds)
+	}
+}
+
+// 忘記處理的訂位，連用餐時間都過了：仍然可以修改，桌子以整段訂位時間為準。
+func TestChangingTablesAfterTheEnd(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	id := f.create(t, input(tomorrow(t, 18, 0), 2, f.table(t, "A1")))
+	var starts time.Time
+	if err := f.DB.Admin.QueryRow(t.Context(), `UPDATE reservations
+		SET starts_at = now() - interval '3 hours', ends_at = now() - interval '90 minutes' WHERE id = $1 RETURNING starts_at`, id).Scan(&starts); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Want[any](t, f.API, http.StatusNoContent, update(id, input(starts, 2, f.table(t, "A2"))))
+	list := f.list(t, starts)
+	if i := slices.IndexFunc(list, func(r apigen.Reservation) bool { return r.Id == id }); i < 0 || !slices.Equal(list[i].Tables, []string{"A2"}) {
+		t.Errorf("應該換到 A2：%+v", list)
 	}
 }
