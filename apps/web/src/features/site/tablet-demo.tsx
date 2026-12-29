@@ -13,7 +13,19 @@ import { position } from "@/lib/floor-plan";
 
 import { Hand } from "./illustrations";
 import { DemoButton, PaidBadge, Pressed, Tap, TerminalHeader, TicketCard, useMoney } from "./screen";
-import { firstFrameOf, pendingOf, steps, tabletFrames, type TabletFrame, type Ticket, totalOf } from "./timeline";
+import {
+  type Dish,
+  firstFrameOf,
+  otherTables,
+  otherTickets,
+  pendingOf,
+  prices,
+  steps,
+  tabletFrames,
+  type TabletFrame,
+  type Ticket,
+  totalOf,
+} from "./timeline";
 import { usePlayback } from "./use-playback";
 
 const REACH = 620; // 手移過去要多久，和 site.css 的 .demo-hand 相同
@@ -153,15 +165,6 @@ function Screen({ frame }: { frame: TabletFrame }) {
 
 const grid = { columns: 24, rows: 11 };
 
-const others = [
-  { name: "A1", x: 1, y: 3, people: 2, pending: 1 },
-  { name: "A2", x: 6, y: 3 },
-  { name: "B1", x: 11, y: 3, people: 4 },
-  { name: "A3", x: 1, y: 7 },
-  { name: "A4", x: 6, y: 7, people: 3 },
-  { name: "G1", x: 18, y: 4, people: 8, pending: 3 },
-].map((table) => ({ people: 0, pending: 0, ...table }));
-
 // 座位圖。choosing 是入座時選桌子的樣子。
 function Map({
   seated,
@@ -183,7 +186,7 @@ function Map({
       { label: t("Site.demo.restroom"), x: 20, y: 0, width: 4, height: 2 },
     ],
   };
-  const tables = [...others, { name: "B2", x: 11, y: 7, people: seated ? 2 : 0, pending }];
+  const tables = [...otherTables, { name: "B2", x: 11, y: 7, people: seated ? 2 : 0, pending }];
   return (
     // 窄的時候拉高，桌子裡才放得下字。
     <FloorMap grid={plan} style={{ minWidth: 0, aspectRatio: undefined }} className="aspect-24/17 @xl:aspect-24/11">
@@ -236,10 +239,11 @@ function Floor({ frame }: { frame: TabletFrame }) {
   const t = useTranslations("Floor");
   const choosing = frame.screen === "seat";
   const pressed = use(Pressed);
+  // 直放的手機只放得下兩組：剛入座的 B2 要看得到。
   const visits = [
-    { table: "A1", people: 2, at: "18:32", pending: 1 },
-    { table: "B1", people: 4, at: "18:05", pending: 0 },
-  ];
+    ...(frame.seated ? [{ name: "B2", people: 2, at: "18:38", pending: pendingOf(frame.lines) }] : []),
+    ...otherTables.filter((table) => table.people > 0),
+  ].slice(0, 2);
   return (
     <div className="flex flex-col gap-3">
       {/* 兩個畫面共用同一張座位圖，高度也固定：換畫面時圖不會跳動或閃爍。 */}
@@ -263,9 +267,9 @@ function Floor({ frame }: { frame: TabletFrame }) {
       />
       <div className="grid gap-3 @xl:hidden">
         {visits.map((v) => (
-          <div key={v.table} className="flex flex-col gap-1 rounded-lg border p-3">
+          <div key={v.name} className="flex flex-col gap-1 rounded-lg border p-3">
             <span className="flex items-center justify-between">
-              <span className="text-lg font-semibold">{v.table}</span>
+              <span className="text-lg font-semibold">{v.name}</span>
               {v.pending > 0 && <Badge>{t("pending", { count: v.pending })}</Badge>}
             </span>
             <span className="text-sm text-muted-foreground">
@@ -291,7 +295,7 @@ function Visit({ frame }: { frame: TabletFrame }) {
             {t("Floor.people", { count: 2 })} · {t("Floor.since", { at: "18:38" })}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!frame.paid && (
             <>
               <DemoButton id="qr" variant="outline">
@@ -300,6 +304,7 @@ function Visit({ frame }: { frame: TabletFrame }) {
               <DemoButton variant="outline">{t("Visit.order")}</DemoButton>
             </>
           )}
+          <DemoButton variant="outline">{t("Visit.move")}</DemoButton>
           {frame.lines.length > 0 && !frame.paid ? (
             <DemoButton id="checkout">{t("Checkout.checkout")}</DemoButton>
           ) : (
@@ -323,10 +328,7 @@ function Visit({ frame }: { frame: TabletFrame }) {
 
 function Orders({ frame }: { frame: TabletFrame }) {
   const t = useTranslations("Orders");
-  const tickets: Ticket[] = [
-    { number: 21, table: "A1", at: "18:32", lines: [{ dish: "beef", quantity: 1, served: 0 }] },
-    { number: 23, table: "B2", at: "18:41", lines: frame.lines },
-  ];
+  const tickets: Ticket[] = [...otherTickets, { number: 23, table: "B2", at: "18:41", lines: frame.lines }];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -377,12 +379,9 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">{t("Checkout.method")}</span>
               <div className="grid grid-cols-2 gap-2">
-                <Tap
-                  id="cash"
-                  className="flex h-11 items-center justify-center rounded-lg border border-primary bg-primary text-sm text-primary-foreground"
-                >
+                <span className="flex h-11 items-center justify-center rounded-lg border border-primary bg-primary text-sm text-primary-foreground">
                   {t("PaymentMethod.cash")}
-                </Tap>
+                </span>
                 <span className="flex h-11 items-center justify-center rounded-lg border text-sm">
                   {t("PaymentMethod.card")}
                 </span>
@@ -414,37 +413,82 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
   );
 }
 
-// 顧客的手機：掃碼之後出現，送出訂單後收回去。
+// 顧客的手機：掃碼後看到菜單，選好餐點加入購物車，送出訂單後收回去。
 function Phone({ frame }: { frame: TabletFrame }) {
   const t = useTranslations();
   const money = useMoney();
-  const sent = frame.phone === "sent";
-  const cart = tabletFrames.find((f) => f.lines.length > 0)!.lines;
+  const { phone, cart, lines } = frame;
+  const item = (dish: Dish) => t(`Site.demo.items.${dish}`);
   return (
-    <div className="demo-phone" data-shown={frame.phone !== undefined || undefined}>
+    <div className="demo-phone" data-shown={phone !== undefined || undefined}>
       <div className="rounded-[calc(var(--u)*30)] bg-neutral-900 p-[calc(var(--u)*8)] shadow-2xl ring-1 ring-white/15">
-        <div className="flex aspect-9/16 flex-col gap-3 rounded-[calc(var(--u)*22)] bg-background p-4 text-sm">
-          <p className="text-muted-foreground">{t("GuestOrder.table", { tables: "B2" })}</p>
-          <p className="text-lg font-semibold">{t(sent ? "GuestOrder.ordered" : "Ordering.cart")}</p>
-          <div className="flex flex-col gap-2.5">
-            {cart.map((line) => (
-              <p key={line.dish} className="flex justify-between gap-2">
-                <span>{t(`Site.demo.items.${line.dish}`)}</span>
-                <span className="tabular-nums">× {line.quantity}</span>
+        <div className="relative flex aspect-9/16 flex-col gap-2 overflow-hidden rounded-[calc(var(--u)*22)] bg-background p-3.5 text-sm">
+          <p className="text-lg font-semibold">{t("GuestOrder.table", { tables: "B2" })}</p>
+          {phone === "sent" ? (
+            <>
+              <p className="font-semibold">{t("GuestOrder.ordered")}</p>
+              {lines.map((line) => (
+                <p key={line.dish} className="flex items-center gap-1">
+                  <span className="truncate">{item(line.dish)}</span>
+                  <span className="mr-auto shrink-0">× {line.quantity}</span>
+                  <Badge className="h-auto px-1.5 py-0.5 text-xs">
+                    {t("Orders.served", { served: line.served, ordered: line.quantity })}
+                  </Badge>
+                </p>
+              ))}
+              <p className="text-right font-medium">{t("GuestOrder.total", { total: money(totalOf(lines)) })}</p>
+              <p className="demo-arrive mt-auto rounded-lg bg-(--spark) px-2 py-2 text-center font-medium text-(--spark-foreground)">
+                {t("Ordering.placed")}
               </p>
-            ))}
-          </div>
-          {sent ? (
-            <p className="demo-arrive mt-auto rounded-lg bg-(--spark) px-2 py-2 text-center font-medium text-(--spark-foreground)">
-              {t("Ordering.placed")}
-            </p>
+            </>
           ) : (
-            <p className="mt-auto rounded-lg bg-primary px-2 py-2 text-center font-medium text-primary-foreground">
-              {t("Ordering.submit", { total: money(totalOf(cart)) })}
-            </p>
+            <>
+              {menu.map((dish) => (
+                <p key={dish} className="flex flex-col rounded-lg border px-2.5 py-1.5">
+                  <span className="truncate font-medium">{item(dish)}</span>
+                  <span className="text-xs tabular-nums">{money(prices[dish])}</span>
+                </p>
+              ))}
+              {cart.length > 0 && (
+                <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 border-t bg-background p-3.5">
+                  <p className="font-semibold">{t("Ordering.cart")}</p>
+                  {cart.map((line) => (
+                    <p key={line.dish} className="demo-served flex justify-between gap-2">
+                      <span className="truncate">{item(line.dish)}</span>
+                      <span className="shrink-0 tabular-nums">× {line.quantity}</span>
+                    </p>
+                  ))}
+                  <p className="mt-1 rounded-lg bg-primary px-2 py-2 text-center font-medium text-primary-foreground">
+                    {t("Ordering.submit", { total: money(totalOf(cart)) })}
+                  </p>
+                </div>
+              )}
+              {phone === "options" && (
+                <div className="demo-overlay absolute inset-0 flex items-center bg-black/10 p-2.5">
+                  <div className="demo-dialog flex w-full flex-col gap-2.5 rounded-xl bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-foreground/10">
+                    <p className="text-base font-medium">{item("chicken")}</p>
+                    <p className="text-xs text-muted-foreground">{t("Ordering.chooseOne")}</p>
+                    {(["plain", "mild"] as const).map((spice) => (
+                      <p
+                        key={spice}
+                        className={cn("flex items-center gap-2 rounded-lg border px-2.5 py-1.5", spice === "mild" && "border-primary bg-muted")}
+                      >
+                        <span className={cn("size-3 rounded-full border border-field", spice === "mild" && "border-3 border-primary")} />
+                        {t(`Site.demo.${spice}`)}
+                      </p>
+                    ))}
+                    <p className="rounded-lg bg-primary px-2 py-2 text-center font-medium text-primary-foreground">
+                      {t("Ordering.add", { total: money(prices.chicken) })}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
     </div>
   );
 }
+
+const menu: Dish[] = ["chicken", "clams", "beef", "cabbage", "rice"];

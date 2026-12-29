@@ -10,10 +10,14 @@ import { featureArt, LocationDots } from "@/features/site/feature-art";
 import { InView } from "@/features/site/in-view";
 import { KitchenDemo } from "@/features/site/kitchen-demo";
 import { TabletDemo } from "@/features/site/tablet-demo";
+import { marketingHref } from "@/lib/marketing";
 
 import "@/features/site/site.css";
 
 const repository = "https://github.com/Alanwei0502/Point-Pro";
+
+// 發布到 GitHub Pages 的作品展示頁（make showcase）。那裡只有這一頁，沒有後台可以登入。
+const showcase = process.env.SHOWCASE_BASE_PATH;
 
 const features = ["reservations", "ordering", "live", "payment", "locations", "control"] as const;
 
@@ -35,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // 這裡的連結都用 <a>：/start 會離開這個網域，切換語系則是另一份靜態頁面。
 export default async function HomePage() {
   const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
-  const other = locale === "en" ? { href: "/", lang: "zh-TW", label: "繁體中文" } : { href: "/en", lang: "en", label: "English" };
+  const other = locale === "en" ? { lang: "zh-TW", label: "繁體中文" } as const : { lang: "en", label: "English" } as const;
 
   return (
     <div className="site flex flex-1 flex-col overflow-x-clip">
@@ -43,13 +47,11 @@ export default async function HomePage() {
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
           <span className="text-lg font-semibold tracking-tight">Point Pro</span>
           <nav aria-label={t("navLabel")} className="flex items-center gap-1">
-            <a href={other.href} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
+            <a href={marketingHref(other.lang, showcase)} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
               {other.label}
             </a>
             <ThemeToggle />
-            <StartLink variant="outline">
-              {t("logIn")}
-            </StartLink>
+            {!showcase && <StartLink variant="outline">{t("logIn")}</StartLink>}
           </nav>
         </div>
       </header>
@@ -64,7 +66,13 @@ export default async function HomePage() {
               {t("lead")}
             </p>
             <div style={delay(200)} className="rise">
-              <StartLink size="lg">{t("start")}</StartLink>
+              {showcase ? (
+                <a href={repository} className={cn(buttonVariants({ size: "lg" }))}>
+                  {t("source")}
+                </a>
+              ) : (
+                <StartLink size="lg">{t("start")}</StartLink>
+              )}
             </div>
           </div>
           <TabletDemo />
