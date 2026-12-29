@@ -1,0 +1,112 @@
+import { expect, test } from "@playwright/test";
+
+import {
+  addItem,
+  addTable,
+  addToCart,
+  clockIn,
+  createBrand,
+  dialog,
+  fill,
+  hydrated,
+  seatAtA1,
+  setUpCounter,
+} from "./support";
+
+// 從出餐到打烊對帳：售完、上菜、刷卡、離席，最後發現付款方式記錯。
+test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({ page, browser }) => {
+  const manager = { employeeNumber: "1", pin: "274913" };
+  const orderUrl = await test.step("Given 客人已經入座", async () => {
+    const brand = await createBrand(page, "e2e-close");
+    await addItem(page, brand, "牛肉麵", "180");
+    await addTable(page, brand);
+    await setUpCounter(page, brand);
+    await dialog(page, "設定員工編號與 PIN", manager);
+    await clockIn(page);
+    return seatAtA1(page);
+  });
+  const visit = page.url();
+  const guest = await (await browser.newContext({ locale: "zh-TW" })).newPage();
+
+  await test.step("When 店員標記售完，Then 顧客不能點；恢復供應後可以點", async () => {
+    await page.goto("/pos/menu");
+    const availability = page.getByLabel("「牛肉麵」的供應狀態");
+    await hydrated(availability);
+    await availability.selectOption("售完");
+    await expect(availability).toHaveAttribute("aria-busy", "false");
+    await guest.goto(orderUrl);
+    await expect(guest.getByRole("button", { name: /牛肉麵.*售完/ })).toBeDisabled();
+
+    await availability.selectOption("供應中");
+    await expect(availability).toHaveAttribute("aria-busy", "false");
+    await guest.reload();
+    await addToCart(guest, "牛肉麵");
+  });
+
+  await test.step("When 店裡的網路斷線又恢復，Then 訂單只成立一張，待出餐自己更新", async () => {
+    await page.goto("/pos/orders");
+    await expect(page.getByText("目前沒有要出的餐點")).toBeVisible();
+    await page.context().setOffline(true);
+
+    const submit = guest.getByRole("button", { name: /送出訂單/ });
+    await guest.context().setOffline(true);
+    await submit.click();
+    await expect(guest.getByText("沒有收到回應")).toBeVisible();
+    await guest.context().setOffline(false);
+    await submit.click();
+    await expect(guest.getByRole("status").filter({ hasText: "訂單已送出" })).toBeVisible();
+
+    await page.context().setOffline(false);
+    await expect(page.getByRole("button", { name: "牛肉麵 上菜" })).toHaveCount(1, { timeout: 30_000 });
+    await page.goto(visit);
+  });
+
+  await test.step("When 還沒上菜就要讓客人離席，Then 提醒還有幾份沒上", async () => {
+    await page.getByRole("button", { name: "結帳", exact: true }).click();
+    await page.getByText("信用卡", { exact: true }).click();
+    await page.getByRole("button", { name: /確認收到.*180/ }).click();
+    await page.getByRole("button", { name: "離席", exact: true }).click();
+    await expect(page.getByText("還有 1 份沒上")).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("When 在待出餐按上菜，Then 訂單離開清單", async () => {
+    await page.goto("/pos/orders");
+    const serve = page.getByRole("button", { name: "牛肉麵 上菜" });
+    await hydrated(serve);
+    await serve.click();
+    await expect(page.getByText("目前沒有要出的餐點")).toBeVisible();
+  });
+
+  await test.step("When 客人離席，Then 桌子空出來", async () => {
+    await page.goto("/pos/floor");
+    await page.getByRole("link", { name: /A1.*已結帳/ }).first().click();
+    await dialog(page, "離席", {});
+    await expect(page.getByText("目前沒有客人")).toBeVisible();
+  });
+
+  await test.step("When 打烊時店長核准作廢刷卡的帳單，Then 不計入實收", async () => {
+    await page.goto("/pos/bills");
+    await expect(page.getByText("實收 $180")).toBeVisible();
+    await expect(page.getByText("信用卡 $180")).toBeVisible();
+    const voidBill = page.getByRole("button", { name: /^作廢/ });
+    await hydrated(voidBill);
+    await voidBill.click();
+    const box = page.getByRole("dialog");
+    await fill(box, manager);
+    await box.getByRole("button", { name: "作廢" }).click();
+    await expect(page.getByText("已作廢")).toBeVisible();
+    await expect(page.getByText("實收 $0")).toBeVisible();
+  });
+
+  await test.step("When 改用現金重新結帳，Then 當天的實收記在現金", async () => {
+    await page.getByRole("link", { name: "A1" }).click();
+    await expect(page.getByText("已離席")).toBeVisible();
+    await page.getByRole("button", { name: "結帳", exact: true }).click();
+    await page.getByRole("button", { name: /確認收到.*180/ }).click();
+    await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
+    await page.goto("/pos/bills");
+    await expect(page.getByText("實收 $180")).toBeVisible();
+    await expect(page.getByText("現金 $180")).toBeVisible();
+  });
+});

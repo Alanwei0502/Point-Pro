@@ -31,6 +31,8 @@ type DB struct {
 	App *pgxpool.Pool
 	// Migrations 可以套用或回復 migration。
 	Migrations *goose.Provider
+
+	dsn string
 }
 
 // New 啟動一個新的 PostgreSQL 容器，測試結束時自動刪除。
@@ -64,14 +66,20 @@ func New(t *testing.T) *DB {
 	if _, err := admin.Exec(ctx, "ALTER ROLE pointpro_app LOGIN PASSWORD '"+appPassword+"'"); err != nil {
 		t.Fatalf("開啟 pointpro_app 登入失敗：%v", err)
 	}
-	app := newPool(t, dsn, func(cfg *pgxpool.Config) {
+	db := &DB{Admin: admin, Migrations: migrations, dsn: dsn}
+	// 只留一條連線：每次查詢都重複使用同一條，才測得到「上一個請求的品牌有沒有殘留」。
+	db.App = db.AppPool(t, 1)
+	return db
+}
+
+// AppPool 另外開一個和 App 同樣角色的連線池。要測同時進行的請求時，連線要夠多，否則它們會排隊。
+func (db *DB) AppPool(t *testing.T, maxConns int32) *pgxpool.Pool {
+	t.Helper()
+	return newPool(t, db.dsn, func(cfg *pgxpool.Config) {
 		cfg.ConnConfig.User = "pointpro_app"
 		cfg.ConnConfig.Password = appPassword
-		// 只留一條連線：每次查詢都重複使用同一條，才測得到「上一個請求的品牌有沒有殘留」。
-		cfg.MaxConns = 1
+		cfg.MaxConns = maxConns
 	})
-
-	return &DB{Admin: admin, App: app, Migrations: migrations}
 }
 
 func newProvider(t *testing.T, dsn string) *goose.Provider {

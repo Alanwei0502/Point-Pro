@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
@@ -22,14 +24,20 @@ func TestGetReadyz(t *testing.T) {
 	ready := apitest.Request{Method: "GET", Path: "/readyz"}
 	apitest.Want[apigen.Health](t, api, http.StatusOK, ready)
 
-	// 測試的連線池只有一條連線，拿走它就等於用完了。
-	conn, err := api.DB.App.Acquire(t.Context())
-	if err != nil {
-		t.Fatal(err)
+	conns := make([]*pgxpool.Conn, api.DB.App.Config().MaxConns)
+	for i := range conns {
+		conn, err := api.DB.App.Acquire(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Release() // 中途失敗也要歸還，否則關閉連線池時會一直等。
+		conns[i] = conn
 	}
 	apitest.WantError(t, api, http.StatusServiceUnavailable, "not_ready", ready)
 	apitest.Want[apigen.Health](t, api, http.StatusOK, apitest.Request{Method: "GET", Path: "/healthz"})
-	conn.Release()
+	for _, conn := range conns {
+		conn.Release()
+	}
 	apitest.Want[apigen.Health](t, api, http.StatusOK, ready)
 }
 
