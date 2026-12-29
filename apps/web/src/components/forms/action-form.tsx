@@ -42,8 +42,12 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, 
   useEffect(() => {
     success.current = onSuccess;
   });
+  // 離開再回到這一頁時，Next.js 會讓保留的畫面重新執行 effect。同一次成功只處理一次，
+  // 否則關掉的對話框會又打開，填到一半的內容也會被清空。
+  const handled = useRef<ActionState>(undefined);
   useEffect(() => {
-    if (state.succeededAt) {
+    if (state.succeededAt && handled.current !== state) {
+      handled.current = state;
       if (resetOnSuccess) {
         form.current?.reset();
       }
