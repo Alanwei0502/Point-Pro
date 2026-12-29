@@ -56,7 +56,7 @@ region 是 `ap-east-2`（台北）。正式環境常駐一個月約 US$42，所�
 | 功能 | 要做什麼 |
 |---|---|
 | 寄信給任何人 | 新帳號只能寄給驗證過的 email；在 SES 主控台申請 production access |
-| 訂閱 | 在 Parameter Store 把 `/point-pro/prod/api/STRIPE_*` 換成真的值，webhook 網址是 `https://app.{網域}/api/webhooks/stripe`，再執行一次 Deploy |
+| 訂閱 | 還不能開通：不使用 Stripe，要先換成台灣的金流（見 [payment-accounts.md](../docs/payment-accounts.md)）。`STRIPE_*` 維持預設值即可 |
 | 正式的 LINE Pay | `TF_VAR_line_pay_url=https://api-pay.line.me`（預設是 sandbox） |
 | 告警信 | `TF_VAR_alert_email` 設成收件人，AWS 會先寄確認信 |
 
