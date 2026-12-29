@@ -91,32 +91,36 @@ func (c *client) call(ctx context.Context, as credential, method, path string, i
 
 // refresh 重新讀取網頁，和 router.refresh() 一樣只要 React 的資料，不要整份 HTML。
 // 頁面是串流送出的，中途出錯也會是 HTTP 200，所以要確認內容裡有 want。
-func (c *client) refresh(ctx context.Context, k kind, address, cookie, want string) {
+func (c *client) refresh(ctx context.Context, k kind, address, cookie, want string) (page string) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address+"?_rsc", nil)
 	if err != nil {
 		c.stats.fail(k, err.Error())
-		return
+		return ""
 	}
 	req.Header.Set("RSC", "1")
 	req.Header.Set("Cookie", cookie)
-	c.sendWithin(req, k, want)
+	return c.sendWithin(req, k, want)
 }
 
-// reachable 是網頁重新讀取之前的確認（src/lib/reachable.ts）。
-func (c *client) reachable(ctx context.Context, address string) bool {
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, address, nil)
+// version 查詢點餐頁目前的版本，失敗時是空字串（src/lib/changed.ts）。
+func (c *client) version(ctx context.Context, page string) string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, page+"/version", nil)
 	if err != nil {
-		c.stats.fail(kindReachable, err.Error())
-		return false
+		c.stats.fail(kindVersion, err.Error())
+		return ""
 	}
-	return c.sendWithin(req, kindReachable, "")
+	return c.sendWithin(req, kindVersion, ".")
 }
 
-func (c *client) sendWithin(req *http.Request, k kind, want string) bool {
+// sendWithin 回傳回應的內容，失敗時是空字串。
+func (c *client) sendWithin(req *http.Request, k kind, want string) string {
 	ctx, cancel := context.WithTimeout(req.Context(), requestTimeout)
 	defer cancel()
-	status, _, err := c.send(req.WithContext(ctx), k, want)
-	return err == nil && status == http.StatusOK
+	status, body, err := c.send(req.WithContext(ctx), k, want)
+	if err != nil || status != http.StatusOK {
+		return ""
+	}
+	return string(body)
 }
 
 // open 開啟即時更新的連線，由呼叫的人關閉。

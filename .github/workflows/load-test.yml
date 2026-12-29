@@ -7,7 +7,7 @@ on:
     inputs:
       stages:
         description: 每一階段的門市數量
-        default: "5,10,20,25,30,35,40,50"
+        default: "5,10,20,25,30,35,40,50,60,80"
   pull_request:
     paths:
       - .github/workflows/load-test.yml
@@ -61,7 +61,7 @@ jobs:
 
       - name: 執行壓力測試
         env:
-          STAGES: ${{ inputs.stages || '5,10,20,25,30,35,40,50' }}
+          STAGES: ${{ inputs.stages || '5,10,20,25,30,35,40,50,60,80' }}
         run: |
           (cd apps/api && go build -o /tmp/loadtest ./cmd/loadtest)
           set -o pipefail

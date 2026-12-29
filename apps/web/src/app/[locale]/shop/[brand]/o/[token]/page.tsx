@@ -8,6 +8,7 @@ import { api } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
+import { pageVersion } from "@/lib/page-version";
 import { getShopMenu } from "@/lib/shop";
 
 import { payByLinePay, placeOrder } from "./actions";
@@ -67,8 +68,9 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
               storageKey={`cart:${token}`}
             />
           )}
-          {/* 同桌的人各自用手機點餐，要看得到彼此剛點的內容、價格與售完狀態。 */}
-          <RefreshEvery seconds={15} />
+          {/* 同桌的人各自用手機點餐，要看得到彼此剛點的內容、價格與售完狀態。
+              菜單在 visit 之後才讀取，所以版本只會比畫面舊：最多多讀一次，不會漏掉變動。 */}
+          <RefreshEvery seconds={15} unless={{ version: pageVersion(visit.version), url: `/o/${token}/version` }} />
         </>
       )}
     </main>

@@ -2333,6 +2333,8 @@ export interface components {
             token: string;
         };
         GuestVisit: {
+            /** @description 代表點餐頁目前的內容，包含門市的菜單。和上次相同就不用重新讀取頁面。 */
+            version: string;
             /** @description 可以用 LINE Pay 付款。 */
             linePay: boolean;
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */

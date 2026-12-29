@@ -21,7 +21,7 @@ type Images interface {
 }
 
 // load 讀取整份菜單。四張表各查一次再組合，不會隨餐點數量增加查詢次數（N+1）。
-func (h *Handler) load(ctx context.Context, tx pgx.Tx) (apigen.Menu, error) {
+func load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
 	q := dbgen.New(tx)
 	categories, err := q.ListMenuCategories(ctx)
 	if err != nil {
@@ -58,7 +58,7 @@ func (h *Handler) load(ctx context.Context, tx pgx.Tx) (apigen.Menu, error) {
 			ImageKey: i.ImageKey, OptionGroups: orEmpty(groupsOf[i.ID]),
 		}
 		if i.ImageKey != nil {
-			url := h.images.PublicURL(*i.ImageKey)
+			url := images.PublicURL(*i.ImageKey)
 			item.ImageUrl = &url
 		}
 		itemsOf[i.CategoryID] = append(itemsOf[i.CategoryID], item)
@@ -68,6 +68,45 @@ func (h *Handler) load(ctx context.Context, tx pgx.Tx) (apigen.Menu, error) {
 		menu.Categories = append(menu.Categories, apigen.MenuCategory{Id: c.ID, Name: c.Name, Items: orEmpty(itemsOf[c.ID])})
 	}
 	return menu, nil
+}
+
+// ShopMenu 是顧客在某家門市看到的菜單。
+type ShopMenu struct {
+	Categories     []apigen.MenuCategory
+	SoldOutItemIDs []uuid.UUID
+}
+
+// OfLocation 讀取顧客看到的門市菜單：不供應的餐點與空的分類都不出現，售完的另外標示。
+func OfLocation(ctx context.Context, tx pgx.Tx, images Images, locationID uuid.UUID) (ShopMenu, error) {
+	menu, err := load(ctx, tx, images)
+	if err != nil {
+		return ShopMenu{}, err
+	}
+	rows, err := dbgen.New(tx).ListAvailability(ctx, locationID)
+	if err != nil {
+		return ShopMenu{}, fmt.Errorf("查詢供應狀態失敗：%w", err)
+	}
+	availability := make(map[uuid.UUID]dbgen.ItemAvailability, len(rows))
+	for _, r := range rows {
+		availability[r.MenuItemID] = r.Availability
+	}
+	shop := ShopMenu{Categories: []apigen.MenuCategory{}, SoldOutItemIDs: []uuid.UUID{}}
+	for _, c := range menu.Categories {
+		visible := []apigen.MenuItem{}
+		for _, item := range c.Items {
+			switch availability[item.Id] {
+			case dbgen.ItemAvailabilityHidden:
+				continue
+			case dbgen.ItemAvailabilitySoldOut:
+				shop.SoldOutItemIDs = append(shop.SoldOutItemIDs, item.Id)
+			}
+			visible = append(visible, item)
+		}
+		if len(visible) > 0 {
+			shop.Categories = append(shop.Categories, apigen.MenuCategory{Id: c.Id, Name: c.Name, Items: visible})
+		}
+	}
+	return shop, nil
 }
 
 // orEmpty 讓沒有資料時的 JSON 是 []，不是 null。

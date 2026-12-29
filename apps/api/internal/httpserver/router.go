@@ -123,7 +123,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		shopHandler:         shop.NewHandler(deps.DB),
 		reservationHandler:  reservation.NewHandler(deps.DB, deps.Mailer, deps.SiteURL),
 		deviceHandler:       device.NewHandler(deps.DB),
-		visitHandler:        visit.NewHandler(deps.DB, deps.SiteURL),
+		visitHandler:        visit.NewHandler(deps.DB, deps.Images, deps.SiteURL),
 		orderHandler:        order.NewHandler(deps.DB),
 		billHandler:         bill.NewHandler(deps.DB, deps.LinePay),
 		liveHandler:         live.NewHandler(deps.DB, deps.Live),

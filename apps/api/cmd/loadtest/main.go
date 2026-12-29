@@ -1,7 +1,7 @@
 // Command loadtest 模擬用餐尖峰，逐步增加門市數量，找出一台主機撐得住幾家（見 docs/load-test.md）。
 //
 // 每家門市 20 桌全滿：
-//   - 每桌兩支手機開著點餐頁，每 15 秒重新讀取一次
+//   - 每桌兩支手機開著點餐頁，每 15 秒查詢一次版本，有變動才重新讀取
 //   - 三台門市裝置停在桌位、訂單與帳單，用即時更新的連線等通知，有變動就重新讀取
 //   - 每分鐘 8 個動作：顧客點餐、店員上菜、結帳離席並換下一組客人
 //
@@ -17,6 +17,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"os/signal"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,7 +54,7 @@ func main() {
 func run(ctx context.Context) error {
 	site := flag.String("site", "localhost:80", "網站的位址，所有子網域都連到這裡")
 	idp := flag.String("idp", "http://localhost:8090", "本機登入服務的網址")
-	stageList := flag.String("stages", "5,10,20,25,30,35,40,50", "每一階段的門市數量")
+	stageList := flag.String("stages", "5,10,20,25,30,35,40,50,60,80", "每一階段的門市數量")
 	duration := flag.Duration("duration", time.Minute, "每一階段量測多久")
 	flag.Parse()
 
@@ -142,16 +143,23 @@ func (l *location) serve(ctx context.Context) {
 	wg.Wait()
 }
 
-// phone 是一支開著點餐頁的手機。
+// phone 是一支開著點餐頁的手機。換了一組客人就是另一支手機，會重新打開頁面。
 func (l *location) phone(ctx context.Context, table int) {
 	if sleep(ctx, rand.N(guestRefresh)) != nil {
 		return
 	}
 	every := time.NewTicker(guestRefresh)
 	defer every.Stop()
+	var link, shown string // 目前開著的頁面，以及畫面上的版本
 	for {
-		if l.c.reachable(ctx, "http://"+l.slug+".localhost/robots.txt") {
-			l.c.refresh(ctx, kindGuestPage, l.link(table), "", "餐點")
+		current := l.link(table)
+		latest := ""
+		if link == current {
+			latest = l.c.version(ctx, link)
+		}
+		if link != current || (latest != "" && latest != shown) {
+			link = current
+			shown = l.versionOn(l.c.refresh(ctx, kindGuestPage, link, "", "餐點"))
 		}
 		select {
 		case <-ctx.Done():
@@ -159,6 +167,26 @@ func (l *location) phone(ctx context.Context, table int) {
 		case <-every.C:
 		}
 	}
+}
+
+// pageVersion 是點餐頁傳給 RefreshEvery 的版本。
+var pageVersion = regexp.MustCompile(`"version":"([^"]+)"`)
+
+// versionOn 找出頁面上的版本。找不到代表頁面的格式變了，要算成失敗：
+// 否則每次都會重新讀取，結果變差卻看不出原因。
+func (l *location) versionOn(page string) string {
+	if page == "" {
+		return ""
+	}
+	found := pageVersion.FindStringSubmatch(page)
+	if found == nil && strings.Contains(page, `"children":"用餐已結束"`) {
+		return "" // 讀取時剛好離席，頁面不再更新。下一輪會換成新客人的頁面
+	}
+	if found == nil {
+		l.c.stats.fail(kindGuestPage, "頁面上沒有版本")
+		return ""
+	}
+	return found[1]
 }
 
 // device 是一台門市裝置：收到變動通知就重新讀取，一秒內的變動合併成一次。

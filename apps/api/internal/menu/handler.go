@@ -52,7 +52,7 @@ func (h *Handler) changeMenu(ctx context.Context, brandSlug string, fn func(q *d
 func (h *Handler) GetMenu(ctx context.Context, req apigen.GetMenuRequestObject) (apigen.GetMenuResponseObject, error) {
 	var menu apigen.Menu
 	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, _ access.Member) (err error) {
-		menu, err = h.load(ctx, tx)
+		menu, err = load(ctx, tx, h.images)
 		return err
 	})
 	if err != nil {
@@ -299,7 +299,7 @@ func (h *Handler) SetAvailability(ctx context.Context, req apigen.SetAvailabilit
 	return apigen.SetAvailability204Response{}, nil
 }
 
-// GetShopMenu 是顧客看到的門市菜單：不供應的餐點與空的分類都不出現，售完的另外標示。
+// GetShopMenu 是顧客看到的門市菜單。
 func (h *Handler) GetShopMenu(ctx context.Context, req apigen.GetShopMenuRequestObject) (apigen.GetShopMenuResponseObject, error) {
 	var res apigen.GetShopMenu200JSONResponse
 	err := access.InShop(ctx, h.db, req.Brand, func(tx pgx.Tx, brand dbgen.PublicBrand) error {
@@ -307,36 +307,13 @@ func (h *Handler) GetShopMenu(ctx context.Context, req apigen.GetShopMenuRequest
 		if err != nil {
 			return err
 		}
-		menu, err := h.load(ctx, tx)
+		menu, err := OfLocation(ctx, tx, h.images, location.ID)
 		if err != nil {
 			return err
 		}
-		rows, err := dbgen.New(tx).ListAvailability(ctx, location.ID)
-		if err != nil {
-			return fmt.Errorf("查詢供應狀態失敗：%w", err)
-		}
-		availability := make(map[uuid.UUID]dbgen.ItemAvailability, len(rows))
-		for _, r := range rows {
-			availability[r.MenuItemID] = r.Availability
-		}
 		res = apigen.GetShopMenu200JSONResponse{
 			BrandName: brand.Name, LocationName: location.Name,
-			Categories: []apigen.MenuCategory{}, SoldOutItemIds: []uuid.UUID{},
-		}
-		for _, c := range menu.Categories {
-			visible := []apigen.MenuItem{}
-			for _, item := range c.Items {
-				switch availability[item.Id] {
-				case dbgen.ItemAvailabilityHidden:
-					continue
-				case dbgen.ItemAvailabilitySoldOut:
-					res.SoldOutItemIds = append(res.SoldOutItemIds, item.Id)
-				}
-				visible = append(visible, item)
-			}
-			if len(visible) > 0 {
-				res.Categories = append(res.Categories, apigen.MenuCategory{Id: c.Id, Name: c.Name, Items: visible})
-			}
+			Categories: menu.Categories, SoldOutItemIds: menu.SoldOutItemIDs,
 		}
 		return nil
 	})

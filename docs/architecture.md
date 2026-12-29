@@ -588,13 +588,18 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 |---|---|---|
 | 送出表單之後（`save`、`change`） | 所有修改 | 立刻 |
 | 伺服器通知（SSE，4.5） | 門市裝置與後台的門市畫面 | 通常一秒左右 |
-| 定時重新讀取（[`RefreshEvery`](../apps/web/src/components/refresh-every.tsx)） | 顧客點餐頁 15 秒、付款結果不明時 5 秒；後台等待訂閱結果時 3 秒、當天的訂位 60 秒 | 最慢等一輪 |
+| 定時查詢，有變動才重新讀取（[`RefreshEvery`](../apps/web/src/components/refresh-every.tsx) 加上 `unless`） | 顧客點餐頁，每 15 秒 | 最慢等一輪 |
+| 定時重新讀取（`RefreshEvery`） | 付款結果不明時 5 秒；後台等待訂閱結果時 3 秒、當天的訂位 60 秒 | 最慢等一輪 |
 
 **為什麼顧客的點餐頁不用 SSE**：通知以門市為單位，一桌點餐會讓全店的手機一起重新讀取。門市裝置只有幾台，沒有這個問題。
 
 **為什麼不用 WebSocket**：只需要伺服器通知瀏覽器，修改走一般的請求就好。SSE 是普通的 HTTP，斷線時瀏覽器還會自己重連。
 
-**代價**：定時重新讀取不管內容有沒有變，都會讓伺服器重新產生整頁，門市多的時候會最先成為瓶頸（7.4）。打算改成先比對內容、有變才重新讀取，見 [issue 112](https://github.com/Alanwei0502/Point-Pro/issues/112)。
+**點餐頁怎麼知道有沒有變**：手機查詢 `/o/{token}/version`，和頁面上的版本不同才重新讀取。產生整頁很花 CPU，全滿時又有大量手機開著，所以只有這一頁這樣做。
+
+- **版本由內容算出**：[`LookupVisit`](../apps/api/internal/visit/handler.go) 把這一桌的訂單、桌號、付款狀態和門市菜單一起算成雜湊。如果改用「每次修改就加一」，點餐、上菜、改價等每個地方都要記得加，漏一個就看不到變動。
+- **版本跟著頁面一起產生**，不是由手機第一次查詢決定，才不會漏掉這之間的變動。
+- **版本包含網站的建置編號**（[`page-version.ts`](../apps/web/src/lib/page-version.ts)），部署後開著的頁面才會換成新的程式；舊程式送出的表單，新的伺服器不認得。
 
 ### 5.7 斷線時怎麼辦
 
@@ -602,7 +607,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 
 - **送出表單**：[`replyOf`](../apps/web/src/lib/reply.ts) 把沒有回應轉成表單的錯誤訊息，填到一半的內容才不會被錯誤頁蓋掉。
 - **再送一次**：帶同一個識別碼，API 才認得出是重送（4.4）。訂位表單用 [`RequestId`](../apps/web/src/lib/request-id.ts)，只在**不確定有沒有成功**時沿用，收到明確的結果就換新的。點餐的識別碼跟著購物車（[`cart.ts`](../apps/web/src/lib/cart.ts)），內容改變才換。
-- **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
+- **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到；點餐頁查詢版本時就知道了，不另外確認。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
 
 ---
@@ -755,9 +760,9 @@ stateDiagram-v2
 
 壓力測試模擬每家門市 20 桌全滿、每桌兩支手機，主機限制成和正式環境相同的大小。完整的數字與限制見 [load-test.md](./load-test.md)，重點是：
 
-- 在 GitHub 的測試機器上，每次都撐得住 **10 家全滿**，20 家大多已經太慢。**正式主機還沒有測過**，而且 CPU 較舊。
-- **最先到頂的是 Next.js**，不是資料庫。它只有一個程序，主要用一個核心產生畫面；20 家時 API 與資料庫各用不到四分之一個核心。
-- 約 85% 的頁面請求來自顧客手機每 15 秒的重新讀取（5.6）。
+- 在 GitHub 的測試機器上，每次都撐得住 **35 家全滿**。**正式主機還沒有測過**，而且 CPU 較舊。
+- **最先到頂的是 Next.js**，不是資料庫。它只有一個程序，主要用一個核心產生畫面；40 家時 API 與資料庫各用不到半個核心。
+- 原本只撐得住 10～20 家：約 85% 的頁面來自顧客手機每 15 秒的重新讀取，大多數時候內容沒有變。改成有變動才重新讀取（5.6）之後，才增加到 35～40 家。
 
 這也示範了為什麼要先量測再改善：如果憑直覺先去調整 SQL，幫助會很有限。
 
@@ -775,7 +780,6 @@ stateDiagram-v2
 | CloudWatch 告警 | 沒有實際觸發過 |
 | 用真的手機掃 QR code | 沒有測過 |
 | 正式主機的效能 | 沒有測過，目前的數字來自 GitHub 的測試機器（7.4） |
-| 點餐頁的定時更新 | 沒有變動也會重新產生整頁，還沒改善（[issue 112](https://github.com/Alanwei0502/Point-Pro/issues/112)） |
 | 資料庫備份 | **沒有開啟**，刪除保護也關著，因為正式環境目前用完就拆。有真實資料之前要改 [`database.tf`](../infra/prod/database.tf)，該改的值寫在註解裡 |
 | 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
@@ -796,7 +800,7 @@ stateDiagram-v2
 | 5 | 第 4.4 節與 `table_holds` | 在 `book()` 暫時拿掉 `LockLocation`，執行 `reservation` 的測試，說明資料庫的限制怎麼接手、回傳的錯誤又差在哪裡 |
 | 6 | 第 4.7 節 | 執行 `make observe`，點一次餐，在 Jaeger 找出最慢的 SQL |
 | 7 | 第 6.3 節與 `line_pay.go` | 想一想：在三個步驟中的任何一行當機，結果分別是什麼？ |
-| 8 | 第 5.6、7.4 節與 `refresh-every.tsx` | 用 `make preview` 打開點餐頁，在瀏覽器的 Network 面板看每 15 秒送出什麼、收到多大的內容；再想一想，怎麼不重新產生整頁就知道有沒有變 |
+| 8 | 第 5.6、7.4 節與 `refresh-every.tsx` | 用 `make preview` 打開點餐頁，在瀏覽器的 Network 面板看每 15 秒送出什麼；再從後台改價，看多送了什麼、收到多大的內容。想一想，為什麼版本不能由手機第一次查詢決定 |
 | 9 | 第 5.7 節、`cart.ts` 與 `request-id.ts` | 在 Network 面板切成離線後送出訂單，恢復後再送一次，確認只成立一張；想一想，為什麼購物車的內容一改就要換新的識別碼 |
 | 10 | 第 6.4 節與 `bill.sql` | 結帳、作廢、再結帳，用 `psql` 看 `bills` 多了幾筆、`paid_at` 與 `sold_at` 差在哪裡 |
 | 11 | 第 2 節與 `infra/prod/network.tf` | 對照圖找出每個資源，說明為什麼 RDS 從網際網路連不到 |
