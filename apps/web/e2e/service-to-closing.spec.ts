@@ -44,9 +44,11 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
   });
 
   await test.step("When 店裡的網路斷線又恢復，Then 訂單只成立一張，待出餐自己更新", async () => {
+    // 廚房的平板打開頁面後，即時更新一直連不上，直到訂單成立。
+    const live = /\/pos\/live$/;
+    await page.route(live, (route) => route.abort());
     await page.goto("/pos/orders");
     await expect(page.getByText("目前沒有要出的餐點")).toBeVisible();
-    await page.context().setOffline(true);
 
     const submit = guest.getByRole("button", { name: /送出訂單/ });
     await guest.context().setOffline(true);
@@ -56,8 +58,8 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await submit.click();
     await expect(guest.getByRole("status").filter({ hasText: "訂單已送出" })).toBeVisible();
 
-    await page.context().setOffline(false);
-    await expect(page.getByRole("button", { name: "牛肉麵 上菜" })).toHaveCount(1, { timeout: 30_000 });
+    await page.unroute(live);
+    await expect(page.getByRole("button", { name: "牛肉麵 上菜" })).toBeVisible();
     await page.goto(visit);
   });
 

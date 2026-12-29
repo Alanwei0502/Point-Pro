@@ -78,7 +78,7 @@
 | 廚房上菜的同時，外場取消 | 只有一邊成功 | `TestServing` |
 | 已經上的餐點要取消 | 不能；要先退回 | `TestOrderProgress`、`TestServing` |
 | 餐點還沒上完客人就走了 | 離席前提醒；離席後不再出餐 | `TestKitchenStopsWhenGuestsLeave`、E2E `service-to-closing` |
-| 廚房的平板斷線一陣子 | 重新連上後自己更新 | E2E `service-to-closing` |
+| 廚房的平板斷線，或剛打開畫面就有新訂單 | 連上後自己更新，不會漏單 | E2E `service-to-closing` |
 | 外帶先付款、後取餐，或相反 | 付清而且給完餐才離開清單 | `TestTakeout`、`TestCheckoutTakeout`（`bill`） |
 | 外帶的客人沒來拿 | 全部取消後離開清單，不用付錢 | `TestTakeout` |
 
