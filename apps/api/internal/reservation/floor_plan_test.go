@@ -2,6 +2,7 @@ package reservation_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -176,6 +177,26 @@ func TestRemoveTableInUse(t *testing.T) {
 	refused("超時還沒離席")
 	if len(f.tables(t, amy, "sushi-go")) != 2 {
 		t.Error("桌子不應該被移除")
+	}
+}
+
+// 併桌依座位圖上的距離，不是桌號：A3 在第一排最右邊，A4 在第二排最左邊。
+func TestCombineNearestTables(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	a1, a5 := f.table(t, "A1"), uuid.New()
+	apitest.Want[any](t, f.API, http.StatusNoContent, savePlan(amy, "sushi-go", nil, nil,
+		at(a1, "A1", 0, 0, 2), at(f.table(t, "A2"), "A2", 3, 0, 2), at(uuid.New(), "A3", 6, 0, 2),
+		at(uuid.New(), "A4", 0, 5, 2), at(a5, "A5", 3, 5, 2),
+	))
+	evening := tomorrow(t, 18, 0)
+	f.create(t, input(evening, 8, a1, a5)) // 剩下 A2、A3、A4
+
+	id := f.create(t, input(evening, 8))
+	for _, r := range f.list(t, evening) {
+		if r.Id == id && !slices.Equal(r.Tables, []string{"A2", "A3"}) {
+			t.Errorf("應該併同一排的 A2、A3，實際 %v", r.Tables)
+		}
 	}
 }
 

@@ -13,7 +13,7 @@
 |---|---|---|
 | 兩位顧客同時訂最後一張桌子 | 只有一位成功，另一位看到客滿 | `TestLastTableGoesToOneGuest`、`TestBookingTogether`、E2E `guest-booking` |
 | 小組客人訂位 | 分配坐得下的最小桌位，不浪費大桌 | `TestAssign`、`TestGuestReservation` |
-| 人數超過任何一張桌子 | 自動併桌 | `TestAssign`、`TestGuestReservation` |
+| 人數超過任何一張桌子 | 自動併桌，選座位圖上靠得最近的桌子，不看桌號 | `TestAssign`、`TestAssignNearestTables`、`TestCombineNearestTables`、`TestGuestReservation` |
 | 訂位途中時段被別人訂走 | 顯示客滿，時段變成不能選 | E2E `guest-booking` |
 | 送出訂位時斷線，不知道有沒有成功就再送一次 | 得到同一筆，不會多佔一張桌子或多寄一封信；店員代訂也一樣 | `TestGuestResends`、`TestStaffResends`、`TestSentTwiceTogether`、`src/lib/request-id.test.ts`、E2E `guest-booking` |
 | 重送之前改了時間或人數 | 不會多一筆，也不會偷偷改掉原本的，說明第一次已經成立 | `TestGuestResends`、`TestStaffResends` |
