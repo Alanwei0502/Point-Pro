@@ -18,18 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     # 手動執行時可以選分支，但只有 main 能發布。
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -46,5 +39,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/out
+
+  # 和 build 分開：剛上傳的檔案要過一下才查得到，放在同一個 job 會太早去找而失敗。
+  # 發布的權限也只給這個 job，安裝套件與建置時拿不到。
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
