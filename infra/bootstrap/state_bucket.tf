@@ -1,5 +1,5 @@
-# Terraform state 用的 S3 bucket。bootstrap/ 自己與之後的 prod/ 都把 state 存在這裡，
-# 用不同的 key 區分（bootstrap/terraform.tfstate、prod/terraform.tfstate）。
+# Terraform state 用的 S3 bucket。每個目錄都把 state 存在這裡，
+# 用不同的 key 區分（例如 bootstrap/terraform.tfstate、envs/qa/app/terraform.tfstate）。
 
 resource "aws_s3_bucket" "tfstate" {
   # bucket 名稱全球唯一，加上帳號 ID 避免和別人撞名。

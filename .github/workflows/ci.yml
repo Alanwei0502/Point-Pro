@@ -5,7 +5,7 @@
 #   codegen ──┤
 #   infra ────┤
 #   e2e ──────┼──► ci-ok（main 的必要檢查只要求這一個）
-#   image ────┘    （api、web 兩個 Docker image）
+#   image ────┘    （api、web、seed 三個 Docker image）
 #
 # 想在本機先跑一遍：make lint test check-gen
 name: CI
@@ -110,7 +110,7 @@ jobs:
       - run: make check-gen
 
   infra:
-    name: infra (fmt, validate)
+    name: infra (fmt, validate, test)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -121,7 +121,7 @@ jobs:
           terraform_version: 1.17.3
           terraform_wrapper: false
 
-      # 只檢查格式與語法，不連 AWS：-backend=false 不會讀遠端 state，也不需要憑證。
+      # 檢查格式與語法，並測試兩個環境互相隔離。不連 AWS：-backend=false 不會讀遠端 state，也不需要憑證。
       # 真正的 plan / apply 目前由人在 AWS CloudShell 執行（見 infra/bootstrap/README.md）。
       - run: make lint-infra
 
@@ -165,7 +165,7 @@ jobs:
           retention-days: 7
 
   image:
-    name: image (${{ matrix.app }})
+    name: image (${{ matrix.image }})
     # 正式環境是 EC2 t4g（arm64），直接在 arm64 的 runner 上建，
     # 不用 QEMU 模擬，Next.js 的 build 才不會慢好幾倍。
     runs-on: ubuntu-24.04-arm
@@ -173,7 +173,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [api, web]
+        include:
+          - { image: api, app: api, target: api }
+          - { image: web, app: web, target: "" }
+          - { image: seed, app: api, target: seed } # 建立示範資料的程式，只在 QA 使用
     steps:
       - uses: actions/checkout@v7
 
@@ -184,10 +187,11 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: apps/${{ matrix.app }}
+          target: ${{ matrix.target }}
           platforms: linux/arm64
           push: false
-          cache-from: type=gha,scope=image-${{ matrix.app }}
-          cache-to: type=gha,mode=max,scope=image-${{ matrix.app }}
+          cache-from: type=gha,scope=image-${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=image-${{ matrix.image }}
 
   # 彙整所有 job 的結果。main 的必要檢查只設這一個：
   # 之後新增或改名 job，只要加進 needs，不用回頭改 GitHub 的設定。

@@ -6,13 +6,13 @@
 |---|---|
 | `state_bucket.tf` | Terraform state 用的 S3 bucket `point-pro-tfstate-662904412248`：版本控制、SSE-S3 加密、擋掉公開存取、只接受 HTTPS、舊版本 90 天後刪除 |
 | `budgets.tf` | 每月預算 `point-pro-monthly`：實際花費超過 US$10、20、30 時各寄一封信 |
-| `github_oidc.tf` | GitHub Actions 的 OIDC provider，以及部署用的 IAM role `point-pro-github-actions-deploy`（只信任這個 repo 的 `main`，目前沒有附加任何權限） |
+| `github_oidc.tf` | GitHub Actions 的 OIDC provider，以及三個 IAM role `point-pro-github-actions-{build,deploy-qa,deploy-prod}`（只信任這個 repo 的 `main`；後兩個還要使用同名的 GitHub Environment） |
 | `backend.tf` | bootstrap 自己的 state 也放在上面那個 bucket（key：`bootstrap/terraform.tfstate`） |
 
 帳號：`662904412248`（別名 `aws-alan-huang-v1`）。region：`ap-east-2`（台北）。
 `versions.tf` 與 `backend.tf` 都設了 `allowed_account_ids`，對其他帳號執行會直接報錯。
 
-> **現況**：這些資源已經在 2026-12-24 建好，state 也在 S3 裡。平常要改設定，看「[二、開啟 CloudShell](#二開啟-cloudshell)」與
+> **現況**：這些資源已經在 2026-12-24 建好，state 也在 S3 裡；GitHub Actions 的 role 之後改成三個，要再 apply 一次。平常要改設定，看「[二、開啟 CloudShell](#二開啟-cloudshell)」與
 > 「[三、修改設定](#三修改設定)」就好；「[附錄](#附錄第一次建立的步驟)」只有在全新的 AWS 帳號重建時才用得到。
 
 ## 一、只能在 AWS Console 手動做的事
@@ -66,7 +66,7 @@ CloudShell 的檔案放哪裡有差別：
 | 位置 | 保留多久 | 放什麼 |
 |---|---|---|
 | `~`（1 GB） | 會保留；連續 120 天沒使用會被清除 | 程式碼、`terraform.tfvars` |
-| `/tmp` | 工作階段結束就清空 | Terraform 執行檔、provider（`TF_PLUGIN_CACHE_DIR`，三個 Terraform 目錄共用一份） |
+| `/tmp` | 工作階段結束就清空 | Terraform 執行檔、provider（`TF_PLUGIN_CACHE_DIR`，所有 Terraform 目錄共用一份） |
 
 閒置約 20–30 分鐘工作階段就會中斷，所以 `apply` 執行時不要離開。
 
@@ -89,7 +89,7 @@ terraform apply /tmp/boot.tfplan        # 只套用剛才看過的那份 plan
 ## 四、驗證 GitHub Actions 的 OIDC
 
 到 GitHub 的 Actions 分頁 → **AWS OIDC check** → Run workflow（分支選 `main`，其他分支會被 AWS 拒絕）。
-成功時 `aws sts get-caller-identity` 會印出 `assumed-role/point-pro-github-actions-deploy/...`。
+成功時 `aws sts get-caller-identity` 會印出 `assumed-role/point-pro-github-actions-build/...`。
 
 ## 附錄：第一次建立的步驟
 

@@ -1,11 +1,14 @@
-# 部署到正式環境：main 的 CI 通過之後自動執行。
+# 部署：main 的 CI 通過之後自動執行。
 #
-#   server ──► image（api、web）──► deploy ──► 對外檢查
+#   servers ──► image（api、web、seed）──► QA ──► 等待核准 ──► prod
 #
-# 沒有設定 repository variable DOMAIN（正式環境的網域）時完全不執行。
-# 正式環境平常是拆掉的，找不到執行中的主機就略過，不算失敗（ADR-0007）。
+# 映像檔只建置一次：在 QA 測過的和 prod 上線的是同一份。
 #
-# 手動執行：Actions → Deploy → Run workflow。剛建好正式環境時用它做第一次部署；
+# 沒有設定 repository variable DOMAIN（在 Route 53 註冊的網域）時完全不執行。
+# 找不到執行中的主機就略過那個環境，不算失敗（ADR-0007）：QA 沒開時會直接等待 prod 的核准，
+# prod 還沒建立時只部署 QA。QA 部署失敗時不會輪到 prod。
+#
+# 手動執行：Actions → Deploy → Run workflow。剛建好環境時用它做第一次部署；
 # 填入較舊的 commit 可以退回那個版本（資料庫不會跟著退回）。
 name: Deploy
 
@@ -23,20 +26,15 @@ permissions:
   contents: read
   id-token: write # 用 OIDC 取得 AWS 的臨時憑證
 
-# 一次只部署一個版本，而且不能中斷進行到一半的部署。
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 env:
   AWS_REGION: ap-east-2
-  ROLE: arn:aws:iam::662904412248:role/point-pro-github-actions-deploy
+  BUILD_ROLE: arn:aws:iam::662904412248:role/point-pro-github-actions-build
   REGISTRY: 662904412248.dkr.ecr.ap-east-2.amazonaws.com
   COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
-  server:
-    name: find server
+  servers:
+    name: find servers
     # event == 'push' 很重要：別人的 fork 也可以有叫 main 的分支，它的 PR 不能觸發部署。
     if: >-
       vars.DOMAIN != '' && (github.event_name == 'workflow_dispatch' ||
@@ -44,33 +42,39 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      instance_id: ${{ steps.find.outputs.instance_id }}
+      qa: ${{ steps.find.outputs.qa }}
+      prod: ${{ steps.find.outputs.prod }}
     steps:
       - name: 檢查 commit 的格式
         run: '[[ $COMMIT =~ ^[0-9a-f]{40}$ ]]'
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.ROLE }}
+          role-to-assume: ${{ env.BUILD_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
       - id: find
         run: |
-          id=$(aws ec2 describe-instances \
-            --filters Name=tag:Name,Values=point-pro-prod-app Name=instance-state-name,Values=running \
-            --query 'Reservations[].Instances[].InstanceId' --output text)
-          echo "instance_id=$id" >> "$GITHUB_OUTPUT"
-          [[ -n $id ]] || echo "::notice::正式環境沒有在執行，略過部署"
+          for environment in qa prod; do
+            id=$(aws ec2 describe-instances \
+              --filters "Name=tag:Name,Values=point-pro-$environment-app" Name=instance-state-name,Values=running \
+              --query 'Reservations[].Instances[].InstanceId' --output text)
+            echo "$environment=$id" >> "$GITHUB_OUTPUT"
+            [[ -n $id ]] || echo "::notice::$environment 沒有在執行，略過"
+          done
 
   image:
-    name: image (${{ matrix.app }})
-    needs: server
-    if: needs.server.outputs.instance_id != ''
-    runs-on: ubuntu-24.04-arm # 和正式環境的 EC2 一樣是 arm64
+    name: image (${{ matrix.image }})
+    needs: servers
+    if: needs.servers.outputs.qa != '' || needs.servers.outputs.prod != ''
+    runs-on: ubuntu-24.04-arm # 和 EC2 一樣是 arm64
     timeout-minutes: 20
     strategy:
       matrix:
-        app: [api, web]
+        include:
+          - { image: api, app: api, target: api }
+          - { image: web, app: web, target: "" }
+          - { image: seed, app: api, target: seed } # 建立示範資料的程式，只在 QA 使用
     steps:
       - uses: actions/checkout@v7
         with:
@@ -78,15 +82,15 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.ROLE }}
+          role-to-assume: ${{ env.BUILD_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
       # 標籤不能覆蓋，所以重新執行或退回舊版本時，已經有的映像檔就直接使用。
       - id: existing
         env:
-          APP: ${{ matrix.app }}
+          IMAGE: ${{ matrix.image }}
         run: |
-          if aws ecr describe-images --repository-name "point-pro/$APP" --image-ids "imageTag=$COMMIT" > /dev/null 2>&1; then
+          if aws ecr describe-images --repository-name "point-pro/$IMAGE" --image-ids "imageTag=$COMMIT" > /dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -100,38 +104,74 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: apps/${{ matrix.app }}
+          target: ${{ matrix.target }}
           platforms: linux/arm64
           push: true
           provenance: false # 只推映像檔本身，ECR 的保留規則才會算對數量
-          tags: ${{ env.REGISTRY }}/point-pro/${{ matrix.app }}:${{ env.COMMIT }}
+          tags: ${{ env.REGISTRY }}/point-pro/${{ matrix.image }}:${{ env.COMMIT }}
           build-args: VERSION=${{ env.COMMIT }}
-          cache-from: type=gha,scope=image-${{ matrix.app }}
+          cache-from: type=gha,scope=image-${{ matrix.image }}
 
-  deploy:
-    name: deploy
-    needs: [server, image]
+  qa:
+    name: deploy to QA
+    needs: [servers, image]
+    if: needs.servers.outputs.qa != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment:
+      name: qa
+      url: https://qa.${{ vars.DOMAIN }}
+    # 一次只部署一個版本，而且不能中斷進行到一半的部署。
+    concurrency: { group: deploy-qa, cancel-in-progress: false }
     steps:
       # 部署腳本用目前的版本，不用要部署的版本：退回舊版本時也用最新的腳本。
       - uses: actions/checkout@v7
-
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: ./.github/actions/deploy
         with:
-          role-to-assume: ${{ env.ROLE }}
-          aws-region: ${{ env.AWS_REGION }}
+          environment: qa
+          instance-id: ${{ needs.servers.outputs.qa }}
+          domain: qa.${{ vars.DOMAIN }}
+          commit: ${{ env.COMMIT }}
 
-      - name: 更新主機
-        env:
-          INSTANCE_ID: ${{ needs.server.outputs.instance_id }}
-        run: infra/prod/deploy.sh "$INSTANCE_ID" "$REGISTRY" "$COMMIT"
-
-      # 從外面經過 DNS 與 CloudFront 檢查一次，確認顧客真的連得到。
-      - name: 對外檢查
-        env:
-          DOMAIN: ${{ vars.DOMAIN }}
+  # 核准的規則設定在 GitHub，不在這個檔案。Environment 不存在時 GitHub 會自動建立一個沒有規則的，
+  # 等於不用核准就上線，所以先確認規則真的存在。
+  approval:
+    name: check prod approval rule
+    needs: servers
+    if: needs.servers.outputs.prod != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # 讀取 Environment 的設定
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for url in "https://$DOMAIN/" "https://app.$DOMAIN/api/readyz"; do
-            echo "→ $url"
-            curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 5 --retry-all-errors "$url"
-          done
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/prod" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          if [[ ! $reviewers =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::GitHub Environment「prod」沒有設定 Required reviewers，不部署（步驟見 infra/README.md）"
+            exit 1
+          fi
+
+  prod:
+    name: deploy to prod
+    needs: [servers, image, qa, approval]
+    # QA 沒有在執行時 qa 是 skipped，可以繼續；失敗或取消就停下來。
+    if: >-
+      !cancelled() && needs.image.result == 'success' && needs.approval.result == 'success' &&
+      (needs.qa.result == 'success' || needs.qa.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: prod
+      url: https://${{ vars.DOMAIN }}
+    concurrency: { group: deploy-prod, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/deploy
+        with:
+          environment: prod
+          instance-id: ${{ needs.servers.outputs.prod }}
+          domain: ${{ vars.DOMAIN }}
+          commit: ${{ env.COMMIT }}

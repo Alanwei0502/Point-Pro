@@ -54,3 +54,21 @@ Point Pro 用到的服務（EC2、RDS、Cognito、SES、ECR、Systems Manager、
 - **網站的 distribution 在 `prod/`**，跟著主機一起建立與拆除。
 - **環境變數由擁有資源的那一層寫進 SSM**，主機部署時讀取整個路徑。密碼用 write-only 參數寫入，不會留在 Terraform state；例外是 Cognito 的 client secret，它本來就是 state 裡的屬性。
 - **沒有設定網域就不部署**：GitHub 變數 `DOMAIN` 是整個部署流程的開關。
+
+## 2026-12 修訂：QA 與 prod 兩個環境
+
+取代開頭「環境只有本機與正式兩個」，以及前面修訂中「正式環境用完就拆」與目錄的分法。
+
+有些問題只有在 AWS 上才會出現（VPC origin、Cognito、SES、IAM 權限），第一次遇到時不應該是在顧客使用的環境。所以多一個 **QA**：架構和 prod 相同，測試時建立、用完就拆，每小時約 US$0.05。**prod 等到有餐廳使用時才建立，建立後常駐**，並開啟備份與刪除保護。
+
+- **同一份 Terraform 模組**（`infra/modules/`），`infra/envs/{qa,prod}/` 只寫兩邊的差異。每個環境分成常駐與按小時計費兩層，各有自己的 state。
+- **只共用 ECR 與寄信網域**。Cognito、圖片、資料庫、密鑰與 CloudFront 都各有一套。QA 用 `qa.{網域}` 底下的網址，不會和品牌撞名，因為代稱至少 3 個字。
+- **映像檔只建置一次**：`main` 自動部署到 QA，在 GitHub 核准後，同一個映像檔部署到 prod。環境的差異都是啟動時才讀取的環境變數。
+- **部署權限依環境分開**：GitHub Environment 決定拿到哪一個 IAM role，role 只能對標籤相同的主機執行指令。GitHub 會自動建立不存在的 Environment，而且不需要核准，所以流程會先確認 prod 真的設定了核准的人。
+- **主機只讀得到自己環境的參數**：AWS 內建的 SSM 政策可以讀整個帳號，用明確的 Deny 限制。告警的指標也依環境分開，否則 prod 當掉時會被 QA 的正常紀錄蓋過去。
+
+### 考慮過的替代方案
+
+- **Terraform workspace**：不用多寫目錄，但兩個環境共用同一個目錄，忘記切換就會改到 prod。分開目錄時，操作哪個環境直接寫在路徑裡。
+- **每個環境一個 AWS 帳號**：隔離最徹底，是大型團隊的標準做法。需要 AWS Organizations，會讓帳號離開 Free plan 並失去 credits（見 `infra/bootstrap/README.md`），目前只有一個人操作，先不做。有真實的顧客資料之後重新評估。
+- **每個 PR 一個環境**：建立 RDS 與 CloudFront 要好幾分鐘，本機與 CI 的 E2E 已經涵蓋大部分情境。

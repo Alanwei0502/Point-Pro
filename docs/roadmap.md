@@ -53,11 +53,12 @@
 - AWS：帳號安全設定、Budgets 警示、Terraform state（S3）、GitHub Actions OIDC role
 - Terraform：VPC、EC2（只用 SSM、不開 SSH）、RDS、ECR、Route 53、ACM 萬用憑證、CloudFront
 - CD：推 ECR → 透過 SSM 部署 → 跑 migration → 正式環境 `/healthz` smoke test；正式環境沒有在執行時略過部署
-- `make infra-up` / `make infra-down`：一行建立或拆掉按小時計費的正式環境
+- `make infra-up` / `make infra-down`：一行建立或拆掉按小時計費的 QA
+- QA 與 prod 兩個環境：同一份 Terraform 模組，`main` 自動部署到 QA，核准後同一個映像檔部署到 prod
 
 **目前狀態**（2026-12）：程式、Terraform 與部署流程都寫好了，正式環境的 compose 也在本機用全新的資料庫跑過。**還沒有在 AWS 上套用**，要先買網域（步驟見 [`infra/README.md`](../infra/README.md#第一次上線)）。
 
-**完成的定義**：正式環境建立後，push 到 `main` 時 `https://app.pointpro.xxx` 自動更新，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
+**完成的定義**：QA 建立後，push 到 `main` 時 `https://app.qa.pointpro.xxx` 自動更新，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
 
 ## 切片 1：註冊、品牌與門市、成員
 
@@ -252,7 +253,7 @@
 
 - **程式只輸出 OpenTelemetry 標準格式**，要送到哪裡由環境變數決定；沒有設定就不送，但 log 仍然有 `trace_id`。
 - **本機用 `make observe` 啟動 Jaeger 與 Prometheus**，平常不啟動。告警規則在 `infra/local/prometheus/alerts.yml`：錯誤率、延遲、卡住的 LINE Pay 付款。
-- **正式環境用 CloudWatch**：主機的 Docker 把 log 送過去，記下多筆錯誤、健康檢查 5 分鐘沒有成功，或主機故障時由 SNS 寄信（`infra/prod/monitoring.tf`）。trace 與指標先不送，一台主機不值得再跑收集器。
+- **正式環境用 CloudWatch**：主機的 Docker 把 log 送過去，記下多筆錯誤、健康檢查 5 分鐘沒有成功，或主機故障時由 SNS 寄信（`infra/modules/app/monitoring.tf`）。trace 與指標先不送，一台主機不值得再跑收集器。
 - **只追蹤 API，不追蹤 Next.js**：顧客頁的網址（`/o/{token}`、`/pay/{token}`）本身就是憑證，自動追蹤會把它寫進 trace。API 的 token 都放在 body，路徑可以安全記錄。
 - **不記錄查詢參數**，裡面有顧客的姓名與電話。健康檢查與即時更新的長連線也不記錄。
 

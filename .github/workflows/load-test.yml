@@ -47,7 +47,7 @@ jobs:
           export HOST_UID=$(id -u) HOST_GID=$(id -g)
           docker compose build api idp web
           docker compose up --detach --wait db idp mail
-          # 和部署時一樣先跑 migration（infra/prod/app/up.sh）。
+          # 和部署時一樣先跑 migration（infra/deploy/host/up.sh）。
           docker compose run --rm --no-deps --entrypoint /migrate api up
           docker compose up --detach --no-deps api web caddy
           # 正式的 API 映像檔沒有健康檢查，直接從網站確認。

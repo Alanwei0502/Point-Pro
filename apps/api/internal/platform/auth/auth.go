@@ -27,7 +27,7 @@ type Identity struct {
 	Groups []string
 }
 
-// PlatformAdmins 是平台管理者的 Cognito 群組（infra/persistent/cognito.tf）。
+// PlatformAdmins 是平台管理者的 Cognito 群組（infra/modules/persistent/cognito.tf）。
 const PlatformAdmins = "platform-admin"
 
 // InGroup 回報這個人是否在某個 Cognito 群組。

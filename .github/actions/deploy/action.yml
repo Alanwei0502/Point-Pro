@@ -1,0 +1,44 @@
+# 把一個版本部署到一個環境，並從外面檢查。由 .github/workflows/deploy.yml 的 QA 與 prod 共用。
+# 要先 checkout，而且 job 要使用同名的 GitHub Environment，才拿得到那個環境的權限。
+name: Deploy
+description: 部署到一個環境並檢查
+inputs:
+  environment:
+    description: qa 或 prod
+    required: true
+  instance-id:
+    description: 那個環境的主機
+    required: true
+  domain:
+    description: 那個環境的主網域
+    required: true
+  commit:
+    description: 要部署的 commit，映像檔用它當標籤
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: arn:aws:iam::662904412248:role/point-pro-github-actions-deploy-${{ inputs.environment }}
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: 更新主機
+      shell: bash
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        INSTANCE_ID: ${{ inputs.instance-id }}
+        COMMIT: ${{ inputs.commit }}
+      run: infra/deploy/deploy.sh "$ENVIRONMENT" "$INSTANCE_ID" "$REGISTRY" "$COMMIT"
+
+    # 從外面經過 DNS 與 CloudFront 檢查一次，確認顧客真的連得到。
+    - name: 對外檢查
+      shell: bash
+      env:
+        DOMAIN: ${{ inputs.domain }}
+      run: |
+        for url in "https://$DOMAIN/" "https://app.$DOMAIN/api/readyz"; do
+          echo "→ $url"
+          curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 5 --retry-all-errors "$url"
+        done
