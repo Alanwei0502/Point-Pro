@@ -53,7 +53,7 @@ func main() {
 func run(ctx context.Context) error {
 	site := flag.String("site", "localhost:80", "網站的位址，所有子網域都連到這裡")
 	idp := flag.String("idp", "http://localhost:8090", "本機登入服務的網址")
-	stageList := flag.String("stages", "5,10,20,30,40,60,80", "每一階段的門市數量")
+	stageList := flag.String("stages", "5,10,20,25,30,35,40,50", "每一階段的門市數量")
 	duration := flag.Duration("duration", time.Minute, "每一階段量測多久")
 	flag.Parse()
 
