@@ -1,0 +1,38 @@
+# 作品展示頁：把 showcase/ 原封不動發布到 GitHub Pages，和 AWS 的部署無關。
+name: Showcase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - showcase/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # 手動執行時可以選分支，但只有 main 能發布。
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: showcase
+      - id: deployment
+        uses: actions/deploy-pages@v5
