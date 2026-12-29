@@ -179,6 +179,9 @@ func (l *location) versionOn(page string) string {
 		return ""
 	}
 	found := pageVersion.FindStringSubmatch(page)
+	if found == nil && strings.Contains(page, `"children":"用餐已結束"`) {
+		return "" // 讀取時剛好離席，頁面不再更新。下一輪會換成新客人的頁面
+	}
 	if found == nil {
 		l.c.stats.fail(kindGuestPage, "頁面上沒有版本")
 		return ""
