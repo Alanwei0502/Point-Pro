@@ -16,14 +16,14 @@ import {
 // 從出餐到打烊對帳：售完、上菜、刷卡、離席，最後發現付款方式記錯。
 test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({ page, browser }) => {
   const manager = { employeeNumber: "1", pin: "274913" };
-  const orderUrl = await test.step("Given 客人已經入座", async () => {
+  const { brand, orderUrl } = await test.step("Given 客人已經入座", async () => {
     const brand = await createBrand(page, "e2e-close");
     await addItem(page, brand, "牛肉麵", "180");
     await addTable(page, brand);
     await setUpCounter(page, brand);
     await dialog(page, "設定員工編號與 PIN", manager);
     await clockIn(page);
-    return seatAtA1(page);
+    return { brand, orderUrl: await seatAtA1(page) };
   });
   const visit = page.url();
   const guest = await (await browser.newContext({ locale: "zh-TW" })).newPage();
@@ -41,6 +41,18 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await expect(availability).toHaveAttribute("aria-busy", "false");
     await guest.reload();
     await addToCart(guest, "牛肉麵");
+  });
+
+  await test.step("When 店家改價，Then 顧客不用重新整理，就看到新的金額與原本的價格", async () => {
+    await page.goto(`/${brand}/menu`);
+    await page.getByRole("link", { name: "牛肉麵" }).click();
+    await fill(page.locator("main:visible"), { price: "200" });
+    await page.getByRole("button", { name: "儲存" }).click();
+
+    const cart = guest.getByRole("region", { name: "購物車" });
+    await expect(cart.getByRole("button", { name: /送出訂單.*200/ })).toBeVisible({ timeout: 30_000 });
+    await expect(cart.getByText("有餐點剛剛改了價格")).toBeVisible();
+    await expect(cart.getByText(/原本一份.*180/)).toBeVisible();
   });
 
   await test.step("When 店裡的網路斷線又恢復，Then 訂單只成立一張，待出餐自己更新", async () => {
@@ -66,7 +78,7 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
   await test.step("When 還沒上菜就要讓客人離席，Then 提醒還有幾份沒上", async () => {
     await page.getByRole("button", { name: "結帳", exact: true }).click();
     await page.getByText("信用卡", { exact: true }).click();
-    await page.getByRole("button", { name: /確認收到.*180/ }).click();
+    await page.getByRole("button", { name: /確認收到.*200/ }).click();
     await page.getByRole("button", { name: "離席", exact: true }).click();
     await expect(page.getByText("還有 1 份沒上")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -89,8 +101,8 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
 
   await test.step("When 打烊時店長核准作廢刷卡的帳單，Then 不計入實收", async () => {
     await page.goto("/pos/bills");
-    await expect(page.getByText("實收 $180")).toBeVisible();
-    await expect(page.getByText("信用卡 $180")).toBeVisible();
+    await expect(page.getByText("實收 $200")).toBeVisible();
+    await expect(page.getByText("信用卡 $200")).toBeVisible();
     const voidBill = page.getByRole("button", { name: /^作廢/ });
     await hydrated(voidBill);
     await voidBill.click();
@@ -105,10 +117,10 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await page.getByRole("link", { name: "A1" }).click();
     await expect(page.getByText("已離席")).toBeVisible();
     await page.getByRole("button", { name: "結帳", exact: true }).click();
-    await page.getByRole("button", { name: /確認收到.*180/ }).click();
+    await page.getByRole("button", { name: /確認收到.*200/ }).click();
     await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
     await page.goto("/pos/bills");
-    await expect(page.getByText("實收 $180")).toBeVisible();
-    await expect(page.getByText("現金 $180")).toBeVisible();
+    await expect(page.getByText("實收 $200")).toBeVisible();
+    await expect(page.getByText("現金 $200")).toBeVisible();
   });
 });

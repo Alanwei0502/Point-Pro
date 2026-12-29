@@ -4,9 +4,9 @@ type Schemas = components["schemas"];
 export type MenuItem = Schemas["MenuItem"];
 type Group = Schemas["MenuOptionGroup"];
 
-// 購物車的一行。只記 ID 不記價格：金額一律由最新的菜單算出來，
-// 菜單改價之後，畫面上的總額會跟著更新。
-export type CartLine = { itemId: string; optionIds: string[]; quantity: number; note: string };
+// 購物車的一行。金額一律由最新的菜單算出來，菜單改價之後，畫面上的總額會跟著更新。
+// unitPrice 是加入時看到的單價，只用來提示價格變了；以前存下來的購物車沒有。
+export type CartLine = { itemId: string; optionIds: string[]; quantity: number; note: string; unitPrice?: number };
 
 export const MAX_QUANTITY = 99;
 
@@ -60,7 +60,7 @@ export function unitPrice(item: MenuItem, optionIds: string[]): number {
     .reduce((sum, o) => sum + o.priceDelta, item.price);
 }
 
-// 加入購物車。內容完全相同的合併成一行。
+// 加入購物車。內容完全相同的合併成一行，單價用最後一次看到的。
 export function addLine(lines: CartLine[], line: CartLine): CartLine[] {
   const key = (l: CartLine) => JSON.stringify([l.itemId, [...l.optionIds].sort(), l.note]);
   const index = lines.findIndex((l) => key(l) === key(line));
@@ -68,21 +68,24 @@ export function addLine(lines: CartLine[], line: CartLine): CartLine[] {
     return [...lines, line];
   }
   return lines.map((l, i) =>
-    i === index ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l,
+    i === index ? { ...line, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l,
   );
 }
 
-// 用目前的菜單計算購物車。放進購物車之後才售完、刪除或改了選項的餐點，orderable 是 false。
+// 用目前的菜單計算購物車。放進購物車之後才售完、刪除或改了選項的餐點，orderable 是 false；
+// 只是改了價格的仍然可以點，previousPrice 是加入時的單價。
 export function priceCart(lines: CartLine[], items: Map<string, MenuItem>, soldOut: Set<string>) {
   const priced = lines.map((line) => {
     const item = items.get(line.itemId);
     const orderable = item !== undefined && !soldOut.has(item.id) && isComplete(item, line.optionIds);
+    const price = item ? unitPrice(item, line.optionIds) : 0;
     return {
       ...line,
       name: item?.name,
       options: item?.optionGroups.flatMap((g) => chosenIn(g, line.optionIds).map((o) => o.name)) ?? [],
-      subtotal: item ? unitPrice(item, line.optionIds) * line.quantity : 0,
+      subtotal: price * line.quantity,
       orderable,
+      previousPrice: orderable && line.unitPrice !== price ? line.unitPrice : undefined,
     };
   });
   return {

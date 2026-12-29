@@ -135,6 +135,19 @@ func TestWatchLocation(t *testing.T) {
 		t.Errorf("別家門市不應該收到：%q", e)
 	case <-time.After(300 * time.Millisecond):
 	}
+
+	// 菜單是整個品牌共用的，改價時每一家門市都要知道。
+	settle(here)
+	apitest.Want[any](t, api, http.StatusNoContent, as("PUT", brand+"/menu/items/"+salmon.String(), apigen.MenuItemInput{
+		CategoryId: category, Name: "鮭魚", Price: 70, OptionGroups: []apigen.MenuOptionGroupInput{},
+	}))
+	for name, events := range map[string]<-chan string{"總店": here, "台北店": elsewhere} {
+		select {
+		case <-events:
+		case <-time.After(5 * time.Second):
+			t.Errorf("%s沒有收到改價的通知", name)
+		}
+	}
 }
 
 func settle(events <-chan string) {
@@ -186,6 +199,14 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	ok := func(r apitest.Request) func() {
 		return func() { apitest.Want[any](t, api, http.StatusNoContent, r) }
 	}
+
+	salmonAt := func(price int) apigen.MenuItemInput {
+		return apigen.MenuItemInput{CategoryId: category, Name: "鮭魚", Price: price, OptionGroups: []apigen.MenuOptionGroupInput{}}
+	}
+	var tuna uuid.UUID
+	announced("新增餐點", func() { tuna = create(brand+"/menu/items", salmonAt(70)) })
+	announced("改價", ok(as("PUT", brand+"/menu/items/"+tuna.String(), salmonAt(80))))
+	announced("刪除餐點", ok(as("DELETE", brand+"/menu/items/"+tuna.String(), nil)))
 
 	tomorrow := time.Now().In(time.FixedZone("Asia/Taipei", 8*60*60)).AddDate(0, 0, 1)
 	at := time.Date(tomorrow.Year(), tomorrow.Month(), tomorrow.Day(), 18, 0, 0, 0, tomorrow.Location())

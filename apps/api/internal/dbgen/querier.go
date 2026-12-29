@@ -160,6 +160,7 @@ type Querier interface {
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
 	// 要先用 LockLocation 鎖住門市。
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
+	NotifyBrandChanged(ctx context.Context, brandID uuid.UUID) error
 	// 交易 commit 之後才會送出；同一個交易裡相同的通知只會送一次。
 	NotifyLocationChanged(ctx context.Context, locationID uuid.UUID) error
 	// 依陣列的順序重新編號。

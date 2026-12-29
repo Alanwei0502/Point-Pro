@@ -215,7 +215,7 @@
 
 **開工時的決定**（2026-12）：
 
-- **事件只說「這家門市有變動」，不帶資料**。畫面收到後重新讀取，權限檢查只需要存在一般的 API 裡。
+- **事件只說「這家門市有變動」，不帶資料**。畫面收到後重新讀取，權限檢查只需要存在一般的 API 裡。菜單是整個品牌共用的，修改時通知每一家門市。
 - **用 PostgreSQL 的 `LISTEN` / `NOTIFY` 傳遞**：和資料變動用同一個交易，commit 之後才送出；之後有多個 API 程序時也不用另外架 Redis。
 - **不使用 TanStack Query**：畫面都是 Server Component，用 `router.refresh()` 就能重新讀取，不需要再加一套前端快取。
 - **瀏覽器連到 Next.js，由 Next.js 轉送**：`EventSource` 不能自訂 header，憑證又放在 HttpOnly cookie，所以沿用 BFF 的做法（ADR-0005），不讓瀏覽器直接連 Go。

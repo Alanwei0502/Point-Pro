@@ -8,6 +8,11 @@ export function orderFrom(form: FormData) {
   return {
     requestId: text(form, "requestId"),
     expectedTotal: Number(text(form, "total")),
-    items: JSON.parse(text(form, "items")) as CartLine[],
+    items: (JSON.parse(text(form, "items")) as CartLine[]).map(({ itemId, optionIds, quantity, note }) => ({
+      itemId,
+      optionIds,
+      quantity,
+      note,
+    })),
   };
 }

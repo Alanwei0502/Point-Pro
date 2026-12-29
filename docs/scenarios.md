@@ -65,6 +65,7 @@
 | 送單時 Wi-Fi 斷線 | 購物車還在，恢復後可以再送 | E2E `service-to-closing`、`src/lib/reply.test.ts` |
 | 點餐到一半餐點售完 | 整張訂單都不成立，請顧客修改 | `TestOrderRejected`、E2E `service-to-closing` |
 | 點餐到一半價格或選項改了 | 不會用舊價格成立，要重新確認金額 | `TestGuestOrders`、`TestPrice` |
+| 餐點在購物車裡時店家改價 | 購物車自動更新金額，並標出原本的價格；店員代點的畫面也一樣 | `src/lib/cart.test.ts`、`TestEveryOperationIsAnnounced`、E2E `service-to-closing` |
 | 點完之後菜單改名、改價或刪除 | 訂單保留下單當時的內容 | `TestOrderKeepsWhatWasOrdered` |
 | 必選沒選、選太多 | 不能送出 | `TestPrice`、`src/lib/cart.test.ts` |
 | 惡作劇點一百份 | 份數、備註與行數都有上限 | `TestOrderRejected` |
@@ -168,7 +169,6 @@
 這些情況會發生，目前沒有特別處理：
 
 - **作廢後改天才重新結帳**：新的金額算在重新結帳的那一天。
-- **改價不會通知開著的點餐頁**：送出時才會要求重新確認金額。
 - **遲到的客人想換到剛空出來的桌子**：不能用修改訂位的方式，要直接入座到那張桌子。
 - **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox。
 - **大量同時使用**：沒有做壓力測試。

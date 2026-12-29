@@ -1689,7 +1689,7 @@ paths:
     get:
       operationId: watchLocation
       summary: 訂閱門市的變動
-      description: SSE 長連線。訂位、來客、訂單、帳單或供應狀態有變動時送出 `changed` 事件，不帶資料，收到後重新讀取。每 15 秒另外送出 `ping` 事件，超過 40 秒沒收到代表連線已經中斷。
+      description: SSE 長連線。訂位、來客、訂單、帳單、菜單或供應狀態有變動時送出 `changed` 事件，不帶資料，收到後重新讀取。每 15 秒另外送出 `ping` 事件，超過 40 秒沒收到代表連線已經中斷。
       tags: [live]
       security:
         - bearerAuth: []

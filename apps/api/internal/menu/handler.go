@@ -38,6 +38,16 @@ func (h *Handler) asAdmin(ctx context.Context, brandSlug string, fn func(q *dbge
 	})
 }
 
+// changeMenu 修改菜單，並通知品牌的每一家門市：店員代點的畫面要馬上看到新的價格。
+func (h *Handler) changeMenu(ctx context.Context, brandSlug string, fn func(q *dbgen.Queries, m access.Member) error) error {
+	return h.asAdmin(ctx, brandSlug, func(q *dbgen.Queries, m access.Member) error {
+		if err := fn(q, m); err != nil {
+			return err
+		}
+		return live.PublishBrand(ctx, q, m.BrandID)
+	})
+}
+
 // GetMenu 回傳整份菜單，成員都可以看。
 func (h *Handler) GetMenu(ctx context.Context, req apigen.GetMenuRequestObject) (apigen.GetMenuResponseObject, error) {
 	var menu apigen.Menu
@@ -54,7 +64,7 @@ func (h *Handler) GetMenu(ctx context.Context, req apigen.GetMenuRequestObject) 
 // CreateMenuCategory 新增分類。
 func (h *Handler) CreateMenuCategory(ctx context.Context, req apigen.CreateMenuCategoryRequestObject) (apigen.CreateMenuCategoryResponseObject, error) {
 	var id uuid.UUID
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) (err error) {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) (err error) {
 		id, err = q.CreateMenuCategory(ctx, dbgen.CreateMenuCategoryParams{BrandID: m.BrandID, Name: req.Body.Name})
 		return err
 	})
@@ -66,7 +76,7 @@ func (h *Handler) CreateMenuCategory(ctx context.Context, req apigen.CreateMenuC
 
 // RenameMenuCategory 修改分類名稱。
 func (h *Handler) RenameMenuCategory(ctx context.Context, req apigen.RenameMenuCategoryRequestObject) (apigen.RenameMenuCategoryResponseObject, error) {
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
 		n, err := q.RenameMenuCategory(ctx, dbgen.RenameMenuCategoryParams{ID: req.Category, Name: req.Body.Name})
 		return mustAffect(n, err, "category not found")
 	})
@@ -78,7 +88,7 @@ func (h *Handler) RenameMenuCategory(ctx context.Context, req apigen.RenameMenuC
 
 // DeleteMenuCategory 刪除沒有餐點的分類。
 func (h *Handler) DeleteMenuCategory(ctx context.Context, req apigen.DeleteMenuCategoryRequestObject) (apigen.DeleteMenuCategoryResponseObject, error) {
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
 		n, err := q.DeleteMenuCategory(ctx, req.Category)
 		if database.ViolatesForeignKey(err, "menu_items_category_fkey") {
 			return apierr.Conflict("category_not_empty", "category still has items")
@@ -93,7 +103,7 @@ func (h *Handler) DeleteMenuCategory(ctx context.Context, req apigen.DeleteMenuC
 
 // OrderMenu 調整分類，或某個分類底下餐點的順序。
 func (h *Handler) OrderMenu(ctx context.Context, req apigen.OrderMenuRequestObject) (apigen.OrderMenuResponseObject, error) {
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
 		var n int64
 		var err error
 		if req.Body.CategoryId == nil {
@@ -119,7 +129,7 @@ func (h *Handler) OrderMenu(ctx context.Context, req apigen.OrderMenuRequestObje
 // CreateMenuItem 新增餐點。
 func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemRequestObject) (apigen.CreateMenuItemResponseObject, error) {
 	var id uuid.UUID
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
 		if err := checkItem(m.BrandID, req.Body); err != nil {
 			return err
 		}
@@ -142,7 +152,7 @@ func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemR
 // UpdateMenuItem 儲存餐點，選項群組以送來的內容整組取代。
 func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemRequestObject) (apigen.UpdateMenuItemResponseObject, error) {
 	var unused string
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
 		if err := checkItem(m.BrandID, req.Body); err != nil {
 			return err
 		}
@@ -172,7 +182,7 @@ func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemR
 // DeleteMenuItem 刪除餐點。已經成立的訂單存的是當時的品名與價格，不受影響。
 func (h *Handler) DeleteMenuItem(ctx context.Context, req apigen.DeleteMenuItemRequestObject) (apigen.DeleteMenuItemResponseObject, error) {
 	var unused string
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
 		image, err := lockImage(ctx, q, req.Item)
 		if err != nil {
 			return err

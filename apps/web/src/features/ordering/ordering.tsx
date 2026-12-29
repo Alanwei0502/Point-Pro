@@ -128,6 +128,11 @@ export function Ordering({ menu, action, children, storageKey }: Props) {
                     {l.name ?? t("removed")} {!l.orderable && <Badge variant="destructive">{t("unavailable")}</Badge>}
                   </p>
                   <p className="text-sm text-muted-foreground">{[...l.options, l.note].filter(Boolean).join("、")}</p>
+                  {l.previousPrice !== undefined && (
+                    <p className="text-sm text-destructive">
+                      {t("priceWas", { price: format.number(l.previousPrice, twd) })}
+                    </p>
+                  )}
                 </div>
                 <span className="text-sm">{format.number(l.subtotal, twd)}</span>
                 <Stepper
@@ -138,6 +143,10 @@ export function Ordering({ menu, action, children, storageKey }: Props) {
               </li>
             ))}
           </ul>
+          {/* 內容出現時螢幕閱讀器才會唸，所以外層一直都在。 */}
+          <div role="status" className="text-sm font-medium text-destructive">
+            {lines.some((l) => l.previousPrice !== undefined) && t("pricesChanged")}
+          </div>
           <ActionForm
             action={action}
             onSuccess={() => {
@@ -172,7 +181,7 @@ function ItemForm({ item, onAdd }: { item: MenuItem; onAdd: (line: CartLine) => 
       onSubmit={(event) => {
         event.preventDefault();
         const note = String(new FormData(event.currentTarget).get("note") ?? "").trim();
-        onAdd({ itemId: item.id, optionIds, quantity, note });
+        onAdd({ itemId: item.id, optionIds, quantity, note, unitPrice: unitPrice(item, optionIds) });
       }}
     >
       <DialogHeader>
