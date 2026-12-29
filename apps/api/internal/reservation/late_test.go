@@ -119,3 +119,15 @@ func TestLateGuestCannotTakeBusyTable(t *testing.T) {
 		t.Errorf("換不成的時候要留在原本的桌子：%+v", holds)
 	}
 }
+
+// 訂位還沒開始時，換過去的桌子從訂位的時間才開始保留，在那之前別人仍然可以用。
+func TestChangingTablesInAdvance(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	at := tomorrow(t, 18, 0)
+	id := f.create(t, input(at, 2, f.table(t, "A1")))
+	apitest.Want[any](t, f.API, http.StatusNoContent, update(id, input(at, 2, f.table(t, "A2"))))
+	if holds := f.day(t, at).Holds; len(holds) != 1 || holds[0].TableId != f.table(t, "A2") || !holds[0].StartsAt.Equal(at) {
+		t.Errorf("應該從訂位的時間開始保留 A2：%+v", holds)
+	}
+}

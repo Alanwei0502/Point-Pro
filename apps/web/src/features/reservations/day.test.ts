@@ -93,6 +93,9 @@ describe("一天的訂位", () => {
     it("訂位還沒開始，或已經過了結束時間，整段時間都要空著", () => {
       expect(freeAt("18:00", { ...now, now: at("17:00") })).toEqual(["A1"]);
       expect(freeAt("18:00", { ...now, now: at("19:40") })).toEqual(["A1"]);
+      // 訂位之前就會離開的客人不影響。
+      const before = { ...now, now: at("17:00"), holds: [{ ...left, endsAt: at("17:50") }, hold("A1", booked)] };
+      expect(freeAt("18:00", before)).toEqual(["A1", "A2"]);
     });
 
     it("換過去之後，座位圖上那張桌子是這組客人的，不是已經離開的", () => {
