@@ -16,23 +16,17 @@ export function LiveUpdates({ url }: { url: string }) {
   useEffect(() => {
     let source: EventSource | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    let connected = false;
     const refresh = coalesce(() => router.refresh(), REFRESH_MS);
 
     const connect = () => {
       source = new EventSource(url);
       source.addEventListener("changed", refresh.trigger);
-      source.addEventListener("open", () => {
-        // 斷線期間的變動不會補送，重新連上時要自己重新讀取。
-        if (connected) {
-          refresh.trigger();
-        }
-        connected = true;
-      });
+      // 還沒連上時的變動不會補送，所以每次連上都要重新讀取。
+      // 第一次也一樣：從伺服器產生頁面到連上之間，可能已經有新的訂單。
+      source.addEventListener("open", refresh.trigger);
       source.addEventListener("error", () => {
         // 網路中斷時瀏覽器會自動重連；伺服器回應錯誤（例如正在部署）時不會，要自己再試。
         if (source?.readyState === EventSource.CLOSED) {
-          connected = true;
           retry = setTimeout(connect, RETRY_MS);
         }
       });
