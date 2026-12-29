@@ -19,6 +19,19 @@ const serve = (lines: Line[], dish: Dish, served: number) =>
 export const steps = ["seat", "order", "serve", "pay"] as const;
 export type Step = (typeof steps)[number];
 
+// 其他桌的客人，示範的過程中不會變。未上的份數和待出餐的訂單要一致。
+export const otherTables = [
+  { name: "A1", x: 1, y: 3, people: 2, at: "18:30", pending: 1 },
+  { name: "A2", x: 6, y: 3, people: 0, at: "", pending: 0 },
+  { name: "B1", x: 11, y: 3, people: 4, at: "18:05", pending: 0 },
+  { name: "A3", x: 1, y: 7, people: 0, at: "", pending: 0 },
+  { name: "A4", x: 6, y: 7, people: 3, at: "18:12", pending: 0 },
+  { name: "G1", x: 18, y: 4, people: 8, at: "17:50", pending: 0 },
+];
+export const otherTickets: Ticket[] = [
+  { number: 21, table: "A1", at: "18:32", lines: [{ dish: "beef", quantity: 1, served: 0 }] },
+];
+
 export type TabletFrame = {
   step: Step;
   screen: "floor" | "seat" | "visit" | "orders";
@@ -28,7 +41,8 @@ export type TabletFrame = {
   received: string; // 結帳時輸入的金額
   paid: boolean;
   justServed?: Dish; // 剛按下上菜的是哪一道
-  phone?: "cart" | "sent"; // 顧客的手機
+  phone?: "menu" | "options" | "cart" | "sent"; // 顧客的手機
+  cart: Line[]; // 手機上的購物車
   tap?: string; // 這一格的最後，手指按哪裡（對應畫面上的 data-tap）
   hold: number; // 按下去之前（沒有要按就是換格之前）停多久，毫秒
 };
@@ -52,13 +66,17 @@ function build<T>(start: T, changes: Partial<T>[]): T[] {
 }
 
 export const tabletFrames: TabletFrame[] = build<TabletFrame>(
-  { step: "seat", screen: "floor", seated: false, lines: [], received: "", paid: false, tap: "table", hold: 1100 },
+  { step: "seat", screen: "floor", seated: false, lines: [], cart: [], received: "", paid: false, tap: "table", hold: 1100 },
   [
     { screen: "seat", tap: "seat", hold: 700 },
     { step: "order", screen: "visit", seated: true, tap: "qr", hold: 600 },
-    { dialog: "qr", phone: "cart", tap: "close", hold: 1700 },
-    { dialog: undefined, tap: undefined, hold: 900 },
-    { phone: "sent", lines: ordered, hold: 1800 },
+    { dialog: "qr", tap: undefined, hold: 900 },
+    { phone: "menu", tap: "close", hold: 900 },
+    { dialog: undefined, phone: "options", tap: undefined, hold: 1500 },
+    { phone: "cart", cart: ordered.slice(0, 1), hold: 900 },
+    { cart: ordered.slice(0, 2), hold: 600 },
+    { cart: ordered, hold: 1200 },
+    { phone: "sent", lines: ordered, cart: [], hold: 1800 },
     { phone: undefined, tap: "orders", hold: 300 },
     { step: "serve", screen: "orders", tap: "serve-chicken", hold: 700 },
     { lines: afterChicken, justServed: "chicken", tap: "serve-cabbage", hold: 250 },
@@ -66,8 +84,7 @@ export const tabletFrames: TabletFrame[] = build<TabletFrame>(
     { lines: afterRice, justServed: "rice", tap: "floor", hold: 900 },
     { screen: "floor", tap: "table", hold: 700 },
     { step: "pay", screen: "visit", tap: "checkout", hold: 800 },
-    { dialog: "cash", tap: "cash", hold: 700 },
-    { tap: "received", hold: 400 },
+    { dialog: "cash", tap: "received", hold: 1100 },
     { received: "5", tap: undefined, hold: 180 },
     { received: "50", hold: 180 },
     { received: "500", tap: "confirm", hold: 900 },
