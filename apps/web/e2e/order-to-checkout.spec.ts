@@ -1,6 +1,17 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { addItem, addToCart, clockIn, createBrand, dialog, fill, openEveryDay, seatAtA1, setUpCounter } from "./support";
+import {
+  addItem,
+  addToCart,
+  clockIn,
+  createBrand,
+  dialog,
+  fill,
+  hydrated,
+  openEveryDay,
+  seatAtA1,
+  setUpCounter,
+} from "./support";
 
 // 從註冊品牌、點餐到結帳。每次執行都建立一個新的品牌，不會動到其他資料。
 test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, browser }) => {
@@ -70,6 +81,19 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     [0, 1].map(async () => (await browser.newContext({ locale: "zh-TW" })).newPage()),
   );
   await Promise.all([guest.goto(orderUrl), friend.goto(orderUrl)]);
+
+  await test.step("沒有變動時，手機只查詢版本，不重新讀取頁面", async () => {
+    await hydrated(friend.getByRole("button", { name: /牛肉麵/ }));
+    const reads: string[] = [];
+    friend.on("request", (request) => request.headers()["rsc"] && reads.push(request.url()));
+    // 回到這個分頁時會立刻檢查，不用等 15 秒。第二次有回應時，第一次早就決定好要不要重新讀取。
+    for (let n = 0; n < 2; n++) {
+      const checked = friend.waitForResponse(/\/version$/);
+      await friend.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      expect((await checked).status()).toBe(200);
+    }
+    expect(reads).toEqual([]);
+  });
 
   await test.step("重新整理頁面後，購物車還在", async () => {
     await addToCart(guest, "牛肉麵");

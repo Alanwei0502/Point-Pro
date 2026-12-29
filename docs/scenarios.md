@@ -62,7 +62,8 @@
 |---|---|---|
 | 同桌的人各自用手機同時點餐 | 每一張都成立，號碼不重複 | `TestOrderingTogether`、E2E `order-to-checkout` |
 | 網路不穩，重複送出 | 只成立一張 | `TestGuestOrders`、`TestOrderingTogether` |
-| 顧客看菜單時手機斷線 | 菜單與購物車都還在，恢復後繼續自動更新 | E2E `offline`、`src/lib/reachable.test.ts` |
+| 同桌的人點餐、上菜、換桌、結帳，或店家改價、售完 | 開著的手機 15 秒內自動更新；別桌與別家門市的變動不會讓它重新讀取 | `TestGuestPageVersion`（`visit`）、E2E `order-to-checkout`、`service-to-closing` |
+| 顧客看菜單時手機斷線 | 菜單與購物車都還在，恢復後繼續自動更新 | E2E `offline`、`src/lib/changed.test.ts` |
 | 送單時 Wi-Fi 斷線 | 購物車還在，恢復後可以再送 | E2E `service-to-closing`、`src/lib/reply.test.ts` |
 | 點餐到一半餐點售完 | 整張訂單都不成立，請顧客修改 | `TestOrderRejected`、E2E `service-to-closing` |
 | 點餐到一半價格或選項改了 | 不會用舊價格成立，要重新確認金額 | `TestGuestOrders`、`TestPrice` |

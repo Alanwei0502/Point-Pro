@@ -17,13 +17,13 @@ type kind string
 const (
 	kindGuestPage  kind = "顧客點餐頁"
 	kindDevicePage kind = "門市裝置的畫面"
-	kindReachable  kind = "確認連線"
+	kindVersion    kind = "查詢版本"
 	kindRead       kind = "API 讀取"
 	kindWrite      kind = "API 寫入"
 	kindLive       kind = "即時更新"
 )
 
-var kinds = []kind{kindGuestPage, kindDevicePage, kindReachable, kindRead, kindWrite, kindLive}
+var kinds = []kind{kindGuestPage, kindDevicePage, kindVersion, kindRead, kindWrite, kindLive}
 
 type stats struct {
 	mu       sync.Mutex

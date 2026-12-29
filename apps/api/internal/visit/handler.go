@@ -3,6 +3,9 @@ package visit
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -20,6 +23,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/device"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/menu"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
@@ -30,13 +34,14 @@ import (
 // Handler 處理來客的 API。
 type Handler struct {
 	db      database.Beginner
+	images  menu.Images
 	siteURL url.URL
 	now     func() time.Time
 }
 
 // NewHandler 建立 Handler。
-func NewHandler(db database.Beginner, siteURL url.URL) *Handler {
-	return &Handler{db: db, siteURL: siteURL, now: time.Now}
+func NewHandler(db database.Beginner, images menu.Images, siteURL url.URL) *Handler {
+	return &Handler{db: db, images: images, siteURL: siteURL, now: time.Now}
 }
 
 // GetFloor 回傳門市目前的桌位與用餐中的來客。
@@ -414,14 +419,15 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 // LookupVisit 讓顧客用 QR code 查看自己這一桌點了什麼。離席後只回傳已經結束，不再顯示內容。
 func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequestObject) (apigen.LookupVisitResponseObject, error) {
 	var res apigen.LookupVisit200JSONResponse
-	err := access.InVisit(ctx, h.db, req.Body.Token, func(tx pgx.Tx, _ uuid.UUID, v dbgen.GetVisitByTokenRow) error {
+	err := access.InVisit(ctx, h.db, req.Body.Token, func(tx pgx.Tx, _ uuid.UUID, v dbgen.GetVisitByTokenRow) (err error) {
 		res = apigen.LookupVisit200JSONResponse{
 			Brand:    apigen.Location{Slug: v.BrandSlug, Name: v.BrandName},
 			Location: apigen.Location{Slug: v.LocationSlug, Name: v.LocationName},
 			Ended:    v.LeftAt != nil, Tables: []string{}, Orders: []apigen.Order{},
 		}
 		if res.Ended {
-			return nil
+			res.Version, err = version(res)
+			return err
 		}
 		detail, err := getVisit(ctx, tx, v.LocationID, v.ID)
 		if err != nil {
@@ -437,10 +443,26 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 			return fmt.Errorf("查詢 LINE Pay 設定失敗：%w", err)
 		}
 		res.LinePay = err == nil
-		return nil
+		shop, err := menu.OfLocation(ctx, tx, h.images, v.LocationID)
+		if err != nil {
+			return err
+		}
+		res.Version, err = version(res, shop)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return res, nil
+}
+
+// version 由內容算出，內容相同就相同。不用「每次修改就加一」的版本號：
+// 點餐、上菜、改價、換桌、結帳⋯⋯只要有一個地方忘了加，顧客就看不到變動。
+func version(contents ...any) (string, error) {
+	b, err := json.Marshal(contents)
+	if err != nil {
+		return "", fmt.Errorf("計算頁面的版本失敗：%w", err)
+	}
+	sum := sha256.Sum256(b)
+	return base64.RawURLEncoding.EncodeToString(sum[:12]), nil
 }

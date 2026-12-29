@@ -3289,8 +3289,11 @@ components:
           maxLength: 200
     GuestVisit:
       type: object
-      required: [brand, location, ended, tables, orders, total, paid, linePay]
+      required: [version, brand, location, ended, tables, orders, total, paid, linePay]
       properties:
+        version:
+          type: string
+          description: 代表點餐頁目前的內容，包含門市的菜單。和上次相同就不用重新讀取頁面。
         linePay:
           type: boolean
           description: 可以用 LINE Pay 付款。
