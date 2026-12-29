@@ -47,13 +47,13 @@ export async function setUpCounter(page: Page, brand: string) {
   await dialog(page, "綁定這台裝置", { name: "櫃台" });
 }
 
-// 在座位圖加入一張桌子，桌號是 A1。
-export async function addTable(page: Page, brand: string) {
+// 在座位圖加入一張桌子。
+export async function addTable(page: Page, brand: string, name = "A1") {
   await page.goto(`/${brand}/main/floor-plan`);
   const add = page.getByRole("button", { name: "加入桌子" });
   await hydrated(add);
   await add.click();
-  await page.getByLabel("桌號", { exact: true }).fill("A1");
+  await page.getByLabel("桌號", { exact: true }).fill(name);
   await page.getByRole("button", { name: "儲存" }).click();
   await expect(page.getByText("已儲存")).toBeVisible();
 }

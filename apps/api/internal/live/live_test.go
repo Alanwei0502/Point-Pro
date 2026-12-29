@@ -129,7 +129,7 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	apitest.Want[any](t, api, http.StatusNoContent, as("PUT", brand+"/pin", pin))
 	category := create(brand+"/menu/categories", apigen.CategoryInput{Name: "壽司"})
 	salmon := create(brand+"/menu/items", apigen.MenuItemInput{CategoryId: category, Name: "鮭魚", Price: 60, OptionGroups: []apigen.MenuOptionGroupInput{}})
-	table := api.AddTable(t, main, amy, "A1", 4)
+	table, another := api.AddTable(t, main, amy, "A1", 4), api.AddTable(t, main, amy, "A2", 4)
 	var hours []apigen.OpeningHours
 	for d := range 7 {
 		hours = append(hours, apigen.OpeningHours{Weekday: d, OpensAt: "11:00", ClosesAt: "21:00"})
@@ -164,6 +164,7 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 		visit = create(main+"/visits", apigen.SeatInput{PartySize: 2, TableIds: []uuid.UUID{table}})
 	})
 	path := main + "/visits/" + visit.String()
+	announced("換桌", ok(as("PUT", path+"/tables", apigen.VisitTablesInput{TableIds: []uuid.UUID{another}})))
 	announced("點餐", func() {
 		create(path+"/orders", apigen.OrderInput{RequestId: uuid.New(), ExpectedTotal: 180, Items: []apigen.OrderLineInput{{ItemId: salmon, Quantity: 3, OptionIds: []uuid.UUID{}}}})
 	})

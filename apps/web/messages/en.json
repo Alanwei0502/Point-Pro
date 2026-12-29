@@ -462,6 +462,8 @@
     "qrTitle": "Scan to order",
     "qrHint": "Everyone at the table can scan it. It stops working after they leave.",
     "order": "Order",
+    "move": "Move",
+    "moveHint": "Choose every table these guests will use from now on. Their orders and QR code stay the same.",
     "end": "End visit",
     "endConfirm": "Have the guests left? The table is released and the QR code stops working.",
     "endUnserved": "{count} still to serve. The kitchen will stop showing them.",

@@ -462,6 +462,8 @@
     "qrTitle": "掃描點餐",
     "qrHint": "可以給同桌的每一位掃描，離席後失效。",
     "order": "點餐",
+    "move": "換桌",
+    "moveHint": "選好這組客人之後要用的所有桌子。訂單和點餐 QR code 不變。",
     "end": "離席",
     "endConfirm": "確定客人已經離開嗎？桌位會釋出，點餐 QR code 會失效。",
     "endUnserved": "還有 {count} 份沒上，離席後不會再出餐。",

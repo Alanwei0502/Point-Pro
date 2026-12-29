@@ -1,21 +1,14 @@
-import { cn } from "cn";
-import { getFormatter, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
 
-import { Fixtures, FloorMap, tableClass } from "@/components/floor-map";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
+import { TablePicker } from "@/features/seating/table-picker";
 import { load } from "@/lib/api/load";
-import type { components } from "@/lib/api/schema";
 import { apiVia } from "@/lib/auth/via";
-import { clockFormat } from "@/lib/date";
-import { position } from "@/lib/floor-plan";
 import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
 
 import { seat } from "../actions";
-
-type FloorTable = components["schemas"]["FloorTable"];
 
 export const generateMetadata = titled("Floor.seat");
 
@@ -25,7 +18,7 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
   const reservation = typeof search.reservation === "string" ? search.reservation : undefined;
   const chosen = [search.table ?? []].flat();
   const api = await apiVia("operator");
-  const [floor, t, format] = await Promise.all([
+  const [floor, t] = await Promise.all([
     load(
       api.GET("/brands/{brand}/locations/{location}/floor", {
         params: { path: { brand: brand.slug, location: location.slug } },
@@ -33,11 +26,7 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
       "/pos",
     ),
     getTranslations("Floor"),
-    getFormatter(),
   ]);
-
-  const clock = (iso: string) => format.dateTime(new Date(iso), { ...clockFormat, timeZone: floor.timeZone });
-  const seats = (table: FloorTable) => (table.visitId ? t("occupied") : t("capacity", { count: table.capacity }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,65 +43,9 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
             required
           />
         </div>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">{t("chooseTables")}</legend>
-          {floor.tables.length === 0 ? (
-            <p className="text-muted-foreground">{t("noTables")}</p>
-          ) : (
-            <FloorMap grid={floor.plan}>
-              <Fixtures plan={floor.plan} />
-              {floor.tables.map((table) => (
-                <div key={table.id} style={position(table.placement, floor.plan)} className="absolute p-0.5">
-                  <TableOption
-                    table={table}
-                    checked={chosen.includes(table.id)}
-                    className={cn(tableClass(table.placement), "border-field bg-background")}
-                  >
-                    <span className="text-sm font-semibold">{table.name}</span>
-                    <span className="text-xs">{seats(table)}</span>
-                    {table.nextReservationAt && !table.visitId && (
-                      <span className="text-xs">{t("reservedShort", { at: clock(table.nextReservationAt) })}</span>
-                    )}
-                  </TableOption>
-                </div>
-              ))}
-            </FloorMap>
-          )}
-        </fieldset>
+        <TablePicker floor={floor} chosen={chosen} />
         <SubmitButton size="lg">{t("seat")}</SubmitButton>
       </ActionForm>
     </div>
-  );
-}
-
-// 可以選的桌子：外觀是桌子，實際上是勾選框，所以鍵盤與螢幕閱讀器都能用。
-function TableOption({
-  table,
-  checked,
-  className,
-  children,
-}: {
-  table: FloorTable;
-  checked: boolean;
-  className: string;
-  children: ReactNode;
-}) {
-  return (
-    <label
-      className={cn(
-        className,
-        "cursor-pointer has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-50",
-      )}
-    >
-      <input
-        type="checkbox"
-        name="table"
-        value={table.id}
-        defaultChecked={checked && !table.visitId}
-        disabled={table.visitId !== undefined}
-        className="sr-only"
-      />
-      {children}
-    </label>
   );
 }

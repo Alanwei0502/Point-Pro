@@ -305,8 +305,32 @@ func (q *Queries) ListOccupiedTables(ctx context.Context, locationID uuid.UUID) 
 	return items, nil
 }
 
+const listVisitTables = `-- name: ListVisitTables :many
+SELECT table_id FROM table_holds WHERE visit_id = $1::uuid
+`
+
+func (q *Queries) ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listVisitTables, visitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var table_id uuid.UUID
+		if err := rows.Scan(&table_id); err != nil {
+			return nil, err
+		}
+		items = append(items, table_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockVisit = `-- name: LockVisit :one
-SELECT v.id, v.left_at, EXISTS (
+SELECT v.id, v.seated_at, v.left_at, EXISTS (
     SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
 ) AS voided
 FROM visits v WHERE v.id = $1 AND v.location_id = $2 FOR UPDATE
@@ -318,9 +342,10 @@ type LockVisitParams struct {
 }
 
 type LockVisitRow struct {
-	ID     uuid.UUID
-	LeftAt *time.Time
-	Voided bool
+	ID       uuid.UUID
+	SeatedAt time.Time
+	LeftAt   *time.Time
+	Voided   bool
 }
 
 // 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
@@ -329,8 +354,28 @@ type LockVisitRow struct {
 func (q *Queries) LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error) {
 	row := q.db.QueryRow(ctx, lockVisit, arg.ID, arg.LocationID)
 	var i LockVisitRow
-	err := row.Scan(&i.ID, &i.LeftAt, &i.Voided)
+	err := row.Scan(
+		&i.ID,
+		&i.SeatedAt,
+		&i.LeftAt,
+		&i.Voided,
+	)
 	return i, err
+}
+
+const releaseMovedTables = `-- name: ReleaseMovedTables :exec
+DELETE FROM table_holds WHERE visit_id = $1::uuid AND table_id <> ALL($2::uuid[])
+`
+
+type ReleaseMovedTablesParams struct {
+	VisitID uuid.UUID
+	Kept    []uuid.UUID
+}
+
+// 換桌時放開不再使用的桌子。直接刪除：來客、訂單與帳單都用這裡的紀錄顯示桌號，留著會顯示成兩張。
+func (q *Queries) ReleaseMovedTables(ctx context.Context, arg ReleaseMovedTablesParams) error {
+	_, err := q.db.Exec(ctx, releaseMovedTables, arg.VisitID, arg.Kept)
+	return err
 }
 
 const releaseVisitTables = `-- name: ReleaseVisitTables :exec

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -127,7 +128,7 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 			}
 		}
 		now := h.now()
-		periods, err := freeUntil(ctx, q, l, now, b.TableIds)
+		periods, err := freeUntil(ctx, q, l.ID, b.TableIds, now, expectedEnd(l, now))
 		if err != nil {
 			return err
 		}
@@ -137,12 +138,8 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 		if err != nil {
 			return fmt.Errorf("建立來客失敗：%w", err)
 		}
-		for table, until := range periods {
-			if err := q.HoldTableForVisit(ctx, dbgen.HoldTableForVisitParams{
-				BrandID: m.BrandID, LocationID: l.ID, TableID: table, VisitID: id, StartsAt: now, EndsAt: until,
-			}); err != nil {
-				return fmt.Errorf("佔用桌位失敗：%w", err)
-			}
+		if err := hold(ctx, q, l, id, now, periods); err != nil {
+			return err
 		}
 		return live.Publish(ctx, q, l.ID)
 	})
@@ -170,10 +167,15 @@ func seatReservation(ctx context.Context, q *dbgen.Queries, locationID, id uuid.
 	return nil
 }
 
+// expectedEnd 是客人預計用餐到什麼時候。
+func expectedEnd(l dbgen.Location, seatedAt time.Time) time.Time {
+	return seatedAt.Add(time.Duration(l.DiningMinutes) * time.Minute)
+}
+
 // freeUntil 確認桌子現在都可以坐，並決定各自佔用到什麼時候：
-// 預計的用餐時間，但不會蓋過同一張桌子接下來的訂位。
-func freeUntil(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time.Time, ids []uuid.UUID) (map[uuid.UUID]time.Time, error) {
-	tables, err := q.ListTables(ctx, l.ID)
+// 預計離開的時間，但不會蓋過同一張桌子接下來的訂位。
+func freeUntil(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID, ids []uuid.UUID, now, end time.Time) (map[uuid.UUID]time.Time, error) {
+	tables, err := q.ListTables(ctx, locationID)
 	if err != nil {
 		return nil, fmt.Errorf("查詢桌位失敗：%w", err)
 	}
@@ -181,7 +183,7 @@ func freeUntil(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time
 	for _, t := range tables {
 		known[t.ID] = true
 	}
-	s, err := loadSeating(ctx, q, l.ID, now)
+	s, err := loadSeating(ctx, q, locationID, now)
 	if err != nil {
 		return nil, err
 	}
@@ -193,8 +195,8 @@ func freeUntil(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time
 		if _, ok := s.occupied[id]; ok {
 			return nil, apierr.Conflict("table_occupied", "table is occupied")
 		}
-		until[id] = now.Add(time.Duration(l.DiningMinutes) * time.Minute)
-		if next, ok := s.next[id]; ok && next.Before(until[id]) {
+		until[id] = end
+		if next, ok := s.next[id]; ok && next.Before(end) {
 			if !next.After(now) {
 				return nil, apierr.Conflict("table_reserved", "table is held for a reservation")
 			}
@@ -202,6 +204,55 @@ func freeUntil(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time
 		}
 	}
 	return until, nil
+}
+
+// hold 讓來客從現在開始佔用桌子，到各自的時間為止。
+func hold(ctx context.Context, q *dbgen.Queries, l dbgen.Location, visit uuid.UUID, now time.Time, until map[uuid.UUID]time.Time) error {
+	for table, end := range until {
+		if err := q.HoldTableForVisit(ctx, dbgen.HoldTableForVisitParams{
+			BrandID: l.BrandID, LocationID: l.ID, TableID: table, VisitID: visit, StartsAt: now, EndsAt: end,
+		}); err != nil {
+			return fmt.Errorf("佔用桌位失敗：%w", err)
+		}
+	}
+	return nil
+}
+
+// MoveVisit 是換桌：指定的桌子就是換好之後全部的桌子，原本就在用的不受影響。
+func (h *Handler) MoveVisit(ctx context.Context, req apigen.MoveVisitRequestObject) (apigen.MoveVisitResponseObject, error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
+		v, err := lockSeated(ctx, q, l.ID, req.Visit)
+		if err != nil {
+			return err
+		}
+		current, err := q.ListVisitTables(ctx, v.ID)
+		if err != nil {
+			return fmt.Errorf("查詢來客的桌位失敗：%w", err)
+		}
+		added := slices.DeleteFunc(slices.Clone(req.Body.TableIds), func(id uuid.UUID) bool { return slices.Contains(current, id) })
+		now := h.now()
+		// 換桌不重新計算用餐時間。已經坐超時的，新的桌子也立刻算超時，和原本的桌子一樣處理。
+		end := expectedEnd(l, v.SeatedAt)
+		if !end.After(now) {
+			end = now.Add(time.Microsecond) // 資料庫的時間精確到微秒，佔用時間不能是空的
+		}
+		until, err := freeUntil(ctx, q, l.ID, added, now, end)
+		if err != nil {
+			return err
+		}
+		if err := q.ReleaseMovedTables(ctx, dbgen.ReleaseMovedTablesParams{VisitID: v.ID, Kept: req.Body.TableIds}); err != nil {
+			return fmt.Errorf("釋出桌位失敗：%w", err)
+		}
+		if err := hold(ctx, q, l, v.ID, now, until); err != nil {
+			return err
+		}
+		return live.Publish(ctx, q, l.ID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.MoveVisit204Response{}, nil
 }
 
 // GetVisit 回傳來客與所有訂單。
@@ -269,6 +320,24 @@ func (h *Handler) CreateOrderLink(ctx context.Context, req apigen.CreateOrderLin
 
 var errEnded = apierr.Conflict("visit_ended", "the visit has ended")
 
+// lockSeated 鎖住還在用餐的來客。同時鎖門市，桌位的分配才會排隊。
+func lockSeated(ctx context.Context, q *dbgen.Queries, locationID, id uuid.UUID) (dbgen.LockVisitRow, error) {
+	if err := q.LockLocation(ctx, locationID); err != nil {
+		return dbgen.LockVisitRow{}, fmt.Errorf("鎖定門市失敗：%w", err)
+	}
+	v, err := q.LockVisit(ctx, dbgen.LockVisitParams{ID: id, LocationID: locationID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return v, apierr.NotFound("visit not found")
+	}
+	if err != nil {
+		return v, fmt.Errorf("鎖定來客失敗：%w", err)
+	}
+	if v.LeftAt != nil {
+		return v, errEnded
+	}
+	return v, nil
+}
+
 // EndVisit 是離席：釋出桌位，點餐 QR code 失效。還沒結帳時不能離席。
 func (h *Handler) EndVisit(ctx context.Context, req apigen.EndVisitRequestObject) (apigen.EndVisitResponseObject, error) {
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
@@ -318,18 +387,8 @@ func (h *Handler) LeaveUnpaid(ctx context.Context, req apigen.LeaveUnpaidRequest
 // end 結束來客並釋出桌位，回傳還沒付的金額，由呼叫的人決定能不能接受。
 func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (unpaid int, err error) {
 	q := dbgen.New(tx)
-	if err := q.LockLocation(ctx, locationID); err != nil {
-		return 0, fmt.Errorf("鎖定門市失敗：%w", err)
-	}
-	v, err := q.LockVisit(ctx, dbgen.LockVisitParams{ID: id, LocationID: locationID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, apierr.NotFound("visit not found")
-	}
-	if err != nil {
-		return 0, fmt.Errorf("鎖定來客失敗：%w", err)
-	}
-	if v.LeftAt != nil {
-		return 0, errEnded
+	if _, err := lockSeated(ctx, q, locationID, id); err != nil {
+		return 0, err
 	}
 	paid, err := order.IsPaid(ctx, q, &id, nil)
 	if err != nil {
