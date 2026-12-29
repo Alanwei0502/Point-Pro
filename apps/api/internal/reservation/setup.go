@@ -169,7 +169,10 @@ func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until
 	}
 	f := floor{rows: rows}
 	for _, r := range rows {
-		f.tables = append(f.tables, table{id: r.ID, name: r.Name, capacity: int(r.Capacity)})
+		p := Placement(r)
+		f.tables = append(f.tables, table{
+			id: r.ID, name: r.Name, capacity: int(r.Capacity), x: p.X, y: p.Y, width: p.Width, height: p.Height,
+		})
 	}
 	f.holds, err = q.ListHolds(ctx, dbgen.ListHoldsParams{LocationID: locationID, FromTime: from, UntilTime: until})
 	if err != nil {

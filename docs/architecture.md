@@ -623,7 +623,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
    1. 鎖住門市。
    2. 這是重送嗎？是的話直接回傳原本那一筆。要在找空桌之前檢查，因為桌子正是被自己先前那一筆佔用。
    3. 重新檢查這個時間真的可以訂。不能相信前端傳來的時間。
-   4. `assign()`（[`assign.go`](../apps/api/internal/reservation/assign.go)）挑桌子：先求桌數最少，再求總座位最少，把大桌留給大組。
+   4. `assign()`（[`assign.go`](../apps/api/internal/reservation/assign.go)）挑桌子：先求桌數最少；要併桌時選座位圖上靠得最近的（量桌邊的距離，不看桌號）；一樣近時選總座位最少的，把大桌留給大組。
    5. 寫入 `reservations` 與 `table_holds`，通知門市。
 3. **交易結束後才寄確認信**。寄信失敗不會讓訂位消失，也不會在寄信時一直鎖著門市。
 4. 信裡的連結是 `/r/{token}`，顧客可以自己查看與取消。
