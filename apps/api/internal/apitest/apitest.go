@@ -403,3 +403,9 @@ func (a *API) waitUntilBlocked(t *testing.T, requests int, done <-chan int) {
 	}
 	t.Fatal("請求一直沒有完成，也沒有在等鎖")
 }
+
+// taipei 是測試的門市所在的時區。
+var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
+
+// Date 是 at 在門市當地的日期。不能直接用 at.Format：CI 的時區是 UTC，台北時間早上 8 點以前會變成前一天。
+func Date(at time.Time) string { return at.In(taipei).Format(time.DateOnly) }
