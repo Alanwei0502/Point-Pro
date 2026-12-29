@@ -5,20 +5,25 @@ import { CategoryNav, categoryAnchor } from "@/components/category-nav";
 import { MenuImage } from "@/components/menu-image";
 import { Badge } from "@/components/ui/badge";
 import { twd } from "@/lib/money";
-import { getShopMenu } from "@/lib/shop";
+import { getPublicMenu, UNKNOWN } from "@/lib/shop";
 
 type Props = PageProps<"/[locale]/shop/[brand]/[location]/menu">;
 
+// 整頁都快取（ISR）：第一位顧客打開之後，其他人直接拿到產生好的頁面。
+export function generateStaticParams() {
+  return [{ brand: UNKNOWN, location: UNKNOWN }];
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { brand, location } = await params;
-  const menu = await getShopMenu(brand, location);
+  const menu = await getPublicMenu(brand, location);
   return { title: `${menu.brandName} ${menu.locationName}` };
 }
 
 export default async function ShopMenuPage({ params }: Props) {
   const { brand, location } = await params;
   const [menu, t, format] = await Promise.all([
-    getShopMenu(brand, location),
+    getPublicMenu(brand, location),
     getTranslations("Shop"),
     getFormatter(),
   ]);
