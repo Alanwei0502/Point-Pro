@@ -1,0 +1,184 @@
+# 餐廳現場的情境清單
+
+餐廳與 POS 系統會遇到的情境，以及 Point Pro 怎麼處理。新增或修改行為時，先看有沒有相關的情境，並一起更新這份清單。
+
+- **測試**欄是 `apps/api/internal/<領域>/` 裡的測試；E2E 在 `apps/web/e2e/`，單元測試在 `apps/web/src/`。
+- 還沒處理的情況在「[已知的限制](#已知的限制)」，決定不做的功能在「[不支援的情境](#不支援的情境)」。
+
+## 訂位
+
+測試在 `reservation`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 兩位顧客同時訂最後一張桌子 | 只有一位成功，另一位看到客滿 | `TestLastTableGoesToOneGuest`、`TestBookingTogether`、E2E `guest-booking` |
+| 小組客人訂位 | 分配坐得下的最小桌位，不浪費大桌 | `TestAssign`、`TestGuestReservation` |
+| 人數超過任何一張桌子 | 自動併桌 | `TestAssign`、`TestGuestReservation` |
+| 訂位途中時段被別人訂走 | 顯示客滿，時段變成不能選 | E2E `guest-booking` |
+| 訂在營業時間外、午休或快打烊 | 不能訂；用餐時間不會超過打烊 | `TestSlotsOn`、`TestIsSlot`、`TestOpeningHoursChange` |
+| 日光節約時間換日 | 時段仍然正確 | `TestSlotsOnDaylightSavingDay` |
+| 太晚訂、訂太遠、人數太多 | 不能線上訂，請顧客聯絡門市 | `TestOnlineBookable`、`TestGuestInput` |
+| 有人大量佔位 | 限制每個 email 與 IP 的次數 | `TestGuestBookingLimits` |
+| 確認信寄不出去 | 訂位仍然成立 | `TestBookingWhenMailIsDown` |
+| 顧客自己取消 | 桌位立刻釋出；開始時間過了就不能取消 | `TestGuestReservation`、`TestGuestCancelsTooLate` |
+| 顧客與門市同時取消 | 只取消一次 | `TestCancelTogether` |
+| 客人打電話改時間、人數或桌子 | 店員修改；改不成時原本的桌子還在 | `TestUpdateReservation`、`TestUpdateReservationMail` |
+| 店員指定桌子（例如包廂） | 可以自己選桌 | `TestStaffChoosesTables` |
+| 用電話或姓名找訂位 | 可以搜尋，也看得到過去的紀錄 | `TestSearchReservations`、`TestGuestHistory` |
+| 臨時公休 | 不能再訂；原本的訂位保留，由店員逐筆處理 | `TestOpeningHoursChange` |
+| 用餐時間改短 | 已經訂好的不變，新的照新規則 | `TestOpeningHoursChange` |
+| 客人遲到或沒來 | 開始之後可以標記未到，釋出桌子 | `TestStaffManagesReservations`、`TestReservationArrives`（`visit`） |
+| 移除還有訂位或客人的桌子 | 不能移除 | `TestRemoveTableInUse` |
+| 新增桌子 | 馬上可以訂 | `TestMoreTables` |
+| 顧客的個資保留太久 | 到期自動清除 | `TestAnonymize` |
+
+## 入座與桌位
+
+測試在 `visit`，另外標示的除外。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 兩位店員同時把客人帶到同一張桌子 | 只有一組坐下 | `TestSeatingTogether` |
+| 併桌時其中一張剛被坐走 | 整組都不成立，不會只佔一半 | `TestSeatingTogether` |
+| 同一筆訂位按兩次入座 | 只成立一組來客 | `TestSeatingTogether` |
+| 加椅子，人數比座位多 | 可以 | `TestPartySize` |
+| 有訂位的客人提早到，或人數不同 | 可以直接入座，用實際人數 | `TestReservationArrives` |
+| 訂位時間到了，上一組還沒走 | 換一張桌子坐，上一組不受影響 | `TestReservationArrives` |
+| 現場客想坐即將有訂位的桌子 | 只能坐到下一筆訂位開始；保留中的桌子不能坐 | `TestSeatingAroundReservations` |
+| 客人坐很久，或忘記按離席 | 這段期間不接受那張桌子的訂位，更晚的時段不受影響 | `TestOverdueTableIsNotBookable`（`reservation`） |
+| 兩個人同時改座位圖 | 後儲存的人要重新整理，不會蓋掉前一位 | `TestFloorPlan`（`reservation`） |
+
+## 點餐
+
+測試在 `order`，另外標示的除外。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 同桌的人各自用手機同時點餐 | 每一張都成立，號碼不重複 | `TestOrderingTogether`、E2E `order-to-checkout` |
+| 網路不穩，重複送出 | 只成立一張 | `TestGuestOrders`、`TestOrderingTogether` |
+| 送單時 Wi-Fi 斷線 | 購物車還在，恢復後可以再送 | E2E `service-to-closing`、`src/lib/reply.test.ts` |
+| 點餐到一半餐點售完 | 整張訂單都不成立，請顧客修改 | `TestOrderRejected`、E2E `service-to-closing` |
+| 點餐到一半價格或選項改了 | 不會用舊價格成立，要重新確認金額 | `TestGuestOrders`、`TestPrice` |
+| 點完之後菜單改名、改價或刪除 | 訂單保留下單當時的內容 | `TestOrderKeepsWhatWasOrdered` |
+| 必選沒選、選太多 | 不能送出 | `TestPrice`、`src/lib/cart.test.ts` |
+| 惡作劇點一百份 | 份數、備註與行數都有上限 | `TestOrderRejected` |
+| 客人把 QR code 帶走，之後再點 | 離席後失效，也點不到下一組的桌上 | `TestOrderRejected`、`TestGuestLink`（`visit`） |
+| 一天超過 999 張訂單 | 號碼從 1 重新開始，先點的仍然在前面 | `TestOrderNumbers` |
+| 重新整理或關掉頁面 | 購物車還在 | `src/lib/cart.test.ts` |
+
+## 出餐與外帶
+
+測試在 `order`，另外標示的除外。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 一道餐點分批上 | 記錄上了幾份，全部上完才離開清單 | `TestOrderProgress` |
+| 按錯上菜 | 可以退回 | `TestServing` |
+| 兩位店員同時按上菜或取消 | 只算一次 | `TestServing` |
+| 廚房上菜的同時，外場取消 | 只有一邊成功 | `TestServing` |
+| 已經上的餐點要取消 | 不能；要先退回 | `TestOrderProgress`、`TestServing` |
+| 餐點還沒上完客人就走了 | 離席前提醒；離席後不再出餐 | `TestKitchenStopsWhenGuestsLeave`、E2E `service-to-closing` |
+| 廚房的平板斷線一陣子 | 重新連上後自己更新 | E2E `service-to-closing` |
+| 外帶先付款、後取餐，或相反 | 付清而且給完餐才離開清單 | `TestTakeout`、`TestCheckoutTakeout`（`bill`） |
+| 外帶的客人沒來拿 | 全部取消後離開清單，不用付錢 | `TestTakeout` |
+
+## 結帳與離席
+
+測試在 `bill`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 兩個櫃台同時結同一桌 | 只收一次錢 | `TestCheckoutTogether` |
+| 收錢的同時客人又加點 | 只有一邊成功，不會漏收 | `TestCheckoutTogether` |
+| 客人付完錢繼續坐 | 可以；離席是另一個動作 | `TestCheckoutVisit` |
+| 只看菜單就走，或全部是招待 | 不用結帳 | `TestNothingOwed` |
+| 沒付錢就跑了 | 店長核准「未付款離開」，留下紀錄 | `TestLeaveUnpaid` |
+| 已經付清卻按到未付款離開 | 不會留下未付款的紀錄 | `TestNothingOwed` |
+| 算錯或按錯付款方式 | 店長核准作廢，再重新結帳 | `TestCheckoutVisit`、`TestCheckoutByCard` |
+| 打烊對帳時才發現記錯，客人已經走了 | 一樣可以作廢並重新結帳 | `TestVoidAfterLeaving`、E2E `service-to-closing` |
+| 半夜 12 點前後結帳 | 用門市當地的日期分日 | `TestDailyBills` |
+| 隔天才作廢 | 只影響原本那一天 | `TestDailyBills` |
+| 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
+| 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
+
+## LINE Pay
+
+測試在 `bill`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 顧客用自己的手機付款 | 付清後店員畫面自動更新 | `TestGuestPaysByLinePay`、E2E `order-to-checkout` |
+| 同桌兩個人同時付款，或重複按確認 | 只扣一次 | `TestLinePayAtTheTable`、`TestLinePayConfirmedOnce` |
+| 授權之後訂單的金額變了 | 不扣款 | `TestLinePayAtTheTable`、`TestLinePayNotChargedWhenOutdated` |
+| 扣款時連線中斷，不知道有沒有成功 | 向 LINE Pay 查詢，確定之前不能改收現金 | `TestLinePayUnknownResult` |
+| 顧客在 LINE Pay 按取消 | 可以重新付款或改付現金 | `TestLinePayUnknownResult` |
+| 作廢 LINE Pay 的帳單 | 自動全額退款，失敗會重試 | `TestTakeoutLinePayRefundIsRetried` |
+| 門市填錯 LINE Pay 的密鑰 | 不能付款，重新填寫就好；密鑰加密保存，存好之後也不再顯示 | `TestLinePaySettings` |
+
+## 菜單與供應狀態
+
+測試在 `menu`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 某家門市賣完 | 只有那家標示售完，其他門市不受影響 | `TestAvailabilityAndShopMenu`、`TestListAvailability` |
+| 某家門市不賣某道餐點 | 顧客看不到 | `TestAvailabilityAndShopMenu` |
+| 很多餐點有同樣的選項（辣度、甜度） | 存成常用群組重複使用 | `TestOptionGroupPresets` |
+| 刪除還有餐點的分類 | 不能刪除 | `TestMenuEditing` |
+| 換掉餐點照片 | 舊的照片自動刪除 | `TestUnusedImagesAreDeleted` |
+
+## 店員、裝置與權限
+
+測試在 `device`，另外標示的除外。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 幾位店員輪流用同一台裝置 | 換人後前一位的操作權限失效 | `TestOperatorSession` |
+| 同一位店員在兩台裝置上 | 互不影響 | `TestTwoDevices` |
+| 有人猜 PIN | 錯 5 次鎖 15 分鐘；同時送出也繞不過 | `TestPINLockout`、`TestGuessingTogether` |
+| 店員忘記 PIN | 店長重設，同時解除鎖定 | `TestPINLockout` |
+| 店員離職、平板遺失 | 移除後立刻失效 | `TestOperatorSession` |
+| 店長調到別家門市 | 立刻不能操作原本的門市 | `TestManagerTransferred` |
+| 店員想改價格、座位圖或收款設定 | 不能 | `TestStaffWorksTheShift` |
+| 邀請店長 | 連結只能用一次，也會過期 | `TestInvitationFlow`（`member`）、E2E `team-and-suspension` |
+| 兩位管理者同時把對方降級 | 至少留下一位 | `TestManageMembers`（`member`） |
+| 想看別家餐廳的資料 | 每張資料表都擋下 | `TestBrandIsolation`（`platform/database`） |
+| 很多台裝置同時看同一家門市 | 任何操作都會通知其他裝置 | `TestEveryOperationIsAnnounced`（`live`） |
+
+## 品牌與訂閱
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 營業中品牌被平台停用 | 只能查看；已經訂位的顧客仍然看得到訂位 | `TestSuspendedDuringService`（`bill`）、`TestReservationWhileSuspended`（`reservation`）、E2E `team-and-suspension` |
+| 免費方案想開第二家門市 | 要先升級；同時新增也不會超過上限 | `TestSubscriptionLifecycle`、`TestConcurrentLocations`（`subscription`） |
+| 訂閱取消或扣款失敗 | 現有的門市照常使用，不刪資料 | `TestSubscriptionLifecycle`（`subscription`） |
+| Stripe 的通知重複、延遲或是偽造的 | 重新查詢目前的狀態；偽造的拒絕 | `TestEvents`、`TestWebhookRejectsForgery`（`subscription`） |
+
+## 已知的限制
+
+這些情況會發生，目前沒有特別處理：
+
+- **線上訂位時斷線再重送**：如果第一次其實成功了，會多一筆訂位。同一個 email 最多三筆，顧客也能從確認信取消。
+- **斷線時畫面沒有提示**：重新連上後會自己更新，但斷線期間看不出資料是舊的。
+- **作廢後改天才重新結帳**：新的金額算在重新結帳的那一天。
+- **外帶訂單超過 24 小時**：會離開「待出餐」清單，畫面上找不到，不能再結帳。
+- **改價不會通知開著的點餐頁**：送出時才會要求重新確認金額。
+- **遲到的客人想換到剛空出來的桌子**：不能用修改訂位的方式，要直接入座到那張桌子。
+- **真正的 LINE Pay 與 Stripe**：只用模擬的服務測過，還沒有接 sandbox。
+- **大量同時使用**：沒有做壓力測試。
+
+## 不支援的情境
+
+| 情境 | 原因 |
+|---|---|
+| 拆帳、部分付款 | 一次付清讓「有沒有付錢」只有兩種狀態 |
+| 部分退款 | 作廢整張再重新結帳，結果相同 |
+| 刷卡機連線 | 各家銀行不同；店員刷完再記錄 |
+| 廚房出單機、收據列印 | 廚房直接看「待出餐」 |
+| 電子發票 | 需要另外申請並串接加值中心 |
+| 折扣、服務費、套餐 | 還沒有設計規則 |
+| 會員、點數、庫存、交班清點現金 | 不在目前的範圍 |
+| 候位 | 還沒有設計規則；現場客有空桌才能入座 |
+| 用餐中換桌 | 還沒有設計規則；已經點餐的來客不能移到另一張桌子 |
+| 外送、顧客自己點外帶 | 外帶由店員點 |
+| 營業到隔天凌晨 | 營業時間只能在同一天內 |
