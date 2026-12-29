@@ -27,7 +27,7 @@ jobs:
     # 和正式環境一樣是 arm64，4 個核心剛好分成主機與資料庫兩半。
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
-    # GitHub 每次分到的機器快慢不同，同樣的程式可以差到將近一倍，所以同時跑三次，看範圍而不是單一數字。
+    # 同樣的程式每次的結果可以差到將近一倍，所以同時跑三次，看範圍而不是單一數字。
     strategy:
       fail-fast: false
       matrix:
