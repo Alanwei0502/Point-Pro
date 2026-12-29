@@ -6,6 +6,8 @@
 - 每個重大決定的理由與替代方案在 [`docs/adr/`](./adr/)。這裡只講結論，並附上對應的 ADR。
 - 指令與本機環境的說明在 [`README.md`](../README.md)，AWS 的操作步驟在 [`infra/README.md`](../infra/README.md)。
 
+內容在 2026-12-29 逐段和程式碼核對過。之後兩邊不一致時，以程式碼為準。
+
 **目錄**
 
 1. [先看全貌](#1-先看全貌)
@@ -13,7 +15,7 @@
 3. [資料庫](#3-資料庫)
 4. [後端（Go）](#4-後端go)
 5. [前端（Next.js）](#5-前端nextjs)
-6. [跟著四個流程走一遍](#6-跟著四個流程走一遍)
+6. [跟著五個流程走一遍](#6-跟著五個流程走一遍)
 7. [開發、測試與部署](#7-開發測試與部署)
 8. [還沒完成與還沒驗證的部分](#8-還沒完成與還沒驗證的部分)
 9. [建議的學習順序與練習](#9-建議的學習順序與練習)
@@ -55,10 +57,22 @@ flowchart LR
 | `app.網域/` | 後台（帳號登入） | `http://app.localhost` |
 | `app.網域/pos` | 門市裝置（綁定裝置 + PIN） | `http://app.localhost/pos` |
 | `app.網域/platform` | 平台管理者 | `http://app.localhost/platform` |
-| `{品牌}.網域/` | 顧客：看菜單、訂位 | `http://sushi-go.localhost` |
+| `{品牌}.網域/` | 顧客：選擇門市 | `http://sushi-go.localhost` |
+| `{品牌}.網域/{門市}/menu`、`/{門市}/book` | 看菜單、線上訂位 | |
 | `{品牌}.網域/o/{token}` | 掃碼點餐 | |
 | `{品牌}.網域/r/{token}` | 查看或取消訂位 | |
 | `{品牌}.網域/pay/{token}` | LINE Pay 付款結果 | |
+
+### 用了哪些技術
+
+| 部分 | 技術 | 為什麼 |
+|---|---|---|
+| 後端 | Go、Gin、oapi-codegen | 契約先行，Gin 只負責路由（[ADR-0003](./adr/0003-spec-first-openapi.md)） |
+| 資料庫 | PostgreSQL 18、sqlc、goose | 直接寫 SQL，由工具產生有型別的函式（[ADR-0004](./adr/0004-sqlc-instead-of-orm.md)） |
+| 前端 | Next.js 16、React 19、Tailwind CSS、shadcn/ui、next-intl | 畫面主要在伺服器產生 |
+| 即時更新 | SSE 加上 PostgreSQL 的 `LISTEN` / `NOTIFY` | 只需要單向通知，不用另外架 Redis |
+| 測試 | Go testing、testcontainers、Vitest、Playwright | 整合測試用真的 PostgreSQL |
+| 部署 | Docker Compose、Terraform、GitHub Actions、AWS | 單台主機，成本可控（[ADR-0007](./adr/0007-ec2-compose-and-rds-deployment.md)） |
 
 ### Repo 的結構
 
@@ -143,9 +157,9 @@ flowchart TB
 
 這裡沒有任何長期的 AWS 密鑰，全部用臨時憑證：
 
-- **GitHub Actions 部署**：GitHub 發一個 JWT 證明「我是這個 repo 的 main 分支」，AWS 驗證後給一小時的憑證（OIDC）。它只能推映像檔，以及對正式主機執行指令（[`deploy_role.tf`](../infra/persistent/deploy_role.tf)）。
-- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳與刪除圖片、寄信、寫 log、讀自己的設定。
-- **密碼**：由 Terraform 產生後直接寫進 SSM，用 write-only 參數，所以 state 裡也看不到。
+- **GitHub Actions 部署**：GitHub 發一個 JWT 證明「我是這個 repo 的 main 分支」，AWS 驗證後給一小時的憑證（OIDC）。它只能推映像檔、找出正式主機，以及對它執行指令（[`deploy_role.tf`](../infra/persistent/deploy_role.tf)）。
+- **主機上的程式**：EC2 掛著一個 IAM role，AWS SDK 會自動拿到臨時憑證。它只能上傳與刪除圖片、寄信、寫 log、拉映像檔、讀 SSM 的設定，以及讓 SSM 管理這台主機。
+- **密碼**：由 Terraform 產生後直接寫進 SSM，用 write-only 參數，所以 state 裡也看不到。例外是 Cognito 的 client secret，它本來就是 state 裡的屬性。
 
 環境變數的流向：
 
@@ -166,7 +180,7 @@ Terraform ──寫入──► SSM  /point-pro/prod/api/DATABASE_URL
 
 ### 3.1 資料表的關係
 
-共 26 張業務資料表。每一張都有 `brand_id` 指向 `brands`，圖上省略不畫。
+共 27 張業務資料表。除了 `brands` 本身，每一張都有 `brand_id` 指向它，圖上省略不畫。
 
 **品牌、門市與成員**
 
@@ -194,6 +208,7 @@ erDiagram
     option_groups ||--o{ options : "例如小辣"
     menu_items ||--o{ location_menu_items : "各門市供應狀態"
     locations ||--o{ location_menu_items : ""
+    brands ||--o{ option_group_presets : "常用選項的範本"
 ```
 
 **訂位、入座、點餐與結帳**
@@ -212,6 +227,7 @@ erDiagram
     orders ||--|{ order_items : "品項"
     visits |o--o{ bills : "內用結帳"
     orders |o--o{ bills : "外帶結帳"
+    locations ||--o{ line_pay_accounts : "收款設定"
     line_pay_accounts ||--o{ line_payments : "收款帳戶"
     line_payments |o--o| bills : "付清後成立"
 ```
@@ -232,21 +248,34 @@ erDiagram
 | `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
 | `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，使用中的桌位一定有。新增、修改與移除都在儲存座位圖時一次完成 |
 | `floor_fixtures` | 座位圖上的櫃檯、門口等固定設施，只用來認方向。每次儲存座位圖都整批換新 |
-| `reservations` | 訂位。`token_hash` 對應確認信的連結；`anonymized_at` 是清除個資的時間；`guest_phone_key` 是電話數字的最後九碼，用來認出同一位顧客 |
+| `reservations` | 訂位。`token_hash` 對應確認信的連結，也用來認出重送（見 4.4）；`anonymized_at` 是清除個資的時間；`guest_phone_key` 是電話數字的最後九碼，用來認出同一位顧客 |
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是真正結帳的時間，`sold_at` 決定算在哪一天的實收 |
-| `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存 |
+| `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
 | `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
 
+**狀態欄位有哪些值**（PostgreSQL 的 enum，填別的值會被資料庫拒絕）：
+
+| 欄位 | 值 |
+|---|---|
+| `reservations.status` | `confirmed` 等待中、`seated` 已入座、`cancelled` 已取消、`no_show` 未到 |
+| `line_payments.status` | `pending`、`confirming`、`paid`、`failed`、`refunding`、`refunded`（轉換見 6.3） |
+| `bills.method` | `cash`、`card`、`line_pay` |
+| `location_menu_items.availability` | `available` 供應中、`sold_out` 售完、`hidden` 不供應 |
+| `members.role` | `admin` 管理者、`manager` 店長、`staff` 店員 |
+| `subscriptions.plan` | `free`、`pro` |
+
+**訂單沒有狀態欄位**：進度由每個品項的「已上幾份、取消幾份」算出來，不會出現狀態和內容互相矛盾。所以系統也不知道一道餐點是「製作中」還是「還沒開始」。
+
 ### 3.3 最重要的設計：RLS 隔離品牌
 
-RLS（Row-Level Security）是 PostgreSQL 的功能，讓資料庫自動替每個查詢加上條件。每張表都有同一條規則：
+RLS（Row-Level Security）是 PostgreSQL 的功能，讓資料庫自動替每個查詢加上條件。每張表都有同一條規則（`brands` 比對的是自己的 `id`）：
 
 ```sql
 CREATE POLICY brand_isolation ON orders
@@ -269,6 +298,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 - **API 用 `pointpro_app` 這個角色連線**，它不是資料表的擁有者。擁有者不受 RLS 限制，所以只用來跑 migration。
 - **外鍵是 `(brand_id, id)` 兩個欄位**。PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 的話，A 品牌的訂單可以指向 B 品牌的來客。
 - **不是每個條件都能用索引**。資料庫會先確認每一列屬於目前的品牌，才執行可能洩漏內容的運算，例如範圍重疊 `&&`；`=`、`>` 這類標記為 `LEAKPROOF` 的比較才能用索引。`table_holds.ends_at` 就是為此而加。
+- **連角色的權限也縮到最小**：`audit_logs` 只能新增與查詢；`orders`、`bills` 只能修改指定的欄位，API 有 bug 也改不了帳單的金額。
 - **停用品牌也由資料庫執行**：`enter_brand` 發現品牌已停用，就把交易改成唯讀，不必在每支 API 檢查。
 
 少數情況需要跨品牌，例如「這個人屬於哪些品牌」，做法是提供範圍很小的 view 或函式：
@@ -291,8 +321,9 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | 規則 | 怎麼保證 |
 |---|---|
 | 同一張桌子同一時間只給一組人 | `EXCLUDE USING gist (table_id WITH =, period WITH &&)`：同桌且時間重疊就拒絕 |
-| 一個來客只能有一張有效的帳單 | 部分唯一索引：`UNIQUE (brand_id, visit_id) WHERE voided_at IS NULL` |
+| 一個來客（或一張外帶訂單）只能有一張有效的帳單 | 部分唯一索引：`UNIQUE (brand_id, visit_id) WHERE voided_at IS NULL`，外帶是 `order_id` |
 | 同一次點餐不會成立兩次 | `UNIQUE (brand_id, request_id)` |
+| 同一組客人不會同時有兩筆 LINE Pay 在扣款 | 部分唯一索引：`UNIQUE (brand_id, visit_id) WHERE status = 'confirming'` |
 | 訂單不是內用就是外帶 | `CHECK (num_nonnulls(visit_id, customer_name) = 1)` |
 | 上菜加取消不超過點的數量 | `CHECK (served_quantity + cancelled_quantity <= quantity)` |
 | 店員一定有 PIN、不會有登入帳號 | `CHECK` 比對 `role` 與欄位是否為空 |
@@ -305,7 +336,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 
 ### 3.5 migration 與查詢
 
-- **migration**：`00001` 到 `00012` 的 SQL 檔依序執行，資料庫會記得跑到哪裡（goose）。已合併的檔案不修改，要改就新增一個。
+- **migration**：`00001_init.sql` 開始的 SQL 檔依編號執行，資料庫會記得跑到哪裡（goose）。已合併的檔案不修改，要改就新增一個。
 - **查詢**：在 `.sql` 檔寫 SQL，由 sqlc 產生有型別的 Go 函式。
 
 ```sql
@@ -333,7 +364,8 @@ apps/api/
 ├── cmd/
 │   ├── api/              程式的進入點，把所有東西組裝起來
 │   ├── migrate/          執行 migration
-│   └── dev*/             本機用的模擬登入、LINE Pay、Stripe
+│   ├── loadtest/         壓力測試
+│   └── dev*/             本機用的模擬登入、LINE Pay、Stripe，以及示範資料
 ├── db/                   migration 與查詢
 └── internal/
     ├── brand/ member/ menu/ reservation/ device/
@@ -351,7 +383,7 @@ apps/api/
 
 ```mermaid
 flowchart LR
-    req[請求] --> trace["建立 trace"] --> log["記錄 log"] --> rec["攔截 panic"] --> val["依 openapi.yaml 檢查<br/>格式與登入身分"] --> h["領域的 Handler"] --> acc["access：檢查權限<br/>並進入品牌的交易"] --> sql["sqlc 查詢"]
+    req[請求] --> trace["建立 trace"] --> log["記錄 log"] --> rec["攔截 panic"] --> val["依 openapi.yaml 檢查<br/>格式與登入身分"] --> limit["限制線上訂位次數"] --> h["領域的 Handler"] --> acc["access：檢查權限<br/>並進入品牌的交易"] --> sql["sqlc 查詢"]
 ```
 
 組裝在 [`httpserver/router.go`](../apps/api/internal/httpserver/router.go)。Handler 不處理 HTTP 細節，只收有型別的輸入、回傳有型別的輸出：
@@ -360,7 +392,9 @@ flowchart LR
 func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestObject) (apigen.ListOrdersResponseObject, error)
 ```
 
-這個介面由契約產生。`openapi.yaml` 新增一支 API 但沒有實作時，程式編譯不過。
+這個介面由契約產生。`openapi.yaml` 新增一支 API 但沒有實作時，程式編譯不過。唯一不在契約裡的是 `/webhooks/stripe`，它的格式由 Stripe 決定。
+
+**限制次數**只用在線上訂位：不用登入、會佔桌位、還會寄信，所以同一個 IP 每小時最多 10 次（[`rate_limit.go`](../apps/api/internal/httpserver/rate_limit.go)），同一個 email 還沒到的訂位也有上限。IP 由 Caddy 填進 `X-Real-IP`，使用者自己送的值會被蓋掉。
 
 **錯誤**統一用 `apierr`：`apierr.Conflict("already_paid", ...)` 會變成 409 與 `{"code": "already_paid"}`。前端用 `code` 找對應語系的訊息，`message` 只給開發者看。其他沒預期的錯誤一律回 500，詳細內容只進 log。
 
@@ -375,7 +409,7 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 
 角色的差別：管理者能進所有門市，店長與店員只能進被指派的。沒有權限和不存在都回 404，不透露資料是否存在。
 
-作廢帳單與「未付款離開」需要**主管授權**：在場的店長以上重新輸入自己的員工編號與 PIN。PIN 連續錯 5 次鎖 15 分鐘。取消品項不需要授權，但和前兩者一樣會寫入操作紀錄。
+作廢帳單與「未付款離開」需要**主管授權**：在場的店長以上重新輸入自己的員工編號與 PIN。PIN 連續錯 5 次鎖 15 分鐘。PIN 錯誤時，交易仍然要 commit，否則錯誤次數會跟著復原，永遠鎖不住。取消品項不需要授權，但和前兩者一樣會寫入操作紀錄。
 
 **token 裡的品牌**：打開連結的人沒有登入，API 不知道要設定哪個品牌，而沒有品牌就什麼都查不到。所以 token 的前 16 bytes 是品牌 ID，後面是 32 bytes 亂數（[`platform/token`](../apps/api/internal/platform/token/token.go)）。
 
@@ -383,11 +417,13 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 
 | 做法 | 用在哪裡 |
 |---|---|
-| **鎖**：先鎖門市，再檢查，再寫入 | 訂位、點餐、結帳。兩個人搶最後一桌時，後面的人會等前面的人完成，然後看到桌子已經沒了 |
-| **固定的鎖順序**：先門市、再來客 | 避免兩個交易各拿一個鎖互相等待（死鎖） |
+| **鎖**：先鎖門市，再檢查，再寫入 | 訂位、入座、換桌、點餐、結帳、離席。兩個人搶最後一桌時，後面的人會等前面的人完成，然後看到桌子已經沒了 |
+| **固定的鎖順序**：先門市，再來客或訂位 | 避免兩個交易各拿一個鎖互相等待（死鎖） |
 | **樂觀鎖**：更新時比對 `version` | 上菜、取消品項。別人先改過就回傳衝突，請使用者看最新的內容 |
-| **冪等鍵**：`request_id` | 點餐。網路不穩重送時，回傳原本那一張訂單 |
+| **冪等鍵**：每次送出帶一個 `requestId` | 點餐與訂位。網路不穩重送時，回傳原本那一筆 |
 | **資料庫限制** | 最後一道防線，見 3.4 |
+
+兩種冪等鍵的存法不同。訂單直接存 `request_id`。訂位則用它**推導出連結的 token**（`token.FromRequest`），資料庫只存 token 的雜湊值：重送時算得出同一個連結還給顧客，又不必把連結存下來。
 
 ### 4.5 即時更新
 
@@ -412,6 +448,13 @@ sequenceDiagram
 事件只說「有變動」，**不帶資料**。平板收到後走原本的流程重新讀取，所以權限檢查與資料格式都只有一份。通知和寫入在同一個交易，交易失敗就不會通知。
 
 技術是 SSE（Server-Sent Events），一條單向的 HTTP 長連線。每 15 秒送一次 heartbeat，避免被 CloudFront 當成閒置切斷，瀏覽器也靠它發現連線已經失效；每小時主動斷線一次，讓瀏覽器重連並重新檢查權限。
+
+斷線期間的通知不會補送，所以兩端都在重新連上時整個重讀一次：
+
+- **瀏覽器**（[`lib/live.ts`](../apps/web/src/lib/live.ts)）：每次連上都重新讀取畫面。40 秒沒收到任何訊號就自己重連，中斷超過 10 秒才提示店員。
+- **Hub**（[`hub.go`](../apps/api/internal/live/hub.go)）：和資料庫重新連上時，通知所有訂閱的人。
+
+只有門市畫面用這個方式，顧客的頁面見 5.6。
 
 ### 4.6 外部服務
 
@@ -442,6 +485,18 @@ sequenceDiagram
 
 本機執行 `make observe`，到 `http://localhost:16686`（Jaeger）看 trace，`http://localhost:9091`（Prometheus）看指標。正式環境用 CloudWatch。
 
+### 4.8 背景工作
+
+沒有另外的排程服務，都在 API 程序裡執行，由 [`cmd/api/main.go`](../apps/api/cmd/api/main.go) 啟動：
+
+| 工作 | 多久一次 | 做什麼 |
+|---|---|---|
+| `AnonymizeDaily` | 啟動時，之後每 24 小時 | 清除滿 12 個月的個資 |
+| `SettleLoop` | 30 秒 | 處理結果不明的 LINE Pay 付款與還沒成功的退款 |
+| `hub.Listen` | 持續 | 接收資料庫的變動通知 |
+
+重複執行都沒有影響，所以部署時新舊兩個程序同時存在也沒關係。
+
 ---
 
 ## 5. 前端（Next.js）
@@ -453,6 +508,7 @@ sequenceDiagram
 ```text
 apps/web/
 ├── messages/{zh-TW,en}.json     所有介面文字
+├── e2e/                         用真的 Chrome 測試
 └── src/
     ├── proxy.ts                 每個請求最先經過的地方
     ├── app/[locale]/
@@ -460,7 +516,7 @@ apps/web/
     │   ├── app/                 後台、/pos 門市裝置、/platform
     │   └── shop/[brand]/        顧客頁
     ├── app/auth/                登入、回跳、登出
-    ├── features/                多個頁面共用的功能：點餐、訂單、結帳、訂位
+    ├── features/                點餐、訂單、結帳、訂位、選桌、供應狀態、首頁示範
     ├── components/              共用元件，ui/ 是 shadcn 的基本元件
     └── lib/                     呼叫 API、cookie、日期、金額
 ```
@@ -481,8 +537,8 @@ apps/web/
 
 Next.js 有兩種元件：
 
-- **Server Component**（預設）：只在伺服器執行，可以直接呼叫 API，瀏覽器只收到 HTML。
-- **Client Component**（檔案開頭有 `"use client"`）：在瀏覽器執行，用在購物車、對話框這類需要互動的地方。
+- **Server Component**（預設）：只在伺服器執行，可以直接呼叫 API。瀏覽器收到的是產生好的結果，不會收到這段程式。
+- **Client Component**（檔案開頭有 `"use client"`）：程式也會送到瀏覽器執行，用在購物車、對話框這類需要互動的地方。第一次打開頁面時，它一樣先在伺服器產生 HTML，再由瀏覽器接手（hydration），所以**不等於** client side render。
 
 **讀取**：頁面在伺服器端呼叫 Go，用 `load()` 統一處理找不到、登入過期等情況。
 
@@ -514,27 +570,56 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 | `pp_refresh` | 換新 token 用 | 30 天 |
 | `pp_device` | 這台平板綁定哪家門市 | 400 天 |
 | `pp_operator` | 目前輸入 PIN 的人 | 12 小時 |
+| `pp_email` | 目前登入的 email，只用來顯示 | 30 天 |
+| `pp_login` | 登入途中的 state、nonce 與 PKCE | 10 分鐘，用完就刪 |
+| `pp_visit` | 顧客付 LINE Pay 之前的點餐頁，付款後才回得去 | 1 小時 |
 
-都是 `httpOnly`（JavaScript 讀不到）、`SameSite=Lax`（擋掉多數跨站請求偽造），而且只屬於 `app.` 網域，顧客頁拿不到。
+都是 `httpOnly`（JavaScript 讀不到）、`SameSite=Lax`（擋掉多數跨站請求偽造），而且沒有設定 `domain`，只屬於寫入它的那個網域。`pp_visit` 在品牌的子網域，其他都在 `app.`，所以顧客頁拿不到後台的憑證。
 
 ### 5.5 語系
 
-所有文字放在 `messages/`，程式裡用 `t("features.ordering.title")`。有測試確認中英文的項目一致，漏翻會失敗。
+所有文字放在 `messages/`，依功能分組，程式裡用 `useTranslations("Orders")` 取得一組，再用 `t("served")` 取出文字。有測試確認中英文的項目一致，漏翻會失敗。
+
+### 5.6 畫面怎麼保持最新
+
+`router.refresh()` 會讓伺服器重新產生目前的頁面，瀏覽器收到結果後只更新不同的地方，所以購物車這類瀏覽器裡的狀態不會消失。差別在於**誰決定什麼時候更新**：
+
+| 方式 | 用在哪裡 | 多快看到 |
+|---|---|---|
+| 送出表單之後（`save`、`change`） | 所有修改 | 立刻 |
+| 伺服器通知（SSE，4.5） | 門市裝置與後台的門市畫面 | 通常一秒左右 |
+| 定時重新讀取（[`RefreshEvery`](../apps/web/src/components/refresh-every.tsx)） | 顧客點餐頁 15 秒、付款結果不明時 5 秒；後台等待訂閱結果時 3 秒、當天的訂位 60 秒 | 最慢等一輪 |
+
+**為什麼顧客的點餐頁不用 SSE**：通知以門市為單位，一桌點餐會讓全店的手機一起重新讀取。門市裝置只有幾台，沒有這個問題。
+
+**為什麼不用 WebSocket**：只需要伺服器通知瀏覽器，修改走一般的請求就好。SSE 是普通的 HTTP，斷線時瀏覽器還會自己重連。
+
+**代價**：定時重新讀取不管內容有沒有變，都會讓伺服器重新產生整頁，門市多的時候會最先成為瓶頸（7.4）。打算改成先比對內容、有變才重新讀取，見 [issue 112](https://github.com/Alanwei0502/Point-Pro/issues/112)。
+
+### 5.7 斷線時怎麼辦
+
+店裡的 Wi-Fi 不可靠，所以每一種操作都要想好「沒收到回應」怎麼辦：
+
+- **送出表單**：[`replyOf`](../apps/web/src/lib/reply.ts) 把沒有回應轉成表單的錯誤訊息，填到一半的內容才不會被錯誤頁蓋掉。
+- **再送一次**：帶同一個識別碼，API 才認得出是重送（4.4）。訂位表單用 [`RequestId`](../apps/web/src/lib/request-id.ts)，只在**不確定有沒有成功**時沿用，收到明確的結果就換新的。點餐的識別碼跟著購物車（[`cart.ts`](../apps/web/src/lib/cart.ts)），內容改變才換。
+- **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
+- **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
 
 ---
 
-## 6. 跟著四個流程走一遍
+## 6. 跟著五個流程走一遍
 
 建議打開編輯器，邊看邊找到對應的檔案。
 
 ### 6.1 顧客線上訂位
 
-1. 顧客選日期與人數。`GetBookingDay` 由營業時間算出時段（[`slots.go`](../apps/api/internal/reservation/slots.go)），再看每個時段還有沒有桌子。
+1. 顧客選門市、日期與人數。`GetBookingDay` 由營業時間算出時段（[`slots.go`](../apps/api/internal/reservation/slots.go)），再看每個時段還有沒有桌子。
 2. 送出後，`book()`（[`handler.go`](../apps/api/internal/reservation/handler.go)）在一個交易裡：
    1. 鎖住門市。
-   2. 重新檢查這個時間真的可以訂。不能相信前端傳來的時間。
-   3. `assign()`（[`assign.go`](../apps/api/internal/reservation/assign.go)）挑桌子：先求桌數最少，再求總座位最少，把大桌留給大組。
-   4. 寫入 `reservations` 與 `table_holds`，通知門市。
+   2. 這是重送嗎？是的話直接回傳原本那一筆。要在找空桌之前檢查，因為桌子正是被自己先前那一筆佔用。
+   3. 重新檢查這個時間真的可以訂。不能相信前端傳來的時間。
+   4. `assign()`（[`assign.go`](../apps/api/internal/reservation/assign.go)）挑桌子：先求桌數最少，再求總座位最少，把大桌留給大組。
+   5. 寫入 `reservations` 與 `table_holds`，通知門市。
 3. **交易結束後才寄確認信**。寄信失敗不會讓訂位消失，也不會在寄信時一直鎖著門市。
 4. 信裡的連結是 `/r/{token}`，顧客可以自己查看與取消。
 
@@ -542,7 +627,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 
 - `ListReservations`（[`board.go`](../apps/api/internal/reservation/board.go)）一次回傳整天的座位圖、訂位與桌位佔用。切換時間由前端計算（[`day.ts`](../apps/web/src/features/reservations/day.ts)），不用再問伺服器；換日期才重新讀取。
 - 前端算出的空桌只用來顯示。送出後 `pickTables()`（[`update.go`](../apps/api/internal/reservation/update.go)）會在鎖住門市之後重新檢查，桌子剛被訂走時回傳 `table_unavailable`。
-- 修改訂位在同一個交易裡先放開原本的桌子、再保留新的，所以可以往後延半小時而留在原桌；失敗時全部復原。鎖的順序固定是門市、訂位、桌位佔用，和取消、入座相同，才不會互相等待。
+- 修改訂位在同一個交易裡先放開原本的桌子、再保留新的，所以可以往後延半小時而留在原桌；失敗時全部復原。客人遲到時，只要桌子從現在起空著就能換過去。鎖的順序固定是門市、訂位、桌位佔用，和取消、入座相同，才不會互相等待。
 
 ### 6.2 掃碼點餐
 
@@ -558,17 +643,18 @@ sequenceDiagram
     W-->>G: 菜單與已點的餐
     G->>W: 送出（Server Action，帶 requestId 與預期總額）
     W->>A: POST /visits/orders
-    A->>D: 取號（同時鎖門市）→ 鎖來客
+    A->>D: 鎖門市 → 鎖來客（離席了嗎？）
     A->>D: 送過了？結帳了？餐點還有嗎？
     A->>A: 用資料庫的價格重新計算
-    A->>D: 寫入訂單與品項快照、NOTIFY
+    A->>D: 取號、寫入訂單與品項快照、NOTIFY
     A-->>G: 完成，門市平板同時更新
 ```
 
-主要在 [`order.go`](../apps/api/internal/order/order.go) 的 `place()`，值得逐行讀。兩個重點：
+主要在 [`order.go`](../apps/api/internal/order/order.go) 的 `place()`，值得逐行讀。三個重點：
 
 - **價格由伺服器計算**。前端只傳「我看到的總額」，不一樣就代表剛剛改價，請顧客重新確認。
 - **品名與價格存成快照**，之後改菜單不會影響已經成立的訂單。
+- **確定成立才取號**，重送或被拒絕的訂單不會用掉號碼。
 
 ### 6.3 LINE Pay 付款
 
@@ -590,9 +676,19 @@ stateDiagram-v2
 2. **不在交易裡**：呼叫 LINE Pay 扣款，最久等 45 秒。
 3. 短交易：依結果寫入 `paid` 或 `failed`，並建立帳單。
 
-第 2 步之後程式當掉或逾時的話，狀態會停在 `confirming`。`SettleLoop` 每 30 秒找出這些付款，向 LINE Pay 查詢真正的結果。這段期間不能用現金重複結帳，由部分唯一索引與程式一起擋下。
+第 2 步之後程式當掉或逾時的話，狀態會停在 `confirming`。`SettleLoop` 每 30 秒找出超過 90 秒還沒有結果的付款，向 LINE Pay 查詢真正的結果。這段期間不能用現金重複結帳，由部分唯一索引與程式一起擋下。
 
-### 6.4 後台登入
+### 6.4 店員結帳、離席與作廢
+
+店員收現金或刷卡時，「結帳」和「離席」是兩個動作，客人付完錢可以繼續坐：
+
+1. **結帳**：`checkout()`（[`bill/handler.go`](../apps/api/internal/bill/handler.go)）鎖住門市與來客，確認金額和店員看到的相同，再建立帳單。剛好有人加點就會被拒絕，不會漏收。沒有「未付款的帳單」：還沒付錢就是還沒有帳單。
+2. **離席**：`end()`（[`visit/handler.go`](../apps/api/internal/visit/handler.go)）填上 `left_at`，把 `table_holds` 縮短到現在，桌子就空出來，點餐連結也失效。還有錢沒付時會被拒絕，只能由主管核准「未付款離開」。
+3. **作廢**：主管核准後填上 `voided_at`，之後可以重新結帳，客人已經離開也可以。用 LINE Pay 付的會自動退款。
+
+作廢後改天才重新結帳時，`sold_at` 沿用第一張帳單的時間，所以金額算在原本那一天；`paid_at` 仍然是真正收錢的時間。作廢是從那一天扣掉的，補回來也要在同一天，兩天的對帳才不會一多一少。
+
+### 6.5 後台登入
 
 1. 開啟 `app.網域`，`proxy.ts` 發現沒有 `pp_access`，轉到 `/auth/login`。
 2. 產生 state、nonce 與 PKCE 的亂數存進 cookie，轉到 Cognito 的登入頁。密碼從頭到尾不經過我們的伺服器。
@@ -610,6 +706,8 @@ stateDiagram-v2
 | 網址 | 內容 |
 |---|---|
 | `http://app.localhost` | 後台 |
+| `http://app.localhost/pos` | 門市裝置，要先在後台綁定 |
+| `http://gangdu.localhost` | 示範品牌的顧客頁 |
 | `http://localhost:8025` | 寄出的信（Mailpit） |
 
 改了某個東西之後要執行什麼：
@@ -629,7 +727,7 @@ stateDiagram-v2
 | 整合測試 | 真的 PostgreSQL + 完整的 API | 每個領域的 `*_test.go`，用 `apitest` 啟動 |
 | 隔離測試 | 每張表都看不到別的品牌 | [`brand_test.go`](../apps/api/internal/platform/database/brand_test.go) |
 | 前端測試 | 購物車、網域判斷、語系是否一致 | `*.test.ts` |
-| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)、[出餐到打烊](../apps/web/e2e/service-to-closing.spec.ts)、[成員與停用品牌](../apps/web/e2e/team-and-suspension.spec.ts)，`make test-e2e` |
+| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)、[換桌](../apps/web/e2e/moving-tables.spec.ts)、[斷線與恢復](../apps/web/e2e/offline.spec.ts)、[出餐到打烊](../apps/web/e2e/service-to-closing.spec.ts)、[成員與停用品牌](../apps/web/e2e/team-and-suspension.spec.ts)，`make test-e2e` |
 
 開發流程（先寫情境，再寫會失敗的測試）見 [`docs/agents/testing.md`](./agents/testing.md)；餐廳現場的情境與對應的測試見 [`docs/scenarios.md`](./scenarios.md)。
 
@@ -647,6 +745,22 @@ stateDiagram-v2
 
 主機更新的步驟在 [`up.sh`](../infra/prod/app/up.sh)：讀設定、跑 migration、換上新版本、檢查。**先改資料庫再換程式**，所以 migration 必須讓舊程式也能執行。例如要刪欄位，得先部署不再使用它的程式，下一次才刪。
 
+另外還有三個不影響合併的自動檢查：
+
+- **Vulnerabilities**：每週掃描 Go 程式實際用到的已知漏洞。
+- **Dependabot**：每月開 PR 更新套件，安全性更新則是發現就開。
+- **Load test**：修改壓力測試時執行，也可以手動執行。
+
+### 7.4 撐得住多少門市
+
+壓力測試模擬每家門市 20 桌全滿、每桌兩支手機，主機限制成和正式環境相同的大小。完整的數字與限制見 [load-test.md](./load-test.md)，重點是：
+
+- 在 GitHub 的測試機器上，每次都撐得住 **10 家全滿**，20 家大多已經太慢。**正式主機還沒有測過**，而且 CPU 較舊。
+- **最先到頂的是 Next.js**，不是資料庫。它只有一個程序，主要用一個核心產生畫面；20 家時 API 與資料庫各用不到四分之一個核心。
+- 約 85% 的頁面請求來自顧客手機每 15 秒的重新讀取（5.6）。
+
+這也示範了為什麼要先量測再改善：如果憑直覺先去調整 SQL，幫助會很有限。
+
 ---
 
 ## 8. 還沒完成與還沒驗證的部分
@@ -655,11 +769,17 @@ stateDiagram-v2
 |---|---|
 | 正式環境（網域、CloudFront、自動部署） | 程式寫好、語法檢查通過，正式環境的 compose 也在本機跑過。**沒有在 AWS 上套用**，要先買網域。最不確定的是 VPC origin 能不能連到公有子網路的主機，備案寫在 ADR-0007 |
 | VPC、EC2、RDS | 2026-12 在 AWS 建立並測試過，之後拆掉 |
-| Cognito、S3、SES | 只用本機的模擬服務測過 |
+| Cognito、S3、SES | 只用本機的模擬服務測過。SES 的新帳號只能寄給驗證過的 email，要對外寄信得另外申請 |
 | LINE Pay | 只用自己寫的模擬服務測過，沒有接過 LINE Pay 的 sandbox |
 | 訂閱收費 | **決定不使用 Stripe**，因為不支援台灣的商家。現有的串接要換成台灣的金流（見 [payment-accounts.md](payment-accounts.md)） |
 | CloudWatch 告警 | 沒有實際觸發過 |
 | 用真的手機掃 QR code | 沒有測過 |
+| 正式主機的效能 | 沒有測過，目前的數字來自 GitHub 的測試機器（7.4） |
+| 點餐頁的定時更新 | 沒有變動也會重新產生整頁，還沒改善（[issue 112](https://github.com/Alanwei0502/Point-Pro/issues/112)） |
+| 資料庫備份 | **沒有開啟**，刪除保護也關著，因為正式環境目前用完就拆。有真實資料之前要改 [`database.tf`](../infra/prod/database.tf)，該改的值寫在註解裡 |
+| 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
+
+決定不做的功能（拆帳、電子發票、折扣等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)。
 
 ---
 
@@ -676,6 +796,9 @@ stateDiagram-v2
 | 5 | 第 4.4 節與 `table_holds` | 在 `book()` 暫時拿掉 `LockLocation`，執行 `reservation` 的測試，說明資料庫的限制怎麼接手、回傳的錯誤又差在哪裡 |
 | 6 | 第 4.7 節 | 執行 `make observe`，點一次餐，在 Jaeger 找出最慢的 SQL |
 | 7 | 第 6.3 節與 `line_pay.go` | 想一想：在三個步驟中的任何一行當機，結果分別是什麼？ |
-| 8 | 第 2 節與 `infra/prod/network.tf` | 對照圖找出每個資源，說明為什麼 RDS 從網際網路連不到 |
+| 8 | 第 5.6、7.4 節與 `refresh-every.tsx` | 用 `make preview` 打開點餐頁，在瀏覽器的 Network 面板看每 15 秒送出什麼、收到多大的內容；再想一想，怎麼不重新產生整頁就知道有沒有變 |
+| 9 | 第 5.7 節、`cart.ts` 與 `request-id.ts` | 在 Network 面板切成離線後送出訂單，恢復後再送一次，確認只成立一張；想一想，為什麼購物車的內容一改就要換新的識別碼 |
+| 10 | 第 6.4 節與 `bill.sql` | 結帳、作廢、再結帳，用 `psql` 看 `bills` 多了幾筆、`paid_at` 與 `sold_at` 差在哪裡 |
+| 11 | 第 2 節與 `infra/prod/network.tf` | 對照圖找出每個資源，說明為什麼 RDS 從網際網路連不到 |
 
 看不懂某個決定時，先查 ADR；看不懂某個名詞時，先查 GLOSSARY。
