@@ -31,6 +31,25 @@ export async function seat(
   }, "/pos");
 }
 
+export async function moveVisit(
+  brand: string,
+  location: string,
+  visit: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/visits/{visit}/tables", {
+        params: { path: { brand, location, visit } },
+        body: { tableIds: form.getAll("table").map(String) },
+      }),
+    );
+    redirect(`/pos/visits/${visit}`);
+  }, "/pos");
+}
+
 export async function createOrderLink(brand: string, location: string, visit: string): Promise<ActionState> {
   const api = await apiVia("operator");
   return attempt(async () => {

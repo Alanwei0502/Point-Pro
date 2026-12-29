@@ -141,6 +141,7 @@ type Querier interface {
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
+	ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。新增門市檢查數量上限時也一樣。
 	LockBrand(ctx context.Context, id uuid.UUID) error
@@ -166,6 +167,8 @@ type Querier interface {
 	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
+	// 換桌時放開不再使用的桌子。直接刪除：來客、訂單與帳單都用這裡的紀錄顯示桌號，留著會顯示成兩張。
+	ReleaseMovedTables(ctx context.Context, arg ReleaseMovedTablesParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error

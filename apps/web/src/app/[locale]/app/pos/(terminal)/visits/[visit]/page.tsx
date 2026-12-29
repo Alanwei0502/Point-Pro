@@ -75,6 +75,9 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
                 </ButtonLink>
               </>
             )}
+            <ButtonLink href={`/pos/visits/${id}/tables`} variant="outline">
+              {t("Visit.move")}
+            </ButtonLink>
             {checkout || (
               <FormDialog
                 trigger={t("Visit.end")}

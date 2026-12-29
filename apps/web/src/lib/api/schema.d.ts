@@ -1119,6 +1119,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/visits/{visit}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 換桌
+         * @description `tableIds` 是換好之後全部的桌子，所以也能多加一張或少掉一張。訂單與點餐 QR code 不變。
+         *     新的桌子和入座的規則相同；有一張不能用就全部不換。
+         */
+        put: operations["moveVisit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/visits/{visit}/order-link": {
         parameters: {
             query?: never;
@@ -2221,10 +2248,15 @@ export interface components {
         };
         SeatInput: {
             partySize: number;
-            tableIds: string[];
+            tableIds: components["schemas"]["VisitTables"];
             /** Format: uuid */
             reservationId?: string;
         };
+        VisitTablesInput: {
+            tableIds: components["schemas"]["VisitTables"];
+        };
+        /** @description 來客使用的桌子，併桌時有好幾張。 */
+        VisitTables: string[];
         OrderItemOption: {
             group: string;
             name: string;
@@ -4171,6 +4203,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Visit"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    moveVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTablesInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };
