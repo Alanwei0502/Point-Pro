@@ -40,8 +40,15 @@ jobs:
       - name: 啟動和正式環境相同大小的環境
         run: |
           export HOST_UID=$(id -u) HOST_GID=$(id -g)
-          docker compose up --detach --build --wait --wait-timeout 600 db api idp mail web caddy
-          docker compose exec -T api /migrate up
+          docker compose build api idp web
+          docker compose up --detach --wait db idp mail
+          # 和部署時一樣先跑 migration（infra/prod/app/up.sh）。
+          docker compose run --rm --no-deps --entrypoint /migrate api up
+          docker compose up --detach --no-deps api web caddy
+          # 正式的 API 映像檔沒有健康檢查，直接從網站確認。
+          for path in / /api/readyz; do
+            curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 1 --retry-all-errors "http://localhost$path"
+          done
 
       - name: 執行壓力測試
         env:
