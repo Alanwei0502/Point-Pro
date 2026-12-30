@@ -6,7 +6,7 @@
 #   api 請款 → linepay:8091（模擬 LINE Pay）
 #   api 訂閱 ⇄ stripe:8092（模擬 Stripe）
 #   api 寄信 → mail:1025（Mailpit），在 http://localhost:8025 看信
-#   make observe：api 送 trace → jaeger:16686、送指標 → prometheus:9091（平常不啟動）
+#   make observe：api 送 trace → jaeger:16686、送指標 → prometheus:9091 → grafana:3001（平常不啟動）
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
 #
 # api 與 web 把原始碼 bind mount 進容器，存檔就會自動重新載入，不需要重建映像檔。
@@ -184,6 +184,33 @@ services:
       - "127.0.0.1:9091:9090"
     volumes:
       - ./infra/local/prometheus:/etc/prometheus:ro
+
+  # 系統健康的儀表板，資料來自 prometheus。只給開發與維運的人看，不放餐廳的營業資料。
+  grafana:
+    image: grafana/grafana:13.4.1
+    profiles: [observability]
+    environment:
+      # 只綁 127.0.0.1，而且只能看，所以不用登入。
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/health.json
+      # 不回傳使用統計，也不連外檢查更新與下載外掛。
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./infra/local/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/local/grafana/dashboards:/etc/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on: [prometheus]
 
   # 收下 API 寄出的所有信，不會真的寄出去。信只放在記憶體，重新啟動就清空。
   mail:

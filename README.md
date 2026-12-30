@@ -30,7 +30,7 @@ make help
 | `make showcase` | 把產品首頁輸出成靜態檔；`main` 的網站有變動時，GitHub Actions 會用它發布到 GitHub Pages |
 | `make seed` | 在本機建立示範品牌「港都熱炒」：菜單與照片、桌位與座位圖、一週的訂位、帳號 |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
-| `make observe` | 額外啟動 Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |
+| `make observe` | 額外啟動 Grafana（系統健康的儀表板，http://localhost:3001）、Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |
 | `make test` | 執行所有測試（Go 與 Web） |
 | `make test-e2e` | 用真的 Chrome 走完點餐到結帳、顧客線上訂位（要先 `make dev`） |
 | `make lint` | 執行所有靜態檢查：golangci-lint（用 Docker）、ESLint、`tsc --noEmit`、`terraform fmt` / `validate` |

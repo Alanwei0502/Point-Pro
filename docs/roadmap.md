@@ -252,7 +252,7 @@
 **開工時的決定**（2026-12）：
 
 - **程式只輸出 OpenTelemetry 標準格式**，要送到哪裡由環境變數決定；沒有設定就不送，但 log 仍然有 `trace_id`。
-- **本機用 `make observe` 啟動 Jaeger 與 Prometheus**，平常不啟動。告警規則在 `infra/local/prometheus/alerts.yml`：錯誤率、延遲、卡住的 LINE Pay 付款。
+- **本機用 `make observe` 啟動 Grafana、Jaeger 與 Prometheus**，平常不啟動。儀表板在 `infra/local/grafana/dashboards/`。告警規則在 `infra/local/prometheus/alerts.yml`：錯誤率、延遲、卡住的 LINE Pay 付款。
 - **正式環境用 CloudWatch**：主機的 Docker 把 log 送過去，記下多筆錯誤、健康檢查 5 分鐘沒有成功，或主機故障時由 SNS 寄信（`infra/modules/app/monitoring.tf`）。trace 與指標先不送，一台主機不值得再跑收集器。
 - **只追蹤 API，不追蹤 Next.js**：顧客頁的網址（`/o/{token}`、`/pay/{token}`）本身就是憑證，自動追蹤會把它寫進 trace。API 的 token 都放在 body，路徑可以安全記錄。
 - **不記錄查詢參數**，裡面有顧客的姓名與電話。健康檢查與即時更新的長連線也不記錄。

@@ -53,11 +53,11 @@ showcase: ## 把產品首頁輸出成靜態檔（apps/web/out），main 有變�
 	cp $(WEB_DIR)/src/app/favicon.ico $(WEB_DIR)/out/
 	cp -R $(WEB_DIR)/.next/static $(WEB_DIR)/out/_next/
 
-observe: ## 額外啟動 Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev
+observe: ## 額外啟動 Grafana（儀表板，:3001）、Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev
 	OTEL_TRACES=http://jaeger:4318/v1/traces OTEL_METRICS=http://prometheus:9090/api/v1/otlp/v1/metrics \
-		docker compose --profile observability up --detach --wait api jaeger prometheus
+		docker compose --profile observability up --detach --wait api jaeger prometheus grafana
 	@echo
-	@echo "✅ trace：http://localhost:16686　指標與告警：http://localhost:9091（make dev 會停止送出資料）"
+	@echo "✅ 儀表板：http://localhost:3001　trace：http://localhost:16686　指標與告警：http://localhost:9091（make dev 會停止送出資料）"
 
 down: ## 停止本機開發環境（資料庫的資料會保留；要清空用 docker compose down -v）
 	docker compose --profile observability down
