@@ -133,7 +133,7 @@ flowchart TB
 | EC2 | 跑三個容器：Caddy、Next.js、Go API | [`modules/app/compute.tf`](../infra/modules/app/compute.tf) |
 | RDS | 代管的 PostgreSQL | [`modules/app/database.tf`](../infra/modules/app/database.tf) |
 | CloudFront | 網站的入口 | [`modules/app/cdn.tf`](../infra/modules/app/cdn.tf) |
-| CloudWatch、SNS | 收 log；錯誤太多或健康檢查一直沒有成功時寄信 | [`modules/app/monitoring.tf`](../infra/modules/app/monitoring.tf) |
+| CloudWatch、SNS | 收 log；錯誤太多、健康檢查一直沒有成功或硬碟快滿時寄信 | [`modules/app/monitoring.tf`](../infra/modules/app/monitoring.tf) |
 | SSM Parameter Store | 環境變數與密鑰 | [`modules/app/settings.tf`](../infra/modules/app/settings.tf)、[`modules/persistent/settings.tf`](../infra/modules/persistent/settings.tf) |
 | SSM Session Manager、Run Command | 不開 SSH 就能管理主機與部署 | [`deploy/run.sh`](../infra/deploy/run.sh) |
 | Route 53、ACM | 網域、HTTPS 憑證 | [`modules/persistent/domain.tf`](../infra/modules/persistent/domain.tf) |
@@ -813,7 +813,7 @@ stateDiagram-v2
 | 資料庫備份 | prod 設定成備份 7 天並開啟刪除保護（[`database.tf`](../infra/modules/app/database.tf)），但**還沒有建立過，也沒有練習過還原**。QA 不備份 |
 | 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
-決定不做的功能（拆帳、電子發票、折扣等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)。
+決定不做的功能（拆帳、電子發票、套餐等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)。
 
 ---
 
