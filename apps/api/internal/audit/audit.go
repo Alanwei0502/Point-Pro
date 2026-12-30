@@ -35,6 +35,8 @@ const (
 	LinePaySet             Action = "line_pay_set"
 	LinePayRemoved         Action = "line_pay_removed"
 	ServiceChargeSet       Action = "service_charge_set"
+	CashFloatSet           Action = "cash_float_set"
+	CashCounted            Action = "cash_counted"
 	DiscountAdded          Action = "discount_added"
 	DiscountRemoved        Action = "discount_removed"
 	DiscountApplied        Action = "discount_applied"

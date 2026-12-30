@@ -73,7 +73,8 @@
   "LocationHome": {
     "title": "總覽",
     "guestMenu": "顧客看到的菜單：",
-    "guestBooking": "顧客訂位頁："
+    "guestBooking": "顧客訂位頁：",
+    "cash": "現金清點紀錄"
   },
   "Sales": {
     "title": "營業額",
@@ -168,7 +169,8 @@
     "floor_plan_outdated": "其他人剛改過桌子。請重新整理頁面，再改一次。",
     "table_unavailable": "「{subject}」在這段時間已經有人訂了，請選別張桌子。",
     "tables_too_small": "選的桌子坐不下這麼多人，請再選一張。",
-    "discount_kind": "請填「打掉百分之幾」或「折多少元」其中一個。"
+    "discount_kind": "請填「打掉百分之幾」或「折多少元」其中一個。",
+    "count_outdated": "剛剛已經有人清點過，或這次其實已經存好了。請先看最近一次的紀錄。"
   },
   "Members": {
     "title": "成員",
@@ -226,7 +228,9 @@
       "discount_added": "在{location}新增折扣「{name}」",
       "discount_removed": "刪除{location}的折扣「{name}」",
       "discount_applied": "在{location}替 {subject} 套用折扣「{name}」",
-      "discount_cancelled": "在{location}取消 {subject} 的折扣「{name}」"
+      "discount_cancelled": "在{location}取消 {subject} 的折扣「{name}」",
+      "cash_counted": "清點{location}的現金 {counted}，差額 {difference}",
+      "cash_float_set": "把{location}的零用金設為 {amount}"
     }
   },
   "Invite": {
@@ -450,7 +454,11 @@
     "discountPercentHint": "九折填 10，八五折填 15。",
     "discountAmountValue": "折多少元",
     "discountRemove": "刪除",
-    "discountRemoveConfirm": "之後不能再選「{name}」。已經套用的客人不受影響。"
+    "discountRemoveConfirm": "之後不能再選「{name}」。已經套用的客人不受影響。",
+    "cashFloat": "錢櫃零用金",
+    "cashFloatHint": "每次清點後留在錢櫃、用來找零的金額，其餘取出。修改後從下一次清點完開始照新的金額留。",
+    "cashFloatAmount": "留多少元",
+    "cashFloatSave": "儲存零用金"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -828,5 +836,32 @@
     "change": "更換折扣",
     "none": "不使用折扣",
     "confirm": "套用"
+  },
+  "Cash": {
+    "title": "清點現金",
+    "hint": "打烊時數錢櫃裡全部的現金，包含零用金。送出後會告訴你多了還是少了。",
+    "count": "開始清點",
+    "recount": "數錯了，重新清點",
+    "submit": "送出",
+    "pieces": "{amount} ×",
+    "other": "其他（元）",
+    "counted": "共 {total}",
+    "empty": "還沒有清點過。",
+    "exact": "剛好",
+    "short": "短少 {amount}",
+    "over": "多出 {amount}",
+    "replaced": "已重新清點",
+    "opening": "原本在錢櫃",
+    "received": "{since} 之後收的現金",
+    "expected": "應有",
+    "actual": "實際清點",
+    "takeOut": "取出 {out}，留 {left} 在錢櫃。",
+    "noted": "備註：{note}",
+    "addNote": "加上備註",
+    "editNote": "修改備註",
+    "note": "備註",
+    "noteHint": "例如差額的原因。店長在後台看得到。",
+    "records": "現金清點紀錄",
+    "recordsHint": "最近 30 次。店員在門市裝置的「帳單」頁清點。"
   }
 }

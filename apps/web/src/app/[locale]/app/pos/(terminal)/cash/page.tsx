@@ -1,0 +1,74 @@
+import { getTranslations } from "next-intl/server";
+import type { ComponentProps } from "react";
+
+import { Field } from "@/components/forms/field";
+import { FormDialog } from "@/components/forms/form-dialog";
+import { countCash, saveNote } from "@/features/cash/actions";
+import { CashCountList } from "@/features/cash/cash-count-list";
+import { CashFields } from "@/features/cash/cash-fields";
+import { load } from "@/lib/api/load";
+import { apiVia } from "@/lib/auth/via";
+import { titled } from "@/lib/page-title";
+import { getTerminal } from "@/lib/pos";
+
+export const generateMetadata = titled("Cash.title");
+
+// 打烊時清點錢櫃的現金。送出之後才看得到應有的金額。
+export default async function CashPage() {
+  const { brand, location } = await getTerminal();
+  const api = await apiVia("operator");
+  const [data, t] = await Promise.all([
+    load(
+      api.GET("/brands/{brand}/locations/{location}/cash-counts", {
+        params: { path: { brand: brand.slug, location: location.slug } },
+      }),
+      "/pos",
+    ),
+    getTranslations(),
+  ]);
+  const latest = data.counts.at(0)?.id;
+  const countDialog = (label: string, replace: boolean, triggerProps: ComponentProps<typeof FormDialog>["triggerProps"]) => (
+    <FormDialog
+      trigger={label}
+      triggerProps={triggerProps}
+      title={label}
+      submit={t("Cash.submit")}
+      submitProps={{ size: "lg", className: "text-base" }}
+      action={countCash.bind(null, brand.slug, location.slug, { id: latest, replace })}
+      className="sm:max-w-xl"
+    >
+      <CashFields />
+    </FormDialog>
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("Cash.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("Cash.hint")}</p>
+        </div>
+        {countDialog(t("Cash.count"), false, { size: "lg" })}
+      </div>
+      <CashCountList
+        data={data}
+        actions={(c) =>
+          !c.replaced && (
+            <div className="flex gap-2">
+              <FormDialog
+                trigger={t(c.note ? "Cash.editNote" : "Cash.addNote")}
+                triggerProps={{ variant: "outline" }}
+                title={t(c.note ? "Cash.editNote" : "Cash.addNote")}
+                submit={t("Common.save")}
+                action={saveNote.bind(null, brand.slug, location.slug, c.id)}
+              >
+                <Field name="note" label={t("Cash.note")} hint={t("Cash.noteHint")} maxLength={200} defaultValue={c.note} autoComplete="off" />
+              </FormDialog>
+              {c.id === latest && countDialog(t("Cash.recount"), true, { variant: "ghost" })}
+            </div>
+          )
+        }
+      />
+    </div>
+  );
+}

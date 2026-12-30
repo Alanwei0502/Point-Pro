@@ -122,7 +122,7 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
   });
 
   await test.step("店員看到已結帳，讓客人離席", async () => {
-    await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
+    await expect(page.getByText("已結帳", { exact: true }).filter({ visible: true })).toBeVisible();
     await dialog(page, "離席", {});
     await expect(page.getByText("目前沒有客人")).toBeVisible();
     await friend.reload();
@@ -138,7 +138,7 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await page.getByRole("button", { name: "$200", exact: true }).click();
     await expect(page.getByLabel("收到的金額")).toHaveValue("200");
     await page.getByRole("button", { name: /確認收到.*180/ }).click();
-    await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
+    await expect(page.getByText("已結帳", { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   await test.step("找零留在畫面上，換頁也還在，按「知道了」才消失", async () => {

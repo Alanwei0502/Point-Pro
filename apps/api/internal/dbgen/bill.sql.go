@@ -17,8 +17,8 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE((
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, paid_at, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp(), COALESCE((
     SELECT min(b.sold_at) FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
 ), now()))
@@ -39,6 +39,7 @@ type CreateBillParams struct {
 }
 
 // 重新結帳時，金額算在第一次結帳的那一天。
+// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createBill,
 		arg.BrandID,
@@ -51,6 +52,39 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 		arg.ServiceCharge,
 		arg.Method,
 		arg.Cashier,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createCashCount = `-- name: CreateCashCount :one
+INSERT INTO cash_counts (brand_id, location_id, since, opening, received, counted, closing, counted_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id
+`
+
+type CreateCashCountParams struct {
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Since      time.Time
+	Opening    int32
+	Received   int32
+	Counted    int32
+	Closing    int32
+	CountedBy  string
+}
+
+func (q *Queries) CreateCashCount(ctx context.Context, arg CreateCashCountParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createCashCount,
+		arg.BrandID,
+		arg.LocationID,
+		arg.Since,
+		arg.Opening,
+		arg.Received,
+		arg.Counted,
+		arg.Closing,
+		arg.CountedBy,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -103,6 +137,30 @@ func (q *Queries) GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDi
 	row := q.db.QueryRow(ctx, getDiscount, arg.ID, arg.LocationID)
 	var i GetDiscountRow
 	err := row.Scan(&i.Name, &i.Percent, &i.Amount)
+	return i, err
+}
+
+const getLastCashCount = `-- name: GetLastCashCount :one
+SELECT id, brand_id, location_id, since, opening, received, counted, closing, note, counted_by, counted_at, replaced_at FROM cash_counts WHERE location_id = $1 AND replaced_at IS NULL ORDER BY counted_at DESC LIMIT 1
+`
+
+func (q *Queries) GetLastCashCount(ctx context.Context, locationID uuid.UUID) (CashCount, error) {
+	row := q.db.QueryRow(ctx, getLastCashCount, locationID)
+	var i CashCount
+	err := row.Scan(
+		&i.ID,
+		&i.BrandID,
+		&i.LocationID,
+		&i.Since,
+		&i.Opening,
+		&i.Received,
+		&i.Counted,
+		&i.Closing,
+		&i.Note,
+		&i.CountedBy,
+		&i.CountedAt,
+		&i.ReplacedAt,
+	)
 	return i, err
 }
 
@@ -197,6 +255,43 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.OrderNumber,
 			&i.CustomerName,
 			&i.TableNames,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCashCounts = `-- name: ListCashCounts :many
+SELECT id, brand_id, location_id, since, opening, received, counted, closing, note, counted_by, counted_at, replaced_at FROM cash_counts WHERE location_id = $1 ORDER BY counted_at DESC LIMIT 30
+`
+
+func (q *Queries) ListCashCounts(ctx context.Context, locationID uuid.UUID) ([]CashCount, error) {
+	rows, err := q.db.Query(ctx, listCashCounts, locationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CashCount
+	for rows.Next() {
+		var i CashCount
+		if err := rows.Scan(
+			&i.ID,
+			&i.BrandID,
+			&i.LocationID,
+			&i.Since,
+			&i.Opening,
+			&i.Received,
+			&i.Counted,
+			&i.Closing,
+			&i.Note,
+			&i.CountedBy,
+			&i.CountedAt,
+			&i.ReplacedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -307,6 +402,47 @@ func (q *Queries) RemoveDiscount(ctx context.Context, arg RemoveDiscountParams) 
 	return name, err
 }
 
+const replaceCashCount = `-- name: ReplaceCashCount :exec
+UPDATE cash_counts SET replaced_at = now() WHERE id = $1
+`
+
+func (q *Queries) ReplaceCashCount(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, replaceCashCount, id)
+	return err
+}
+
+const setCashCountNote = `-- name: SetCashCountNote :execrows
+UPDATE cash_counts SET note = $1 WHERE id = $2 AND location_id = $3
+`
+
+type SetCashCountNoteParams struct {
+	Note       string
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) SetCashCountNote(ctx context.Context, arg SetCashCountNoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setCashCountNote, arg.Note, arg.ID, arg.LocationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setCashFloat = `-- name: SetCashFloat :exec
+UPDATE locations SET cash_float = $1, updated_at = now() WHERE id = $2
+`
+
+type SetCashFloatParams struct {
+	Amount int32
+	ID     uuid.UUID
+}
+
+func (q *Queries) SetCashFloat(ctx context.Context, arg SetCashFloatParams) error {
+	_, err := q.db.Exec(ctx, setCashFloat, arg.Amount, arg.ID)
+	return err
+}
+
 const setOrderDiscount = `-- name: SetOrderDiscount :exec
 UPDATE orders SET discount_name = $1, discount_percent = $2, discount_amount = $3 WHERE id = $4
 `
@@ -361,6 +497,27 @@ func (q *Queries) SetVisitDiscount(ctx context.Context, arg SetVisitDiscountPara
 		arg.ID,
 	)
 	return err
+}
+
+const sumCashSince = `-- name: SumCashSince :one
+SELECT (COALESCE((
+    SELECT sum(b.total) FROM bills b WHERE b.location_id = $1 AND b.method = 'cash' AND b.paid_at >= $2
+), 0) - COALESCE((
+    SELECT sum(b.total) FROM bills b WHERE b.location_id = $1 AND b.method = 'cash' AND b.voided_at >= $2
+), 0))::bigint
+`
+
+type SumCashSinceParams struct {
+	LocationID uuid.UUID
+	Since      time.Time
+}
+
+// 真正收到與退還的現金，用收款與作廢的時間，不是帳單算在哪一天。
+func (q *Queries) SumCashSince(ctx context.Context, arg SumCashSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, sumCashSince, arg.LocationID, arg.Since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const sumSales = `-- name: SumSales :one
@@ -440,7 +597,7 @@ func (q *Queries) SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([
 
 const voidBill = `-- name: VoidBill :one
 WITH voided AS (
-    UPDATE bills SET voided_at = now()
+    UPDATE bills SET voided_at = clock_timestamp()
     WHERE bills.id = $1 AND bills.location_id = $2 AND voided_at IS NULL
     RETURNING total, order_id
 ), unpaid_takeout AS (
@@ -454,6 +611,7 @@ type VoidBillParams struct {
 	LocationID uuid.UUID
 }
 
+// 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
 func (q *Queries) VoidBill(ctx context.Context, arg VoidBillParams) (int32, error) {
 	row := q.db.QueryRow(ctx, voidBill, arg.ID, arg.LocationID)
 	var total int32

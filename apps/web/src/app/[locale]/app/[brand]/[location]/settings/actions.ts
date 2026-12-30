@@ -45,6 +45,23 @@ export async function saveServiceCharge(
   });
 }
 
+export async function saveCashFloat(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/cash-float", {
+        params: { path: { brand, location } },
+        body: { amount: Number(text(form, "amount")) },
+      }),
+    );
+  });
+}
+
 export async function addDiscount(
   brand: string,
   location: string,

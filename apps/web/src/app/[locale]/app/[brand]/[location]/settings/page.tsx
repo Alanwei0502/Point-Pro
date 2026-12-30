@@ -9,7 +9,15 @@ import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
 
-import { addDiscount, removeDiscount, removeLinePay, saveLinePay, saveRules, saveServiceCharge } from "./actions";
+import {
+  addDiscount,
+  removeDiscount,
+  removeLinePay,
+  saveCashFloat,
+  saveLinePay,
+  saveRules,
+  saveServiceCharge,
+} from "./actions";
 import { DiscountFields } from "./discount-fields";
 import { HoursField } from "./hours-field";
 
@@ -19,10 +27,11 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, serviceCharge, discounts, linePay, t, format] = await Promise.all([
+  const [rules, serviceCharge, discounts, cash, linePay, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
     load(api.GET("/brands/{brand}/locations/{location}/discounts", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/cash-counts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     getTranslations(),
     getFormatter(),
@@ -133,6 +142,30 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
             <DiscountFields />
           </FormDialog>
         </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.cashFloat")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.cashFloatHint")}</p>
+        </div>
+        <ActionForm
+          action={saveCashFloat.bind(null, brand, location)}
+          successMessage={t("Common.saved")}
+          className="flex flex-col gap-4"
+        >
+          <Field
+            name="amount"
+            label={t("Settings.cashFloatAmount")}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={100_000}
+            defaultValue={cash.float}
+            required
+          />
+          <SubmitButton className="self-start">{t("Settings.cashFloatSave")}</SubmitButton>
+        </ActionForm>
       </section>
 
       <section className="flex flex-col gap-4">

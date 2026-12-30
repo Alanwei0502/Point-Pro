@@ -1882,6 +1882,99 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/cash-counts:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listCashCounts
+      summary: 最近的現金清點
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashCounts"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createCashCount
+      summary: 清點錢櫃的現金
+      description: |
+        應有的金額在送出之後才會回傳，避免照著數字填。
+        `previousId` 不是最近一次清點時回 409 `count_outdated`：別人剛清點過，或同一次清點送了兩次。
+      tags: [bill]
+      security:
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashCountInput"
+      responses:
+        "201":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/cash-counts/{count}/note:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - name: count
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: setCashCountNote
+      summary: 替清點寫備註
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashCountNote"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/cash-float:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    put:
+      operationId: setCashFloat
+      summary: 設定清點後留在錢櫃的零用金
+      tags: [bill]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashFloat"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/service-charge:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -3800,6 +3893,88 @@ components:
           type: integer
         total:
           type: integer
+    CashFloat:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+          minimum: 0
+          maximum: 100000
+    CashCountInput:
+      type: object
+      required: [counted]
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: 錢櫃裡全部的現金。
+        previousId:
+          type: string
+          format: uuid
+          description: 畫面上最近一次的清點，還沒清點過就不填。
+        replace:
+          type: boolean
+          description: 上一次數錯了，用這次取代。
+    CashCountNote:
+      type: object
+      required: [note]
+      properties:
+        note:
+          type: string
+          maxLength: 200
+    CashCount:
+      type: object
+      description: 應有的金額 = opening + received；差額 = counted − 應有的金額。
+      required: [id, since, countedAt, countedBy, opening, received, expected, counted, difference, closing, note, replaced]
+      properties:
+        id:
+          type: string
+          format: uuid
+        since:
+          type: string
+          format: date-time
+        countedAt:
+          type: string
+          format: date-time
+        countedBy:
+          type: string
+        opening:
+          type: integer
+          description: 上次清點後留在錢櫃的錢。
+        received:
+          type: integer
+          description: 這段時間收的現金，扣掉作廢退還的，可能是負數。
+        expected:
+          type: integer
+        counted:
+          type: integer
+        difference:
+          type: integer
+          description: 負數是短少。
+        closing:
+          type: integer
+          description: 清點後留在錢櫃的錢，其餘取出。
+        note:
+          type: string
+        replaced:
+          type: boolean
+          description: 數錯了，已經由下一次清點取代。
+    CashCounts:
+      type: object
+      required: [timeZone, float, counts]
+      properties:
+        timeZone:
+          type: string
+        float:
+          type: integer
+          description: 門市設定的零用金。
+        counts:
+          type: array
+          description: 最近 30 次，新的在前面。
+          items:
+            $ref: "#/components/schemas/CashCount"
     ServiceCharge:
       type: object
       required: [percent]

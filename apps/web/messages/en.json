@@ -73,7 +73,8 @@
   "LocationHome": {
     "title": "Overview",
     "guestMenu": "Guest menu:",
-    "guestBooking": "Guest booking page:"
+    "guestBooking": "Guest booking page:",
+    "cash": "Cash count records"
   },
   "Sales": {
     "title": "Sales",
@@ -168,7 +169,8 @@
     "floor_plan_outdated": "Someone else just changed the tables. Reload the page and make your changes again.",
     "table_unavailable": "“{subject}” is already taken during this time. Pick another table.",
     "tables_too_small": "The tables you picked do not have enough seats. Pick another one.",
-    "discount_kind": "Fill in either a percentage or an amount."
+    "discount_kind": "Fill in either a percentage or an amount.",
+    "count_outdated": "Someone just counted the cash, or this count was already saved. Please check the latest record first."
   },
   "Members": {
     "title": "Members",
@@ -226,7 +228,9 @@
       "discount_added": "Added the discount “{name}” at {location}",
       "discount_removed": "Removed the discount “{name}” at {location}",
       "discount_applied": "Applied “{name}” to {subject} at {location}",
-      "discount_cancelled": "Cancelled “{name}” for {subject} at {location}"
+      "discount_cancelled": "Cancelled “{name}” for {subject} at {location}",
+      "cash_counted": "Counted {counted} in cash at {location}, difference {difference}",
+      "cash_float_set": "Set the cash float at {location} to {amount}"
     }
   },
   "Invite": {
@@ -450,7 +454,11 @@
     "discountPercentHint": "Enter 10 to take 10% off.",
     "discountAmountValue": "Amount off (NT$)",
     "discountRemove": "Remove",
-    "discountRemoveConfirm": "“{name}” can no longer be chosen. Guests who already have it keep it."
+    "discountRemoveConfirm": "“{name}” can no longer be chosen. Guests who already have it keep it.",
+    "cashFloat": "Cash float",
+    "cashFloatHint": "Left in the drawer for change after each count; the rest is taken out. A new amount applies once the next count is done.",
+    "cashFloatAmount": "Amount to leave (NT$)",
+    "cashFloatSave": "Save cash float"
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -828,5 +836,32 @@
     "change": "Change discount",
     "none": "No discount",
     "confirm": "Apply"
+  },
+  "Cash": {
+    "title": "Count cash",
+    "hint": "At closing, count all the cash in the drawer, float included. You will see whether it is over or short after submitting.",
+    "count": "Start counting",
+    "recount": "Miscounted? Count again",
+    "submit": "Submit",
+    "pieces": "{amount} ×",
+    "other": "Other (NT$)",
+    "counted": "Total {total}",
+    "empty": "No counts yet.",
+    "exact": "Exact",
+    "short": "Short by {amount}",
+    "over": "Over by {amount}",
+    "replaced": "Counted again",
+    "opening": "Already in the drawer",
+    "received": "Cash received since {since}",
+    "expected": "Expected",
+    "actual": "Counted",
+    "takeOut": "Take out {out} and leave {left} in the drawer.",
+    "noted": "Note: {note}",
+    "addNote": "Add a note",
+    "editNote": "Edit note",
+    "note": "Note",
+    "noteHint": "Such as the reason for a difference. Managers can see it.",
+    "records": "Cash count records",
+    "recordsHint": "The latest 30. Staff count from the Bills page on the counter device."
   }
 }
