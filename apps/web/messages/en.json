@@ -415,6 +415,7 @@
     "switch": "Switch person",
     "floor": "Floor",
     "orders": "Orders",
+    "kitchen": "Kitchen",
     "bills": "Bills",
     "title": "Terminal"
   },
@@ -524,6 +525,22 @@
     "cancelOf": "Cancel {name}",
     "cancelQuantity": "Quantity to cancel",
     "paid": "Paid"
+  },
+  "Kitchen": {
+    "title": "Kitchen",
+    "summary": "{orders, plural, one {# order} other {# orders}}, {portions, plural, one {# portion} other {# portions}}",
+    "empty": "Nothing to cook right now.",
+    "sound": "Sound",
+    "on": "On",
+    "off": "Off",
+    "soundBlocked": "Tap anywhere on the screen to turn on the sound for new orders.",
+    "justNow": "New",
+    "waited": "{minutes} min",
+    "serveAll": "Serve all",
+    "serveAllOf": "Serve all for {where}",
+    "servedOne": "{where}: {name} × {count} served",
+    "servedAll": "{where}: all served",
+    "undo": "Undo"
   },
   "GuestOrder": {
     "table": "Table {tables}",
