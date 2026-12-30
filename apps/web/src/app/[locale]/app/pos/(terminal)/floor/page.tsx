@@ -2,13 +2,16 @@ import { cn } from "cn";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ButtonLink } from "@/components/button-link";
-import { Fixtures, FloorMap, tableClass } from "@/components/floor-map";
+import { Fixtures, FloorMap, tableClass, visitColors } from "@/components/floor-map";
 import { Link } from "@/components/link";
+import { RefreshEvery } from "@/components/refresh-every";
 import { Badge } from "@/components/ui/badge";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { clockFormat } from "@/lib/date";
+import { visitState } from "@/lib/floor";
 import { position } from "@/lib/floor-plan";
+import { waitedMinutes } from "@/lib/kitchen";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
@@ -34,14 +37,21 @@ export default async function FloorPage() {
     ...v,
     tables: floor.tables.filter((table) => table.visitId === v.id).map((table) => table.name),
   }));
+  const now = new Date().getTime();
+  const stateText = (v: (typeof floor.visits)[number]) => {
+    const state = visitState(v);
+    return state === "waiting" ? t("pending", { count: v.pendingQuantity }) : t(`state.${state}`);
+  };
   const visitOf = new Map(floor.visits.map((v) => [v.id, v]));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
-      <section className="flex flex-col gap-4">
+      {/* 坐了多久會自己改變，不是有人改了資料才更新。 */}
+      <RefreshEvery seconds={60} />
+      <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">{t("visits")}</h1>
-          <ButtonLink href="/pos/seat">
+          <ButtonLink href="/pos/seat" size="lg" className="min-w-20">
             {t("seat")}
           </ButtonLink>
         </div>
@@ -49,14 +59,12 @@ export default async function FloorPage() {
           <p className="text-muted-foreground">{t("noTables")}</p>
         ) : (
           <>
-            <FloorMap grid={floor.plan} role="group" aria-label={t("map")}>
+            <FloorMap grid={floor.plan} reserve="13rem" role="group" aria-label={t("map")}>
               <Fixtures plan={floor.plan} />
               {floor.tables.map((table) => {
                 const visit = table.visitId ? visitOf.get(table.visitId) : undefined;
-                const people = visit && t("people", { count: visit.partySize });
                 const capacity = t("capacity", { count: table.capacity });
                 const reserved = table.nextReservationAt && clock(table.nextReservationAt);
-                const pending = visit && visit.pendingQuantity > 0 && t("pending", { count: visit.pendingQuantity });
                 return (
                   <div key={table.id} style={position(table.placement, floor.plan)} className="absolute p-0.5">
                     <Link
@@ -65,30 +73,44 @@ export default async function FloorPage() {
                         tableClass(table.placement),
                         "outline-none focus-visible:ring-3 focus-visible:ring-ring",
                         visit
-                          ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+                          ? visitColors[visitState(visit)]
                           : "border-dashed border-field bg-background hover:bg-muted",
                       )}
                     >
                       <span className="text-sm font-semibold">{table.name}</span>
                       <span className="sr-only">{t(visit ? "legendOccupied" : "legendFree")}</span>
-                      <span className="text-xs">{people ?? capacity}</span>
-                      {(pending || (!visit && reserved)) && (
-                        <span className="text-xs">{pending || t("reservedShort", { at: reserved ?? "" })}</span>
+                      {visit ? (
+                        <>
+                          <span className="text-xs font-medium">{stateText(visit)}</span>
+                          <span className="text-xs">
+                            {t("peopleFor", {
+                              count: visit.partySize,
+                              minutes: waitedMinutes(visit.seatedAt, now),
+                            })}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-xs">{capacity}</span>
+                          {reserved && <span className="text-xs">{t("reservedShort", { at: reserved })}</span>}
+                        </>
                       )}
                     </Link>
                   </div>
                 );
               })}
             </FloorMap>
-            <p aria-hidden className="flex gap-4 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm bg-primary" />
-                {t("legendOccupied")}
-              </span>
+            <p aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <span className="size-3 rounded-sm border border-dashed border-field bg-background" />
                 {t("legendFree")}
               </span>
+              {(["ordering", "waiting", "served", "paid"] as const).map((state) => (
+                <span key={state} className="flex items-center gap-1.5">
+                  <span className={cn("size-3 rounded-sm", visitColors[state])} />
+                  {t(`state.${state}`)}
+                </span>
+              ))}
             </p>
           </>
         )}
@@ -103,8 +125,9 @@ export default async function FloorPage() {
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-lg font-semibold">{v.tables.join("、")}</span>
                   <span className="flex gap-1">
-                    {v.pendingQuantity > 0 && <Badge>{t("pending", { count: v.pendingQuantity })}</Badge>}
-                    {v.paid && <Badge variant="secondary">{t("paid")}</Badge>}
+                    <Badge className={visitColors[visitState(v)]}>{stateText(v)}</Badge>
+                    {/* 先付款、餐還沒上完：桌上寫的是等餐，這裡補上已經付過。 */}
+                    {v.paid && v.pendingQuantity > 0 && <Badge variant="secondary">{t("paid")}</Badge>}
                   </span>
                 </span>
                 <span className="text-sm text-muted-foreground">

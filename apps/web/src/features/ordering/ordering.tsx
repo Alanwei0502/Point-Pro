@@ -94,7 +94,7 @@ export function Ordering({ menu, action, children, storageKey, staff = false, ca
                     list.current.scrollIntoView();
                   }
                 }}
-                className="pointer-coarse:h-11 @4xl:w-48 @4xl:shrink-0"
+                className="@4xl:w-48 @4xl:shrink-0"
               />
             )}
           </CategoryNav>

@@ -21,12 +21,13 @@ export function TablePicker({
   const clock = (iso: string) => format.dateTime(new Date(iso), { ...clockFormat, timeZone: floor.timeZone });
 
   return (
-    <fieldset>
+    // fieldset 預設不會比內容窄，不加 min-w-0 的話，手機上整頁會被座位圖撐寬。
+    <fieldset className="min-w-0">
       <legend className="mb-2 text-sm font-medium">{t("chooseTables")}</legend>
       {floor.tables.length === 0 ? (
         <p className="text-muted-foreground">{t("noTables")}</p>
       ) : (
-        <FloorMap grid={floor.plan}>
+        <FloorMap grid={floor.plan} reserve="19rem">
           <Fixtures plan={floor.plan} />
           {floor.tables.map((table) => {
             const taken = table.visitId !== undefined && table.visitId !== visit;

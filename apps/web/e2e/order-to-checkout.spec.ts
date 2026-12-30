@@ -135,10 +135,19 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     await fill(page.locator("main"), { customerName: "林先生" });
     await page.getByRole("button", { name: /送出訂單/ }).click();
     await page.getByRole("button", { name: "結帳", exact: true }).click();
-    await page.getByLabel("收到的金額").fill("200");
-    await expect(page.getByText(/找零.*20/)).toBeVisible();
+    await page.getByRole("button", { name: "$200", exact: true }).click();
+    await expect(page.getByLabel("收到的金額")).toHaveValue("200");
     await page.getByRole("button", { name: /確認收到.*180/ }).click();
     await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
+  });
+
+  await test.step("找零留在畫面上，換頁也還在，按「知道了」才消失", async () => {
+    const change = page.getByRole("status").filter({ hasText: "找零 $20" });
+    await expect(change).toContainText("外帶 林先生 收到 $200");
+    await page.getByRole("link", { name: "現場" }).click();
+    await expect(page.getByRole("heading", { name: "用餐中" })).toBeVisible();
+    await change.getByRole("button", { name: "知道了" }).click();
+    await expect(page.getByText("找零 $20")).toBeHidden();
   });
 });
 

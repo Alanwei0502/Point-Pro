@@ -460,7 +460,16 @@
     "map": "Floor plan",
     "legendOccupied": "Seated",
     "legendFree": "Free",
-    "reservedShort": "{at} rsv"
+    "reservedShort": "{at} rsv",
+    "peopleFor": "{count} · {minutes} min",
+    "fewer": "Fewer guests",
+    "more": "More guests",
+    "state": {
+      "ordering": "Not ordered",
+      "waiting": "Waiting",
+      "served": "All served",
+      "paid": "Paid"
+    }
   },
   "Visit": {
     "qr": "Order QR code",
@@ -575,7 +584,9 @@
     "approval": "A manager must enter their employee number and PIN to approve.",
     "linePay": "LINE Pay",
     "linePayTitle": "Pay {total} with LINE Pay",
-    "linePayHint": "Ask the customer to scan this. The order is marked as paid automatically."
+    "linePayHint": "Ask the customer to scan this. The order is marked as paid automatically.",
+    "changeFrom": "{where} paid {received}",
+    "changeDone": "Done"
   },
   "Bills": {
     "title": "Bills",

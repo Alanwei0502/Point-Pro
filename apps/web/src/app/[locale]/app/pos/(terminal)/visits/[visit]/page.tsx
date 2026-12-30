@@ -35,8 +35,12 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
   const unserved = visit.orders
     .flatMap((o) => o.items)
     .reduce((sum, i) => sum + i.quantity - i.cancelledQuantity - i.servedQuantity, 0);
+  // 下一步最可能做的事用最顯眼的按鈕：先點餐，再結帳，最後離席。
+  const next = visit.canCheckout ? "checkout" : visit.paid ? "end" : "order";
   const checkout = visit.canCheckout && (
     <CheckoutDialog
+      where={visit.tables.join("、")}
+      triggerProps={{ size: "lg" }}
       key={visit.total}
       total={visit.total}
       action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
@@ -70,17 +74,18 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
                   hint={t("Visit.qrHint")}
                   action={createOrderLink.bind(null, brand.slug, location.slug, id)}
                 />
-                <ButtonLink href={`/pos/visits/${id}/order`} variant="outline">
+                <ButtonLink href={`/pos/visits/${id}/order`} variant={next === "order" ? "default" : "outline"} size="lg">
                   {t("Visit.order")}
                 </ButtonLink>
               </>
             )}
-            <ButtonLink href={`/pos/visits/${id}/tables`} variant="outline">
+            <ButtonLink href={`/pos/visits/${id}/tables`} variant="outline" size="lg">
               {t("Visit.move")}
             </ButtonLink>
             {checkout || (
               <FormDialog
                 trigger={t("Visit.end")}
+                triggerProps={{ size: "lg", variant: next === "end" ? "default" : "outline" }}
                 title={t("Visit.end")}
                 submit={t("Visit.end")}
                 action={endVisit.bind(null, brand.slug, location.slug, id)}

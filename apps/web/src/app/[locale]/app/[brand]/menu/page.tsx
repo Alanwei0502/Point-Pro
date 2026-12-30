@@ -162,7 +162,7 @@ async function Move({ name, up, down }: { name: string; up: OrderAction; down: O
             </SubmitButton>
           </ActionForm>
         ) : (
-          <span key={label} className="size-7 pointer-coarse:size-9" />
+          <span key={label} className="size-7 pointer-coarse:size-10" />
         ),
       )}
     </>

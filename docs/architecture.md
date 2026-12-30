@@ -753,7 +753,7 @@ stateDiagram-v2
 | 整合測試 | 真的 PostgreSQL + 完整的 API | 每個領域的 `*_test.go`，用 `apitest` 啟動 |
 | 隔離測試 | 每張表都看不到別的品牌 | [`brand_test.go`](../apps/api/internal/platform/database/brand_test.go) |
 | 前端測試 | 購物車、網域判斷、語系是否一致 | `*.test.ts` |
-| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)、[換桌](../apps/web/e2e/moving-tables.spec.ts)、[斷線與恢復](../apps/web/e2e/offline.spec.ts)、[各裝置的點餐版面](../apps/web/e2e/ordering-layout.spec.ts)、[廚房畫面](../apps/web/e2e/kitchen.spec.ts)、[出餐到打烊](../apps/web/e2e/service-to-closing.spec.ts)、[成員與停用品牌](../apps/web/e2e/team-and-suspension.spec.ts)，`make test-e2e` |
+| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)、[換桌](../apps/web/e2e/moving-tables.spec.ts)、[斷線與恢復](../apps/web/e2e/offline.spec.ts)、[各裝置的點餐版面](../apps/web/e2e/ordering-layout.spec.ts)、[廚房畫面](../apps/web/e2e/kitchen.spec.ts)、[桌況與下一步](../apps/web/e2e/floor-states.spec.ts)、[出餐到打烊](../apps/web/e2e/service-to-closing.spec.ts)、[成員與停用品牌](../apps/web/e2e/team-and-suspension.spec.ts)，`make test-e2e` |
 
 開發流程（先寫情境，再寫會失敗的測試）見 [`docs/agents/testing.md`](./agents/testing.md)；餐廳現場的情境與對應的測試見 [`docs/scenarios.md`](./scenarios.md)。
 

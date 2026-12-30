@@ -19,15 +19,15 @@ const serve = (lines: Line[], dish: Dish, served: number) =>
 export const steps = ["seat", "order", "serve", "pay"] as const;
 export type Step = (typeof steps)[number];
 
-// 其他桌的客人，示範的過程中不會變。未上的份數和待出餐的訂單要一致。
+// 其他桌的客人，示範的過程中不會變。state 是座位圖上的狀態。未上的份數和待出餐的訂單要一致。
 export const otherTables = [
-  { name: "A1", x: 1, y: 3, people: 2, at: "18:30", pending: 1 },
-  { name: "A2", x: 6, y: 3, people: 0, at: "", pending: 0 },
-  { name: "B1", x: 11, y: 3, people: 4, at: "18:05", pending: 0 },
-  { name: "A3", x: 1, y: 7, people: 0, at: "", pending: 0 },
-  { name: "A4", x: 6, y: 7, people: 3, at: "18:12", pending: 0 },
-  { name: "G1", x: 18, y: 4, people: 8, at: "17:50", pending: 0 },
-];
+  { name: "A1", x: 1, y: 3, people: 2, at: "18:30", minutes: 8, pending: 1, state: "waiting" },
+  { name: "A2", x: 6, y: 3, people: 0, at: "", minutes: 0, pending: 0, state: undefined },
+  { name: "B1", x: 11, y: 3, people: 4, at: "18:05", minutes: 33, pending: 0, state: "served" },
+  { name: "A3", x: 1, y: 7, people: 0, at: "", minutes: 0, pending: 0, state: undefined },
+  { name: "A4", x: 6, y: 7, people: 3, at: "18:12", minutes: 26, pending: 0, state: "served" },
+  { name: "G1", x: 18, y: 4, people: 8, at: "17:50", minutes: 48, pending: 0, state: "paid" },
+] as const;
 export const otherTickets: Ticket[] = [
   { number: 21, table: "A1", at: "18:32", lines: [{ dish: "beef", quantity: 1, served: 0 }] },
 ];
@@ -40,6 +40,7 @@ export type TabletFrame = {
   lines: Line[]; // B2 點的餐，還沒點是空的
   received: string; // 結帳時輸入的金額
   paid: boolean;
+  change?: boolean; // 找零的提示還在畫面上
   justServed?: Dish; // 剛按下上菜的是哪一道
   phone?: "menu" | "options" | "cart" | "sent"; // 顧客的手機
   cart: Line[]; // 手機上的購物車
@@ -85,10 +86,9 @@ export const tabletFrames: TabletFrame[] = build<TabletFrame>(
     { screen: "floor", tap: "table", hold: 700 },
     { step: "pay", screen: "visit", tap: "checkout", hold: 800 },
     { dialog: "cash", tap: "received", hold: 1100 },
-    { received: "5", tap: undefined, hold: 180 },
-    { received: "50", hold: 180 },
     { received: "500", tap: "confirm", hold: 900 },
-    { dialog: undefined, paid: true, tap: "end", hold: 900 },
+    { dialog: undefined, paid: true, change: true, tap: "change-done", hold: 1500 },
+    { change: false, tap: "end", hold: 500 },
     { dialog: "end", tap: "end-confirm", hold: 500 },
     { screen: "floor", dialog: undefined, seated: false, tap: undefined, hold: 1500 },
   ],

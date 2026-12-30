@@ -53,7 +53,29 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
           return (
             <li key={item.id} className="flex flex-wrap items-center gap-2 p-3">
               <OrderItemText item={item} />
-              <div className="flex w-full justify-end gap-1">
+              {/* 改錯的放左邊，上菜放右邊：忙的時候不會按到隔壁。 */}
+              <div className="flex w-full items-center gap-1">
+                {remaining > 0 && !order.paid && (
+                  <FormDialog
+                    trigger={t("cancel")}
+                    triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
+                    subject={item.name}
+                    title={t("cancelOf", { name: item.name })}
+                    submit={t("cancel")}
+                    submitProps={{ variant: "destructive" }}
+                    action={cancelItem.bind(null, brand, location, item.id, item.version)}
+                  >
+                    <Field
+                      name="quantity"
+                      label={t("cancelQuantity")}
+                      type="number"
+                      min={1}
+                      max={remaining}
+                      defaultValue={remaining}
+                      required
+                    />
+                  </FormDialog>
+                )}
                 {item.servedQuantity > 0 && (
                   <ActionForm action={serve(-1)}>
                     <SubmitButton variant="ghost" size="sm" aria-label={t("undoOf", { name: item.name })}>
@@ -62,41 +84,20 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
                   </ActionForm>
                 )}
                 {remaining > 0 && (
-                  <>
-                    {!order.paid && (
-                      <FormDialog
-                        trigger={t("cancel")}
-                        triggerProps={{ variant: "ghost", size: "sm" }}
-                        subject={item.name}
-                        title={t("cancelOf", { name: item.name })}
-                        submit={t("cancel")}
-                        submitProps={{ variant: "destructive" }}
-                        action={cancelItem.bind(null, brand, location, item.id, item.version)}
-                      >
-                        <Field
-                          name="quantity"
-                          label={t("cancelQuantity")}
-                          type="number"
-                          min={1}
-                          max={remaining}
-                          defaultValue={remaining}
-                          required
-                        />
-                      </FormDialog>
-                    )}
+                  <div className="ml-auto flex gap-2">
                     {remaining > 1 && (
                       <ActionForm action={serve(1)}>
-                        <SubmitButton variant="outline" size="sm" aria-label={t("serveOneOf", { name: item.name })}>
+                        <SubmitButton variant="outline" aria-label={t("serveOneOf", { name: item.name })}>
                           {t("serveOne")}
                         </SubmitButton>
                       </ActionForm>
                     )}
                     <ActionForm action={serve(remaining)}>
-                      <SubmitButton size="sm" aria-label={t("serveOf", { name: item.name })}>
+                      <SubmitButton className="min-w-16" aria-label={t("serveOf", { name: item.name })}>
                         {t("serve")}
                       </SubmitButton>
                     </ActionForm>
-                  </>
+                  </div>
                 )}
               </div>
             </li>
@@ -121,6 +122,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
                 )}
                 <CheckoutDialog
                   key={total}
+                  where={where}
                   total={total}
                   triggerProps={{ variant: "outline" }}
                   action={checkoutOrder.bind(null, brand, location, order.id)}
