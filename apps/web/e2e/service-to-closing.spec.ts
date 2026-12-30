@@ -123,4 +123,17 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await expect(page.getByText("實收 $200")).toBeVisible();
     await expect(page.getByText("現金 $200")).toBeVisible();
   });
+
+  await test.step("Then 店長在後台的總覽看到今天的營業額與熱銷餐點，作廢的那張不算", async () => {
+    await page.goto(`/${brand}/main`);
+    const sales = page.getByRole("region", { name: "營業額", exact: true });
+    await expect(sales.getByRole("definition").filter({ hasText: "$200" }).first()).toBeVisible();
+    await expect(sales.getByRole("listitem").filter({ hasText: "牛肉麵" })).toContainText("1 份");
+    await expect(sales.getByRole("listitem").filter({ hasText: "現金" })).toContainText("100%");
+    await expect(sales.getByText("信用卡")).toBeHidden();
+
+    await sales.getByRole("link", { name: "今天" }).click();
+    await expect(sales.getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
+    await expect(sales.getByRole("definition").filter({ hasText: "$200" }).first()).toBeVisible();
+  });
 });

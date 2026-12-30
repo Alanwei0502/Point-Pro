@@ -1,28 +1,42 @@
 import { getTranslations } from "next-intl/server";
 
+import { Sales } from "@/features/sales/sales";
+import { load } from "@/lib/api/load";
+import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
+import { parsePeriod } from "@/lib/sales";
 import { shopUrl } from "@/lib/shop-url";
 
 export const generateMetadata = titled("LocationNav.overview");
 
-export default async function LocationPage({ params }: PageProps<"/[locale]/app/[brand]/[location]">) {
-  const [{ brand, location }, t] = await Promise.all([params, getTranslations("LocationHome")]);
+export default async function LocationPage({ params, searchParams }: PageProps<"/[locale]/app/[brand]/[location]">) {
+  const [{ brand, location }, { days }, t] = await Promise.all([params, searchParams, getTranslations("LocationHome")]);
+  const period = parsePeriod(days);
+  const api = await sessionApi();
+  const sales = await load(
+    api.GET("/brands/{brand}/locations/{location}/sales", {
+      params: { path: { brand, location }, query: { days: period } },
+    }),
+  );
   const links = [
     { label: t("guestMenu"), url: shopUrl(brand, `/${location}/menu`) },
     { label: t("guestBooking"), url: shopUrl(brand, `/${location}/book`) },
   ];
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      {links.map(({ label, url }) => (
-        <p key={url} className="text-muted-foreground">
-          {label}{" "}
-          <a href={url} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">
-            {url}
-          </a>
-        </p>
-      ))}
+      <Sales sales={sales} period={period} href={`/${brand}/${location}`} />
+      <div className="flex flex-col gap-2 border-t pt-6">
+        {links.map(({ label, url }) => (
+          <p key={url} className="text-muted-foreground">
+            {label}{" "}
+            <a href={url} target="_blank" rel="noreferrer" className="break-all text-foreground underline underline-offset-4">
+              {url}
+            </a>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

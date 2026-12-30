@@ -125,6 +125,19 @@
 | 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
 | 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
 
+## 營業額與熱銷餐點
+
+店長與管理者在後台的「總覽」看。測試在 `bill`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 想知道最近賣了多少 | 今天、最近 7 天或 30 天的營業額、筆數、平均每筆與付款方式 | `TestSales`、E2E `service-to-closing` |
+| 公休或沒有生意的日子 | 顯示 $0，不會從圖上消失 | `TestSales` |
+| 作廢，或改天才重新結帳 | 和「帳單」頁一致：作廢的不算，重新結帳的算在原本那一天 | `TestSales`、`TestSalesAfterCheckoutAgain` |
+| 今天還沒過完就和之前比較 | 前一段期間只算到同一個時間 | `TestSalesComparedWithSameTime`、`src/lib/sales.test.ts` |
+| 餐點改過名字、加價或取消幾份 | 合併成一列；金額含加價，取消的不算 | `TestSalesItems` |
+| 店員想看營業額統計 | 不行；店員不進後台 | `TestSalesRefused` |
+
 ## LINE Pay
 
 測試在 `bill`。

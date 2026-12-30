@@ -142,6 +142,8 @@ type Querier interface {
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
+	// 改過名字的餐點算同一種，用最近一次售出時的名字。
+	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
 	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
 	ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
@@ -193,6 +195,9 @@ type Querier interface {
 	SetPIN(ctx context.Context, arg SetPINParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
+	SumSales(ctx context.Context, arg SumSalesParams) (int64, error)
+	// 每一天、每種付款方式的實收。日期用門市當地的。
+	SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([]SumSalesByDayRow, error)
 	TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error)
 	UnsettledLinePayments(ctx context.Context, staleBefore time.Time) ([]UnsettledLinePaymentsRow, error)
 	UpdateBookingRules(ctx context.Context, arg UpdateBookingRulesParams) error
