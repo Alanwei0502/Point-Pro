@@ -39,7 +39,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
     .filter((s) => s.total > 0);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("Bills.title")}</h1>
       <DateNav href="/pos/bills" date={day.date} />
       <div className="flex items-baseline justify-between">

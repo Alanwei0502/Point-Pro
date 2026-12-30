@@ -73,6 +73,10 @@
 | 惡作劇點一百份 | 份數、備註與行數都有上限 | `TestOrderRejected` |
 | 客人把 QR code 帶走，之後再點 | 離席後失效，也點不到下一組的桌上 | `TestOrderRejected`、`TestGuestLink`（`visit`） |
 | 一天超過 999 張訂單 | 號碼從 1 重新開始，先點的仍然在前面 | `TestOrderNumbers` |
+| 店員在櫃檯機或橫拿的平板上點很多道菜 | 點單固定在右側，不會蓋住菜單；標題寫明是哪一桌 | E2E `ordering-layout` |
+| 用手機或手持機點很多道菜 | 購物車收成底部的一條，點開才看內容；有改價或售完時自動展開 | E2E `ordering-layout`、`service-to-closing` |
+| 菜單很長，店員要快點找到 | 可以用簡稱搜尋，例如「宮雞」；沒有選項的按一下就加入 | `src/lib/menu-search.test.ts`、E2E `ordering-layout` |
+| 加入之後才說不要蔥，或要換辣度 | 點購物車裡的那一行修改，不用刪掉重點 | `src/lib/cart.test.ts`、E2E `ordering-layout` |
 | 重新整理或關掉頁面 | 購物車還在 | `src/lib/cart.test.ts` |
 
 ## 出餐與外帶

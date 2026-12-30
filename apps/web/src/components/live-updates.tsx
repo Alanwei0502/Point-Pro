@@ -31,7 +31,7 @@ export function LiveUpdates({ url, className }: { url: string; className?: strin
 
   return (
     lostSince && (
-      <div className={cn("sticky top-0 z-30", className)}>
+      <div className={cn("sticky top-[var(--sticky-top,0px)] z-30", className)}>
         <Alert variant="destructive">
           <AlertDescription>
             {t("lost", { time: format.dateTime(lostSince, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })}

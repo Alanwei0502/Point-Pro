@@ -85,6 +85,13 @@ export async function addToCart(page: Page, name: string) {
   await page.getByRole("dialog").getByRole("button", { name: /^加入/ }).click();
 }
 
+// 店員代點沒有選項的餐點：按一下就加入。
+export async function quickAdd(page: Page, name: string) {
+  const item = page.getByRole("button", { name: new RegExp(`^${name}`) });
+  await hydrated(item);
+  await item.click();
+}
+
 // 每天都用預設的時間營業。
 export async function openEveryDay(page: Page, brand: string) {
   await page.goto(`/${brand}/main/settings`);

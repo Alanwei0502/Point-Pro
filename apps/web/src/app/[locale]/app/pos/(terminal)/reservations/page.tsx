@@ -7,12 +7,14 @@ export const generateMetadata = titled("LocationNav.reservations");
 export default async function PosReservationsPage({ searchParams }: PageProps<"/[locale]/app/pos/reservations">) {
   const [{ brand, location }, { date }] = await Promise.all([getTerminal(), searchParams]);
   return (
-    <ReservationsView
-      via="operator"
-      brand={brand.slug}
-      location={location.slug}
-      date={date}
-      href="/pos/reservations"
-    />
+    <div className="mx-auto w-full max-w-6xl">
+      <ReservationsView
+        via="operator"
+        brand={brand.slug}
+        location={location.slug}
+        date={date}
+        href="/pos/reservations"
+      />
+    </div>
   );
 }
