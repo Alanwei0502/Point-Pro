@@ -8,7 +8,7 @@ import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
 
-import { removeLinePay, saveLinePay, saveRules } from "./actions";
+import { removeLinePay, saveLinePay, saveRules, saveServiceCharge } from "./actions";
 import { HoursField } from "./hours-field";
 
 export const generateMetadata = titled("LocationNav.settings");
@@ -17,8 +17,9 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, linePay, t] = await Promise.all([
+  const [rules, serviceCharge, linePay, t] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     getTranslations(),
   ]);
@@ -65,6 +66,30 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
             required
           />
           <SubmitButton className="self-start">{t("Common.save")}</SubmitButton>
+        </ActionForm>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.serviceCharge")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.serviceChargeHint")}</p>
+        </div>
+        <ActionForm
+          action={saveServiceCharge.bind(null, brand, location)}
+          successMessage={t("Common.saved")}
+          className="flex flex-col gap-4"
+        >
+          <Field
+            name="percent"
+            label={t("Settings.serviceChargePercent")}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={20}
+            defaultValue={serviceCharge.percent}
+            required
+          />
+          <SubmitButton className="self-start">{t("Settings.serviceChargeSave")}</SubmitButton>
         </ActionForm>
       </section>
 

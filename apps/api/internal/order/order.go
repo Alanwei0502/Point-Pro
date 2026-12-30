@@ -195,8 +195,8 @@ func Takeout(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (apigen.O
 	return orders[0], nil
 }
 
-// Total 是訂單中沒有取消的品項的總額。
-func Total(orders []apigen.Order) int {
+// Subtotal 是訂單中沒有取消的品項的總額。應付金額要再經過 Charge。
+func Subtotal(orders []apigen.Order) int {
 	total := 0
 	for _, o := range orders {
 		for _, i := range o.Items {

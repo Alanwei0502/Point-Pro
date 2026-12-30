@@ -70,7 +70,7 @@ func (l *LinePay) start(ctx context.Context, enter inBrand, expectedTotal int) (
 	var account dbgen.GetLinePayAccountRow
 	err := enter(func(tx pgx.Tx, who payer) (err error) {
 		p = who
-		if err := payable(ctx, tx, p.locationID, p.subject, expectedTotal); err != nil {
+		if _, err := payable(ctx, tx, p.locationID, p.subject, expectedTotal); err != nil {
 			return err
 		}
 		account, err = dbgen.New(tx).GetLinePayAccount(ctx, p.locationID)
@@ -129,7 +129,7 @@ func (l *LinePay) confirm(ctx context.Context, brandID, id uuid.UUID) error {
 		}
 		next := dbgen.LinePaymentStatusConfirming
 		// 付款期間顧客可能又加點，或店員已經收了現金。這時還沒扣款，直接放棄就好。
-		err := payable(ctx, tx, p.LinePayment.LocationID, subjectOf(p), int(p.LinePayment.Total))
+		_, err := payable(ctx, tx, p.LinePayment.LocationID, subjectOf(p), int(p.LinePayment.Total))
 		var rejected *apierr.Error
 		switch {
 		case errors.As(err, &rejected):
@@ -178,9 +178,14 @@ func (l *LinePay) finish(ctx context.Context, brandID, id uuid.UUID, state linep
 		switch state {
 		case linepay.Completed:
 			s := subjectOf(p)
+			// confirming 期間不能改訂單或離席，所以算出來的仍然是扣款的金額。
+			c, err := charge(ctx, tx, p.LinePayment.LocationID, s)
+			if err != nil {
+				return err
+			}
 			billID, err := dbgen.New(tx).CreateBill(ctx, dbgen.CreateBillParams{
 				BrandID: brandID, LocationID: p.LinePayment.LocationID, VisitID: s.visitID, OrderID: s.orderID,
-				Total: p.LinePayment.Total, Method: dbgen.PaymentMethodLinePay, Cashier: p.LinePayment.Cashier,
+				Total: p.LinePayment.Total, ServiceCharge: int32(c.ServiceCharge), Method: dbgen.PaymentMethodLinePay, Cashier: p.LinePayment.Cashier,
 			})
 			if err != nil {
 				return fmt.Errorf("建立帳單失敗：%w", err)
@@ -330,27 +335,27 @@ func setStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, status dbgen.LinePa
 }
 
 // payable 確認可以收 expectedTotal 這個金額。會鎖住門市，commit 之前金額不會變。
-func payable(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject, expectedTotal int) error {
+func payable(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject, expectedTotal int) (order.Charges, error) {
 	q := dbgen.New(tx)
 	// 點餐、取消品項、離席也都先鎖門市。
 	if err := q.LockLocation(ctx, locationID); err != nil {
-		return fmt.Errorf("鎖定門市失敗：%w", err)
+		return order.Charges{}, fmt.Errorf("鎖定門市失敗：%w", err)
 	}
-	total, err := amount(ctx, tx, locationID, s)
+	c, err := charge(ctx, tx, locationID, s)
 	if err != nil {
-		return err
+		return c, err
 	}
 	if err := order.RequireUnpaid(ctx, q, s.visitID, s.orderID); err != nil {
-		return err
+		return c, err
 	}
 	switch {
-	case total == 0:
-		return apierr.Conflict("nothing_to_pay", "there is nothing to pay")
-	case total != expectedTotal:
+	case c.Total == 0:
+		return c, apierr.Conflict("nothing_to_pay", "there is nothing to pay")
+	case c.Total != expectedTotal:
 		// 按下結帳之前顧客又加點了，要先看到新的金額再付錢。
-		return apierr.Conflict("total_changed", "the total has changed")
+		return c, apierr.Conflict("total_changed", "the total has changed")
 	}
-	return nil
+	return c, nil
 }
 
 // ---- API ----

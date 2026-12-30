@@ -58,6 +58,7 @@ func sales(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time.Tim
 		day.Total += int(r.Total)
 		day.BillCount += int(r.BillCount)
 		res.Total += int(r.Total)
+		res.ServiceCharge += int(r.ServiceCharge)
 		res.BillCount += int(r.BillCount)
 		byMethod[r.Method] += int(r.Total)
 	}

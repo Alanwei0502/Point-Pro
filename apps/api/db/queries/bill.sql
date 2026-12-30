@@ -13,15 +13,15 @@ SELECT EXISTS (
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = @order_id
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier, sold_at)
-VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @method, @cashier, COALESCE((
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, service_charge, method, cashier, sold_at)
+VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @service_charge, @method, @cashier, COALESCE((
     SELECT min(b.sold_at) FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = @visit_id OR b.order_id = @order_id)
 ), now()))
 RETURNING id;
 
 -- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.service_charge, b.method, b.cashier, b.paid_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -47,7 +47,8 @@ SELECT total FROM voided;
 
 -- name: SumSalesByDay :many
 -- 每一天、每種付款方式的實收。日期用門市當地的。
-SELECT (sold_at AT TIME ZONE @time_zone::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total
+SELECT (sold_at AT TIME ZONE @time_zone::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total,
+       sum(service_charge)::bigint AS service_charge
 FROM bills
 WHERE location_id = @location_id AND voided_at IS NULL AND sold_at >= @from_time AND sold_at < @until_time
 GROUP BY day, method;
@@ -68,3 +69,6 @@ WHERE b.location_id = @location_id AND b.voided_at IS NULL AND b.sold_at >= @fro
 GROUP BY i.menu_item_id
 ORDER BY quantity DESC, total DESC, i.menu_item_id
 LIMIT 10;
+
+-- name: SetServiceCharge :exec
+UPDATE locations SET service_charge_percent = @percent, updated_at = now() WHERE id = @id;

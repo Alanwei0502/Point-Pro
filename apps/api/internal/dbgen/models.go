@@ -327,17 +327,18 @@ type AuditLog struct {
 }
 
 type Bill struct {
-	ID         uuid.UUID
-	BrandID    uuid.UUID
-	LocationID uuid.UUID
-	VisitID    *uuid.UUID
-	OrderID    *uuid.UUID
-	Total      int32
-	Method     PaymentMethod
-	Cashier    *string
-	PaidAt     time.Time
-	VoidedAt   *time.Time
-	SoldAt     time.Time
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	VisitID       *uuid.UUID
+	OrderID       *uuid.UUID
+	Total         int32
+	Method        PaymentMethod
+	Cashier       *string
+	PaidAt        time.Time
+	VoidedAt      *time.Time
+	SoldAt        time.Time
+	ServiceCharge int32
 }
 
 type Brand struct {
@@ -435,19 +436,20 @@ type LinePayment struct {
 }
 
 type Location struct {
-	ID              uuid.UUID
-	BrandID         uuid.UUID
-	Slug            string
-	Name            string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Timezone        string
-	SlotMinutes     int32
-	DiningMinutes   int32
-	BookingDays     int32
-	LastOrderNumber int32
-	FloorColumns    int32
-	FloorRows       int32
+	ID                   uuid.UUID
+	BrandID              uuid.UUID
+	Slug                 string
+	Name                 string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	Timezone             string
+	SlotMinutes          int32
+	DiningMinutes        int32
+	BookingDays          int32
+	LastOrderNumber      int32
+	FloorColumns         int32
+	FloorRows            int32
+	ServiceChargePercent int32
 }
 
 type LocationMenuItem struct {
@@ -635,13 +637,14 @@ type TableHold struct {
 }
 
 type Visit struct {
-	ID            uuid.UUID
-	BrandID       uuid.UUID
-	LocationID    uuid.UUID
-	ReservationID *uuid.UUID
-	PartySize     int32
-	SeatedAt      time.Time
-	LeftAt        *time.Time
+	ID                   uuid.UUID
+	BrandID              uuid.UUID
+	LocationID           uuid.UUID
+	ReservationID        *uuid.UUID
+	PartySize            int32
+	SeatedAt             time.Time
+	LeftAt               *time.Time
+	ServiceChargePercent int32
 }
 
 type VisitToken struct {

@@ -17,8 +17,8 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, method, cashier, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE((
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, service_charge, method, cashier, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE((
     SELECT min(b.sold_at) FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
 ), now()))
@@ -26,13 +26,14 @@ RETURNING id
 `
 
 type CreateBillParams struct {
-	BrandID    uuid.UUID
-	LocationID uuid.UUID
-	VisitID    *uuid.UUID
-	OrderID    *uuid.UUID
-	Total      int32
-	Method     PaymentMethod
-	Cashier    *string
+	BrandID       uuid.UUID
+	LocationID    uuid.UUID
+	VisitID       *uuid.UUID
+	OrderID       *uuid.UUID
+	Total         int32
+	ServiceCharge int32
+	Method        PaymentMethod
+	Cashier       *string
 }
 
 // 重新結帳時，金額算在第一次結帳的那一天。
@@ -43,6 +44,7 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 		arg.VisitID,
 		arg.OrderID,
 		arg.Total,
+		arg.ServiceCharge,
 		arg.Method,
 		arg.Cashier,
 	)
@@ -80,7 +82,7 @@ func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams
 }
 
 const listBills = `-- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.method, b.cashier, b.paid_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.service_charge, b.method, b.cashier, b.paid_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -102,17 +104,18 @@ type ListBillsParams struct {
 }
 
 type ListBillsRow struct {
-	ID           uuid.UUID
-	VisitID      *uuid.UUID
-	Total        int32
-	Method       PaymentMethod
-	Cashier      *string
-	PaidAt       time.Time
-	VoidedAt     *time.Time
-	Refunding    bool
-	OrderNumber  *int32
-	CustomerName *string
-	TableNames   []string
+	ID            uuid.UUID
+	VisitID       *uuid.UUID
+	Total         int32
+	ServiceCharge int32
+	Method        PaymentMethod
+	Cashier       *string
+	PaidAt        time.Time
+	VoidedAt      *time.Time
+	Refunding     bool
+	OrderNumber   *int32
+	CustomerName  *string
+	TableNames    []string
 }
 
 func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error) {
@@ -128,6 +131,7 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.ID,
 			&i.VisitID,
 			&i.Total,
+			&i.ServiceCharge,
 			&i.Method,
 			&i.Cashier,
 			&i.PaidAt,
@@ -193,6 +197,20 @@ func (q *Queries) ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]L
 	return items, nil
 }
 
+const setServiceCharge = `-- name: SetServiceCharge :exec
+UPDATE locations SET service_charge_percent = $1, updated_at = now() WHERE id = $2
+`
+
+type SetServiceChargeParams struct {
+	Percent int32
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error {
+	_, err := q.db.Exec(ctx, setServiceCharge, arg.Percent, arg.ID)
+	return err
+}
+
 const sumSales = `-- name: SumSales :one
 SELECT COALESCE(sum(total), 0)::bigint FROM bills
 WHERE location_id = $1 AND voided_at IS NULL AND sold_at >= $2 AND sold_at < $3
@@ -212,7 +230,8 @@ func (q *Queries) SumSales(ctx context.Context, arg SumSalesParams) (int64, erro
 }
 
 const sumSalesByDay = `-- name: SumSalesByDay :many
-SELECT (sold_at AT TIME ZONE $1::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total
+SELECT (sold_at AT TIME ZONE $1::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total,
+       sum(service_charge)::bigint AS service_charge
 FROM bills
 WHERE location_id = $2 AND voided_at IS NULL AND sold_at >= $3 AND sold_at < $4
 GROUP BY day, method
@@ -226,10 +245,11 @@ type SumSalesByDayParams struct {
 }
 
 type SumSalesByDayRow struct {
-	Day       pgtype.Date
-	Method    PaymentMethod
-	BillCount int64
-	Total     int64
+	Day           pgtype.Date
+	Method        PaymentMethod
+	BillCount     int64
+	Total         int64
+	ServiceCharge int64
 }
 
 // 每一天、每種付款方式的實收。日期用門市當地的。
@@ -252,6 +272,7 @@ func (q *Queries) SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([
 			&i.Method,
 			&i.BillCount,
 			&i.Total,
+			&i.ServiceCharge,
 		); err != nil {
 			return nil, err
 		}

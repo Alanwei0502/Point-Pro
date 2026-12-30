@@ -1543,6 +1543,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/service-charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 查看內用的服務費 */
+        get: operations["getServiceCharge"];
+        /**
+         * 設定內用的服務費
+         * @description 只影響之後入座的客人。
+         */
+        put: operations["setServiceCharge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/line-pay": {
         parameters: {
             query?: never;
@@ -2273,6 +2299,7 @@ export interface components {
             guestName: string;
             /** @description 還沒上的份數。 */
             pendingQuantity: number;
+            /** @description 應付金額，包含服務費。 */
             total: number;
         };
         Floor: {
@@ -2347,6 +2374,12 @@ export interface components {
             guestName: string;
             tables: string[];
             orders: components["schemas"]["Order"][];
+            /** @description 沒有取消的餐點加起來的金額。 */
+            subtotal: number;
+            /** @description 入座時決定的服務費百分比，0 代表不收。 */
+            serviceChargePercent: number;
+            serviceCharge: number;
+            /** @description 應付金額，包含服務費。 */
             total: number;
             /** Format: date-time */
             leftAt?: string;
@@ -2369,6 +2402,12 @@ export interface components {
             ended: boolean;
             tables: string[];
             orders: components["schemas"]["Order"][];
+            /** @description 沒有取消的餐點加起來的金額。 */
+            subtotal: number;
+            /** @description 入座時決定的服務費百分比，0 代表不收。 */
+            serviceChargePercent: number;
+            serviceCharge: number;
+            /** @description 應付金額，包含服務費。 */
             total: number;
         };
         OrderLineInput: {
@@ -2429,6 +2468,8 @@ export interface components {
              */
             visitId?: string;
             total: number;
+            /** @description total 裡面的服務費。 */
+            serviceCharge: number;
             method: components["schemas"]["PaymentMethod"];
             /** @description 收款的成員；顧客自己用手機付款時沒有。 */
             cashier?: string;
@@ -2457,6 +2498,8 @@ export interface components {
         Sales: {
             /** @description 實收金額，和同一段期間的帳單加總相同。 */
             total: number;
+            /** @description total 裡面的服務費。 */
+            serviceCharge: number;
             billCount: number;
             /** @description 前一段同樣長的期間，只算到同一個時間，才能和還沒過完的今天比較。 */
             previousTotal: number;
@@ -2494,6 +2537,10 @@ export interface components {
         };
         SuspensionInput: {
             suspended: boolean;
+        };
+        ServiceCharge: {
+            /** @description 0 代表不收。 */
+            percent: number;
         };
         LinePaySettings: {
             enabled: boolean;
@@ -4790,6 +4837,60 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SuspensionInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getServiceCharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCharge"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setServiceCharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCharge"];
             };
         };
         responses: {

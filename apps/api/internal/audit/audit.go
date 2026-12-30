@@ -34,6 +34,7 @@ const (
 	VisitLeftUnpaid        Action = "visit_left_unpaid"
 	LinePaySet             Action = "line_pay_set"
 	LinePayRemoved         Action = "line_pay_removed"
+	ServiceChargeSet       Action = "service_charge_set"
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。
