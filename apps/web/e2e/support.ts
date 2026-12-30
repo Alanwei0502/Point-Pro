@@ -37,7 +37,7 @@ export async function addItem(page: Page, brand: string, name: string, price: st
   await expect(page.getByRole("link", { name })).toBeVisible();
 }
 
-const staff = { employeeNumber: "101", pin: "640719" };
+export const staff = { employeeNumber: "101", pin: "640719" };
 
 // 新增店員小陳，並把這個瀏覽器綁定成門市裝置。
 export async function setUpCounter(page: Page, brand: string) {

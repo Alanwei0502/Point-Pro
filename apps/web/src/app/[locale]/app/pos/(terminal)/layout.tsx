@@ -10,6 +10,7 @@ import { ChangeNotice } from "@/features/checkout/change-notice";
 import { getTerminal } from "@/lib/pos";
 
 import { endOperator } from "../actions";
+import { IdleLock } from "./idle-lock";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
   const [{ location, suspended, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
@@ -18,6 +19,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
     // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
     <div className="flex flex-1 flex-col lg:[--sticky-top:3.5rem]">
       <SkipLink />
+      <IdleLock />
       <header className="z-20 border-b bg-background lg:sticky lg:top-0">
         <div className="flex flex-wrap items-center gap-x-4 px-4 lg:h-14 lg:flex-nowrap">
           <div className="flex min-w-0 items-baseline gap-x-2 py-2">

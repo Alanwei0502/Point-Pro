@@ -161,6 +161,8 @@
 |---|---|---|
 | 幾位店員輪流用同一台裝置 | 換人後前一位的操作權限失效 | `TestOperatorSession` |
 | 同一位店員在兩台裝置上 | 互不影響 | `TestTwoDevices` |
+| 忙的時候頻繁換人 | 點自己的名字、按 6 位 PIN 就進去；只列出在這台裝置上輸入過正確 PIN 的人，不會洩漏其他員工 | `src/lib/recent-operators.test.ts`、E2E `operator-switch` |
+| 店員走開，忘了換人 | 10 分鐘沒有人碰就要重新輸入 PIN，平板休眠後醒來也一樣；廚房的畫面不鎖定 | `src/lib/idle.test.ts`、E2E `operator-switch` |
 | 有人猜 PIN | 錯 5 次鎖 15 分鐘；同時送出也繞不過 | `TestPINLockout`、`TestGuessingTogether` |
 | 店員忘記 PIN | 店長重設，同時解除鎖定 | `TestPINLockout` |
 | 店員離職、平板遺失 | 移除後立刻失效 | `TestOperatorSession` |

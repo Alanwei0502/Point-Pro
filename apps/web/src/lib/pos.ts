@@ -6,7 +6,8 @@ import { cache } from "react";
 
 import { api } from "./api/client";
 import { ApiError, unwrap } from "./api/result";
-import { DEVICE_COOKIE, OPERATOR_COOKIE } from "./auth/cookies";
+import { DEVICE_COOKIE, OPERATOR_COOKIE, RECENT_COOKIE } from "./auth/cookies";
+import { parseOperators } from "./recent-operators";
 
 // 這台瀏覽器綁定的門市；沒有綁定或已經被撤銷時是 undefined。
 export const getDevice = cache(async () => {
@@ -19,6 +20,9 @@ export const getOperator = cache(async () => {
   const token = (await cookies()).get(OPERATOR_COOKIE)?.value;
   return token ? valid(api.GET("/device/operator", { headers: { "Operator-Token": token } })) : undefined;
 });
+
+// 在這台裝置上操作過的人，最近的在前面。
+export const getRecentOperators = async () => parseOperators((await cookies()).get(RECENT_COOKIE)?.value);
 
 // 門市裝置畫面需要的資料；少了任何一個就回到輸入 PIN 的畫面。
 export async function getTerminal() {

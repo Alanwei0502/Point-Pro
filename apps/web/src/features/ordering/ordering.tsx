@@ -73,7 +73,7 @@ export function Ordering({ menu, action, children, storageKey, staff = false, ca
           ref={list}
           className={cn(
             "flex min-w-0 scroll-mt-[var(--sticky-top,0px)] flex-col gap-6",
-            searchable && "[--category-nav:8rem]",
+            searchable && "[--category-nav:9.5rem]",
           )}
         >
           {all.length === 0 && <p className="text-muted-foreground">{shop("emptyMenu")}</p>}

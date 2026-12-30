@@ -417,7 +417,12 @@
     "orders": "Orders",
     "kitchen": "Kitchen",
     "bills": "Bills",
-    "title": "Terminal"
+    "title": "Terminal",
+    "who": "Who is this?",
+    "other": "Someone else",
+    "back": "Back to the list",
+    "keypad": "Number pad",
+    "delete": "Delete last digit"
   },
   "Team": {
     "staff": "Staff",
