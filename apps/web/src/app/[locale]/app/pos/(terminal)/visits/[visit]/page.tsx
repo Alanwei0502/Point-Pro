@@ -45,7 +45,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
   const seatedAt = format.dateTime(new Date(visit.seatedAt), { ...clockFormat, timeZone: visit.timeZone });
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <header>
           <h1 className="text-2xl font-semibold tracking-tight">{visit.tables.join("、")}</h1>

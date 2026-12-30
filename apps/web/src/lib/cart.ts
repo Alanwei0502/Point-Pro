@@ -60,16 +60,25 @@ export function unitPrice(item: MenuItem, optionIds: string[]): number {
     .reduce((sum, o) => sum + o.priceDelta, item.price);
 }
 
+const lineKey = (l: CartLine) => JSON.stringify([l.itemId, [...l.optionIds].sort(), l.note]);
+
 // 加入購物車。內容完全相同的合併成一行，單價用最後一次看到的。
 export function addLine(lines: CartLine[], line: CartLine): CartLine[] {
-  const key = (l: CartLine) => JSON.stringify([l.itemId, [...l.optionIds].sort(), l.note]);
-  const index = lines.findIndex((l) => key(l) === key(line));
+  const index = lines.findIndex((l) => lineKey(l) === lineKey(line));
   if (index < 0) {
     return [...lines, line];
   }
   return lines.map((l, i) =>
     i === index ? { ...line, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l,
   );
+}
+
+// 修改其中一行，留在原本的位置；改成和另一行完全相同時合併到那一行。
+export function replaceLine(lines: CartLine[], index: number, line: CartLine): CartLine[] {
+  const others = lines.filter((_, i) => i !== index);
+  return others.some((l) => lineKey(l) === lineKey(line))
+    ? addLine(others, line)
+    : lines.map((l, i) => (i === index ? line : l));
 }
 
 // 用目前的菜單計算購物車。放進購物車之後才售完、刪除或改了選項的餐點，orderable 是 false；

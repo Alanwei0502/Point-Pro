@@ -13,9 +13,11 @@ export const generateMetadata = titled("Orders.newTakeout");
 export default async function TakeoutPage() {
   const [{ brand, location }, t] = await Promise.all([getTerminal(), getTranslations("Orders")]);
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("newTakeout")}</h1>
+    <div className="flex flex-col gap-3">
+      <h1 className="text-xl font-semibold tracking-tight">{t("newTakeout")}</h1>
       <Ordering
+        staff
+        cartTitle={t("newTakeout")}
         menu={await getShopMenu(brand.slug, location.slug)}
         action={placeTakeoutOrder.bind(null, brand.slug, location.slug)}
       >

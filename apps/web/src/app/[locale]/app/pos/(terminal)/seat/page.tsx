@@ -29,7 +29,7 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t(reservation ? "seatReservation" : "seat")}</h1>
       <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-col gap-6">
         <div className="max-w-lg">

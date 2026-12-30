@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { LiveUpdates } from "@/components/live-updates";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavLink } from "@/components/nav-link";
 import { SkipLink } from "@/components/skip-link";
 import { SuspendedNotice } from "@/components/suspended-notice";
@@ -12,50 +11,49 @@ import { getTerminal } from "@/lib/pos";
 import { endOperator } from "../actions";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
-  const [{ brand, location, suspended, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+  const [{ location, suspended, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
 
   return (
-    <div className="flex flex-1 flex-col">
+    // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
+    <div className="flex flex-1 flex-col lg:[--sticky-top:3.5rem]">
       <SkipLink />
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <p className="font-semibold">
-              {brand.name} {location.name}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {operator.displayName}（{t(`Role.${operator.role}`)}）
-            </p>
+      <header className="z-20 border-b bg-background lg:sticky lg:top-0">
+        <div className="flex flex-wrap items-center gap-x-4 px-4 lg:h-14 lg:flex-nowrap">
+          <div className="flex min-w-0 items-baseline gap-x-2 py-2">
+            <p className="truncate font-semibold">{location.name}</p>
+            <p className="truncate text-sm text-muted-foreground">{operator.displayName}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <LocaleSwitcher />
+          <nav
+            aria-label={t("Nav.label")}
+            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto pb-2 lg:order-none lg:w-auto lg:pb-0"
+          >
+            <NavLink href="/pos/floor" segment="floor">
+              {t("Pos.floor")}
+            </NavLink>
+            <NavLink href="/pos/orders" segment="orders">
+              {t("Pos.orders")}
+            </NavLink>
+            <NavLink href="/pos/bills" segment="bills">
+              {t("Pos.bills")}
+            </NavLink>
+            <NavLink href="/pos/reservations" segment="reservations">
+              {t("LocationNav.reservations")}
+            </NavLink>
+            <NavLink href="/pos/menu" segment="menu">
+              {t("LocationNav.menu")}
+            </NavLink>
+          </nav>
+          <div className="ml-auto flex items-center gap-2 py-2">
             <ThemeToggle />
             <ActionForm action={endOperator}>
               <SubmitButton variant="outline">{t("Pos.switch")}</SubmitButton>
             </ActionForm>
           </div>
         </div>
-        <nav aria-label={t("Nav.label")} className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-3 pb-2">
-          <NavLink href="/pos/floor" segment="floor">
-            {t("Pos.floor")}
-          </NavLink>
-          <NavLink href="/pos/orders" segment="orders">
-            {t("Pos.orders")}
-          </NavLink>
-          <NavLink href="/pos/bills" segment="bills">
-            {t("Pos.bills")}
-          </NavLink>
-          <NavLink href="/pos/reservations" segment="reservations">
-            {t("LocationNav.reservations")}
-          </NavLink>
-          <NavLink href="/pos/menu" segment="menu">
-            {t("LocationNav.menu")}
-          </NavLink>
-        </nav>
       </header>
-      <LiveUpdates url="/pos/live" className="mx-auto w-full max-w-6xl px-4 pt-4" />
+      <LiveUpdates url="/pos/live" className="w-full px-4 pt-4" />
       {suspended && <SuspendedNotice />}
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none">
+      <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none">
         {children}
       </main>
     </div>

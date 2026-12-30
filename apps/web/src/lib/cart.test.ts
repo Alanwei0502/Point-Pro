@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addLine, type CartLine, isComplete, type MenuItem, newCart, parseCart, priceCart, toggleOption, unitPrice } from "./cart";
+import { addLine, type CartLine, isComplete, type MenuItem, newCart, parseCart, priceCart, replaceLine, toggleOption, unitPrice } from "./cart";
 
 const option = (id: string, priceDelta = 0) => ({ id, name: id, priceDelta });
 const noodle = { id: "noodle", name: "麵條", minSelect: 1, maxSelect: 1, options: [option("細"), option("粗")] };
@@ -42,6 +42,13 @@ describe("購物車", () => {
   it("內容相同的合併，備註不同的分開", () => {
     const lines = addLine(addLine([line], { ...line, optionIds: ["蛋", "細"], quantity: 2 }), { ...line, note: "不要蔥" });
     expect(lines.map((l) => l.quantity)).toEqual([3, 1]);
+  });
+
+  it("修改一行時留在原本的位置，改成和另一行相同時合併", () => {
+    const plain = { ...line, optionIds: ["粗"] };
+    const other = { ...line, note: "不要蔥" };
+    expect(replaceLine([line, plain, other], 1, { ...plain, quantity: 3 })).toEqual([line, { ...plain, quantity: 3 }, other]);
+    expect(replaceLine([{ ...line, quantity: 2 }, plain, other], 2, line)).toEqual([{ ...line, quantity: 3 }, plain]);
   });
 
   it("用目前的菜單計算總額", () => {

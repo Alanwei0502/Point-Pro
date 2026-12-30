@@ -9,6 +9,7 @@ import {
   fill,
   hydrated,
   openEveryDay,
+  quickAdd,
   seatAtA1,
   setUpCounter,
 } from "./support";
@@ -130,7 +131,7 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
 
   await test.step("外帶用現金結帳", async () => {
     await page.goto("/pos/takeout");
-    await addToCart(page, "牛肉麵");
+    await quickAdd(page, "牛肉麵");
     await fill(page.locator("main"), { customerName: "林先生" });
     await page.getByRole("button", { name: /送出訂單/ }).click();
     await page.getByRole("button", { name: "結帳", exact: true }).click();

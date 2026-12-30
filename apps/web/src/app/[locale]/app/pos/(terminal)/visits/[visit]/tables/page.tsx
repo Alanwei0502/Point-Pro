@@ -32,7 +32,7 @@ export default async function MovePage({ params }: PageProps<"/[locale]/app/pos/
   const people = floor.visits.find((v) => v.id === id)?.partySize ?? 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">{t("Visit.move")}</h1>
         <p className="text-muted-foreground">
