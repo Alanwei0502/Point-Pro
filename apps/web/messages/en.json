@@ -94,7 +94,8 @@
     "items": "Best sellers",
     "itemsHint": "Top 10 by portions sold",
     "quantity": "{count} sold",
-    "methods": "Payment methods"
+    "methods": "Payment methods",
+    "serviceCharge": "Includes {amount} in service charges"
   },
   "NotFound": {
     "title": "Page not found",
@@ -218,7 +219,8 @@
       "line_pay_set": "Set up LINE Pay at {location} ({channel})",
       "line_pay_removed": "Stopped using LINE Pay at {location}",
       "plan_upgraded": "Upgraded to the Pro plan",
-      "plan_downgraded": "Returned to the Free plan"
+      "plan_downgraded": "Returned to the Free plan",
+      "service_charge_set": "Set the service charge at {location} to {percent}%"
     }
   },
   "Invite": {
@@ -425,7 +427,11 @@
     "linePaySetUp": "Set up LINE Pay",
     "linePaySecretHint": "Stored encrypted and never shown again.",
     "linePayRemove": "Stop using",
-    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded."
+    "linePayRemoveConfirm": "Customers can no longer pay with LINE Pay. Past payments can still be refunded.",
+    "serviceCharge": "Service charge",
+    "serviceChargeHint": "Dine-in only, never takeout. Changes apply to guests seated from now on.",
+    "serviceChargePercent": "Percent to add (0 for none)",
+    "serviceChargeSave": "Save service charge"
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -580,11 +586,11 @@
   "GuestOrder": {
     "table": "Table {tables}",
     "ordered": "Your order",
-    "total": "Total {total}",
     "ended": "Visit ended",
     "endedHint": "Thank you. Ask our staff if you would like to order again.",
     "paid": "This table is paid. Ask our staff if you would like to order more.",
-    "linePay": "Pay with LINE Pay"
+    "linePay": "Pay with LINE Pay",
+    "serviceCharge": "A {percent}% service charge is added for dining in."
   },
   "DateNav": {
     "previous": "Previous day",
@@ -626,7 +632,8 @@
       "cash": "Return the cash to the customer first.",
       "line_pay": "The money is refunded to the customer's LINE Pay automatically.",
       "card": "Refund the card on the terminal first. It is not refunded automatically."
-    }
+    },
+    "serviceCharge": "Includes {amount} service charge"
   },
   "Platform": {
     "title": "All brands",
@@ -788,5 +795,10 @@
     "unsaved": "You have unsaved changes.",
     "upToDate": "Saved.",
     "leave": "The floor plan has unsaved changes. Leave anyway?"
+  },
+  "Charges": {
+    "subtotal": "Subtotal",
+    "serviceCharge": "Service charge {percent}%",
+    "total": "Total {total}"
   }
 }

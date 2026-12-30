@@ -81,7 +81,8 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		for _, v := range visits {
 			res.Visits = append(res.Visits, apigen.VisitSummary{
 				Id: v.ID, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, GuestName: v.GuestName,
-				PendingQuantity: int(v.Pending), Total: int(v.Total), Paid: v.Paid,
+				PendingQuantity: int(v.Pending), Paid: v.Paid,
+				Total: order.Charge(int(v.Subtotal), int(v.ServiceChargePercent)).Total,
 			})
 		}
 		return nil
@@ -139,6 +140,7 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 		}
 		id, err = q.CreateVisit(ctx, dbgen.CreateVisitParams{
 			BrandID: m.BrandID, LocationID: l.ID, ReservationID: b.ReservationId, PartySize: int32(b.PartySize), SeatedAt: now,
+			ServiceChargePercent: l.ServiceChargePercent,
 		})
 		if err != nil {
 			return fmt.Errorf("建立來客失敗：%w", err)
@@ -272,11 +274,12 @@ func (h *Handler) GetVisit(ctx context.Context, req apigen.GetVisitRequestObject
 		if err != nil {
 			return err
 		}
-		total := order.Total(orders)
+		c := order.Charge(order.Subtotal(orders), int(v.ServiceChargePercent))
 		res = apigen.GetVisit200JSONResponse{
 			Id: v.ID, TimeZone: l.Timezone, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, LeftAt: v.LeftAt, GuestName: v.GuestName,
-			Tables: v.TableNames, Orders: orders, Total: total, Paid: v.Paid,
-			CanCheckout: !v.Paid && total > 0 && (v.LeftAt == nil || v.Voided),
+			Tables: v.TableNames, Orders: orders, Paid: v.Paid,
+			Subtotal: c.Subtotal, ServiceChargePercent: int(v.ServiceChargePercent), ServiceCharge: c.ServiceCharge, Total: c.Total,
+			CanCheckout: !v.Paid && c.Total > 0 && (v.LeftAt == nil || v.Voided),
 		}
 		return nil
 	})
@@ -392,7 +395,8 @@ func (h *Handler) LeaveUnpaid(ctx context.Context, req apigen.LeaveUnpaidRequest
 // end 結束來客並釋出桌位，回傳還沒付的金額，由呼叫的人決定能不能接受。
 func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (unpaid int, err error) {
 	q := dbgen.New(tx)
-	if _, err := lockSeated(ctx, q, locationID, id); err != nil {
+	v, err := lockSeated(ctx, q, locationID, id)
+	if err != nil {
 		return 0, err
 	}
 	paid, err := order.IsPaid(ctx, q, &id, nil)
@@ -404,7 +408,7 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 		if err != nil {
 			return 0, err
 		}
-		unpaid = order.Total(orders)
+		unpaid = order.Charge(order.Subtotal(orders), int(v.ServiceChargePercent)).Total
 	}
 	now := h.now()
 	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: now}); err != nil {
@@ -437,7 +441,8 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 		if res.Orders, err = order.OfVisit(ctx, tx, v.ID); err != nil {
 			return err
 		}
-		res.Total = order.Total(res.Orders)
+		c := order.Charge(order.Subtotal(res.Orders), int(detail.ServiceChargePercent))
+		res.Subtotal, res.ServiceChargePercent, res.ServiceCharge, res.Total = c.Subtotal, int(detail.ServiceChargePercent), c.ServiceCharge, c.Total
 		_, err = dbgen.New(tx).GetLinePayAccount(ctx, v.LocationID)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("查詢 LINE Pay 設定失敗：%w", err)

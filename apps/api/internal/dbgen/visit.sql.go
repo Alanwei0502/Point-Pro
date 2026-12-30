@@ -13,17 +13,18 @@ import (
 )
 
 const createVisit = `-- name: CreateVisit :one
-INSERT INTO visits (brand_id, location_id, reservation_id, party_size, seated_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO visits (brand_id, location_id, reservation_id, party_size, seated_at, service_charge_percent)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
 type CreateVisitParams struct {
-	BrandID       uuid.UUID
-	LocationID    uuid.UUID
-	ReservationID *uuid.UUID
-	PartySize     int32
-	SeatedAt      time.Time
+	BrandID              uuid.UUID
+	LocationID           uuid.UUID
+	ReservationID        *uuid.UUID
+	PartySize            int32
+	SeatedAt             time.Time
+	ServiceChargePercent int32
 }
 
 func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error) {
@@ -33,6 +34,7 @@ func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.
 		arg.ReservationID,
 		arg.PartySize,
 		arg.SeatedAt,
+		arg.ServiceChargePercent,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -69,7 +71,7 @@ func (q *Queries) EndVisit(ctx context.Context, arg EndVisitParams) error {
 }
 
 const getVisit = `-- name: GetVisit :one
-SELECT v.id, v.party_size, v.seated_at, v.left_at, COALESCE(r.guest_name, '')::text AS guest_name,
+SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, COALESCE(r.guest_name, '')::text AS guest_name,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
        ) AS paid,
@@ -93,14 +95,15 @@ type GetVisitParams struct {
 }
 
 type GetVisitRow struct {
-	ID         uuid.UUID
-	PartySize  int32
-	SeatedAt   time.Time
-	LeftAt     *time.Time
-	GuestName  string
-	Paid       bool
-	Voided     bool
-	TableNames []string
+	ID                   uuid.UUID
+	PartySize            int32
+	SeatedAt             time.Time
+	LeftAt               *time.Time
+	ServiceChargePercent int32
+	GuestName            string
+	Paid                 bool
+	Voided               bool
+	TableNames           []string
 }
 
 func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error) {
@@ -111,6 +114,7 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 		&i.PartySize,
 		&i.SeatedAt,
 		&i.LeftAt,
+		&i.ServiceChargePercent,
 		&i.GuestName,
 		&i.Paid,
 		&i.Voided,
@@ -183,9 +187,9 @@ func (q *Queries) HoldTableForVisit(ctx context.Context, arg HoldTableForVisitPa
 }
 
 const listActiveVisits = `-- name: ListActiveVisits :many
-SELECT v.id, v.party_size, v.seated_at, COALESCE(r.guest_name, '')::text AS guest_name,
+SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
-       COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS total,
+       COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS subtotal,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
        ) AS paid
@@ -199,13 +203,14 @@ ORDER BY v.seated_at, v.id
 `
 
 type ListActiveVisitsRow struct {
-	ID        uuid.UUID
-	PartySize int32
-	SeatedAt  time.Time
-	GuestName string
-	Pending   int32
-	Total     int32
-	Paid      bool
+	ID                   uuid.UUID
+	PartySize            int32
+	SeatedAt             time.Time
+	ServiceChargePercent int32
+	GuestName            string
+	Pending              int32
+	Subtotal             int32
+	Paid                 bool
 }
 
 func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error) {
@@ -221,9 +226,10 @@ func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([
 			&i.ID,
 			&i.PartySize,
 			&i.SeatedAt,
+			&i.ServiceChargePercent,
 			&i.GuestName,
 			&i.Pending,
-			&i.Total,
+			&i.Subtotal,
 			&i.Paid,
 		); err != nil {
 			return nil, err
@@ -330,7 +336,7 @@ func (q *Queries) ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uui
 }
 
 const lockVisit = `-- name: LockVisit :one
-SELECT v.id, v.seated_at, v.left_at, EXISTS (
+SELECT v.id, v.seated_at, v.left_at, v.service_charge_percent, EXISTS (
     SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
 ) AS voided
 FROM visits v WHERE v.id = $1 AND v.location_id = $2 FOR UPDATE
@@ -342,10 +348,11 @@ type LockVisitParams struct {
 }
 
 type LockVisitRow struct {
-	ID       uuid.UUID
-	SeatedAt time.Time
-	LeftAt   *time.Time
-	Voided   bool
+	ID                   uuid.UUID
+	SeatedAt             time.Time
+	LeftAt               *time.Time
+	ServiceChargePercent int32
+	Voided               bool
 }
 
 // 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
@@ -358,6 +365,7 @@ func (q *Queries) LockVisit(ctx context.Context, arg LockVisitParams) (LockVisit
 		&i.ID,
 		&i.SeatedAt,
 		&i.LeftAt,
+		&i.ServiceChargePercent,
 		&i.Voided,
 	)
 	return i, err

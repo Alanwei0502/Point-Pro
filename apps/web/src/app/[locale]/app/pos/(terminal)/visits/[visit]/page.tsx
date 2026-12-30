@@ -6,6 +6,7 @@ import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
 import { checkoutVisit, leaveUnpaid } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
+import { Charges } from "@/features/checkout/charges";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import { OrderCard } from "@/features/orders/order-card";
 import { load } from "@/lib/api/load";
@@ -103,10 +104,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
         <OrderCard key={o.id} brand={brand.slug} location={location.slug} timeZone={visit.timeZone} order={o} />
       ))}
       {visit.orders.length > 0 && (
-        <p className="text-right text-lg font-semibold">
-          {t("GuestOrder.total", { total: format.number(visit.total, twd) })}{" "}
-          {visit.paid && <Badge variant="secondary">{t("Floor.paid")}</Badge>}
-        </p>
+        <Charges charges={visit}>{visit.paid && <Badge variant="secondary">{t("Floor.paid")}</Badge>}</Charges>
       )}
       {visit.canCheckout && !visit.leftAt && (
         <div className="self-end">

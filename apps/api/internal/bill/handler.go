@@ -64,12 +64,13 @@ type subject struct {
 func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.CheckoutInput, s subject) (id uuid.UUID, err error) {
 	err = access.InLocation(ctx, h.db, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
-		if err := payable(ctx, tx, l.ID, s, in.ExpectedTotal); err != nil {
+		c, err := payable(ctx, tx, l.ID, s, in.ExpectedTotal)
+		if err != nil {
 			return err
 		}
 		id, err = q.CreateBill(ctx, dbgen.CreateBillParams{
 			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID,
-			Total: int32(in.ExpectedTotal), Method: dbgen.PaymentMethod(in.Method), Cashier: &m.DisplayName,
+			Total: int32(c.Total), ServiceCharge: int32(c.ServiceCharge), Method: dbgen.PaymentMethod(in.Method), Cashier: &m.DisplayName,
 		})
 		if err != nil {
 			return fmt.Errorf("建立帳單失敗：%w", err)
@@ -79,23 +80,24 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 	return id, err
 }
 
-func amount(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject) (int, error) {
+// charge 算出結帳對象的應付金額，並鎖住來客。
+func charge(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject) (order.Charges, error) {
 	if s.orderID != nil {
 		o, err := order.Takeout(ctx, tx, locationID, *s.orderID)
-		return order.Total([]apigen.Order{o}), err
+		return order.Charge(order.Subtotal([]apigen.Order{o}), 0), err
 	}
 	v, err := dbgen.New(tx).LockVisit(ctx, dbgen.LockVisitParams{ID: *s.visitID, LocationID: locationID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, apierr.NotFound("visit not found")
+		return order.Charges{}, apierr.NotFound("visit not found")
 	}
 	if err != nil {
-		return 0, fmt.Errorf("鎖定來客失敗：%w", err)
+		return order.Charges{}, fmt.Errorf("鎖定來客失敗：%w", err)
 	}
 	if v.LeftAt != nil && (!s.afterLeaving || !v.Voided) {
-		return 0, apierr.Conflict("visit_ended", "the visit has ended")
+		return order.Charges{}, apierr.Conflict("visit_ended", "the visit has ended")
 	}
 	orders, err := order.OfVisit(ctx, tx, v.ID)
-	return order.Total(orders), err
+	return order.Charge(order.Subtotal(orders), int(v.ServiceChargePercent)), err
 }
 
 // ListBills 列出某一天的帳單與實收金額，用來對帳。
@@ -120,7 +122,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		res = apigen.ListBills200JSONResponse{TimeZone: l.Timezone, Date: openapi_types.Date{Time: start}, Bills: []apigen.Bill{}}
 		for _, r := range rows {
 			b := apigen.Bill{
-				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
+				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), ServiceCharge: int(r.ServiceCharge), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
 				PaidAt: r.PaidAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
 			}
 			if r.OrderNumber != nil {

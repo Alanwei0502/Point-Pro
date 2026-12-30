@@ -1,12 +1,12 @@
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { RefreshEvery } from "@/components/refresh-every";
+import { Charges } from "@/features/checkout/charges";
 import { Ordering } from "@/features/ordering/ordering";
 import { OrderItemText } from "@/features/orders/order-item-text";
 import { api } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
-import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
 import { pageVersion } from "@/lib/page-version";
 import { getShopMenu } from "@/lib/shop";
@@ -19,10 +19,9 @@ export const generateMetadata = titled("Visit.order", { robots: { index: false }
 // 顧客掃桌上的 QR code 點餐。
 export default async function GuestOrderPage({ params }: PageProps<"/[locale]/shop/[brand]/o/[token]">) {
   const { token } = await params;
-  const [visit, t, format] = await Promise.all([
+  const [visit, t] = await Promise.all([
     load(api.POST("/visits/lookup", { body: { token } })),
     getTranslations("GuestOrder"),
-    getFormatter(),
   ]);
 
   return (
@@ -34,6 +33,10 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
         <h1 className="text-3xl font-semibold tracking-tight">
           {visit.ended ? t("ended") : t("table", { tables: visit.tables.join("、") })}
         </h1>
+        {/* 點餐之前就要知道，不能等到結帳才發現。 */}
+        {visit.serviceChargePercent > 0 && !visit.paid && (
+          <p className="text-sm text-muted-foreground">{t("serviceCharge", { percent: visit.serviceChargePercent })}</p>
+        )}
       </header>
       {visit.ended ? (
         <p className="text-muted-foreground">{t("endedHint")}</p>
@@ -51,7 +54,7 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
                   )),
                 )}
               </ul>
-              <p className="text-right font-medium">{t("total", { total: format.number(visit.total, twd) })}</p>
+              <Charges charges={visit} />
               {visit.linePay && !visit.paid && visit.total > 0 && (
                 <ActionForm action={payByLinePay.bind(null, token, visit.total)} className="flex flex-col items-end gap-2">
                   <SubmitButton variant="outline">{t("linePay")}</SubmitButton>

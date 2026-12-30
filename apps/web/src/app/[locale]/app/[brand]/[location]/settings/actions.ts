@@ -28,6 +28,23 @@ export async function saveRules(
   });
 }
 
+export async function saveServiceCharge(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/service-charge", {
+        params: { path: { brand, location } },
+        body: { percent: Number(text(form, "percent")) },
+      }),
+    );
+  });
+}
+
 export async function saveLinePay(
   brand: string,
   location: string,

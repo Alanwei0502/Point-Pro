@@ -355,7 +355,7 @@ function Visit({ frame }: { frame: TabletFrame }) {
         <>
           <TicketCard ticket={ticket} className={frame.phone === "sent" ? "demo-arrive" : undefined} />
           <p className="text-right text-lg font-semibold">
-            {t("GuestOrder.total", { total: money(totalOf(frame.lines)) })} {frame.paid && <PaidBadge />}
+            {t("Charges.total", { total: money(totalOf(frame.lines)) })} {frame.paid && <PaidBadge />}
           </p>
         </>
       )}
@@ -485,7 +485,7 @@ function Phone({ frame }: { frame: TabletFrame }) {
                   </Badge>
                 </p>
               ))}
-              <p className="text-right font-medium">{t("GuestOrder.total", { total: money(totalOf(lines)) })}</p>
+              <p className="text-right font-medium">{t("Charges.total", { total: money(totalOf(lines)) })}</p>
               <p className="demo-arrive mt-auto rounded-lg bg-(--spark) px-2 py-2 text-center font-medium text-(--spark-foreground)">
                 {t("Ordering.placed")}
               </p>

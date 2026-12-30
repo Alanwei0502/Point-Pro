@@ -94,7 +94,8 @@
     "items": "熱銷餐點",
     "itemsHint": "依售出份數，前 10 名",
     "quantity": "{count} 份",
-    "methods": "付款方式"
+    "methods": "付款方式",
+    "serviceCharge": "含服務費 {amount}"
   },
   "NotFound": {
     "title": "找不到這個頁面",
@@ -218,7 +219,8 @@
       "line_pay_set": "設定{location}的 LINE Pay（{channel}）",
       "line_pay_removed": "停止使用{location}的 LINE Pay",
       "plan_upgraded": "升級為專業方案",
-      "plan_downgraded": "回到免費方案"
+      "plan_downgraded": "回到免費方案",
+      "service_charge_set": "把{location}的服務費設為 {percent}%"
     }
   },
   "Invite": {
@@ -425,7 +427,11 @@
     "linePaySetUp": "設定 LINE Pay",
     "linePaySecretHint": "加密儲存，之後不會再顯示。",
     "linePayRemove": "停止使用",
-    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。"
+    "linePayRemoveConfirm": "顧客不能再用 LINE Pay 付款。之前的付款仍然可以退款。",
+    "serviceCharge": "服務費",
+    "serviceChargeHint": "只收內用，外帶不收。修改只影響之後入座的客人。",
+    "serviceChargePercent": "加收百分之幾（0 代表不收）",
+    "serviceChargeSave": "儲存服務費"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -580,11 +586,11 @@
   "GuestOrder": {
     "table": "桌位 {tables}",
     "ordered": "已經點的",
-    "total": "合計 {total}",
     "ended": "用餐已結束",
     "endedHint": "謝謝光臨。需要再點餐時，請找店員。",
     "paid": "已經結帳。需要再點餐時，請找店員。",
-    "linePay": "用 LINE Pay 付款"
+    "linePay": "用 LINE Pay 付款",
+    "serviceCharge": "內用另外加收 {percent}% 服務費。"
   },
   "DateNav": {
     "previous": "前一天",
@@ -626,7 +632,8 @@
       "cash": "請先把錢退還給客人。",
       "line_pay": "款項會自動退回客人的 LINE Pay。",
       "card": "請先在刷卡機上退刷，系統不會自動退款。"
-    }
+    },
+    "serviceCharge": "含服務費 {amount}"
   },
   "Platform": {
     "title": "所有品牌",
@@ -788,5 +795,10 @@
     "unsaved": "有還沒儲存的變更。",
     "upToDate": "已儲存。",
     "leave": "座位圖還有沒儲存的變更，確定要離開嗎？"
+  },
+  "Charges": {
+    "subtotal": "小計",
+    "serviceCharge": "服務費 {percent}%",
+    "total": "合計 {total}"
   }
 }

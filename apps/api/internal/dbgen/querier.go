@@ -193,6 +193,7 @@ type Querier interface {
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
+	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
 	SumSales(ctx context.Context, arg SumSalesParams) (int64, error)

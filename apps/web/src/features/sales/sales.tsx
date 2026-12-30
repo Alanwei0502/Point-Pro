@@ -44,6 +44,11 @@ export function Sales({ sales, period, href }: { sales: SalesData; period: Perio
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Figure label={t("total")} value={format.number(sales.total, twd)} className="max-sm:col-span-2">
               <Change sales={sales} period={period} />
+              {sales.serviceCharge > 0 && (
+                <dd className="text-sm text-muted-foreground">
+                  {t("serviceCharge", { amount: format.number(sales.serviceCharge, twd) })}
+                </dd>
+              )}
             </Figure>
             <Figure label={t("billCount")} value={format.number(sales.billCount)} />
             <Figure label={t("average")} value={format.number(Math.round(sales.total / sales.billCount), twd)} />
