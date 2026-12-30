@@ -108,3 +108,19 @@ resource "aws_cloudwatch_metric_alarm" "app_down" {
   treat_missing_data  = "breaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
+
+# 資料庫的硬碟滿了，所有寫入都會失敗。主機的硬碟由健康檢查看（infra/deploy/host/compose.yml），快滿時寫進錯誤的 log。
+resource "aws_cloudwatch_metric_alarm" "db_storage" {
+  alarm_name          = "point-pro-${var.environment}-db-storage"
+  alarm_description   = "The database is running out of disk space. Increase allocated_storage in infra/modules/app/database.tf."
+  namespace           = "AWS/RDS"
+  metric_name         = "FreeStorageSpace"
+  dimensions          = { DBInstanceIdentifier = aws_db_instance.main.identifier }
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = aws_db_instance.main.allocated_storage * 1000 * 1000 * 1000 * 0.2 # 剩下兩成，單位是 byte
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "notBreaching" # 剛建立時還沒有資料；資料庫連不上由 not_ready 告警
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}

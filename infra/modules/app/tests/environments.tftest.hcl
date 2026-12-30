@@ -108,4 +108,12 @@ run "prod" {
     condition     = aws_cloudwatch_metric_alarm.not_ready.namespace != run.qa.metric_namespace && aws_cloudwatch_metric_alarm.not_ready.namespace == aws_cloudwatch_log_metric_filter.ready.metric_transformation[0].namespace
     error_message = "兩個環境的告警要分開計算，QA 正常時不能蓋掉 prod 的故障。"
   }
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.db_storage.metric_name == "FreeStorageSpace" &&
+      aws_cloudwatch_metric_alarm.db_storage.dimensions["DBInstanceIdentifier"] == aws_db_instance.main.identifier &&
+      aws_cloudwatch_metric_alarm.db_storage.threshold >= aws_db_instance.main.allocated_storage * 1000000000 * 0.2
+    )
+    error_message = "資料庫的硬碟剩下兩成以前就要告警，滿了會整個停擺。"
+  }
 }
