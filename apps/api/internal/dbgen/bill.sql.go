@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createBill = `-- name: CreateBill :one
@@ -135,6 +136,122 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.OrderNumber,
 			&i.CustomerName,
 			&i.TableNames,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTopItems = `-- name: ListTopItems :many
+SELECT (array_agg(i.name ORDER BY i.id DESC))[1]::text AS name,
+       sum(i.quantity - i.cancelled_quantity)::bigint AS quantity,
+       sum((i.quantity - i.cancelled_quantity) * i.unit_price)::bigint AS total
+FROM bills b
+JOIN orders o ON o.brand_id = b.brand_id AND (o.visit_id = b.visit_id OR o.id = b.order_id)
+JOIN order_items i ON i.brand_id = o.brand_id AND i.order_id = o.id AND i.cancelled_quantity < i.quantity
+WHERE b.location_id = $1 AND b.voided_at IS NULL AND b.sold_at >= $2 AND b.sold_at < $3
+GROUP BY i.menu_item_id
+ORDER BY quantity DESC, total DESC, i.menu_item_id
+LIMIT 10
+`
+
+type ListTopItemsParams struct {
+	LocationID uuid.UUID
+	FromTime   time.Time
+	UntilTime  time.Time
+}
+
+type ListTopItemsRow struct {
+	Name     string
+	Quantity int64
+	Total    int64
+}
+
+// 改過名字的餐點算同一種，用最近一次售出時的名字。
+func (q *Queries) ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error) {
+	rows, err := q.db.Query(ctx, listTopItems, arg.LocationID, arg.FromTime, arg.UntilTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTopItemsRow
+	for rows.Next() {
+		var i ListTopItemsRow
+		if err := rows.Scan(&i.Name, &i.Quantity, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const sumSales = `-- name: SumSales :one
+SELECT COALESCE(sum(total), 0)::bigint FROM bills
+WHERE location_id = $1 AND voided_at IS NULL AND sold_at >= $2 AND sold_at < $3
+`
+
+type SumSalesParams struct {
+	LocationID uuid.UUID
+	FromTime   time.Time
+	UntilTime  time.Time
+}
+
+func (q *Queries) SumSales(ctx context.Context, arg SumSalesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, sumSales, arg.LocationID, arg.FromTime, arg.UntilTime)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const sumSalesByDay = `-- name: SumSalesByDay :many
+SELECT (sold_at AT TIME ZONE $1::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total
+FROM bills
+WHERE location_id = $2 AND voided_at IS NULL AND sold_at >= $3 AND sold_at < $4
+GROUP BY day, method
+`
+
+type SumSalesByDayParams struct {
+	TimeZone   string
+	LocationID uuid.UUID
+	FromTime   time.Time
+	UntilTime  time.Time
+}
+
+type SumSalesByDayRow struct {
+	Day       pgtype.Date
+	Method    PaymentMethod
+	BillCount int64
+	Total     int64
+}
+
+// 每一天、每種付款方式的實收。日期用門市當地的。
+func (q *Queries) SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([]SumSalesByDayRow, error) {
+	rows, err := q.db.Query(ctx, sumSalesByDay,
+		arg.TimeZone,
+		arg.LocationID,
+		arg.FromTime,
+		arg.UntilTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SumSalesByDayRow
+	for rows.Next() {
+		var i SumSalesByDayRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Method,
+			&i.BillCount,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}

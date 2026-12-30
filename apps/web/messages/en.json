@@ -75,6 +75,27 @@
     "guestMenu": "Guest menu:",
     "guestBooking": "Guest booking page:"
   },
+  "Sales": {
+    "title": "Sales",
+    "period": "Period",
+    "days": "{days, plural, =1 {Today} other {Last # days}}",
+    "empty": "{days, plural, =1 {No bills yet today.} other {No bills in the last # days.}}",
+    "total": "Sales",
+    "billCount": "Bills",
+    "average": "Average bill",
+    "up": "{percent} more than {previous}",
+    "down": "{percent} less than {previous}",
+    "same": "Same as {previous}",
+    "previous": "{days, plural, =1 {yesterday} other {the previous # days}} at this time",
+    "byDay": "Sales by day",
+    "table": "Show daily figures as a table",
+    "date": "Date",
+    "bills": "{count, plural, one {# bill} other {# bills}}",
+    "items": "Best sellers",
+    "itemsHint": "Top 10 by portions sold",
+    "quantity": "{count} sold",
+    "methods": "Payment methods"
+  },
   "NotFound": {
     "title": "Page not found",
     "description": "The address may be wrong, or you may not have access."

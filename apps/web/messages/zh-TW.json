@@ -73,7 +73,28 @@
   "LocationHome": {
     "title": "總覽",
     "guestMenu": "顧客看到的菜單：",
-    "guestBooking": "顧客訂位頁"
+    "guestBooking": "顧客訂位頁："
+  },
+  "Sales": {
+    "title": "營業額",
+    "period": "期間",
+    "days": "{days, plural, =1 {今天} other {最近 # 天}}",
+    "empty": "{days, plural, =1 {今天還沒有帳單。} other {最近 # 天還沒有帳單。}}",
+    "total": "營業額",
+    "billCount": "結帳筆數",
+    "average": "平均每筆",
+    "up": "比{previous}多 {percent}",
+    "down": "比{previous}少 {percent}",
+    "same": "和{previous}相同",
+    "previous": "{days, plural, =1 {昨天} other {前 # 天}}同一時間",
+    "byDay": "每天的營業額",
+    "table": "用表格看每天的數字",
+    "date": "日期",
+    "bills": "{count} 筆",
+    "items": "熱銷餐點",
+    "itemsHint": "依售出份數，前 10 名",
+    "quantity": "{count} 份",
+    "methods": "付款方式"
   },
   "NotFound": {
     "title": "找不到這個頁面",

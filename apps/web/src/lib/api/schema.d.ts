@@ -1424,6 +1424,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 最近的營業額與熱銷餐點
+         * @description 給後台看，所以不接受門市裝置的操作憑證。
+         */
+        get: operations["getSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/bills/{bill}/void": {
         parameters: {
             query?: never;
@@ -2428,6 +2453,36 @@ export interface components {
             /** @description 實收金額，不含已作廢的。 */
             total: number;
             bills: components["schemas"]["Bill"][];
+        };
+        Sales: {
+            /** @description 實收金額，和同一段期間的帳單加總相同。 */
+            total: number;
+            billCount: number;
+            /** @description 前一段同樣長的期間，只算到同一個時間，才能和還沒過完的今天比較。 */
+            previousTotal: number;
+            /** @description 每天一筆，舊的在前面；沒有帳單的日子是 0。 */
+            days: components["schemas"]["SalesDay"][];
+            /** @description 有收到錢的付款方式。 */
+            methods: components["schemas"]["SalesMethod"][];
+            /** @description 售出份數最多的 10 種餐點。 */
+            items: components["schemas"]["SalesItem"][];
+        };
+        SalesDay: {
+            /** Format: date */
+            date: string;
+            total: number;
+            billCount: number;
+        };
+        SalesMethod: {
+            method: components["schemas"]["PaymentMethod"];
+            total: number;
+        };
+        SalesItem: {
+            /** @description 改過名字的餐點用最近一次售出時的名字。 */
+            name: string;
+            quantity: number;
+            /** @description 包含選項加價。 */
+            total: number;
         };
         PlatformBrand: {
             slug: string;
@@ -4612,6 +4667,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillDay"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSales: {
+        parameters: {
+            query: {
+                /** @description 包含今天在內，最近幾天。 */
+                days: 1 | 7 | 30;
+            };
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 不含已作廢的帳單 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sales"];
                 };
             };
             default: components["responses"]["Error"];

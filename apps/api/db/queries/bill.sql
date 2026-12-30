@@ -44,3 +44,27 @@ WITH voided AS (
     UPDATE orders SET unpaid_takeout = true WHERE id = (SELECT order_id FROM voided)
 )
 SELECT total FROM voided;
+
+-- name: SumSalesByDay :many
+-- 每一天、每種付款方式的實收。日期用門市當地的。
+SELECT (sold_at AT TIME ZONE @time_zone::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total
+FROM bills
+WHERE location_id = @location_id AND voided_at IS NULL AND sold_at >= @from_time AND sold_at < @until_time
+GROUP BY day, method;
+
+-- name: SumSales :one
+SELECT COALESCE(sum(total), 0)::bigint FROM bills
+WHERE location_id = @location_id AND voided_at IS NULL AND sold_at >= @from_time AND sold_at < @until_time;
+
+-- name: ListTopItems :many
+-- 改過名字的餐點算同一種，用最近一次售出時的名字。
+SELECT (array_agg(i.name ORDER BY i.id DESC))[1]::text AS name,
+       sum(i.quantity - i.cancelled_quantity)::bigint AS quantity,
+       sum((i.quantity - i.cancelled_quantity) * i.unit_price)::bigint AS total
+FROM bills b
+JOIN orders o ON o.brand_id = b.brand_id AND (o.visit_id = b.visit_id OR o.id = b.order_id)
+JOIN order_items i ON i.brand_id = o.brand_id AND i.order_id = o.id AND i.cancelled_quantity < i.quantity
+WHERE b.location_id = @location_id AND b.voided_at IS NULL AND b.sold_at >= @from_time AND b.sold_at < @until_time
+GROUP BY i.menu_item_id
+ORDER BY quantity DESC, total DESC, i.menu_item_id
+LIMIT 10;
