@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import type { ActionState } from "@/lib/action-state";
 import { save, text } from "@/lib/api/attempt";
 import { unwrap } from "@/lib/api/result";
-import { cookieOptions, DEVICE_COOKIE, DEVICE_MAX_AGE, OPERATOR_COOKIE } from "@/lib/auth/cookies";
+import { cookieOptions, DEVICE_COOKIE, DEVICE_MAX_AGE, OPERATOR_COOKIE, RECENT_COOKIE } from "@/lib/auth/cookies";
 import { sessionApi } from "@/lib/auth/session";
 
 export async function createStaff(
@@ -91,6 +91,7 @@ export async function bindDevice(
     );
     const jar = await cookies();
     jar.set(DEVICE_COOKIE, token, cookieOptions(DEVICE_MAX_AGE));
+    jar.delete(RECENT_COOKIE); // 可能換到別家門市，原本的人不一定能在這裡操作。
     jar.delete(OPERATOR_COOKIE);
   });
 }

@@ -417,7 +417,12 @@
     "orders": "待出餐",
     "kitchen": "廚房",
     "bills": "帳單",
-    "title": "門市裝置"
+    "title": "門市裝置",
+    "who": "誰要操作？",
+    "other": "其他人",
+    "back": "回到名單",
+    "keypad": "數字鍵",
+    "delete": "刪除一位"
   },
   "Team": {
     "staff": "店員",

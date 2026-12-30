@@ -12,6 +12,8 @@ export const LOGIN_COOKIE = "pp_login";
 // 門市裝置：綁定裝置的憑證，以及輸入 PIN 之後的操作憑證。
 export const DEVICE_COOKIE = "pp_device";
 export const OPERATOR_COOKIE = "pp_operator";
+// 在這台裝置上操作過的人，換人時可以直接點名字。
+export const RECENT_COOKIE = "pp_recent";
 
 // 顧客用 LINE Pay 付款前所在的點餐頁，付款後才回得去。只放在品牌自己的子網域。
 export const VISIT_COOKIE = "pp_visit";
