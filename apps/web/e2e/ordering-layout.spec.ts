@@ -64,7 +64,8 @@ test("點餐畫面依裝置安排，點單不會蓋住菜單", async ({ page, br
     await expect(cart(page).getByText("不要蒜")).toBeVisible();
     await cart(page).getByRole("button", { name: /送出訂單/ }).click();
     await expect(page.getByRole("heading", { name: "A1", exact: true })).toBeVisible();
-    await expect(page.locator("main:visible").getByText("不要蒜")).toBeVisible();
+    // 只看訂單：換頁的瞬間，上一頁點單裡的備註也還在。
+    await expect(page.getByRole("article").getByText("不要蒜")).toBeVisible();
   });
 
   await test.step("When 顧客用手機加入餐點，Then 購物車收成一條，點開才看到內容", async () => {
