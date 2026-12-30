@@ -12,6 +12,9 @@ locals {
     "api/IMAGE_BASE_URL" = "https://cdn.${var.domain}"
     "web/OIDC_ISSUER"    = "https://${aws_cognito_user_pool.main.endpoint}"
     "web/OIDC_CLIENT_ID" = aws_cognito_user_pool_client.web.id
+    # 網頁的 Content-Security-Policy 只允許這兩個網域：讀取圖片，以及 API 簽發的上傳網址。
+    "web/IMAGE_ORIGIN"  = "https://cdn.${var.domain}"
+    "web/UPLOAD_ORIGIN" = "https://${aws_s3_bucket.images.bucket_regional_domain_name}"
   }
 
   # 要到外部服務申請之後才有的值，見下方。

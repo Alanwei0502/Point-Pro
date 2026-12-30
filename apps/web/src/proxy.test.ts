@@ -1,6 +1,6 @@
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { refreshTokens } from "./lib/auth/oidc";
 import proxy, { config } from "./proxy";
@@ -103,5 +103,41 @@ describe("proxy 保護後台", () => {
     vi.mocked(refreshTokens).mockRejectedValueOnce(new Error("invalid_grant"));
     const response = await visit("http://app.localhost/", "pp_refresh=old");
     expect(response.headers.get("location")).toContain("/auth/login");
+  });
+});
+
+describe("proxy 加上 Content-Security-Policy", () => {
+  const policy = async (url: string, cookie?: string) => {
+    const header = (await visit(url, cookie)).headers.get("content-security-policy") ?? "";
+    return new Map(header.split("; ").map((d) => [d.split(" ")[0], d.split(" ").slice(1)]));
+  };
+
+  beforeEach(() => {
+    vi.stubEnv("IMAGE_ORIGIN", "https://cdn.example.com");
+    vi.stubEnv("UPLOAD_ORIGIN", "https://images.s3.example.com");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["產品首頁", "http://localhost/", undefined],
+    ["後台", "http://app.localhost/sushi-go", "pp_access=token"],
+    ["門市裝置", "http://app.localhost/pos", undefined],
+    ["顧客頁", "http://sushi-go.localhost/main/menu", undefined],
+  ])("%s只能載入自己網域的程式，也不能被別的網站嵌入", async (_, url, cookie) => {
+    const csp = await policy(url, cookie);
+    expect(csp.get("default-src")).toEqual(["'self'"]);
+    expect(csp.get("script-src")).toEqual(["'self'", "'unsafe-inline'"]);
+    expect(csp.get("frame-ancestors")).toEqual(["'none'"]);
+  });
+
+  it("只多開放存放餐點圖片的網域：讀取與上傳分開", async () => {
+    const csp = await policy("http://sushi-go.localhost/main/menu");
+    expect(csp.get("img-src")).toEqual(["'self'", "data:", "https://cdn.example.com"]);
+    expect(csp.get("connect-src")).toEqual(["'self'", "https://images.s3.example.com"]);
+  });
+
+  it("沒有設定圖片網域時，仍然是有效的設定", async () => {
+    vi.unstubAllEnvs();
+    expect((await policy("http://localhost/")).get("connect-src")).toEqual(["'self'"]);
   });
 });

@@ -275,6 +275,8 @@ services:
       OIDC_ISSUER: http://idp:8090
       OIDC_CLIENT_ID: point-pro
       OIDC_CLIENT_SECRET: local-only
+      IMAGE_ORIGIN: http://localhost:9090
+      UPLOAD_ORIGIN: http://localhost:9090
       HOME: /home/dev
       NEXT_TELEMETRY_DISABLED: "1"
       npm_config_store_dir: /pnpm-store

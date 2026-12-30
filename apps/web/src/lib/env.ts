@@ -20,6 +20,13 @@ export const env = {
   get noindex() {
     return process.env.NOINDEX === "true";
   },
+  // 餐點圖片的網域：讀取與上傳。只用在 Content-Security-Policy，沒有設定時圖片會被瀏覽器擋下。
+  get imageOrigin() {
+    return process.env.IMAGE_ORIGIN;
+  },
+  get uploadOrigin() {
+    return process.env.UPLOAD_ORIGIN;
+  },
   get oidcIssuer() {
     return required("OIDC_ISSUER");
   },

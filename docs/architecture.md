@@ -538,15 +538,16 @@ apps/web/
 
 資料夾名稱和網址的關係由 `proxy.ts` 決定。瀏覽器看到 `sushi-go.網域/o/abc`，內部其實是 `app/[locale]/shop/sushi-go/o/abc`。
 
-### 5.2 proxy.ts 做三件事
+### 5.2 proxy.ts 做四件事
 
 [`proxy.ts`](../apps/web/src/proxy.ts) 在頁面之前執行：
 
 1. 依網域決定是首頁、後台還是顧客頁。
 2. 後台沒有登入就轉去登入；token 過期就用 refresh token 換新的，使用者不會察覺。
 3. 決定語系。產品首頁看網址（`/en`），其他頁面看 cookie。
+4. 加上 Content-Security-Policy（[`content-security.ts`](../apps/web/src/lib/content-security.ts)）：頁面就算被插入惡意內容，瀏覽器也不會載入外站的程式、把資料送到外站，或讓別的網站嵌入。頁面要用到新的外部網域時，要在這裡加上，否則會被瀏覽器擋下。
 
-這裡的檢查是為了體驗，**不是安全的依據**。真正的權限檢查在 Go API。
+登入的檢查是為了體驗，**不是安全的依據**。真正的權限檢查在 Go API。
 
 ### 5.3 讀取與修改資料
 
