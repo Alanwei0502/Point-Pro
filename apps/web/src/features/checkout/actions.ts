@@ -50,6 +50,45 @@ export async function checkoutOrder(
   }, "/pos");
 }
 
+// 沒有選折扣（空字串）就是取消。
+const choice = (form: FormData) => ({ discountId: text(form, "discountId") || undefined });
+
+export async function setVisitDiscount(
+  brand: string,
+  location: string,
+  visit: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/visits/{visit}/discount", {
+        params: { path: { brand, location, visit } },
+        body: choice(form),
+      }),
+    );
+  }, "/pos");
+}
+
+export async function setOrderDiscount(
+  brand: string,
+  location: string,
+  order: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/orders/{order}/discount", {
+        params: { path: { brand, location, order } },
+        body: choice(form),
+      }),
+    );
+  }, "/pos");
+}
+
 // 外帶訂單的 LINE Pay 付款網址，由顧客掃描。
 export async function payOrderByLinePay(
   brand: string,

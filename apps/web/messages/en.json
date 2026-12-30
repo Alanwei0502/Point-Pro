@@ -95,7 +95,8 @@
     "itemsHint": "Top 10 by portions sold",
     "quantity": "{count} sold",
     "methods": "Payment methods",
-    "serviceCharge": "Includes {amount} in service charges"
+    "serviceCharge": "Includes {amount} in service charges",
+    "discount": "After {amount} in discounts"
   },
   "NotFound": {
     "title": "Page not found",
@@ -166,7 +167,8 @@
     "floor_plan_invalid": "Tables on the plan overlap or are outside the room. Adjust them and save again.",
     "floor_plan_outdated": "Someone else just changed the tables. Reload the page and make your changes again.",
     "table_unavailable": "“{subject}” is already taken during this time. Pick another table.",
-    "tables_too_small": "The tables you picked do not have enough seats. Pick another one."
+    "tables_too_small": "The tables you picked do not have enough seats. Pick another one.",
+    "discount_kind": "Fill in either a percentage or an amount."
   },
   "Members": {
     "title": "Members",
@@ -220,7 +222,11 @@
       "line_pay_removed": "Stopped using LINE Pay at {location}",
       "plan_upgraded": "Upgraded to the Pro plan",
       "plan_downgraded": "Returned to the Free plan",
-      "service_charge_set": "Set the service charge at {location} to {percent}%"
+      "service_charge_set": "Set the service charge at {location} to {percent}%",
+      "discount_added": "Added the discount “{name}” at {location}",
+      "discount_removed": "Removed the discount “{name}” at {location}",
+      "discount_applied": "Applied “{name}” to {subject} at {location}",
+      "discount_cancelled": "Cancelled “{name}” for {subject} at {location}"
     }
   },
   "Invite": {
@@ -431,7 +437,20 @@
     "serviceCharge": "Service charge",
     "serviceChargeHint": "Dine-in only, never takeout. Changes apply to guests seated from now on.",
     "serviceChargePercent": "Percent to add (0 for none)",
-    "serviceChargeSave": "Save service charge"
+    "serviceChargeSave": "Save service charge",
+    "discounts": "Discounts",
+    "discountsHint": "Staff can only choose from this list, never type an amount. Works for dine-in and takeout.",
+    "discountAdd": "Add discount",
+    "discountName": "Name",
+    "discountNameHint": "Guests see this too, such as “10% off” or “Birthday treat”.",
+    "discountKind": "Type",
+    "discountPercent": "Percentage off",
+    "discountAmount": "Amount off",
+    "discountPercentValue": "Percent off",
+    "discountPercentHint": "Enter 10 to take 10% off.",
+    "discountAmountValue": "Amount off (NT$)",
+    "discountRemove": "Remove",
+    "discountRemoveConfirm": "“{name}” can no longer be chosen. Guests who already have it keep it."
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -618,7 +637,9 @@
     "linePayTitle": "Pay {total} with LINE Pay",
     "linePayHint": "Ask the customer to scan this. The order is marked as paid automatically.",
     "changeFrom": "{where} paid {received}",
-    "changeDone": "Done"
+    "changeDone": "Done",
+    "free": "Nothing to collect after the discount. Checking out leaves a $0 bill.",
+    "confirmFree": "Complete checkout"
   },
   "Bills": {
     "title": "Bills",
@@ -800,5 +821,12 @@
     "subtotal": "Subtotal",
     "serviceCharge": "Service charge {percent}%",
     "total": "Total {total}"
+  },
+  "Discount": {
+    "title": "Choose a discount",
+    "apply": "Discount",
+    "change": "Change discount",
+    "none": "No discount",
+    "confirm": "Apply"
   }
 }

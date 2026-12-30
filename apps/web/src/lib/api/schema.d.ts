@@ -1543,6 +1543,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 可以選用的折扣 */
+        get: operations["listDiscounts"];
+        put?: never;
+        /** 新增折扣 */
+        post: operations["createDiscount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/discounts/{discount}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                discount: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 刪除折扣
+         * @description 已經套用的客人不受影響。
+         */
+        delete: operations["removeDiscount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 內用套用或取消折扣 */
+        put: operations["setVisitDiscount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/orders/{order}/discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 外帶訂單套用或取消折扣 */
+        put: operations["setOrderDiscount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/service-charge": {
         parameters: {
             query?: never;
@@ -2338,7 +2433,7 @@ export interface components {
             /** @description 修改時要帶回來；不符合代表別人先改過了。 */
             version: number;
         };
-        /** @description 有 `visitId` 是內用，有 `customerName` 是外帶。 */
+        /** @description 有 `visitId` 是內用，有 `customerName` 是外帶。外帶才有 `charges`；內用要看整組來客。 */
         Order: {
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
             paid: boolean;
@@ -2355,6 +2450,7 @@ export interface components {
             customerName?: string;
             /** @description 成員的名稱；顧客自己點的沒有。 */
             placedBy?: string;
+            charges?: components["schemas"]["Charges"];
         };
         PendingOrders: {
             timeZone: string;
@@ -2374,13 +2470,7 @@ export interface components {
             guestName: string;
             tables: string[];
             orders: components["schemas"]["Order"][];
-            /** @description 沒有取消的餐點加起來的金額。 */
-            subtotal: number;
-            /** @description 入座時決定的服務費百分比，0 代表不收。 */
-            serviceChargePercent: number;
-            serviceCharge: number;
-            /** @description 應付金額，包含服務費。 */
-            total: number;
+            charges: components["schemas"]["Charges"];
             /** Format: date-time */
             leftAt?: string;
         };
@@ -2402,13 +2492,7 @@ export interface components {
             ended: boolean;
             tables: string[];
             orders: components["schemas"]["Order"][];
-            /** @description 沒有取消的餐點加起來的金額。 */
-            subtotal: number;
-            /** @description 入座時決定的服務費百分比，0 代表不收。 */
-            serviceChargePercent: number;
-            serviceCharge: number;
-            /** @description 應付金額，包含服務費。 */
-            total: number;
+            charges: components["schemas"]["Charges"];
         };
         OrderLineInput: {
             /** Format: uuid */
@@ -2470,6 +2554,7 @@ export interface components {
             total: number;
             /** @description total 裡面的服務費。 */
             serviceCharge: number;
+            discount?: components["schemas"]["AppliedDiscount"];
             method: components["schemas"]["PaymentMethod"];
             /** @description 收款的成員；顧客自己用手機付款時沒有。 */
             cashier?: string;
@@ -2500,6 +2585,8 @@ export interface components {
             total: number;
             /** @description total 裡面的服務費。 */
             serviceCharge: number;
+            /** @description 總共折了多少，已經從 total 扣掉。 */
+            discount: number;
             billCount: number;
             /** @description 前一段同樣長的期間，只算到同一個時間，才能和還沒過完的今天比較。 */
             previousTotal: number;
@@ -2537,6 +2624,43 @@ export interface components {
         };
         SuspensionInput: {
             suspended: boolean;
+        };
+        /** @description percent 與 amount 剛好填一個。 */
+        DiscountInput: {
+            name: components["schemas"]["Name"];
+            /** @description 打掉百分之幾，九折是 10。 */
+            percent?: number;
+            /** @description 折多少元。 */
+            amount?: number;
+        };
+        Discount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            percent?: number;
+            amount?: number;
+        };
+        DiscountChoice: {
+            /**
+             * Format: uuid
+             * @description 沒有就是取消折扣。
+             */
+            discountId?: string;
+        };
+        AppliedDiscount: {
+            name: string;
+            /** @description 折了多少元。 */
+            amount: number;
+        };
+        /** @description 應付金額 = 小計 − 折扣 + 服務費。 */
+        Charges: {
+            /** @description 沒有取消的餐點加起來的金額。 */
+            subtotal: number;
+            discount?: components["schemas"]["AppliedDiscount"];
+            /** @description 入座時決定的服務費百分比，0 代表不收。外帶一律是 0。 */
+            serviceChargePercent: number;
+            serviceCharge: number;
+            total: number;
         };
         ServiceCharge: {
             /** @description 0 代表不收。 */
@@ -4837,6 +4961,145 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SuspensionInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listDiscounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 先建立的在前面 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Discount"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removeDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                discount: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setVisitDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountChoice"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setOrderDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountChoice"];
             };
         };
         responses: {

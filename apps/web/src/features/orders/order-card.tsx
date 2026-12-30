@@ -5,8 +5,10 @@ import { Field } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
-import { checkoutOrder, payOrderByLinePay } from "@/features/checkout/actions";
+import { checkoutOrder, payOrderByLinePay, setOrderDiscount } from "@/features/checkout/actions";
+import { Charges } from "@/features/checkout/charges";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
+import { DiscountDialog } from "@/features/checkout/discount-dialog";
 import type { components } from "@/lib/api/schema";
 import { dateIn, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
@@ -21,17 +23,19 @@ type Props = {
   order: components["schemas"]["Order"];
   // 外帶訂單可以用 LINE Pay。內用由顧客在自己的點餐頁付款。
   linePay?: boolean;
+  // 外帶訂單可以選用的折扣。內用的折扣是整組來客一起算，不在單張訂單上。
+  discounts?: components["schemas"]["Discount"][];
 };
 
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
-export function OrderCard({ brand, location, timeZone, order, linePay }: Props) {
+export function OrderCard({ brand, location, timeZone, order, linePay, discounts = [] }: Props) {
   const t = useTranslations("Orders");
   const pay = useTranslations("Checkout");
   const format = useFormatter();
   const where = order.customerName ? t("takeout", { name: order.customerName }) : order.tables.join("、");
 
   const today = dateIn(new Date().toISOString(), timeZone);
-  const total = order.items.reduce((sum, i) => sum + i.unitPrice * (i.quantity - i.cancelledQuantity), 0);
+  const { charges } = order; // 只有外帶才有
 
   return (
     <article className="rounded-lg border">
@@ -104,26 +108,37 @@ export function OrderCard({ brand, location, timeZone, order, linePay }: Props) 
           );
         })}
       </ul>
-      {order.customerName && (
-        <footer className="flex items-center justify-end gap-2 border-t p-3">
+      {charges && (
+        <footer className="flex flex-wrap items-center justify-end gap-2 border-t p-3">
+          {charges.discount && (
+            <div className="w-full">
+              <Charges charges={charges} />
+            </div>
+          )}
           {order.paid ? (
             <Badge variant="secondary">{t("paid")}</Badge>
           ) : (
-            total > 0 && (
+            charges.subtotal > 0 && (
               <>
-                {linePay && (
+                <DiscountDialog
+                  discounts={discounts}
+                  applied={charges.discount}
+                  where={where}
+                  action={setOrderDiscount.bind(null, brand, location, order.id)}
+                />
+                {linePay && charges.total > 0 && (
                   <QrDialog
-                    key={`line-pay-${total}`}
+                    key={`line-pay-${charges.total}`}
                     trigger={pay("linePay")}
-                    title={pay("linePayTitle", { total: format.number(total, twd) })}
+                    title={pay("linePayTitle", { total: format.number(charges.total, twd) })}
                     hint={pay("linePayHint")}
-                    action={payOrderByLinePay.bind(null, brand, location, order.id, total)}
+                    action={payOrderByLinePay.bind(null, brand, location, order.id, charges.total)}
                   />
                 )}
                 <CheckoutDialog
-                  key={total}
+                  key={charges.total}
                   where={where}
-                  total={total}
+                  total={charges.total}
                   triggerProps={{ variant: "outline" }}
                   action={checkoutOrder.bind(null, brand, location, order.id)}
                 />

@@ -41,6 +41,7 @@ type Querier interface {
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error
+	CreateDiscount(ctx context.Context, arg CreateDiscountParams) (uuid.UUID, error)
 	CreateFloorFixture(ctx context.Context, arg CreateFloorFixtureParams) error
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (Invitation, error)
 	CreateLinePayAccount(ctx context.Context, arg CreateLinePayAccountParams) error
@@ -77,6 +78,7 @@ type Querier interface {
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
+	GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDiscountRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)
 	// 門市目前使用的商家帳戶。
 	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
@@ -107,6 +109,7 @@ type Querier interface {
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
+	ListDiscounts(ctx context.Context, locationID uuid.UUID) ([]ListDiscountsRow, error)
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
 	// 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
@@ -177,6 +180,7 @@ type Querier interface {
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error
+	RemoveDiscount(ctx context.Context, arg RemoveDiscountParams) (string, error)
 	RemoveLinePayAccount(ctx context.Context, locationID uuid.UUID) (int64, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
@@ -191,9 +195,11 @@ type Querier interface {
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
+	SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
+	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
 	SumSales(ctx context.Context, arg SumSalesParams) (int64, error)

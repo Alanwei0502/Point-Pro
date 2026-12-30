@@ -45,6 +45,35 @@ export async function saveServiceCharge(
   });
 }
 
+export async function addDiscount(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  const value = Number(text(form, "value"));
+  return save(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/discounts", {
+        params: { path: { brand, location } },
+        body: { name: text(form, "name"), ...(text(form, "kind") === "amount" ? { amount: value } : { percent: value }) },
+      }),
+    );
+  });
+}
+
+export async function removeDiscount(brand: string, location: string, discount: string): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/locations/{location}/discounts/{discount}", {
+        params: { path: { brand, location, discount } },
+      }),
+    );
+  });
+}
+
 export async function saveLinePay(
   brand: string,
   location: string,

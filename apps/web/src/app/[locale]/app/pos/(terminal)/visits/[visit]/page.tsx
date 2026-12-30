@@ -4,10 +4,11 @@ import { ButtonLink } from "@/components/button-link";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
-import { checkoutVisit, leaveUnpaid } from "@/features/checkout/actions";
+import { checkoutVisit, leaveUnpaid, setVisitDiscount } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
 import { Charges } from "@/features/checkout/charges";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
+import { DiscountDialog } from "@/features/checkout/discount-dialog";
 import { OrderCard } from "@/features/orders/order-card";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
@@ -23,10 +24,16 @@ export const generateMetadata = titled("Visit.title");
 export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos/visits/[visit]">) {
   const [{ brand, location }, { visit: id }] = await Promise.all([getTerminal(), params]);
   const api = await apiVia("operator");
-  const [visit, t, format] = await Promise.all([
+  const [visit, discounts, t, format] = await Promise.all([
     load(
       api.GET("/brands/{brand}/locations/{location}/visits/{visit}", {
         params: { path: { brand: brand.slug, location: location.slug, visit: id } },
+      }),
+      "/pos",
+    ),
+    load(
+      api.GET("/brands/{brand}/locations/{location}/discounts", {
+        params: { path: { brand: brand.slug, location: location.slug } },
       }),
       "/pos",
     ),
@@ -42,8 +49,8 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
     <CheckoutDialog
       where={visit.tables.join("、")}
       triggerProps={{ size: "lg" }}
-      key={visit.total}
-      total={visit.total}
+      key={visit.charges.total}
+      total={visit.charges.total}
       action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
     />
   );
@@ -104,9 +111,19 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
         <OrderCard key={o.id} brand={brand.slug} location={location.slug} timeZone={visit.timeZone} order={o} />
       ))}
       {visit.orders.length > 0 && (
-        <Charges charges={visit}>{visit.paid && <Badge variant="secondary">{t("Floor.paid")}</Badge>}</Charges>
+        <div className="flex flex-col items-end gap-3">
+          <Charges charges={visit.charges}>{visit.paid && <Badge variant="secondary">{t("Floor.paid")}</Badge>}</Charges>
+          {visit.canCheckout && (
+            <DiscountDialog
+              discounts={discounts}
+              applied={visit.charges.discount}
+              where={visit.tables.join("、")}
+              action={setVisitDiscount.bind(null, brand.slug, location.slug, id)}
+            />
+          )}
+        </div>
       )}
-      {visit.canCheckout && !visit.leftAt && (
+      {visit.canCheckout && !visit.leftAt && visit.charges.total > 0 && (
         <div className="self-end">
           <FormDialog
             trigger={t("Visit.leaveUnpaid")}
@@ -116,7 +133,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
             submitProps={{ variant: "destructive" }}
             action={leaveUnpaid.bind(null, brand.slug, location.slug, id)}
           >
-            <p className="text-sm">{t("Visit.leaveUnpaidConfirm", { total: format.number(visit.total, twd) })}</p>
+            <p className="text-sm">{t("Visit.leaveUnpaidConfirm", { total: format.number(visit.charges.total, twd) })}</p>
             <ApprovalFields />
           </FormDialog>
         </div>

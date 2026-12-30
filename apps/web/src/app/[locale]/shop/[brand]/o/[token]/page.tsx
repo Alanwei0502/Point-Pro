@@ -34,8 +34,8 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
           {visit.ended ? t("ended") : t("table", { tables: visit.tables.join("、") })}
         </h1>
         {/* 點餐之前就要知道，不能等到結帳才發現。 */}
-        {visit.serviceChargePercent > 0 && !visit.paid && (
-          <p className="text-sm text-muted-foreground">{t("serviceCharge", { percent: visit.serviceChargePercent })}</p>
+        {visit.charges.serviceChargePercent > 0 && !visit.paid && (
+          <p className="text-sm text-muted-foreground">{t("serviceCharge", { percent: visit.charges.serviceChargePercent })}</p>
         )}
       </header>
       {visit.ended ? (
@@ -54,9 +54,9 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
                   )),
                 )}
               </ul>
-              <Charges charges={visit} />
-              {visit.linePay && !visit.paid && visit.total > 0 && (
-                <ActionForm action={payByLinePay.bind(null, token, visit.total)} className="flex flex-col items-end gap-2">
+              <Charges charges={visit.charges} />
+              {visit.linePay && !visit.paid && visit.charges.total > 0 && (
+                <ActionForm action={payByLinePay.bind(null, token, visit.charges.total)} className="flex flex-col items-end gap-2">
                   <SubmitButton variant="outline">{t("linePay")}</SubmitButton>
                 </ActionForm>
               )}

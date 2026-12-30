@@ -17,8 +17,8 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, service_charge, method, cashier, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE((
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE((
     SELECT min(b.sold_at) FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
 ), now()))
@@ -31,6 +31,8 @@ type CreateBillParams struct {
 	VisitID       *uuid.UUID
 	OrderID       *uuid.UUID
 	Total         int32
+	DiscountName  *string
+	Discount      int32
 	ServiceCharge int32
 	Method        PaymentMethod
 	Cashier       *string
@@ -44,6 +46,8 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 		arg.VisitID,
 		arg.OrderID,
 		arg.Total,
+		arg.DiscountName,
+		arg.Discount,
 		arg.ServiceCharge,
 		arg.Method,
 		arg.Cashier,
@@ -51,6 +55,55 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createDiscount = `-- name: CreateDiscount :one
+INSERT INTO discounts (brand_id, location_id, name, percent, amount)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+`
+
+type CreateDiscountParams struct {
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Name       string
+	Percent    *int32
+	Amount     *int32
+}
+
+func (q *Queries) CreateDiscount(ctx context.Context, arg CreateDiscountParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createDiscount,
+		arg.BrandID,
+		arg.LocationID,
+		arg.Name,
+		arg.Percent,
+		arg.Amount,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getDiscount = `-- name: GetDiscount :one
+SELECT name, percent, amount FROM discounts WHERE id = $1 AND location_id = $2 AND removed_at IS NULL
+`
+
+type GetDiscountParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+type GetDiscountRow struct {
+	Name    string
+	Percent *int32
+	Amount  *int32
+}
+
+func (q *Queries) GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getDiscount, arg.ID, arg.LocationID)
+	var i GetDiscountRow
+	err := row.Scan(&i.Name, &i.Percent, &i.Amount)
+	return i, err
 }
 
 const getPaymentState = `-- name: GetPaymentState :one
@@ -82,7 +135,7 @@ func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams
 }
 
 const listBills = `-- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.service_charge, b.method, b.cashier, b.paid_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.cashier, b.paid_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -107,6 +160,8 @@ type ListBillsRow struct {
 	ID            uuid.UUID
 	VisitID       *uuid.UUID
 	Total         int32
+	DiscountName  *string
+	Discount      int32
 	ServiceCharge int32
 	Method        PaymentMethod
 	Cashier       *string
@@ -131,6 +186,8 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.ID,
 			&i.VisitID,
 			&i.Total,
+			&i.DiscountName,
+			&i.Discount,
 			&i.ServiceCharge,
 			&i.Method,
 			&i.Cashier,
@@ -140,6 +197,42 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.OrderNumber,
 			&i.CustomerName,
 			&i.TableNames,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDiscounts = `-- name: ListDiscounts :many
+SELECT id, name, percent, amount FROM discounts WHERE location_id = $1 AND removed_at IS NULL ORDER BY id
+`
+
+type ListDiscountsRow struct {
+	ID      uuid.UUID
+	Name    string
+	Percent *int32
+	Amount  *int32
+}
+
+func (q *Queries) ListDiscounts(ctx context.Context, locationID uuid.UUID) ([]ListDiscountsRow, error) {
+	rows, err := q.db.Query(ctx, listDiscounts, locationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDiscountsRow
+	for rows.Next() {
+		var i ListDiscountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Percent,
+			&i.Amount,
 		); err != nil {
 			return nil, err
 		}
@@ -197,6 +290,44 @@ func (q *Queries) ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]L
 	return items, nil
 }
 
+const removeDiscount = `-- name: RemoveDiscount :one
+UPDATE discounts SET removed_at = now() WHERE id = $1 AND location_id = $2 AND removed_at IS NULL
+RETURNING name
+`
+
+type RemoveDiscountParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) RemoveDiscount(ctx context.Context, arg RemoveDiscountParams) (string, error) {
+	row := q.db.QueryRow(ctx, removeDiscount, arg.ID, arg.LocationID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
+const setOrderDiscount = `-- name: SetOrderDiscount :exec
+UPDATE orders SET discount_name = $1, discount_percent = $2, discount_amount = $3 WHERE id = $4
+`
+
+type SetOrderDiscountParams struct {
+	Name    *string
+	Percent *int32
+	Amount  *int32
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error {
+	_, err := q.db.Exec(ctx, setOrderDiscount,
+		arg.Name,
+		arg.Percent,
+		arg.Amount,
+		arg.ID,
+	)
+	return err
+}
+
 const setServiceCharge = `-- name: SetServiceCharge :exec
 UPDATE locations SET service_charge_percent = $1, updated_at = now() WHERE id = $2
 `
@@ -208,6 +339,27 @@ type SetServiceChargeParams struct {
 
 func (q *Queries) SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error {
 	_, err := q.db.Exec(ctx, setServiceCharge, arg.Percent, arg.ID)
+	return err
+}
+
+const setVisitDiscount = `-- name: SetVisitDiscount :exec
+UPDATE visits SET discount_name = $1, discount_percent = $2, discount_amount = $3 WHERE id = $4
+`
+
+type SetVisitDiscountParams struct {
+	Name    *string
+	Percent *int32
+	Amount  *int32
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error {
+	_, err := q.db.Exec(ctx, setVisitDiscount,
+		arg.Name,
+		arg.Percent,
+		arg.Amount,
+		arg.ID,
+	)
 	return err
 }
 
@@ -231,7 +383,7 @@ func (q *Queries) SumSales(ctx context.Context, arg SumSalesParams) (int64, erro
 
 const sumSalesByDay = `-- name: SumSalesByDay :many
 SELECT (sold_at AT TIME ZONE $1::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total,
-       sum(service_charge)::bigint AS service_charge
+       sum(service_charge)::bigint AS service_charge, sum(discount)::bigint AS discount
 FROM bills
 WHERE location_id = $2 AND voided_at IS NULL AND sold_at >= $3 AND sold_at < $4
 GROUP BY day, method
@@ -250,6 +402,7 @@ type SumSalesByDayRow struct {
 	BillCount     int64
 	Total         int64
 	ServiceCharge int64
+	Discount      int64
 }
 
 // 每一天、每種付款方式的實收。日期用門市當地的。
@@ -273,6 +426,7 @@ func (q *Queries) SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([
 			&i.BillCount,
 			&i.Total,
 			&i.ServiceCharge,
+			&i.Discount,
 		); err != nil {
 			return nil, err
 		}

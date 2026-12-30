@@ -89,7 +89,7 @@ func TestMoveTables(t *testing.T) {
 		if len(orders) != 1 || !slices.Equal(orders[0].Tables, []string{"A2"}) {
 			t.Errorf("待出餐應該顯示 A2：%+v", orders)
 		}
-		if v := apitest.Want[apigen.GuestVisit](t, f.API, http.StatusOK, lookup(token)); v.Ended || v.Total != 60 || !slices.Equal(v.Tables, []string{"A2"}) {
+		if v := apitest.Want[apigen.GuestVisit](t, f.API, http.StatusOK, lookup(token)); v.Ended || v.Charges.Total != 60 || !slices.Equal(v.Tables, []string{"A2"}) {
 			t.Errorf("顧客的點餐頁應該顯示 A2 與原本的訂單：%+v", v)
 		}
 	})
