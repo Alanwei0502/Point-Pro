@@ -118,7 +118,7 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await expect(page.getByText("已離席")).toBeVisible();
     await page.getByRole("button", { name: "結帳", exact: true }).click();
     await page.getByRole("button", { name: /確認收到.*200/ }).click();
-    await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
+    await expect(page.getByText("已結帳", { exact: true }).filter({ visible: true })).toBeVisible();
     await page.goto("/pos/bills");
     await expect(page.getByText("實收 $200")).toBeVisible();
     await expect(page.getByText("現金 $200")).toBeVisible();

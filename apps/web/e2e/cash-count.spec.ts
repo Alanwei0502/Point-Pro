@@ -18,7 +18,7 @@ test("打烊時清點現金，短少時寫備註，店長在後台看得到", as
     await page.getByRole("button", { name: /送出訂單/ }).click();
     await page.getByRole("button", { name: "結帳", exact: true }).click();
     await page.getByRole("button", { name: /確認收到/ }).click();
-    await expect(page.getByText("已結帳", { exact: true })).toBeVisible();
+    await expect(page.getByText("已結帳", { exact: true }).filter({ visible: true })).toBeVisible();
     return brand;
   });
 
