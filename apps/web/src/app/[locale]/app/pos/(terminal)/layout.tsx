@@ -6,6 +6,7 @@ import { NavLink } from "@/components/nav-link";
 import { SkipLink } from "@/components/skip-link";
 import { SuspendedNotice } from "@/components/suspended-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ChangeNotice } from "@/features/checkout/change-notice";
 import { getTerminal } from "@/lib/pos";
 
 import { endOperator } from "../actions";
@@ -56,9 +57,11 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
       </header>
       <LiveUpdates url="/pos/live" className="w-full px-4 pt-4" />
       {suspended && <SuspendedNotice />}
-      <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none">
-        {children}
-      </main>
+      <ChangeNotice>
+        <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none">
+          {children}
+        </main>
+      </ChangeNotice>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 
+import { cashSuggestions } from "@/lib/cash";
+
 import {
   firstFrameOf,
   kitchenFrames,
@@ -41,6 +43,13 @@ describe("平板示範", () => {
     const paid = tabletFrames.find((f) => f.paid)!;
     expect(Number(paid.received)).toBeGreaterThanOrEqual(totalOf(paid.lines));
     expect(pendingOf(paid.lines)).toBe(0);
+  });
+
+  test("收到的金額是快速按鈕之一，找零按過「知道了」才讓客人離席", () => {
+    const paid = tabletFrames.find((f) => f.paid)!;
+    expect(cashSuggestions(totalOf(paid.lines))).toContain(Number(paid.received));
+    expect(paid.change).toBe(true);
+    expect(tabletFrames.find((f) => f.dialog === "end")!.change).toBe(false);
   });
 
   test("最後桌子空出來，接回第一格不會跳", () => {

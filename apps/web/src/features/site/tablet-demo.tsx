@@ -5,10 +5,12 @@ import { Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, use, useEffect, useRef, useState } from "react";
 
-import { Fixtures, FloorMap, tableClass } from "@/components/floor-map";
+import { Fixtures, FloorMap, tableClass, visitColors } from "@/components/floor-map";
 import { QrCode } from "@/components/qr-code";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cashSuggestions } from "@/lib/cash";
+import { visitState } from "@/lib/floor";
 import { position } from "@/lib/floor-plan";
 
 import { Hand } from "./illustrations";
@@ -16,6 +18,7 @@ import { DemoButton, PaidBadge, Pressed, Tap, TerminalHeader, TicketCard, useMon
 import {
   type Dish,
   firstFrameOf,
+  type Line,
   otherTables,
   otherTickets,
   pendingOf,
@@ -75,8 +78,8 @@ export function TabletDemo() {
     };
   }, [index, running]);
 
-  // 等客人點餐的時候手先收回去。輸入金額時停在原位。
-  const resting = !hand || (!frame.tap && frame.dialog !== "cash");
+  // 等客人點餐的時候手先收回去。
+  const resting = !hand || !frame.tap;
 
   return (
     <div ref={root} className="demo flex flex-col gap-5" data-running={running || undefined}>
@@ -153,6 +156,7 @@ function Screen({ frame }: { frame: TabletFrame }) {
       <TerminalHeader
         active={frame.screen === "orders" ? "Pos.orders" : frame.screen === "floor" ? "Pos.floor" : undefined}
       />
+      {frame.change && <Change frame={frame} />}
       <div className="p-4">
         {(frame.screen === "floor" || frame.screen === "seat") && <Floor frame={frame} />}
         {frame.screen === "visit" && <Visit frame={frame} />}
@@ -168,12 +172,12 @@ const grid = { columns: 24, rows: 11 };
 // 座位圖。choosing 是入座時選桌子的樣子。
 function Map({
   seated,
-  pending,
+  lines,
   choosing,
   focused,
 }: {
   seated: boolean;
-  pending: number;
+  lines: Line[]; // B2 點的餐
   choosing: boolean;
   focused: boolean; // 用強調色框出 B2：手指按下的時候，以及帶位時選中它
 }) {
@@ -186,12 +190,24 @@ function Map({
       { label: t("Site.demo.restroom"), x: 20, y: 0, width: 4, height: 2 },
     ],
   };
-  const tables = [...otherTables, { name: "B2", x: 11, y: 7, people: seated ? 2 : 0, pending }];
+  const pending = pendingOf(lines);
+  const tables = [
+    ...otherTables,
+    {
+      name: "B2",
+      x: 11,
+      y: 7,
+      people: seated ? 2 : 0,
+      minutes: 20,
+      pending,
+      state: seated ? visitState({ total: totalOf(lines), pendingQuantity: pending, paid: false }) : undefined,
+    },
+  ];
   return (
     // 窄的時候拉高，桌子裡才放得下字。
     <FloorMap grid={plan} style={{ minWidth: 0, aspectRatio: undefined }} className="aspect-24/17 @xl:aspect-24/11">
       <Fixtures plan={plan} />
-      {tables.map(({ name, people, pending, x, y }) => {
+      {tables.map(({ name, people, minutes, pending, state, x, y }) => {
         const big = name === "G1";
         const placement = { x, y, width: big ? 5 : 4, height: big ? 5 : 3, shape: big ? "round" : "rectangle" } as const;
         const chosen = choosing && name === "B2";
@@ -203,24 +219,28 @@ function Map({
                 tableClass(placement),
                 "transition-[scale,opacity,background-color,color] duration-300",
                 big && "my-auto aspect-square h-auto",
-                people > 0 || chosen
+                chosen
                   ? "border-primary bg-primary text-primary-foreground"
-                  : cn("border-field bg-background", !choosing && "border-dashed"),
+                  : state && !choosing
+                    ? visitColors[state]
+                    : cn("border-field bg-background", !choosing && "border-dashed"),
                 choosing && people > 0 && "opacity-40",
                 focused && name === "B2" && "demo-focus",
               )}
             >
               <span className="text-sm font-semibold">{name}</span>
               <span className="text-xs">
-                {people === 0
+                {!state
                   ? t("Floor.capacity", { count: big ? 10 : 4 })
                   : choosing
                     ? t("Floor.occupied")
-                    : t("Floor.people", { count: people })}
+                    : state === "waiting"
+                      ? t("Floor.pending", { count: pending })
+                      : t(`Floor.state.${state}`)}
               </span>
               {/* 窄的時候桌子放不下，下面的卡片會顯示。 */}
-              {pending > 0 && !choosing && (
-                <span className="hidden text-xs @xl:inline">{t("Floor.pending", { count: pending })}</span>
+              {state && !choosing && (
+                <span className="hidden text-xs @xl:inline">{t("Floor.peopleFor", { count: people, minutes })}</span>
               )}
             </Tap>
           </div>
@@ -261,7 +281,7 @@ function Floor({ frame }: { frame: TabletFrame }) {
       </div>
       <Map
         seated={frame.seated}
-        pending={frame.seated ? pendingOf(frame.lines) : 0}
+        lines={frame.seated ? frame.lines : []}
         choosing={choosing}
         focused={choosing || pressed === "table"}
       />
@@ -278,6 +298,21 @@ function Floor({ frame }: { frame: TabletFrame }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// 結帳後要找給客人的錢，按「知道了」才消失。
+function Change({ frame }: { frame: TabletFrame }) {
+  const t = useTranslations("Checkout");
+  const money = useMoney();
+  return (
+    <div className="demo-arrive flex items-center gap-4 bg-emerald-700 px-4 py-2.5 text-white">
+      <p className="text-xl font-bold">{t("change", { change: money(Number(frame.received) - totalOf(frame.lines)) })}</p>
+      <p>{t("changeFrom", { where: "B2", received: money(Number(frame.received)) })}</p>
+      <DemoButton id="change-done" variant="outline" className="ml-auto text-foreground">
+        {t("changeDone")}
+      </DemoButton>
     </div>
   );
 }
@@ -301,14 +336,16 @@ function Visit({ frame }: { frame: TabletFrame }) {
               <DemoButton id="qr" variant="outline">
                 {t("Visit.qr")}
               </DemoButton>
-              <DemoButton variant="outline">{t("Visit.order")}</DemoButton>
+              <DemoButton variant={frame.lines.length === 0 ? "default" : "outline"}>{t("Visit.order")}</DemoButton>
             </>
           )}
           <DemoButton variant="outline">{t("Visit.move")}</DemoButton>
           {frame.lines.length > 0 && !frame.paid ? (
             <DemoButton id="checkout">{t("Checkout.checkout")}</DemoButton>
           ) : (
-            <DemoButton id="end">{t("Visit.end")}</DemoButton>
+            <DemoButton id="end" variant={frame.paid ? "default" : "outline"}>
+              {t("Visit.end")}
+            </DemoButton>
           )}
         </div>
       </div>
@@ -388,11 +425,23 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">{t("Checkout.received")}</span>
-              <Tap id="received" className="flex h-8 items-center rounded-lg border border-field px-2.5 text-sm tabular-nums">
+              <div className="grid grid-cols-2 gap-2">
+                {cashSuggestions(total).map((amount) => (
+                  <DemoButton
+                    key={amount}
+                    id={amount === 500 ? "received" : undefined}
+                    variant="outline"
+                    size="lg"
+                    className={cn("tabular-nums", Number(frame.received) === amount && "border-primary bg-muted")}
+                  >
+                    {money(amount)}
+                  </DemoButton>
+                ))}
+              </div>
+              <span className="mt-1 text-sm font-medium">{t("Checkout.received")}</span>
+              <span className="flex h-8 items-center rounded-lg border border-field px-2.5 text-sm tabular-nums">
                 {frame.received}
-                <span className="demo-caret" />
-              </Tap>
+              </span>
             </div>
             <p className={cn("text-lg", change < 0 && "invisible")}>
               {t("Checkout.change", { change: money(Math.max(change, 0)) })}

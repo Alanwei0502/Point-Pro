@@ -460,7 +460,16 @@
     "map": "座位圖",
     "legendOccupied": "用餐中",
     "legendFree": "空桌",
-    "reservedShort": "{at} 訂"
+    "reservedShort": "{at} 訂",
+    "peopleFor": "{count} 位 · {minutes} 分",
+    "fewer": "減少人數",
+    "more": "增加人數",
+    "state": {
+      "ordering": "未點餐",
+      "waiting": "等餐",
+      "served": "已上齊",
+      "paid": "已結帳"
+    }
   },
   "Visit": {
     "qr": "點餐 QR code",
@@ -575,7 +584,9 @@
     "approval": "請在場的店長輸入員工編號與 PIN 核准。",
     "linePay": "LINE Pay",
     "linePayTitle": "用 LINE Pay 付款 {total}",
-    "linePayHint": "請顧客用手機掃描。付款完成後，訂單會自動變成已結帳。"
+    "linePayHint": "請顧客用手機掃描。付款完成後，訂單會自動變成已結帳。",
+    "changeFrom": "{where} 收到 {received}",
+    "changeDone": "知道了"
   },
   "Bills": {
     "title": "帳單",

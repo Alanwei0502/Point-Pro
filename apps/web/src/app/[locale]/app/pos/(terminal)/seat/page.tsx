@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
-import { Field } from "@/components/forms/field";
+import { PartySize } from "@/features/seating/party-size";
 import { TablePicker } from "@/features/seating/table-picker";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
@@ -29,22 +29,17 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{t(reservation ? "seatReservation" : "seat")}</h1>
-      <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-col gap-6">
-        <div className="max-w-lg">
-          <Field
-            name="partySize"
-            label={t("partySize")}
-            type="number"
-            min={1}
-            max={50}
-            defaultValue={Number(search.party) || 2}
-            required
-          />
-        </div>
+      <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-col gap-3">
+        <PartySize initial={Number(search.party) || 2} />
         <TablePicker floor={floor} chosen={chosen} />
-        <SubmitButton size="lg">{t("seat")}</SubmitButton>
+        {/* 座位圖比畫面高時（例如直拿的手機），按鈕仍然看得到。 */}
+        <div className="sticky bottom-0 -mx-4 bg-background px-4 py-3">
+          <SubmitButton size="lg" className="w-full text-base">
+            {t("seat")}
+          </SubmitButton>
+        </div>
       </ActionForm>
     </div>
   );

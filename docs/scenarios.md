@@ -41,6 +41,7 @@
 
 | 情境 | 系統怎麼做 | 測試 |
 |---|---|---|
+| 外場很忙，要知道先去哪一桌 | 座位圖用顏色與文字分出未點餐、等餐、已上齊、已結帳，並顯示坐了幾分鐘；進到那一桌，下一步的按鈕最顯眼 | `src/lib/floor.test.ts`、E2E `floor-states` |
 | 兩位店員同時把客人帶到同一張桌子 | 只有一組坐下 | `TestSeatingTogether` |
 | 併桌時其中一張剛被坐走 | 整組都不成立，不會只佔一半 | `TestSeatingTogether` |
 | 同一筆訂位按兩次入座 | 只成立一組來客 | `TestSeatingTogether` |
@@ -108,6 +109,8 @@
 
 | 情境 | 系統怎麼做 | 測試 |
 |---|---|---|
+| 結完帳才要拿零錢 | 找零留在畫面上，換頁也還在，按「知道了」才消失 | E2E `order-to-checkout` |
+| 客人拿大鈔 | 直接按可能收到的金額，不用打字 | `src/lib/cash.test.ts`、E2E `order-to-checkout` |
 | 兩個櫃台同時結同一桌 | 只收一次錢 | `TestCheckoutTogether` |
 | 收錢的同時客人又加點 | 只有一邊成功，不會漏收 | `TestCheckoutTogether` |
 | 客人付完錢繼續坐 | 可以；離席是另一個動作 | `TestCheckoutVisit` |

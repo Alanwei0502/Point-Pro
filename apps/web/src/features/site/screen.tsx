@@ -187,22 +187,21 @@ function TicketLine({ line, tappable, justServed }: { line: Line; tappable?: boo
           version: 0,
         }}
       />
-      <span className="flex w-full justify-end gap-1">
+      <span className="flex w-full items-center gap-1">
+        {left > 0 && (
+          <DemoButton variant="ghost" size="sm" className="text-muted-foreground">
+            {t("Orders.cancel")}
+          </DemoButton>
+        )}
         {line.served > 0 && (
           <DemoButton variant="ghost" size="sm">
             {t("Orders.undo")}
           </DemoButton>
         )}
-        {left > 1 && (
-          <DemoButton variant="outline" size="sm">
-            {t("Orders.serveOne")}
-          </DemoButton>
-        )}
-        {left > 0 && (
-          <DemoButton id={tappable ? `serve-${line.dish}` : undefined} size="sm">
-            {t("Orders.serve")}
-          </DemoButton>
-        )}
+        <span className="ml-auto flex gap-2">
+          {left > 1 && <DemoButton variant="outline">{t("Orders.serveOne")}</DemoButton>}
+          {left > 0 && <DemoButton id={tappable ? `serve-${line.dish}` : undefined}>{t("Orders.serve")}</DemoButton>}
+        </span>
       </span>
     </div>
   );
