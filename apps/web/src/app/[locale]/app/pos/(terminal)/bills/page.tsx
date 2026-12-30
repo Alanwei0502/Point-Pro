@@ -78,6 +78,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                       format.dateTime(new Date(b.paidAt), stampFormat(b.paidAt, day.date, day.timeZone)),
                       t(`PaymentMethod.${b.method}`),
                       b.cashier,
+                      b.discount && `${b.discount.name} ${format.number(-b.discount.amount, twd)}`,
                       b.serviceCharge > 0 && t("Bills.serviceCharge", { amount: format.number(b.serviceCharge, twd) }),
                     ]
                       .filter(Boolean)

@@ -24,13 +24,13 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
 FROM orders o WHERE o.visit_id = @visit_id::uuid ORDER BY o.id;
 
 -- name: GetTakeoutOrder :one
-SELECT id, number FROM orders WHERE id = @id AND location_id = @location_id AND visit_id IS NULL;
+SELECT id, number, discount_name, discount_percent, discount_amount FROM orders WHERE id = @id AND location_id = @location_id AND visit_id IS NULL;
 
 -- name: ListPendingOrders :many
 -- 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
 -- 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
 -- 只看最近一天，歷史訂單再多也不會變慢；沒收到錢的外帶例外，不管過了幾天都要找得到。
-SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o.discount_name, o.discount_percent, o.discount_amount,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND (b.order_id = o.id OR b.visit_id = o.visit_id)
        ) AS paid,

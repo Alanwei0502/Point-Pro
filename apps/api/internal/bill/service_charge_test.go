@@ -34,13 +34,14 @@ func TestServiceCharge(t *testing.T) {
 	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(3)))
 
 	t.Run("店員、顧客與座位圖看到的金額相同", func(t *testing.T) {
+		want := apigen.Charges{Subtotal: 180, ServiceChargePercent: 10, ServiceCharge: 18, Total: 198}
 		v := f.visit(t, visit)
-		if v.Subtotal != 180 || v.ServiceChargePercent != 10 || v.ServiceCharge != 18 || v.Total != 198 {
+		if v.Charges != want {
 			t.Errorf("店員看到的金額不正確：%+v", v)
 		}
 		link := apitest.Want[apigen.OrderLink](t, f.API, http.StatusCreated, f.post(visit+"/order-link", nil)).Url
 		g := apitest.Want[apigen.GuestVisit](t, f.API, http.StatusOK, guest("/visits/lookup", apigen.VisitToken{Token: path.Base(link)}))
-		if g.Subtotal != 180 || g.ServiceChargePercent != 10 || g.ServiceCharge != 18 || g.Total != 198 {
+		if g.Charges != want {
 			t.Errorf("顧客看到的金額不正確：%+v", g)
 		}
 		floor := apitest.Want[apigen.Floor](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: main + "/floor", Operator: f.operator})
@@ -73,7 +74,7 @@ func TestServiceChargeSetWhileDining(t *testing.T) {
 	apitest.Want[any](t, f.API, http.StatusNoContent, setServiceCharge(0))
 
 	t.Run("已經入座的客人照原本的費率，作廢後重新結帳也是", func(t *testing.T) {
-		if v := f.visit(t, visit); v.Total != 66 {
+		if v := f.visit(t, visit); v.Charges.Total != 66 {
 			t.Errorf("金額不應該變：%+v", v)
 		}
 		bill := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(visit+"/checkout", cash(66))).Id
@@ -85,7 +86,7 @@ func TestServiceChargeSetWhileDining(t *testing.T) {
 	t.Run("之後入座的照新的費率", func(t *testing.T) {
 		next := f.seat(t)
 		apitest.Want[any](t, f.API, http.StatusCreated, f.post(next+"/orders", f.order(1)))
-		if v := f.visit(t, next); v.Total != 60 || v.ServiceChargePercent != 0 {
+		if v := f.visit(t, next); v.Charges.Total != 60 || v.Charges.ServiceChargePercent != 0 {
 			t.Errorf("不應該再收服務費：%+v", v)
 		}
 	})

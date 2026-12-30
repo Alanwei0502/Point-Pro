@@ -35,6 +35,10 @@ const (
 	LinePaySet             Action = "line_pay_set"
 	LinePayRemoved         Action = "line_pay_removed"
 	ServiceChargeSet       Action = "service_charge_set"
+	DiscountAdded          Action = "discount_added"
+	DiscountRemoved        Action = "discount_removed"
+	DiscountApplied        Action = "discount_applied"
+	DiscountCancelled      Action = "discount_cancelled"
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。

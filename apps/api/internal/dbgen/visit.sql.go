@@ -71,7 +71,7 @@ func (q *Queries) EndVisit(ctx context.Context, arg EndVisitParams) error {
 }
 
 const getVisit = `-- name: GetVisit :one
-SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, COALESCE(r.guest_name, '')::text AS guest_name,
+SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
        ) AS paid,
@@ -100,6 +100,9 @@ type GetVisitRow struct {
 	SeatedAt             time.Time
 	LeftAt               *time.Time
 	ServiceChargePercent int32
+	DiscountName         *string
+	DiscountPercent      *int32
+	DiscountAmount       *int32
 	GuestName            string
 	Paid                 bool
 	Voided               bool
@@ -115,6 +118,9 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 		&i.SeatedAt,
 		&i.LeftAt,
 		&i.ServiceChargePercent,
+		&i.DiscountName,
+		&i.DiscountPercent,
+		&i.DiscountAmount,
 		&i.GuestName,
 		&i.Paid,
 		&i.Voided,
@@ -187,7 +193,7 @@ func (q *Queries) HoldTableForVisit(ctx context.Context, arg HoldTableForVisitPa
 }
 
 const listActiveVisits = `-- name: ListActiveVisits :many
-SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, COALESCE(r.guest_name, '')::text AS guest_name,
+SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
        COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS subtotal,
        EXISTS (
@@ -207,6 +213,9 @@ type ListActiveVisitsRow struct {
 	PartySize            int32
 	SeatedAt             time.Time
 	ServiceChargePercent int32
+	DiscountName         *string
+	DiscountPercent      *int32
+	DiscountAmount       *int32
 	GuestName            string
 	Pending              int32
 	Subtotal             int32
@@ -227,6 +236,9 @@ func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([
 			&i.PartySize,
 			&i.SeatedAt,
 			&i.ServiceChargePercent,
+			&i.DiscountName,
+			&i.DiscountPercent,
+			&i.DiscountAmount,
 			&i.GuestName,
 			&i.Pending,
 			&i.Subtotal,
@@ -336,7 +348,7 @@ func (q *Queries) ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uui
 }
 
 const lockVisit = `-- name: LockVisit :one
-SELECT v.id, v.seated_at, v.left_at, v.service_charge_percent, EXISTS (
+SELECT v.id, v.seated_at, v.left_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, EXISTS (
     SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
 ) AS voided
 FROM visits v WHERE v.id = $1 AND v.location_id = $2 FOR UPDATE
@@ -352,6 +364,9 @@ type LockVisitRow struct {
 	SeatedAt             time.Time
 	LeftAt               *time.Time
 	ServiceChargePercent int32
+	DiscountName         *string
+	DiscountPercent      *int32
+	DiscountAmount       *int32
 	Voided               bool
 }
 
@@ -366,6 +381,9 @@ func (q *Queries) LockVisit(ctx context.Context, arg LockVisitParams) (LockVisit
 		&i.SeatedAt,
 		&i.LeftAt,
 		&i.ServiceChargePercent,
+		&i.DiscountName,
+		&i.DiscountPercent,
+		&i.DiscountAmount,
 		&i.Voided,
 	)
 	return i, err

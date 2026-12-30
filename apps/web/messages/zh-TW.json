@@ -95,7 +95,8 @@
     "itemsHint": "依售出份數，前 10 名",
     "quantity": "{count} 份",
     "methods": "付款方式",
-    "serviceCharge": "含服務費 {amount}"
+    "serviceCharge": "含服務費 {amount}",
+    "discount": "已扣掉折扣 {amount}"
   },
   "NotFound": {
     "title": "找不到這個頁面",
@@ -166,7 +167,8 @@
     "floor_plan_invalid": "座位圖有桌子重疊或超出範圍，請調整後再儲存。",
     "floor_plan_outdated": "其他人剛改過桌子。請重新整理頁面，再改一次。",
     "table_unavailable": "「{subject}」在這段時間已經有人訂了，請選別張桌子。",
-    "tables_too_small": "選的桌子坐不下這麼多人，請再選一張。"
+    "tables_too_small": "選的桌子坐不下這麼多人，請再選一張。",
+    "discount_kind": "請填「打掉百分之幾」或「折多少元」其中一個。"
   },
   "Members": {
     "title": "成員",
@@ -220,7 +222,11 @@
       "line_pay_removed": "停止使用{location}的 LINE Pay",
       "plan_upgraded": "升級為專業方案",
       "plan_downgraded": "回到免費方案",
-      "service_charge_set": "把{location}的服務費設為 {percent}%"
+      "service_charge_set": "把{location}的服務費設為 {percent}%",
+      "discount_added": "在{location}新增折扣「{name}」",
+      "discount_removed": "刪除{location}的折扣「{name}」",
+      "discount_applied": "在{location}替 {subject} 套用折扣「{name}」",
+      "discount_cancelled": "在{location}取消 {subject} 的折扣「{name}」"
     }
   },
   "Invite": {
@@ -431,7 +437,20 @@
     "serviceCharge": "服務費",
     "serviceChargeHint": "只收內用，外帶不收。修改只影響之後入座的客人。",
     "serviceChargePercent": "加收百分之幾（0 代表不收）",
-    "serviceChargeSave": "儲存服務費"
+    "serviceChargeSave": "儲存服務費",
+    "discounts": "折扣",
+    "discountsHint": "店員結帳時只能從這裡選，不能自己輸入金額。內用與外帶都可以用。",
+    "discountAdd": "新增折扣",
+    "discountName": "名稱",
+    "discountNameHint": "顧客也看得到，例如「九折」「生日禮」。",
+    "discountKind": "怎麼折",
+    "discountPercent": "打掉百分之幾",
+    "discountAmount": "折多少元",
+    "discountPercentValue": "打掉百分之幾",
+    "discountPercentHint": "九折填 10，八五折填 15。",
+    "discountAmountValue": "折多少元",
+    "discountRemove": "刪除",
+    "discountRemoveConfirm": "之後不能再選「{name}」。已經套用的客人不受影響。"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -618,7 +637,9 @@
     "linePayTitle": "用 LINE Pay 付款 {total}",
     "linePayHint": "請顧客用手機掃描。付款完成後，訂單會自動變成已結帳。",
     "changeFrom": "{where} 收到 {received}",
-    "changeDone": "知道了"
+    "changeDone": "知道了",
+    "free": "折扣後不用收錢。結帳後會留下一筆 $0 的帳單。",
+    "confirmFree": "完成結帳"
   },
   "Bills": {
     "title": "帳單",
@@ -800,5 +821,12 @@
     "subtotal": "小計",
     "serviceCharge": "服務費 {percent}%",
     "total": "合計 {total}"
+  },
+  "Discount": {
+    "title": "選擇折扣",
+    "apply": "折扣",
+    "change": "更換折扣",
+    "none": "不使用折扣",
+    "confirm": "套用"
   }
 }

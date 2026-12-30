@@ -92,7 +92,16 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 				CreatedAt: r.CreatedAt, Tables: r.TableNames, Paid: r.Paid,
 			})
 		}
-		return withItems(ctx, tx, res.Orders)
+		if err := withItems(ctx, tx, res.Orders); err != nil {
+			return err
+		}
+		for i, r := range rows {
+			if r.VisitID == nil { // 內用的金額要看整組來客，不是一張訂單
+				c := Charge(Subtotal(res.Orders[i:i+1]), Discount{Name: r.DiscountName, Percent: r.DiscountPercent, Amount: r.DiscountAmount}, 0)
+				res.Orders[i].Charges = &c
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err

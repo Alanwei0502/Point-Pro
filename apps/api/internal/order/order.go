@@ -192,6 +192,8 @@ func Takeout(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (apigen.O
 	if err := withItems(ctx, tx, orders); err != nil {
 		return apigen.Order{}, err
 	}
+	c := Charge(Subtotal(orders), Discount{Name: row.DiscountName, Percent: row.DiscountPercent, Amount: row.DiscountAmount}, 0)
+	orders[0].Charges = &c
 	return orders[0], nil
 }
 

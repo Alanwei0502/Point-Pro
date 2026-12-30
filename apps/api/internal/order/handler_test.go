@@ -115,7 +115,7 @@ func TestGuestOrders(t *testing.T) {
 		})
 		apitest.WantError(t, f.API, http.StatusConflict, "price_changed", f.guestOrder(token, uuid.New(), 1, 60))
 		apitest.Want[any](t, f.API, http.StatusCreated, f.guestOrder(token, uuid.New(), 1, 70))
-		if v := f.visit(t, visit); v.Total != 190 || v.Orders[0].Items[0].UnitPrice != 60 || v.Orders[0].PlacedBy != nil {
+		if v := f.visit(t, visit); v.Charges.Total != 190 || v.Orders[0].Items[0].UnitPrice != 60 || v.Orders[0].PlacedBy != nil {
 			t.Errorf("訂單不正確：%+v", v)
 		}
 	})
@@ -175,8 +175,8 @@ func TestOrderProgress(t *testing.T) {
 		if orders := f.pending(t); len(orders) != 1 || orders[0].CustomerName == nil {
 			t.Errorf("只應該剩外帶訂單：%+v", orders)
 		}
-		if v := f.visit(t, visit); v.Total != 120 {
-			t.Errorf("總額應該扣掉取消的：%d", v.Total)
+		if v := f.visit(t, visit); v.Charges.Total != 120 {
+			t.Errorf("總額應該扣掉取消的：%d", v.Charges.Total)
 		}
 		var item, quantity string
 		if err := f.DB.Admin.QueryRow(t.Context(),

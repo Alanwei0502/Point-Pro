@@ -185,8 +185,8 @@ func (l *location) turnTable(ctx context.Context, table int) error {
 		return err
 	}
 	at := l.path + "/visits/" + v.id.String()
-	if guest.Total > 0 {
-		if err := l.c.call(ctx, l.as, "POST", at+"/checkout", apigen.CheckoutInput{ExpectedTotal: guest.Total, Method: "cash"}, nil); err != nil {
+	if guest.Charges.Total > 0 {
+		if err := l.c.call(ctx, l.as, "POST", at+"/checkout", apigen.CheckoutInput{ExpectedTotal: guest.Charges.Total, Method: "cash"}, nil); err != nil {
 			return err
 		}
 	}

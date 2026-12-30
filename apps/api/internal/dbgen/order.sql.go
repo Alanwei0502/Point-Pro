@@ -151,7 +151,7 @@ func (q *Queries) GetOrderItem(ctx context.Context, arg GetOrderItemParams) (Get
 }
 
 const getTakeoutOrder = `-- name: GetTakeoutOrder :one
-SELECT id, number FROM orders WHERE id = $1 AND location_id = $2 AND visit_id IS NULL
+SELECT id, number, discount_name, discount_percent, discount_amount FROM orders WHERE id = $1 AND location_id = $2 AND visit_id IS NULL
 `
 
 type GetTakeoutOrderParams struct {
@@ -160,14 +160,23 @@ type GetTakeoutOrderParams struct {
 }
 
 type GetTakeoutOrderRow struct {
-	ID     uuid.UUID
-	Number int32
+	ID              uuid.UUID
+	Number          int32
+	DiscountName    *string
+	DiscountPercent *int32
+	DiscountAmount  *int32
 }
 
 func (q *Queries) GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams) (GetTakeoutOrderRow, error) {
 	row := q.db.QueryRow(ctx, getTakeoutOrder, arg.ID, arg.LocationID)
 	var i GetTakeoutOrderRow
-	err := row.Scan(&i.ID, &i.Number)
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.DiscountName,
+		&i.DiscountPercent,
+		&i.DiscountAmount,
+	)
 	return i, err
 }
 
@@ -209,7 +218,7 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]O
 }
 
 const listPendingOrders = `-- name: ListPendingOrders :many
-SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
+SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o.discount_name, o.discount_percent, o.discount_amount,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND (b.order_id = o.id OR b.visit_id = o.visit_id)
        ) AS paid,
@@ -233,14 +242,17 @@ ORDER BY o.id
 `
 
 type ListPendingOrdersRow struct {
-	ID           uuid.UUID
-	Number       int32
-	VisitID      *uuid.UUID
-	CustomerName *string
-	PlacedBy     *string
-	CreatedAt    time.Time
-	Paid         bool
-	TableNames   []string
+	ID              uuid.UUID
+	Number          int32
+	VisitID         *uuid.UUID
+	CustomerName    *string
+	PlacedBy        *string
+	CreatedAt       time.Time
+	DiscountName    *string
+	DiscountPercent *int32
+	DiscountAmount  *int32
+	Paid            bool
+	TableNames      []string
 }
 
 // 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
@@ -262,6 +274,9 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 			&i.CustomerName,
 			&i.PlacedBy,
 			&i.CreatedAt,
+			&i.DiscountName,
+			&i.DiscountPercent,
+			&i.DiscountAmount,
 			&i.Paid,
 			&i.TableNames,
 		); err != nil {

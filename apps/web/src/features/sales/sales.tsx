@@ -16,7 +16,7 @@ export function Sales({ sales, period, href }: { sales: SalesData; period: Perio
   const t = useTranslations("Sales");
   const methods = useTranslations("PaymentMethod");
   const format = useFormatter();
-  const share = (total: number) => format.number(total / sales.total, { style: "percent" });
+  const share = (total: number) => format.number(sales.total > 0 ? total / sales.total : 0, { style: "percent" });
 
   return (
     <section aria-labelledby="sales" className="flex flex-col gap-4">
@@ -44,6 +44,11 @@ export function Sales({ sales, period, href }: { sales: SalesData; period: Perio
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Figure label={t("total")} value={format.number(sales.total, twd)} className="max-sm:col-span-2">
               <Change sales={sales} period={period} />
+              {sales.discount > 0 && (
+                <dd className="text-sm text-muted-foreground">
+                  {t("discount", { amount: format.number(sales.discount, twd) })}
+                </dd>
+              )}
               {sales.serviceCharge > 0 && (
                 <dd className="text-sm text-muted-foreground">
                   {t("serviceCharge", { amount: format.number(sales.serviceCharge, twd) })}
@@ -124,7 +129,7 @@ type Row = { name: string; size: number; value: string; detail: string };
 
 // 橫條的長度和第一名比，名稱與數字都寫出來，不用對照刻度。
 function Ranking({ title, hint, rows }: { title: string; hint?: string; rows: Row[] }) {
-  const max = Math.max(...rows.map((r) => r.size));
+  const max = Math.max(1, ...rows.map((r) => r.size)); // 全部折到 0 元時不能除以 0
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex items-baseline justify-between gap-3">

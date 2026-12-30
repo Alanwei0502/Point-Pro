@@ -1771,6 +1771,117 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/discounts:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listDiscounts
+      summary: 可以選用的折扣
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 先建立的在前面
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Discount"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createDiscount
+      summary: 新增折扣
+      tags: [bill]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountInput"
+      responses:
+        "201":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/discounts/{discount}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - name: discount
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: removeDiscount
+      summary: 刪除折扣
+      description: 已經套用的客人不受影響。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/discount:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    put:
+      operationId: setVisitDiscount
+      summary: 內用套用或取消折扣
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountChoice"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders/{order}/discount:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderId"
+    put:
+      operationId: setOrderDiscount
+      summary: 外帶訂單套用或取消折扣
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountChoice"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/service-charge:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -3264,7 +3375,7 @@ components:
           description: 修改時要帶回來；不符合代表別人先改過了。
     Order:
       type: object
-      description: 有 `visitId` 是內用，有 `customerName` 是外帶。
+      description: 有 `visitId` 是內用，有 `customerName` 是外帶。外帶才有 `charges`；內用要看整組來客。
       required: [id, number, createdAt, tables, items, paid]
       properties:
         paid:
@@ -3295,6 +3406,8 @@ components:
         placedBy:
           type: string
           description: 成員的名稱；顧客自己點的沒有。
+        charges:
+          $ref: "#/components/schemas/Charges"
     PendingOrders:
       type: object
       required: [timeZone, orders]
@@ -3307,7 +3420,7 @@ components:
             $ref: "#/components/schemas/Order"
     Visit:
       type: object
-      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, subtotal, serviceChargePercent, serviceCharge, total, paid, canCheckout]
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, charges, paid, canCheckout]
       properties:
         canCheckout:
           type: boolean
@@ -3335,17 +3448,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Order"
-        subtotal:
-          type: integer
-          description: 沒有取消的餐點加起來的金額。
-        serviceChargePercent:
-          type: integer
-          description: 入座時決定的服務費百分比，0 代表不收。
-        serviceCharge:
-          type: integer
-        total:
-          type: integer
-          description: 應付金額，包含服務費。
+        charges:
+          $ref: "#/components/schemas/Charges"
         leftAt:
           type: string
           format: date-time
@@ -3364,7 +3468,7 @@ components:
           maxLength: 200
     GuestVisit:
       type: object
-      required: [version, brand, location, ended, tables, orders, subtotal, serviceChargePercent, serviceCharge, total, paid, linePay]
+      required: [version, brand, location, ended, tables, orders, charges, paid, linePay]
       properties:
         version:
           type: string
@@ -3389,17 +3493,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Order"
-        subtotal:
-          type: integer
-          description: 沒有取消的餐點加起來的金額。
-        serviceChargePercent:
-          type: integer
-          description: 入座時決定的服務費百分比，0 代表不收。
-        serviceCharge:
-          type: integer
-        total:
-          type: integer
-          description: 應付金額，包含服務費。
+        charges:
+          $ref: "#/components/schemas/Charges"
     OrderLineInput:
       type: object
       required: [itemId, quantity, optionIds, note]
@@ -3515,6 +3610,8 @@ components:
         serviceCharge:
           type: integer
           description: total 裡面的服務費。
+        discount:
+          $ref: "#/components/schemas/AppliedDiscount"
         method:
           $ref: "#/components/schemas/PaymentMethod"
         cashier:
@@ -3557,7 +3654,7 @@ components:
             $ref: "#/components/schemas/Bill"
     Sales:
       type: object
-      required: [total, serviceCharge, billCount, previousTotal, days, methods, items]
+      required: [total, discount, serviceCharge, billCount, previousTotal, days, methods, items]
       properties:
         total:
           type: integer
@@ -3565,6 +3662,9 @@ components:
         serviceCharge:
           type: integer
           description: total 裡面的服務費。
+        discount:
+          type: integer
+          description: 總共折了多少，已經從 total 扣掉。
         billCount:
           type: integer
         previousTotal:
@@ -3637,6 +3737,69 @@ components:
       properties:
         suspended:
           type: boolean
+    DiscountInput:
+      type: object
+      description: percent 與 amount 剛好填一個。
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        percent:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: 打掉百分之幾，九折是 10。
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          description: 折多少元。
+    Discount:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        percent:
+          type: integer
+        amount:
+          type: integer
+    DiscountChoice:
+      type: object
+      properties:
+        discountId:
+          type: string
+          format: uuid
+          description: 沒有就是取消折扣。
+    AppliedDiscount:
+      type: object
+      required: [name, amount]
+      properties:
+        name:
+          type: string
+        amount:
+          type: integer
+          description: 折了多少元。
+    Charges:
+      type: object
+      description: 應付金額 = 小計 − 折扣 + 服務費。
+      required: [subtotal, serviceChargePercent, serviceCharge, total]
+      properties:
+        subtotal:
+          type: integer
+          description: 沒有取消的餐點加起來的金額。
+        discount:
+          $ref: "#/components/schemas/AppliedDiscount"
+        serviceChargePercent:
+          type: integer
+          description: 入座時決定的服務費百分比，0 代表不收。外帶一律是 0。
+        serviceCharge:
+          type: integer
+        total:
+          type: integer
     ServiceCharge:
       type: object
       required: [percent]

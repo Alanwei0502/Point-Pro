@@ -11,7 +11,7 @@ WHERE location_id = @location_id AND reservation_id IS NOT NULL AND ends_at > @n
 GROUP BY table_id;
 
 -- name: ListActiveVisits :many
-SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, COALESCE(r.guest_name, '')::text AS guest_name,
+SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
        COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS subtotal,
        EXISTS (
@@ -42,7 +42,7 @@ SELECT table_id FROM table_holds WHERE visit_id = @visit_id::uuid;
 DELETE FROM table_holds WHERE visit_id = @visit_id::uuid AND table_id <> ALL(@kept::uuid[]);
 
 -- name: GetVisit :one
-SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, COALESCE(r.guest_name, '')::text AS guest_name,
+SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
        ) AS paid,
@@ -63,7 +63,7 @@ WHERE v.id = @id AND v.location_id = @location_id;
 -- 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
 -- 需要同時鎖門市時，一律先鎖門市再鎖來客，順序不同會互相等待（deadlock）。
 -- voided：有作廢過的帳單，離席之後仍然可以重新結帳。
-SELECT v.id, v.seated_at, v.left_at, v.service_charge_percent, EXISTS (
+SELECT v.id, v.seated_at, v.left_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, EXISTS (
     SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
 ) AS voided
 FROM visits v WHERE v.id = @id AND v.location_id = @location_id FOR UPDATE;

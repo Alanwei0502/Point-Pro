@@ -339,6 +339,8 @@ type Bill struct {
 	VoidedAt      *time.Time
 	SoldAt        time.Time
 	ServiceCharge int32
+	DiscountName  *string
+	Discount      int32
 }
 
 type Brand struct {
@@ -378,6 +380,17 @@ type DiningTable struct {
 	PlanY      *int32
 	PlanWidth  *int32
 	PlanHeight *int32
+}
+
+type Discount struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Name       string
+	Percent    *int32
+	Amount     *int32
+	CreatedAt  time.Time
+	RemovedAt  *time.Time
 }
 
 type FloorFixture struct {
@@ -553,16 +566,19 @@ type OptionGroupPreset struct {
 }
 
 type Order struct {
-	ID            uuid.UUID
-	BrandID       uuid.UUID
-	LocationID    uuid.UUID
-	Number        int32
-	VisitID       *uuid.UUID
-	CustomerName  *string
-	PlacedBy      *string
-	RequestID     uuid.UUID
-	CreatedAt     time.Time
-	UnpaidTakeout bool
+	ID              uuid.UUID
+	BrandID         uuid.UUID
+	LocationID      uuid.UUID
+	Number          int32
+	VisitID         *uuid.UUID
+	CustomerName    *string
+	PlacedBy        *string
+	RequestID       uuid.UUID
+	CreatedAt       time.Time
+	UnpaidTakeout   bool
+	DiscountName    *string
+	DiscountPercent *int32
+	DiscountAmount  *int32
 }
 
 type OrderItem struct {
@@ -645,6 +661,9 @@ type Visit struct {
 	SeatedAt             time.Time
 	LeftAt               *time.Time
 	ServiceChargePercent int32
+	DiscountName         *string
+	DiscountPercent      *int32
+	DiscountAmount       *int32
 }
 
 type VisitToken struct {

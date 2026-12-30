@@ -44,8 +44,8 @@ func TestServing(t *testing.T) {
 			t.Fatalf("退回之後要回到清單：%+v", orders)
 		}
 		apitest.Want[any](t, f.API, http.StatusNoContent, cancel(orders[0].Items[0], 1))
-		if v := f.visit(t, visit); v.Total != 60 {
-			t.Errorf("只需要付上了的一份：%d", v.Total)
+		if v := f.visit(t, visit); v.Charges.Total != 60 {
+			t.Errorf("只需要付上了的一份：%d", v.Charges.Total)
 		}
 	})
 
@@ -71,8 +71,8 @@ func TestServing(t *testing.T) {
 		if !slices.Equal(codes, []int{http.StatusNoContent, http.StatusConflict}) {
 			t.Errorf("狀態碼不正確：%v", codes)
 		}
-		if v := f.visit(t, visit); v.Total != before.Total-60 {
-			t.Errorf("只能少一份的錢：%d → %d", before.Total, v.Total)
+		if v := f.visit(t, visit); v.Charges.Total != before.Charges.Total-60 {
+			t.Errorf("只能少一份的錢：%d → %d", before.Charges.Total, v.Charges.Total)
 		}
 	})
 
@@ -207,7 +207,7 @@ func TestOrderKeepsWhatWasOrdered(t *testing.T) {
 	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "DELETE", Path: "/brands/sushi-go/menu/items/" + item.String(), As: amy})
 	v := f.visit(t, visit)
 	got := v.Orders[0].Items[0]
-	if v.Total != 100 || got.Name != "紅茶" || got.UnitPrice != 50 || got.Note != "一杯去冰" ||
+	if v.Charges.Total != 100 || got.Name != "紅茶" || got.UnitPrice != 50 || got.Note != "一杯去冰" ||
 		!slices.Equal(got.Options, []apigen.OrderItemOption{{Group: "加料", Name: "珍珠", PriceDelta: 10}}) {
 		t.Errorf("訂單要保留下單當時的內容：%+v", v)
 	}

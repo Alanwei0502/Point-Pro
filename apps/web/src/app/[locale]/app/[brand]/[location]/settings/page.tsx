@@ -1,14 +1,16 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { discountValue } from "@/features/checkout/discount-value";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
 
-import { removeLinePay, saveLinePay, saveRules, saveServiceCharge } from "./actions";
+import { addDiscount, removeDiscount, removeLinePay, saveLinePay, saveRules, saveServiceCharge } from "./actions";
+import { DiscountFields } from "./discount-fields";
 import { HoursField } from "./hours-field";
 
 export const generateMetadata = titled("LocationNav.settings");
@@ -17,11 +19,13 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, serviceCharge, linePay, t] = await Promise.all([
+  const [rules, serviceCharge, discounts, linePay, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/discounts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     getTranslations(),
+    getFormatter(),
   ]);
 
   return (
@@ -91,6 +95,44 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
           />
           <SubmitButton className="self-start">{t("Settings.serviceChargeSave")}</SubmitButton>
         </ActionForm>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.discounts")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.discountsHint")}</p>
+        </div>
+        {discounts.length > 0 && (
+          <ul className="divide-y rounded-lg border">
+            {discounts.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 p-3">
+                <span className="mr-auto min-w-0 break-words">{d.name}</span>
+                <span className="text-muted-foreground tabular-nums">{discountValue(format, d)}</span>
+                <FormDialog
+                  trigger={t("Settings.discountRemove")}
+                  triggerProps={{ variant: "ghost", size: "sm" }}
+                  subject={d.name}
+                  title={t("Settings.discountRemove")}
+                  submit={t("Settings.discountRemove")}
+                  submitProps={{ variant: "destructive" }}
+                  action={removeDiscount.bind(null, brand, location, d.id)}
+                >
+                  <p className="text-sm">{t("Settings.discountRemoveConfirm", { name: d.name })}</p>
+                </FormDialog>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div>
+          <FormDialog
+            trigger={t("Settings.discountAdd")}
+            title={t("Settings.discountAdd")}
+            submit={t("Settings.discountAdd")}
+            action={addDiscount.bind(null, brand, location)}
+          >
+            <DiscountFields />
+          </FormDialog>
+        </div>
       </section>
 
       <section className="flex flex-col gap-4">
