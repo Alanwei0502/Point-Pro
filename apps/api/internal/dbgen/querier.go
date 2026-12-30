@@ -31,6 +31,8 @@ type Querier interface {
 	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
+	// 顧客自己送的，不含店員代點。
+	CountGuestOrdersSince(ctx context.Context, arg CountGuestOrdersSinceParams) (int64, error)
 	CountLocations(ctx context.Context) (int32, error)
 	// 門市當地的每一天有幾組、幾位。取消與未到的不算。
 	CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error)

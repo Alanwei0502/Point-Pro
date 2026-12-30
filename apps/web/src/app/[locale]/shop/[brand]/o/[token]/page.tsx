@@ -5,7 +5,7 @@ import { RefreshEvery } from "@/components/refresh-every";
 import { Charges } from "@/features/checkout/charges";
 import { Ordering } from "@/features/ordering/ordering";
 import { OrderItemText } from "@/features/orders/order-item-text";
-import { api } from "@/lib/api/client";
+import { guestApi } from "@/lib/api/guest";
 import { load } from "@/lib/api/load";
 import { titled } from "@/lib/page-title";
 import { pageVersion } from "@/lib/page-version";
@@ -19,6 +19,7 @@ export const generateMetadata = titled("Visit.order", { robots: { index: false }
 // 顧客掃桌上的 QR code 點餐。
 export default async function GuestOrderPage({ params }: PageProps<"/[locale]/shop/[brand]/o/[token]">) {
   const { token } = await params;
+  const api = await guestApi();
   const [visit, t] = await Promise.all([
     load(api.POST("/visits/lookup", { body: { token } })),
     getTranslations("GuestOrder"),

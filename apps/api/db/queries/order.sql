@@ -16,6 +16,10 @@ RETURNING id;
 INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity)
 VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity);
 
+-- name: CountGuestOrdersSince :one
+-- 顧客自己送的，不含店員代點。
+SELECT count(*) FROM orders WHERE visit_id = @visit_id::uuid AND placed_by IS NULL AND created_at > @since;
+
 -- name: ListVisitOrders :many
 SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
        EXISTS (

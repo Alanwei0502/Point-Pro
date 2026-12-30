@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,6 +15,13 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+)
+
+// 拍下桌上 QR code 的人，在別的地方也能送單，所以限制每組來客自己送的張數。
+// 20 個人同桌、每人各送一張也不會碰到；真的碰到時店員可以代點。
+const (
+	guestOrderLimit  = 30
+	guestOrderWindow = 10 * time.Minute
 )
 
 func loadCatalog(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) (catalog, error) {
@@ -94,6 +103,19 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	if p.visitID != nil {
 		if err := RequireUnpaid(ctx, q, p.visitID, nil); err != nil {
 			return uuid.Nil, err
+		}
+	}
+
+	if p.visitID != nil && p.placedBy == nil {
+		// 已經鎖住來客，同時送出的也會一張一張計算。
+		recent, err := q.CountGuestOrdersSince(ctx, dbgen.CountGuestOrdersSinceParams{VisitID: *p.visitID, Since: time.Now().Add(-guestOrderWindow)})
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("計算訂單數量失敗：%w", err)
+		}
+		if recent >= guestOrderLimit {
+			return uuid.Nil, &apierr.Error{
+				Status: http.StatusTooManyRequests, Code: "too_many_orders", Message: "too many orders from this visit",
+			}
 		}
 	}
 

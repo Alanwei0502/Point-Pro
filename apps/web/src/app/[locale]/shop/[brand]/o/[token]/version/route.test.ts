@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const POST = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api/client", () => ({ api: { POST } }));
+vi.mock("@/lib/api/guest", () => ({ guestApi: async () => ({ POST }) }));
 
 import { pageVersion } from "@/lib/page-version";
 
@@ -37,4 +37,9 @@ test("API 連不上或出錯時回傳失敗，頁面維持原狀", async () => {
   expect((await get()).status).toBe(502);
   POST.mockRejectedValue(new TypeError("fetch failed"));
   expect((await get()).status).toBe(502);
+});
+
+test("查詢太頻繁時頁面維持原狀，不能因為重新讀取又多查一次", async () => {
+  POST.mockResolvedValue(rejected(429, "rate_limited"));
+  expect((await get()).ok).toBe(false);
 });

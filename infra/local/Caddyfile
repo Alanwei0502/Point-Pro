@@ -14,7 +14,7 @@
 	# /api/* 整段都屬於 Go：Next.js 的 Route Handler 不要放在 app/api/，否則經過這裡會被送到 Go 而 404。
 	handle_path /api/* {
 		reverse_proxy api:8080 {
-			# 線上訂位依 IP 限制次數。會蓋掉使用者自己送的值。
+			# 不用登入的 API 依 IP 限制次數。會蓋掉使用者自己送的值。
 			header_up X-Real-IP {client_ip}
 		}
 	}

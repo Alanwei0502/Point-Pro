@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { guestApi } from "@/lib/api/guest";
 import { ApiError, unwrap } from "@/lib/api/result";
 import { pageVersion } from "@/lib/page-version";
 
@@ -6,11 +6,12 @@ import { pageVersion } from "@/lib/page-version";
 export async function GET(_: Request, { params }: RouteContext<"/[locale]/shop/[brand]/o/[token]/version">) {
   const { token } = await params;
   try {
-    const visit = unwrap(await api.POST("/visits/lookup", { body: { token } }));
+    const visit = unwrap(await (await guestApi()).POST("/visits/lookup", { body: { token } }));
     return answer(pageVersion(visit.version));
   } catch (error) {
     // 品牌停用、連結失效：回傳不可能相同的版本，讓頁面重新讀取並說明原因。
-    if (error instanceof ApiError && error.status < 500) {
+    // 查詢太頻繁（429）不是頁面有變，下次再查。
+    if (error instanceof ApiError && error.status < 500 && error.status !== 429) {
       return answer("");
     }
     return new Response(null, { status: 502 });
