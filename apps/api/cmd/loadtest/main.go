@@ -39,7 +39,7 @@ const (
 var screens = []struct{ path, want string }{
 	{"/pos/floor", "A20"},
 	{"/pos/orders", "餐點"},
-	{"/pos/bills", brandName},
+	{"/pos/bills", "實收"},
 }
 
 func main() {
@@ -95,6 +95,10 @@ func run(ctx context.Context) error {
 		fmt.Printf("\n## %d 家門市\n\n%s\n%s", n, r.table(*duration), usage)
 		if !r.healthy() {
 			fmt.Printf("\n**%d 家門市時已經太慢或出錯，停止增加。**\n", n)
+			if n == stages[0] {
+				// 最小的階段就不行，多半是壓力測試或網站壞了，不是撐不住。要讓 CI 失敗才會有人看到。
+				return errors.New("最小的階段就沒有通過，結果不能用")
+			}
 			break
 		}
 	}
