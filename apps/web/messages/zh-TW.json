@@ -415,6 +415,7 @@
     "switch": "換人",
     "floor": "現場",
     "orders": "待出餐",
+    "kitchen": "廚房",
     "bills": "帳單",
     "title": "門市裝置"
   },
@@ -524,6 +525,22 @@
     "cancelOf": "取消 {name}",
     "cancelQuantity": "取消幾份",
     "paid": "已結帳"
+  },
+  "Kitchen": {
+    "title": "廚房",
+    "summary": "{orders} 張訂單，{portions} 份",
+    "empty": "目前沒有要做的餐點。",
+    "sound": "提示音",
+    "on": "開",
+    "off": "關",
+    "soundBlocked": "點一下畫面的任何地方，新訂單才會有聲音。",
+    "justNow": "剛到",
+    "waited": "{minutes} 分",
+    "serveAll": "全部上菜",
+    "serveAllOf": "{where} 全部上菜",
+    "servedOne": "{where} {name} × {count} 已上菜",
+    "servedAll": "{where} 已全部上菜",
+    "undo": "復原"
   },
   "GuestOrder": {
     "table": "桌位 {tables}",

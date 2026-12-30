@@ -56,35 +56,83 @@ export function DemoButton({
   );
 }
 
-const tabs = ["Pos.floor", "Pos.orders", "Pos.bills", "LocationNav.reservations", "LocationNav.menu"] as const;
+const tabs = [
+  "Pos.floor",
+  "Pos.orders",
+  "Pos.kitchen",
+  "Pos.bills",
+  "LocationNav.reservations",
+  "LocationNav.menu",
+] as const;
 
 // 門市裝置最上面的門市名稱與導覽。
-export function TerminalHeader({ active }: { active: "Pos.floor" | "Pos.orders" | undefined }) {
+export function TerminalHeader({ active }: { active: "Pos.floor" | "Pos.orders" | "Pos.kitchen" | undefined }) {
   const t = useTranslations();
   return (
-    <div className="border-b">
-      <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
-        <div className="flex min-w-0 items-baseline gap-3 whitespace-nowrap">
-          <p className="truncate text-base font-semibold">{t("Site.demo.place")}</p>
-          <p className="text-sm text-muted-foreground">
-            {t("Site.demo.staff")}（{t("Role.staff")}）
-          </p>
-        </div>
-        <DemoButton variant="outline">{t("Pos.switch")}</DemoButton>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2 whitespace-nowrap">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <p className="truncate text-base font-semibold">{t("Site.demo.place")}</p>
+        <p className="text-sm text-muted-foreground">{t("Site.demo.staff")}</p>
       </div>
-      <div className="flex gap-1 px-3 pb-2">
+      <DemoButton variant="outline" className="ml-auto @xl:order-last">
+        {t("Pos.switch")}
+      </DemoButton>
+      <div className="-mx-1 flex gap-1">
         {tabs.map((tab) => (
           <Tap
             key={tab}
             id={tab === "Pos.floor" ? "floor" : tab === "Pos.orders" ? "orders" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm whitespace-nowrap",
+              "rounded-md px-2.5 py-1.5 text-sm",
               tab === active ? "bg-muted font-medium" : "text-muted-foreground",
             )}
           >
             {t(tab)}
           </Tap>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// 廚房的一張訂單，和 KitchenTicket 長得一樣。
+export function KitchenCard({ ticket, className, justServed }: { ticket: Ticket; className?: string; justServed?: Dish }) {
+  const t = useTranslations();
+  return (
+    <div className={cn("rounded-xl border-2 bg-background", className)}>
+      <div className="flex items-center justify-between border-b px-3 py-2 whitespace-nowrap">
+        <span className="text-xl font-bold">{ticket.table}</span>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          #{ticket.number} · {ticket.at}
+        </span>
+      </div>
+      <div className="divide-y">
+        {ticket.lines
+          // 上完的會離開；剛上完的多留一格，才看得出是哪一道。
+          .filter((line) => line.served < line.quantity || line.dish === justServed)
+          .map((line) => {
+            const left = line.quantity - line.served;
+            return (
+              <div
+                key={line.dish}
+                className={cn("flex items-center gap-3 px-3 py-2.5", line.dish === justServed && "demo-served")}
+              >
+                <span className="w-5 text-2xl font-bold tabular-nums">{left}</span>
+                <span className={cn("text-base font-semibold", left === 0 && "text-muted-foreground line-through")}>
+                  {t(`Site.demo.items.${line.dish}`)}
+                  {line.mild && (
+                    <span className="block text-sm text-red-700 dark:text-red-400">{t("Site.demo.mild")}</span>
+                  )}
+                </span>
+                {left > 1 && <span className="ml-auto text-sm font-medium">{t("Orders.serveOne")}</span>}
+              </div>
+            );
+          })}
+      </div>
+      <div className="border-t p-2">
+        <DemoButton size="lg" className="w-full text-sm">
+          {t("Kitchen.serveAll")}
+        </DemoButton>
       </div>
     </div>
   );

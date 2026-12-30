@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { Cook } from "./illustrations";
-import { TerminalHeader, TicketCard } from "./screen";
+import { KitchenCard, TerminalHeader } from "./screen";
 import { PlayButton } from "./tablet-demo";
 import { type KitchenEvent, kitchenFrames } from "./timeline";
 import { usePlayback } from "./use-playback";
@@ -69,7 +69,7 @@ export function KitchenDemo() {
       <div aria-hidden className="demo-device relative select-none">
         <div className="rounded-[calc(var(--u)*18)] bg-neutral-800 p-[calc(var(--u)*10)] shadow-2xl ring-1 ring-white/15">
           <div className="relative aspect-5/9 overflow-hidden rounded-[calc(var(--u)*10)] bg-background text-sm @xl:aspect-16/9">
-            <TerminalHeader active="Pos.orders" />
+            <TerminalHeader active="Pos.kitchen" />
             <KitchenTickets frame={frame} />
           </div>
         </div>
@@ -92,7 +92,7 @@ function KitchenTickets({ frame }: { frame: (typeof kitchenFrames)[number] }) {
       {frame.tickets.map((ticket, i) => (
         <div key={ticket.number} className="demo-slot" style={{ "--i": i } as CSSProperties}>
           <div className="demo-arrive relative">
-            <TicketCard
+            <KitchenCard
               ticket={ticket}
               justServed={event?.type === "served" && event.table === ticket.table ? event.dish : undefined}
               className={cn(
