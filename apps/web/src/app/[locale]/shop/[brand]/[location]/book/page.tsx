@@ -6,7 +6,7 @@ import { Field, nameInput } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { guestApi } from "@/lib/api/guest";
 import { load } from "@/lib/api/load";
 import { calendarDate, clockFormat, dayFormat, parseDate } from "@/lib/date";
 
@@ -25,6 +25,7 @@ export default async function BookPage({ params, searchParams }: Props) {
   const [{ brand, location }, search] = await Promise.all([params, searchParams]);
   const asked = Number(search.party);
   const partySize = Number.isInteger(asked) && asked >= 1 && asked <= MAX_PARTY ? asked : 2;
+  const api = await guestApi();
   const [day, t, format, locale] = await Promise.all([
     load(
       api.GET("/shops/{brand}/locations/{location}/booking", {

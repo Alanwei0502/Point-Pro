@@ -73,6 +73,8 @@
 | 必選沒選、選太多 | 不能送出 | `TestPrice`、`src/lib/cart.test.ts` |
 | 惡作劇點一百份 | 份數、備註與行數都有上限 | `TestOrderRejected` |
 | 客人把 QR code 帶走，之後再點 | 離席後失效，也點不到下一組的桌上 | `TestOrderRejected`、`TestGuestLink`（`visit`） |
+| 有人拍下 QR code，在別的地方一直送單 | 每組來客 10 分鐘內最多自己送 30 張，超過的廚房不會收到；店員仍然可以代點 | `TestGuestOrdersTooFast` |
+| 有人用程式大量呼叫不用登入的 API | 每個 IP 每分鐘最多 600 次；店員的操作不受影響，顧客的畫面維持原狀 | `TestPublicRequestLimit`（`httpserver`）、`version/route.test.ts` |
 | 一天超過 999 張訂單 | 號碼從 1 重新開始，先點的仍然在前面 | `TestOrderNumbers` |
 | 店員在櫃檯機或橫拿的平板上點很多道菜 | 點單固定在右側，不會蓋住菜單；標題寫明是哪一桌 | E2E `ordering-layout` |
 | 用手機或手持機點很多道菜 | 購物車收成底部的一條，點開才看內容；有改價或售完時自動展開 | E2E `ordering-layout`、`service-to-closing` |

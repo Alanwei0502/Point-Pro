@@ -2,7 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Badge } from "@/components/ui/badge";
-import { api } from "@/lib/api/client";
+import { guestApi } from "@/lib/api/guest";
 import { load } from "@/lib/api/load";
 import { titled } from "@/lib/page-title";
 
@@ -13,6 +13,7 @@ export const generateMetadata = titled("Shop.book", { robots: { index: false }, 
 
 export default async function MyReservationPage({ params }: PageProps<"/[locale]/shop/[brand]/r/[token]">) {
   const { token } = await params;
+  const api = await guestApi();
   const [r, t, format] = await Promise.all([
     load(api.POST("/reservations/lookup", { body: { token } })),
     getTranslations(),

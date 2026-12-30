@@ -137,6 +137,39 @@ func TestGuestOrders(t *testing.T) {
 	})
 }
 
+// 有人拍下桌上的 QR code，在別的地方一直送單。
+func TestGuestOrdersTooFast(t *testing.T) {
+	const limit = 30
+	f := setup(t)
+	visit, token := f.seat(t)
+	var last uuid.UUID
+	for range limit {
+		last = uuid.New()
+		apitest.Want[any](t, f.API, http.StatusCreated, f.guestOrder(token, last, 1, 60))
+	}
+
+	t.Run("超過之後廚房不會收到", func(t *testing.T) {
+		apitest.WantError(t, f.API, http.StatusTooManyRequests, "too_many_orders", f.guestOrder(token, uuid.New(), 1, 60))
+		if n := len(f.visit(t, visit).Orders); n != limit {
+			t.Errorf("預期 %d 張，實際 %d", limit, n)
+		}
+	})
+	t.Run("重送最後一張仍然得到原本那一張", func(t *testing.T) {
+		apitest.Want[any](t, f.API, http.StatusCreated, f.guestOrder(token, last, 1, 60))
+	})
+	t.Run("店員可以幫這一桌點餐", func(t *testing.T) {
+		apitest.Want[any](t, f.API, http.StatusCreated, post(visit+"/orders", apigen.OrderInput{
+			RequestId: uuid.New(), Items: f.lines(1), ExpectedTotal: 60,
+		}))
+	})
+	t.Run("過一段時間可以繼續點", func(t *testing.T) {
+		if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE orders SET created_at = created_at - interval '10 minutes'"); err != nil {
+			t.Fatal(err)
+		}
+		apitest.Want[any](t, f.API, http.StatusCreated, f.guestOrder(token, uuid.New(), 1, 60))
+	})
+}
+
 func TestOrderProgress(t *testing.T) {
 	f := setup(t)
 	visit, _ := f.seat(t)

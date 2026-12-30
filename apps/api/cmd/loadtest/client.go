@@ -22,6 +22,15 @@ import (
 type client struct {
 	http  *http.Client
 	stats *stats
+	ip    string // 顧客的 IP，空的代表用真正的來源
+}
+
+// from 模擬從另一個 IP 連線：每家門市的客人共用店裡的網路，才測得到每個 IP 的次數限制。
+// 和正式環境的 CloudFront 一樣放在 X-Forwarded-For，由 Caddy 讀取。
+func (c *client) from(ip string) *client {
+	other := *c
+	other.ip = ip
+	return &other
 }
 
 // credential 是一個帶憑證的 header，零值代表不用憑證。
@@ -130,7 +139,7 @@ func (c *client) open(ctx context.Context, address, cookie string) (io.ReadClose
 		return nil, fmt.Errorf("建立請求失敗：%w", err)
 	}
 	req.Header.Set("Cookie", cookie)
-	res, err := c.http.Do(req)
+	res, err := c.do(req)
 	if err != nil {
 		return nil, fmt.Errorf("連線失敗：%w", err)
 	}
@@ -141,9 +150,16 @@ func (c *client) open(ctx context.Context, address, cookie string) (io.ReadClose
 	return res.Body, nil
 }
 
+func (c *client) do(req *http.Request) (*http.Response, error) {
+	if c.ip != "" {
+		req.Header.Set("X-Forwarded-For", c.ip)
+	}
+	return c.http.Do(req)
+}
+
 func (c *client) send(req *http.Request, k kind, want string) (status int, body []byte, err error) {
 	start := time.Now()
-	res, err := c.http.Do(req)
+	res, err := c.do(req)
 	if err == nil {
 		body, err = io.ReadAll(res.Body)
 		_ = res.Body.Close()

@@ -39,7 +39,7 @@ const (
 var screens = []struct{ path, want string }{
 	{"/pos/floor", "A20"},
 	{"/pos/orders", "餐點"},
-	{"/pos/bills", brandName},
+	{"/pos/bills", "實收"},
 }
 
 func main() {
@@ -75,7 +75,7 @@ func run(ctx context.Context) error {
 
 	started := 0
 	for _, n := range stages {
-		added, err := openLocations(ctx, c, owner, n-started)
+		added, err := openLocations(ctx, c, owner, started, n)
 		if err != nil {
 			return err
 		}
@@ -95,6 +95,10 @@ func run(ctx context.Context) error {
 		fmt.Printf("\n## %d 家門市\n\n%s\n%s", n, r.table(*duration), usage)
 		if !r.healthy() {
 			fmt.Printf("\n**%d 家門市時已經太慢或出錯，停止增加。**\n", n)
+			if n == stages[0] {
+				// 最小的階段就不行，多半是壓力測試或網站壞了，不是撐不住。要讓 CI 失敗才會有人看到。
+				return errors.New("最小的階段就沒有通過，結果不能用")
+			}
 			break
 		}
 	}
@@ -112,21 +116,24 @@ func parseStages(list string) (stages []int, err error) {
 	return stages, nil
 }
 
-func openLocations(ctx context.Context, c *client, owner string, n int) ([]*location, error) {
-	locations := make([]*location, n)
-	errs := make([]error, n)
+func openLocations(ctx context.Context, c *client, owner string, from, to int) ([]*location, error) {
+	locations := make([]*location, to-from)
+	errs := make([]error, to-from)
 	limit := make(chan struct{}, 4)
 	var wg sync.WaitGroup
-	for i := range n {
+	for i := range to - from {
 		wg.Go(func() {
 			limit <- struct{}{}
 			defer func() { <-limit }()
-			locations[i], errs[i] = openLocation(ctx, c, owner)
+			locations[i], errs[i] = openLocation(ctx, c.from(shopIP(from+i)), owner)
 		})
 	}
 	wg.Wait()
 	return locations, errors.Join(errs...)
 }
+
+// shopIP 是第 n 家門市的網路。198.18.0.0/15 是保留給效能測試的位址。
+func shopIP(n int) string { return fmt.Sprintf("198.18.%d.%d", n/256, n%256) }
 
 // serve 讓一家門市的手機、裝置與店員同時動作，直到 ctx 結束。
 func (l *location) serve(ctx context.Context) {

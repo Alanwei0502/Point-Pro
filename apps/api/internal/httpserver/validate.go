@@ -20,6 +20,9 @@ import (
 // maxBodyBytes 是請求內容的上限。圖片直接上傳到 S3，不經過 API，所以 1 MB 很足夠。
 const maxBodyBytes = 1 << 20
 
+// publicKey 記在 gin.Context：這個 API 不用登入，也不用門市裝置。
+const publicKey = "public"
+
 // validateRequest 依 openapi.yaml 檢查每個請求：欄位格式是否正確、是否需要登入。
 // 規則只寫在契約裡，handler 收到的一定是格式正確的資料。
 func validateRequest(verifier *auth.Verifier, logger *slog.Logger) (gin.HandlerFunc, error) {
@@ -44,6 +47,7 @@ func validateRequest(verifier *auth.Verifier, logger *slog.Logger) (gin.HandlerF
 			return
 		}
 
+		c.Set(publicKey, route.Operation.Security == nil || len(*route.Operation.Security) == 0)
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
 
 		ctx := c.Request.Context()

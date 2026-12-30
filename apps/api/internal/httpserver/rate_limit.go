@@ -24,6 +24,30 @@ const (
 	guestBookingWindow = time.Hour
 )
 
+// 不用登入的 API 任何人都能呼叫，所以限制每個 IP 的次數，一個人才不能占滿主機。
+// 整間店的客人可能共用一個 Wi-Fi 的 IP：60 桌、每桌兩支手機、每 15 秒查詢一次，是每分鐘 480 次。
+const (
+	publicLimit  = 600
+	publicWindow = time.Minute
+)
+
+// limitPublic 擋下同一個 IP 太頻繁的公開請求。哪些是公開的由契約決定（validate.go）。
+func limitPublic(logger *slog.Logger) gin.HandlerFunc {
+	limiter := newRateLimiter(publicLimit, publicWindow)
+	return func(c *gin.Context) {
+		// 從外面來的請求都經過 Caddy，一定有這個標頭。沒有的是 Next.js 自己讀取共用的資料，
+		// 例如公開菜單的快取；算在一起的話，所有顧客會共用同一個額度。
+		if !c.GetBool(publicKey) || c.GetHeader(clientIPHeader) == "" {
+			return
+		}
+		if !limiter.allow(ipKey(c.ClientIP()), time.Now()) {
+			apierr.Write(c, logger, &apierr.Error{
+				Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "too many requests from this address",
+			})
+		}
+	}
+}
+
 // limitGuestBookings 擋下同一個 IP 太頻繁的線上訂位。
 func limitGuestBookings(logger *slog.Logger) gin.HandlerFunc {
 	limiter := newRateLimiter(guestBookingLimit, guestBookingWindow)

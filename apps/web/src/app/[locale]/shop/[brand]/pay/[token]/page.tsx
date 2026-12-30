@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { Link } from "@/components/link";
 import { RefreshEvery } from "@/components/refresh-every";
 import { buttonVariants } from "@/components/ui/button";
-import { api } from "@/lib/api/client";
+import { guestApi } from "@/lib/api/guest";
 import { load } from "@/lib/api/load";
 import { VISIT_COOKIE } from "@/lib/auth/cookies";
 import { twd } from "@/lib/money";
@@ -18,6 +18,7 @@ export const generateMetadata = titled("Checkout.linePay", { robots: { index: fa
 
 // 顧客在 LINE Pay 授權或取消之後回到這裡。
 export default async function PaymentPage({ params, searchParams }: PageProps<"/[locale]/shop/[brand]/pay/[token]">) {
+  const api = await guestApi();
   const [{ token }, { cancelled }] = await Promise.all([params, searchParams]);
   const [payment, t, format] = await Promise.all([
     load(api.POST("/payments/lookup", { body: { token } })),

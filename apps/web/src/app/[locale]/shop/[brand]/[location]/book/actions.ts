@@ -4,8 +4,7 @@ import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
 import { attempt, refreshPages, text } from "@/lib/api/attempt";
-import { api } from "@/lib/api/client";
-import { clientIp } from "@/lib/api/client-ip";
+import { guestApi } from "@/lib/api/guest";
 import { unwrap } from "@/lib/api/result";
 import type { components } from "@/lib/api/schema";
 
@@ -24,9 +23,8 @@ export async function book(
 ): Promise<ActionState> {
   const result = await attempt(async () => {
     const { token } = unwrap(
-      await api.POST("/shops/{brand}/locations/{location}/reservations", {
+      await (await guestApi()).POST("/shops/{brand}/locations/{location}/reservations", {
         params: { path: { brand, location } },
-        headers: await clientIp(),
         body: {
           requestId: text(form, "requestId"),
           startsAt: text(form, "startsAt"),

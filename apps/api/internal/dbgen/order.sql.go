@@ -31,6 +31,23 @@ func (q *Queries) CancelItem(ctx context.Context, arg CancelItemParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const countGuestOrdersSince = `-- name: CountGuestOrdersSince :one
+SELECT count(*) FROM orders WHERE visit_id = $1::uuid AND placed_by IS NULL AND created_at > $2
+`
+
+type CountGuestOrdersSinceParams struct {
+	VisitID uuid.UUID
+	Since   time.Time
+}
+
+// 顧客自己送的，不含店員代點。
+func (q *Queries) CountGuestOrdersSince(ctx context.Context, arg CountGuestOrdersSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countGuestOrdersSince, arg.VisitID, arg.Since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createOrder = `-- name: CreateOrder :one
 INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout)
 VALUES ($1, $2, $3, $4, $5::text, $6, $7,

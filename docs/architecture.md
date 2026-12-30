@@ -401,7 +401,9 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 
 這個介面由契約產生。`openapi.yaml` 新增一支 API 但沒有實作時，程式編譯不過。唯一不在契約裡的是 `/webhooks/stripe`，它的格式由 Stripe 決定。
 
-**限制次數**只用在線上訂位：不用登入、會佔桌位、還會寄信，所以同一個 IP 每小時最多 10 次（[`rate_limit.go`](../apps/api/internal/httpserver/rate_limit.go)），同一個 email 還沒到的訂位也有上限。IP 由 Caddy 填進 `X-Real-IP`，使用者自己送的值會被蓋掉。
+**不用登入的 API 都限制次數**：同一個 IP 每分鐘最多 600 次，哪些是公開的由 `openapi.yaml` 的 `security` 決定，新增時會自動套用。上限比一般網站高，因為整間店的客人可能共用一個 Wi-Fi 的 IP。它擋的是單一來源，擋不住從大量 IP 來的攻擊，那需要 AWS WAF（另外收費，目前沒有用）。
+
+**線上訂位另外限制得更嚴**：不用登入、會佔桌位、還會寄信，所以同一個 IP 每小時最多 10 次（[`rate_limit.go`](../apps/api/internal/httpserver/rate_limit.go)），同一個 email 還沒到的訂位也有上限。IP 由 Caddy 填進 `X-Real-IP`，使用者自己送的值會被蓋掉。
 
 **錯誤**統一用 `apierr`：`apierr.Conflict("already_paid", ...)` 會變成 409 與 `{"code": "already_paid"}`。前端用 `code` 找對應語系的訊息，`message` 只給開發者看。其他沒預期的錯誤一律回 500，詳細內容只進 log。
 

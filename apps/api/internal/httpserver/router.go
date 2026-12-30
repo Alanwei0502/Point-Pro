@@ -111,7 +111,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		return c.FullPath() != "/healthz" && c.FullPath() != "/readyz" && !strings.HasSuffix(c.FullPath(), "/events")
 	})))
 	// 限流放在檢查格式之後，填錯欄位不算次數。
-	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate, limitGuestBookings(deps.Logger))
+	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate, limitPublic(deps.Logger), limitGuestBookings(deps.Logger))
 
 	h := handlers{
 		healthHandler:       health.NewHandler(deps.Version, deps.DB),

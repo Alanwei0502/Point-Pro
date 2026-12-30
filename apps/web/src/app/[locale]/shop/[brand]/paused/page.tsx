@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { api } from "@/lib/api/client";
+import { guestApi } from "@/lib/api/guest";
 import { titled } from "@/lib/page-title";
 
 export const generateMetadata = titled("Shop.pausedTitle", { robots: { index: false } });
@@ -9,6 +9,7 @@ export const generateMetadata = titled("Shop.pausedTitle", { robots: { index: fa
 // 品牌停用時，顧客的所有頁面都會轉到這裡（見 lib/api/load.ts）。
 export default async function PausedPage({ params }: PageProps<"/[locale]/shop/[brand]/paused">) {
   const { brand } = await params;
+  const api = await guestApi();
   const [{ error }, t] = await Promise.all([
     api.GET("/shops/{brand}", { params: { path: { brand } } }),
     getTranslations("Shop"),

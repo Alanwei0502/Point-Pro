@@ -73,7 +73,10 @@ export async function seatAtA1(page: Page) {
   await expect(page.getByRole("checkbox", { name: /A1/ })).toBeChecked();
   await page.getByRole("button", { name: "入座" }).click();
   await expect(page.getByRole("heading", { name: "A1" })).toBeVisible();
-  await page.getByRole("button", { name: "點餐 QR code" }).click();
+  // 入座後有時是整頁載入，React 還沒接手就按的話，視窗不會打開。
+  const qr = page.getByRole("button", { name: "點餐 QR code" });
+  await hydrated(qr);
+  await qr.click();
   const url = await page.getByRole("link", { name: "在這台裝置打開" }).getAttribute("href");
   await page.keyboard.press("Escape");
   return url!;
