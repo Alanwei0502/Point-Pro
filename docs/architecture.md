@@ -490,7 +490,13 @@ sequenceDiagram
 
 所有品牌共用一個連線池，所以每條連線都有等待上限（[`database/pool.go`](../apps/api/internal/platform/database/pool.go)）：等鎖最多 3 秒，超過就回「忙碌中」並歸還連線，一家門市卡住才不會拖垮其他品牌。
 
-本機執行 `make observe`，到 `http://localhost:16686`（Jaeger）看 trace，`http://localhost:9091`（Prometheus）看指標。正式環境用 CloudWatch。
+本機執行 `make observe`：
+
+- `http://localhost:3001`（Grafana）：「系統健康」儀表板，看錯誤率、回應時間、卡住的 LINE Pay 付款，以及最慢與出錯最多的 API。只給維運的人看；餐廳的營業數字在後台的總覽。
+- `http://localhost:16686`（Jaeger）：看單一請求的 trace。
+- `http://localhost:9091`（Prometheus）：自己查指標，看告警的狀態。
+
+正式環境用 CloudWatch。
 
 ### 4.8 背景工作
 
