@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { ButtonLink } from "@/components/button-link";
 import { DateNav } from "@/components/date-nav";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Link } from "@/components/link";
@@ -40,7 +41,12 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("Bills.title")}</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight">{t("Bills.title")}</h1>
+        <ButtonLink href="/pos/cash" variant="outline">
+          {t("Cash.title")}
+        </ButtonLink>
+      </div>
       <DateNav href="/pos/bills" date={day.date} />
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-semibold">{format.dateTime(calendarDate(day.date), dayFormat)}</h2>

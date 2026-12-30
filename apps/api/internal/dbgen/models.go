@@ -352,6 +352,21 @@ type Brand struct {
 	SuspendedAt *time.Time
 }
 
+type CashCount struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Since      time.Time
+	Opening    int32
+	Received   int32
+	Counted    int32
+	Closing    int32
+	Note       string
+	CountedBy  string
+	CountedAt  time.Time
+	ReplacedAt *time.Time
+}
+
 type Device struct {
 	ID                uuid.UUID
 	BrandID           uuid.UUID
@@ -463,6 +478,7 @@ type Location struct {
 	FloorColumns         int32
 	FloorRows            int32
 	ServiceChargePercent int32
+	CashFloat            int32
 }
 
 type LocationMenuItem struct {

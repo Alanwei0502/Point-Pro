@@ -1638,6 +1638,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/cash-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 最近的現金清點 */
+        get: operations["listCashCounts"];
+        put?: never;
+        /**
+         * 清點錢櫃的現金
+         * @description 應有的金額在送出之後才會回傳，避免照著數字填。
+         *     `previousId` 不是最近一次清點時回 409 `count_outdated`：別人剛清點過，或同一次清點送了兩次。
+         */
+        post: operations["createCashCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/cash-counts/{count}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                count: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 替清點寫備註 */
+        put: operations["setCashCountNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/cash-float": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 設定清點後留在錢櫃的零用金 */
+        put: operations["setCashFloat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/service-charge": {
         parameters: {
             query?: never;
@@ -2661,6 +2733,53 @@ export interface components {
             serviceChargePercent: number;
             serviceCharge: number;
             total: number;
+        };
+        CashFloat: {
+            amount: number;
+        };
+        CashCountInput: {
+            /** @description 錢櫃裡全部的現金。 */
+            counted: number;
+            /**
+             * Format: uuid
+             * @description 畫面上最近一次的清點，還沒清點過就不填。
+             */
+            previousId?: string;
+            /** @description 上一次數錯了，用這次取代。 */
+            replace?: boolean;
+        };
+        CashCountNote: {
+            note: string;
+        };
+        /** @description 應有的金額 = opening + received；差額 = counted − 應有的金額。 */
+        CashCount: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            since: string;
+            /** Format: date-time */
+            countedAt: string;
+            countedBy: string;
+            /** @description 上次清點後留在錢櫃的錢。 */
+            opening: number;
+            /** @description 這段時間收的現金，扣掉作廢退還的，可能是負數。 */
+            received: number;
+            expected: number;
+            counted: number;
+            /** @description 負數是短少。 */
+            difference: number;
+            /** @description 清點後留在錢櫃的錢，其餘取出。 */
+            closing: number;
+            note: string;
+            /** @description 數錯了，已經由下一次清點取代。 */
+            replaced: boolean;
+        };
+        CashCounts: {
+            timeZone: string;
+            /** @description 門市設定的零用金。 */
+            float: number;
+            /** @description 最近 30 次，新的在前面。 */
+            counts: components["schemas"]["CashCount"][];
         };
         ServiceCharge: {
             /** @description 0 代表不收。 */
@@ -5100,6 +5219,119 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DiscountChoice"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCashCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashCounts"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createCashCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashCountInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setCashCountNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                count: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashCountNote"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setCashFloat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashFloat"];
             };
         };
         responses: {

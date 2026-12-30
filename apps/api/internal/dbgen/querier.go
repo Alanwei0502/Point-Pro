@@ -38,8 +38,10 @@ type Querier interface {
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	// 重新結帳時，金額算在第一次結帳的那一天。
+	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
+	CreateCashCount(ctx context.Context, arg CreateCashCountParams) (uuid.UUID, error)
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error
 	CreateDiscount(ctx context.Context, arg CreateDiscountParams) (uuid.UUID, error)
 	CreateFloorFixture(ctx context.Context, arg CreateFloorFixtureParams) error
@@ -80,6 +82,7 @@ type Querier interface {
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
 	GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDiscountRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)
+	GetLastCashCount(ctx context.Context, locationID uuid.UUID) (CashCount, error)
 	// 門市目前使用的商家帳戶。
 	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
 	GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaymentRow, error)
@@ -108,6 +111,7 @@ type Querier interface {
 	// 恢復供應時資料還在，只是改成 available，所以要排除。
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
+	ListCashCounts(ctx context.Context, locationID uuid.UUID) ([]CashCount, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
 	ListDiscounts(ctx context.Context, locationID uuid.UUID) ([]ListDiscountsRow, error)
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
@@ -184,6 +188,7 @@ type Querier interface {
 	RemoveLinePayAccount(ctx context.Context, locationID uuid.UUID) (int64, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
+	ReplaceCashCount(ctx context.Context, id uuid.UUID) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	// 要在沒有設定品牌的情況下執行，見 migration 的說明。
@@ -191,6 +196,8 @@ type Querier interface {
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)
+	SetCashCountNote(ctx context.Context, arg SetCashCountNoteParams) (int64, error)
+	SetCashFloat(ctx context.Context, arg SetCashFloatParams) error
 	SetFloorSize(ctx context.Context, arg SetFloorSizeParams) error
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
@@ -202,6 +209,8 @@ type Querier interface {
 	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
+	// 真正收到與退還的現金，用收款與作廢的時間，不是帳單算在哪一天。
+	SumCashSince(ctx context.Context, arg SumCashSinceParams) (int64, error)
 	SumSales(ctx context.Context, arg SumSalesParams) (int64, error)
 	// 每一天、每種付款方式的實收。日期用門市當地的。
 	SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([]SumSalesByDayRow, error)
@@ -216,6 +225,7 @@ type Querier interface {
 	UpdateReservation(ctx context.Context, arg UpdateReservationParams) error
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
+	// 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
 	VoidBill(ctx context.Context, arg VoidBillParams) (int32, error)
 }
 

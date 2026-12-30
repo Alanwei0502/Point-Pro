@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { ButtonLink } from "@/components/button-link";
 import { Sales } from "@/features/sales/sales";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
@@ -27,6 +28,9 @@ export default async function LocationPage({ params, searchParams }: PageProps<"
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       <Sales sales={sales} period={period} href={`/${brand}/${location}`} />
+      <ButtonLink href={`/${brand}/${location}/cash`} variant="outline" className="self-start">
+        {t("cash")}
+      </ButtonLink>
       <div className="flex flex-col gap-2 border-t pt-6">
         {links.map(({ label, url }) => (
           <p key={url} className="text-muted-foreground">

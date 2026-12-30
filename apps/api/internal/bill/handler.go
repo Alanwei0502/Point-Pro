@@ -174,6 +174,10 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 			return err
 		}
 		q := dbgen.New(tx)
+		// 和清點現金用同一個鎖，退還的錢才分得出算在哪一次清點。
+		if err := q.LockLocation(ctx, l.ID); err != nil {
+			return fmt.Errorf("鎖定門市失敗：%w", err)
+		}
 		total, err := q.VoidBill(ctx, dbgen.VoidBillParams{ID: req.Bill, LocationID: l.ID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apierr.NotFound("bill not found or already voided")

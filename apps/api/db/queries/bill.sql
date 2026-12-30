@@ -10,11 +10,12 @@ SELECT EXISTS (
 
 -- name: CreateBill :one
 -- 重新結帳時，金額算在第一次結帳的那一天。
+-- paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = @order_id
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, sold_at)
-VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @discount_name, @discount, @service_charge, @method, @cashier, COALESCE((
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, paid_at, sold_at)
+VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @discount_name, @discount, @service_charge, @method, @cashier, clock_timestamp(), COALESCE((
     SELECT min(b.sold_at) FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = @visit_id OR b.order_id = @order_id)
 ), now()))
@@ -36,8 +37,9 @@ WHERE b.location_id = @location_id AND b.sold_at >= @from_time AND b.sold_at < @
 ORDER BY b.sold_at DESC, b.id DESC;
 
 -- name: VoidBill :one
+-- 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
 WITH voided AS (
-    UPDATE bills SET voided_at = now()
+    UPDATE bills SET voided_at = clock_timestamp()
     WHERE bills.id = @id AND bills.location_id = @location_id AND voided_at IS NULL
     RETURNING total, order_id
 ), unpaid_takeout AS (
@@ -93,3 +95,31 @@ UPDATE visits SET discount_name = @name, discount_percent = @percent, discount_a
 
 -- name: SetOrderDiscount :exec
 UPDATE orders SET discount_name = @name, discount_percent = @percent, discount_amount = @amount WHERE id = @id;
+
+-- name: SetCashFloat :exec
+UPDATE locations SET cash_float = @amount, updated_at = now() WHERE id = @id;
+
+-- name: ListCashCounts :many
+SELECT * FROM cash_counts WHERE location_id = @location_id ORDER BY counted_at DESC LIMIT 30;
+
+-- name: GetLastCashCount :one
+SELECT * FROM cash_counts WHERE location_id = @location_id AND replaced_at IS NULL ORDER BY counted_at DESC LIMIT 1;
+
+-- name: SumCashSince :one
+-- 真正收到與退還的現金，用收款與作廢的時間，不是帳單算在哪一天。
+SELECT (COALESCE((
+    SELECT sum(b.total) FROM bills b WHERE b.location_id = @location_id AND b.method = 'cash' AND b.paid_at >= @since
+), 0) - COALESCE((
+    SELECT sum(b.total) FROM bills b WHERE b.location_id = @location_id AND b.method = 'cash' AND b.voided_at >= @since
+), 0))::bigint;
+
+-- name: CreateCashCount :one
+INSERT INTO cash_counts (brand_id, location_id, since, opening, received, counted, closing, counted_by)
+VALUES (@brand_id, @location_id, @since, @opening, @received, @counted, @closing, @counted_by)
+RETURNING id;
+
+-- name: ReplaceCashCount :exec
+UPDATE cash_counts SET replaced_at = now() WHERE id = @id;
+
+-- name: SetCashCountNote :execrows
+UPDATE cash_counts SET note = @note WHERE id = @id AND location_id = @location_id;
