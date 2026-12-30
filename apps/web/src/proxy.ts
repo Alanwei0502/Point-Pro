@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { LOCALE_MAX_AGE, routing } from "./i18n/routing";
 import { ACCESS_COOKIE, clearTokens, REFRESH_COOKIE, saveTokens } from "./lib/auth/cookies";
 import { refreshTokens, type Tokens } from "./lib/auth/oidc";
+import { contentSecurityPolicy } from "./lib/content-security";
 import { env } from "./lib/env";
 import { internalPath, siteOf } from "./lib/hosts";
 import { marketingPath } from "./lib/marketing";
@@ -15,7 +16,14 @@ const localize = createMiddleware(routing);
 //   1. 依網域決定是產品首頁、後台還是某個品牌的顧客頁面
 //   2. 後台：沒有登入就跳到登入頁；access token 過期就用 refresh token 換新的
 //   3. 決定語系，內部改寫到 /[locale]/...（產品首頁依網址，其他依 cookie）
+//   4. 加上 Content-Security-Policy。圖片的網域每個環境不同，所以不能在建置時寫進 next.config.ts
 export default async function proxy(request: NextRequest) {
+  const response = await route(request);
+  response.headers.set("Content-Security-Policy", contentSecurityPolicy());
+  return response;
+}
+
+async function route(request: NextRequest) {
   const site = siteOf(request.headers.get("host") ?? "", env.rootDomain);
   const { pathname, search } = request.nextUrl;
 
