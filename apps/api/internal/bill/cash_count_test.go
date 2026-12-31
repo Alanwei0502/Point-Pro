@@ -11,7 +11,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 打烊時清點錢櫃的現金。情境見 https://github.com/Alanwei0502/Point-Pro/issues/142。
+// 打烊時清點錢櫃的現金。情境見 https://github.com/Alanwei0502/takotable/issues/142。
 
 const cashCounts = main + "/cash-counts"
 

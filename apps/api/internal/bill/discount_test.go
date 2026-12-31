@@ -11,7 +11,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 結帳套用折扣。情境見 https://github.com/Alanwei0502/Point-Pro/issues/140。
+// 結帳套用折扣。情境見 https://github.com/Alanwei0502/takotable/issues/140。
 
 func newDiscount(in apigen.DiscountInput) apitest.Request {
 	return apitest.Request{Method: "POST", Path: main + "/discounts", As: amy, Body: in}

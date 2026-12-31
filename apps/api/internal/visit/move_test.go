@@ -13,7 +13,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 用餐中換桌，情境見 https://github.com/Alanwei0502/Point-Pro/issues/96。
+// 用餐中換桌，情境見 https://github.com/Alanwei0502/takotable/issues/96。
 
 func move(visit string, tables ...uuid.UUID) apitest.Request {
 	return apitest.Request{Method: "PUT", Path: visit + "/tables", As: amy, Body: apigen.VisitTablesInput{TableIds: tables}}

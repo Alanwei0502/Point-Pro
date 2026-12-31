@@ -11,7 +11,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 送出後沒有收到回應，再送一次。情境見 https://github.com/Alanwei0502/Point-Pro/issues/98。
+// 送出後沒有收到回應，再送一次。情境見 https://github.com/Alanwei0502/takotable/issues/98。
 
 // changed 是同一次送出，但改了內容。用另一個 IP，才不會碰到每個 IP 的次數限制。
 func changed(r apitest.Request, change func(*apigen.GuestReservationInput)) apitest.Request {

@@ -9,7 +9,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 內用的服務費。情境見 https://github.com/Alanwei0502/Point-Pro/issues/138。
+// 內用的服務費。情境見 https://github.com/Alanwei0502/takotable/issues/138。
 
 func setServiceCharge(percent int) apitest.Request {
 	return apitest.Request{Method: "PUT", Path: main + "/service-charge", As: amy, Body: apigen.ServiceCharge{Percent: percent}}

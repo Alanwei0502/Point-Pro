@@ -10,7 +10,7 @@ describe("首頁的連結", () => {
   });
 
   it("放在子路徑時，切換語系不會離開那個路徑", () => {
-    expect(marketingHref("zh-TW", "/Point-Pro")).toBe("/Point-Pro/");
-    expect(marketingHref("en", "/Point-Pro")).toBe("/Point-Pro/en");
+    expect(marketingHref("zh-TW", "/takotable")).toBe("/takotable/");
+    expect(marketingHref("en", "/takotable")).toBe("/takotable/en");
   });
 });
