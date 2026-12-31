@@ -16,4 +16,10 @@ describe("訊息檔", () => {
   it("en 與 zh-TW 的 key 完全一致，不會有漏翻的文字", () => {
     expect(keysOf(en).sort()).toEqual(keysOf(zhTW).sort());
   });
+
+  it("產品名稱中文是章魚小二、英文是 Takotable，沒有留下舊名稱", () => {
+    expect(zhTW.Metadata.title).toBe("章魚小二");
+    expect(en.Metadata.title).toBe("Takotable");
+    expect(JSON.stringify([zhTW, en])).not.toMatch(/point ?pro/i);
+  });
 });

@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Point Pro",
+    "title": "章魚小二",
     "description": "給餐飲品牌的訂位與點餐系統"
   },
   "LocaleSwitcher": {
@@ -27,7 +27,7 @@
     "save": "儲存",
     "delete": "刪除",
     "deleteConfirm": "確定要刪除「{name}」嗎？這個動作無法復原。",
-    "suspended": "這個品牌已被停用，目前只能查看，不能修改。請聯絡 Point Pro。",
+    "suspended": "這個品牌已被停用，目前只能查看，不能修改。請聯絡章魚小二。",
     "openLink": "在這台裝置打開",
     "close": "關閉",
     "saved": "已儲存。",
@@ -706,7 +706,7 @@
     "confirming": "正在確認付款，請稍候。"
   },
   "Site": {
-    "metaTitle": "Point Pro：餐飲品牌的訂位與點餐系統",
+    "metaTitle": "章魚小二：餐飲品牌的訂位與點餐系統",
     "navLabel": "網站導覽",
     "logIn": "登入",
     "start": "免費開店",
@@ -787,7 +787,7 @@
         "done": "#{number} 全部上完"
       }
     },
-    "footer": "Point Pro 是作品集專案，原始碼公開在"
+    "footer": "章魚小二是作品集專案，原始碼公開在"
   },
   "FloorPlan": {
     "title": "座位圖",

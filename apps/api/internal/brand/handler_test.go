@@ -50,6 +50,7 @@ func TestBrands(t *testing.T) {
 	t.Run("代稱重複或是保留字", func(t *testing.T) {
 		apitest.WantError(t, api, http.StatusConflict, "slug_taken", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("sushi-go", "main")})
 		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("onboarding", "main")})
+		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("takotable", "main")})
 		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("ben-two", "members")})
 	})
 

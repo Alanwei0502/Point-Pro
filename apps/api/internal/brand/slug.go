@@ -12,7 +12,7 @@ import (
 // （app.pointpro.xxx/{brand} 會和 app.pointpro.xxx/onboarding 撞在一起）。
 var reservedBrandSlugs = []string{
 	"admin", "api", "app", "assets", "auth", "blog", "cdn", "docs", "help", "invite", "mail",
-	"onboarding", "platform", "pointpro", "pos", "static", "status", "support", "www",
+	"onboarding", "platform", "pointpro", "pos", "static", "status", "support", "takotable", "www",
 }
 
 // reservedLocationSlugs 是後台網址第二段已經有意義的字：/{brand}/members 是成員頁，不是門市。

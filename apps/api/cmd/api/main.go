@@ -1,4 +1,4 @@
-// Command api 啟動 Point Pro 的 HTTP API。
+// Command api 啟動章魚小二的 HTTP API。
 package main
 
 import (

@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Point Pro",
+    "title": "Takotable",
     "description": "Reservations and ordering for restaurant brands"
   },
   "LocaleSwitcher": {
@@ -27,7 +27,7 @@
     "save": "Save",
     "delete": "Delete",
     "deleteConfirm": "Delete “{name}”? This cannot be undone.",
-    "suspended": "This brand is suspended. You can view data but not change it. Please contact Point Pro.",
+    "suspended": "This brand is suspended. You can view data but not change it. Please contact Takotable.",
     "openLink": "Open on this device",
     "close": "Close",
     "saved": "Saved.",
@@ -706,7 +706,7 @@
     "confirming": "Confirming your payment. Please wait."
   },
   "Site": {
-    "metaTitle": "Point Pro: reservations and ordering for restaurants",
+    "metaTitle": "Takotable: reservations and ordering for restaurants",
     "navLabel": "Site",
     "logIn": "Log in",
     "start": "Start for free",
@@ -787,7 +787,7 @@
         "done": "#{number} all served"
       }
     },
-    "footer": "Point Pro is a portfolio project. The source code is on"
+    "footer": "Takotable is a portfolio project. The source code is on"
   },
   "FloorPlan": {
     "title": "Floor plan",
