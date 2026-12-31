@@ -13,7 +13,16 @@ variable "region" {
 variable "github_repository" {
   description = "可以透過 OIDC 取得 AWS 憑證的 GitHub repo（owner/name）。"
   type        = string
-  default     = "Alanwei0502/Point-Pro"
+  default     = "Alanwei0502/takotable"
+}
+
+# 2026-07-15 之後改名的 repo，GitHub 會在 sub 裡加上擁有者與 repo 的 ID，
+# 這樣別人就算之後拿到同樣的名稱，也不能冒用。查詢目前的格式：
+#   gh api repos/Alanwei0502/takotable/actions/oidc/customization/sub
+variable "github_oidc_repository" {
+  description = "同一個 repo 在 OIDC 的 sub 裡的寫法（owner@owner_id/name@repo_id）。repo 改名時要和 github_repository 一起改。"
+  type        = string
+  default     = "Alanwei0502@63702945/takotable@801666162"
 }
 
 variable "budget_alert_email" {

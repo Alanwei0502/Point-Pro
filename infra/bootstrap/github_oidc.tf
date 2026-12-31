@@ -46,7 +46,7 @@ data "aws_iam_policy_document" "github_actions_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:${each.value}"]
+      values   = ["repo:${var.github_oidc_repository}:${each.value}"]
     }
 
     # 使用 Environment 時 sub 不含分支，要另外檢查，否則任何分支都能部署。
