@@ -28,7 +28,7 @@ function Reservations() {
 }
 
 function Ordering() {
-  const { data, size } = encode("Point Pro", { border: 0 });
+  const { data, size } = encode("Takotable", { border: 0 });
   const path = data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x} ${y}h1v1h-1z`] : []))).join("");
   return (
     <div className="relative p-3">

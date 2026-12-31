@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: Point Pro API
+  title: 章魚小二 API
   version: 0.1.0
   description: |
-    Point Pro 後端 API 的契約。這份檔案是唯一的真實來源（ADR-0003）：
+    章魚小二後端 API 的契約。這份檔案是唯一的真實來源（ADR-0003）：
     改 API 時先改這裡，再執行 `make gen` 重新產生 Go 介面與前端型別。
 servers:
   - url: http://localhost:8080

@@ -1,6 +1,6 @@
 # apps/api
 
-Point Pro 的後端 API：Go + [Gin](https://gin-gonic.com/)，API 契約以 [`openapi.yaml`](./openapi.yaml) 為準（spec-first，見 [ADR-0003](../../docs/adr/0003-spec-first-openapi.md)）。
+章魚小二的後端 API：Go + [Gin](https://gin-gonic.com/)，API 契約以 [`openapi.yaml`](./openapi.yaml) 為準（spec-first，見 [ADR-0003](../../docs/adr/0003-spec-first-openapi.md)）。
 
 ## 常用指令（在 repo 根目錄執行）
 

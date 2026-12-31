@@ -27,10 +27,10 @@ const plans = [
 ] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
+  const [t, product, locale] = await Promise.all([getTranslations("Site"), getTranslations("Metadata"), getLocale()]);
   const title = t("metaTitle");
   const description = t("lead");
-  return { title, description, openGraph: { type: "website", siteName: "Point Pro", title, description, locale: locale.replace("-", "_") } };
+  return { title, description, openGraph: { type: "website", siteName: product("title"), title, description, locale: locale.replace("-", "_") } };
 }
 
 // 產品首頁：完全靜態，建置時就產生中英文兩份。
@@ -38,14 +38,14 @@ export async function generateMetadata(): Promise<Metadata> {
 // 不能讀取執行期的設定（例如網域），所以後台的連結是 /start，由 proxy.ts 轉到正確的網址。
 // 這裡的連結都用 <a>：/start 會離開這個網域，切換語系則是另一份靜態頁面。
 export default async function HomePage() {
-  const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
+  const [t, product, locale] = await Promise.all([getTranslations("Site"), getTranslations("Metadata"), getLocale()]);
   const other = locale === "en" ? { lang: "zh-TW", label: "繁體中文" } as const : { lang: "en", label: "English" } as const;
 
   return (
     <div className="site flex flex-1 flex-col overflow-x-clip">
       <header className="border-b">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
-          <span className="text-lg font-semibold tracking-tight">Point Pro</span>
+          <span className="text-lg font-semibold tracking-tight">{product("title")}</span>
           <nav aria-label={t("navLabel")} className="flex items-center gap-1">
             <a href={marketingHref(other.lang, showcase)} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
               {other.label}

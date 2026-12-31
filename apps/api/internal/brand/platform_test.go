@@ -84,7 +84,7 @@ func TestSuspendBrand(t *testing.T) {
 	apitest.Want[any](t, api, http.StatusOK, apitest.Request{Method: "GET", Path: "/shops/sushi-go"})
 	var actions []string
 	for _, l := range apitest.Want[[]apigen.AuditLog](t, api, http.StatusOK, as(owner, "GET", "/brands/sushi-go/audit-logs", nil)) {
-		if l.Actor == "Point Pro" {
+		if l.Actor == "章魚小二" {
 			actions = append(actions, l.Action)
 		}
 	}

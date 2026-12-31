@@ -1,4 +1,4 @@
-# Point Pro 的統一指令入口。
+# 章魚小二的統一指令入口。
 # 每個 target 後面的「## 說明」會被 `make help` 讀出來，新增 target 時記得補上。
 
 .DEFAULT_GOAL := help

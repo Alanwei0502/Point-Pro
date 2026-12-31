@@ -1,6 +1,6 @@
 # apps/web
 
-Point Pro 的前端：Next.js 16（App Router）+ TypeScript，UI 用 Tailwind CSS + shadcn/ui，語系有繁體中文與英文。
+章魚小二的前端：Next.js 16（App Router）+ TypeScript，UI 用 Tailwind CSS + shadcn/ui，語系有繁體中文與英文。
 
 ## 會服務的網址
 
