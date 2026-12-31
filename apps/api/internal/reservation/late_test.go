@@ -12,7 +12,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 遲到的客人換到剛空出來的桌子。情境見 https://github.com/Alanwei0502/Point-Pro/issues/106。
+// 遲到的客人換到剛空出來的桌子。情境見 https://github.com/Alanwei0502/takotable/issues/106。
 
 // late 建立一筆 20 分鐘前開始的訂位，保留 A1；A2 的上一組客人在訂位開始之後、10 分鐘前離席。
 func late(t *testing.T, f fixture) (id uuid.UUID, starts time.Time) {

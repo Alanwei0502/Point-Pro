@@ -164,7 +164,7 @@ func TestDailyBills(t *testing.T) {
 	})
 }
 
-// 作廢後改天才重新結帳。情境見 https://github.com/Alanwei0502/Point-Pro/issues/110。
+// 作廢後改天才重新結帳。情境見 https://github.com/Alanwei0502/takotable/issues/110。
 func TestCheckoutAgainOnAnotherDay(t *testing.T) {
 	t.Parallel()
 	f := setup(t)

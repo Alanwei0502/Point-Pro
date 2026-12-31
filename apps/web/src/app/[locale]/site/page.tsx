@@ -14,7 +14,7 @@ import { marketingHref } from "@/lib/marketing";
 
 import "@/features/site/site.css";
 
-const repository = "https://github.com/Alanwei0502/Point-Pro";
+const repository = "https://github.com/Alanwei0502/takotable";
 
 // 發布到 GitHub Pages 的作品展示頁（make showcase）。那裡只有這一頁，沒有後台可以登入。
 const showcase = process.env.SHOWCASE_BASE_PATH;

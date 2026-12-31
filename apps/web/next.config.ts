@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // 不用告訴別人網站用什麼做的。
   poweredByHeader: false,
-  // 只有發布到 GitHub Pages 的作品展示頁會設定：網址是 /Point-Pro，不是網域的根目錄（見 make showcase）。
+  // 只有發布到 GitHub Pages 的作品展示頁會設定：網址是 /takotable，不是網域的根目錄（見 make showcase）。
   basePath: process.env.SHOWCASE_BASE_PATH,
   cacheComponents: true,
   partialPrefetching: true,

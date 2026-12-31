@@ -39,7 +39,7 @@ Terraform 在 AWS CloudShell 執行（瀏覽器裡的 Linux 終端機）。它�
 3. 第一次使用時下載程式碼（之後改用 `git pull`）：
 
    ```bash
-   git clone https://github.com/Alanwei0502/Point-Pro.git ~/point-pro
+   git clone https://github.com/Alanwei0502/takotable.git ~/point-pro
    ```
 
 4. 每次開新的工作階段都要下載 Terraform，並核對檢查碼（版本和 CI 一致）：

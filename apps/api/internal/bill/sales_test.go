@@ -13,7 +13,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
 
-// 店長在後台看營業額。情境見 https://github.com/Alanwei0502/Point-Pro/issues/136。
+// 店長在後台看營業額。情境見 https://github.com/Alanwei0502/takotable/issues/136。
 
 func salesPath(days int) string { return main + "/sales?days=" + strconv.Itoa(days) }
 
