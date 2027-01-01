@@ -61,6 +61,14 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		if err != nil {
 			return fmt.Errorf("查詢來客失敗：%w", err)
 		}
+		waiting, err := q.ListWaitingCalls(ctx, l.ID)
+		if err != nil {
+			return fmt.Errorf("查詢呼叫店員失敗：%w", err)
+		}
+		calls := map[uuid.UUID][]apigen.StaffCall{}
+		for _, c := range waiting {
+			calls[c.VisitID] = append(calls[c.VisitID], apigen.StaffCall{Kind: apigen.StaffCallKind(c.Kind), CalledAt: c.CalledAt})
+		}
 		plan, err := reservation.LoadFloorPlan(ctx, q, l)
 		if err != nil {
 			return err
@@ -81,7 +89,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		for _, v := range visits {
 			res.Visits = append(res.Visits, apigen.VisitSummary{
 				Id: v.ID, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, GuestName: v.GuestName,
-				PendingQuantity: int(v.Pending), Paid: v.Paid,
+				PendingQuantity: int(v.Pending), Paid: v.Paid, Calls: append([]apigen.StaffCall{}, calls[v.ID]...),
 				Total: order.Charge(int(v.Subtotal), order.Discount{Name: v.DiscountName, Percent: v.DiscountPercent, Amount: v.DiscountAmount}, int(v.ServiceChargePercent)).Total,
 			})
 		}
@@ -274,11 +282,16 @@ func (h *Handler) GetVisit(ctx context.Context, req apigen.GetVisitRequestObject
 		if err != nil {
 			return err
 		}
+		calls, err := callsOf(ctx, tx, v.ID)
+		if err != nil {
+			return err
+		}
 		c := order.Charge(order.Subtotal(orders), order.Discount{Name: v.DiscountName, Percent: v.DiscountPercent, Amount: v.DiscountAmount}, int(v.ServiceChargePercent))
 		res = apigen.GetVisit200JSONResponse{
 			Id: v.ID, TimeZone: l.Timezone, PartySize: int(v.PartySize), SeatedAt: v.SeatedAt, LeftAt: v.LeftAt, GuestName: v.GuestName,
 			Tables: v.TableNames, Orders: orders, Paid: v.Paid,
 			Charges:     c,
+			Calls:       calls,
 			CanCheckout: !v.Paid && c.Subtotal > 0 && (v.LeftAt == nil || v.Voided),
 		}
 		return nil
@@ -414,6 +427,9 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: now}); err != nil {
 		return unpaid, fmt.Errorf("離席失敗：%w", err)
 	}
+	if err := q.AnswerAllCalls(ctx, id); err != nil {
+		return unpaid, fmt.Errorf("結束呼叫店員失敗：%w", err)
+	}
 	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: now}); err != nil {
 		return unpaid, fmt.Errorf("釋出桌位失敗：%w", err)
 	}
@@ -427,7 +443,7 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 		res = apigen.LookupVisit200JSONResponse{
 			Brand:    apigen.Location{Slug: v.BrandSlug, Name: v.BrandName},
 			Location: apigen.Location{Slug: v.LocationSlug, Name: v.LocationName},
-			Ended:    v.LeftAt != nil, Tables: []string{}, Orders: []apigen.Order{},
+			Ended:    v.LeftAt != nil, Tables: []string{}, Orders: []apigen.Order{}, Calls: []apigen.StaffCallKind{},
 		}
 		if res.Ended {
 			res.Version, err = version(res)
@@ -437,7 +453,14 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 		if err != nil {
 			return err
 		}
-		res.Tables, res.Paid = detail.TableNames, detail.Paid
+		res.Tables, res.Paid, res.CallsEnabled = detail.TableNames, detail.Paid, v.StaffCallsEnabled
+		calls, err := callsOf(ctx, tx, v.ID)
+		if err != nil {
+			return err
+		}
+		for _, c := range calls {
+			res.Calls = append(res.Calls, c.Kind)
+		}
 		if res.Orders, err = order.OfVisit(ctx, tx, v.ID); err != nil {
 			return err
 		}

@@ -107,13 +107,8 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	}
 
 	if p.visitID != nil && p.placedBy == nil {
-		// 顧客用自己的行動網路，店裡斷網時仍然送得到這裡，但廚房看不到。
-		offline, err := q.IsLocationOffline(ctx, p.locationID)
-		if err != nil {
-			return uuid.Nil, fmt.Errorf("查詢門市是否離線失敗：%w", err)
-		}
-		if offline {
-			return uuid.Nil, apierr.Conflict("location_offline", "the location is offline and cannot receive orders")
+		if err := RequireOnline(ctx, q, p.locationID); err != nil {
+			return uuid.Nil, err
 		}
 		// 已經鎖住來客，同時送出的也會一張一張計算。
 		recent, err := q.CountGuestOrdersSince(ctx, dbgen.CountGuestOrdersSinceParams{VisitID: *p.visitID, Since: time.Now().Add(-guestOrderWindow)})
@@ -160,6 +155,19 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 		}
 	}
 	return id, live.Publish(ctx, q, p.locationID)
+}
+
+// RequireOnline 確認店裡看得到顧客送出的內容。
+// 顧客用自己的行動網路，店裡斷網時仍然送得到這裡，但廚房與櫃台看不到。
+func RequireOnline(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) error {
+	offline, err := q.IsLocationOffline(ctx, locationID)
+	if err != nil {
+		return fmt.Errorf("查詢門市是否離線失敗：%w", err)
+	}
+	if offline {
+		return apierr.Conflict("location_offline", "the location is offline")
+	}
+	return nil
 }
 
 // RequireUnpaid 確認還沒結帳。結帳之後金額就固定了，要改訂單得先作廢帳單。

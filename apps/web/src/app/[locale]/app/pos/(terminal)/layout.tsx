@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { LiveUpdates } from "@/components/live-updates";
@@ -10,6 +11,7 @@ import { ChangeNotice } from "@/features/checkout/change-notice";
 import { getTerminal } from "@/lib/pos";
 
 import { endOperator } from "../actions";
+import { CallCount } from "./call-count";
 import { IdleLock } from "./idle-lock";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
@@ -32,6 +34,9 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
           >
             <NavLink href="/pos/floor" segment="floor">
               {t("Pos.floor")}
+              <Suspense>
+                <CallCount />
+              </Suspense>
             </NavLink>
             <NavLink href="/pos/orders" segment="orders">
               {t("Pos.orders")}

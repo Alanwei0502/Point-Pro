@@ -125,6 +125,11 @@ func createBill(ctx context.Context, q *dbgen.Queries, p dbgen.CreateBillParams,
 	if err != nil {
 		return id, fmt.Errorf("建立帳單失敗：%w", err)
 	}
+	if p.VisitID != nil {
+		if err := q.AnswerAllCalls(ctx, *p.VisitID); err != nil {
+			return id, fmt.Errorf("結束呼叫店員失敗：%w", err)
+		}
+	}
 	return id, nil
 }
 

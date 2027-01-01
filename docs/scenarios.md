@@ -83,6 +83,21 @@
 | 加入之後才說不要蔥，或要換辣度 | 點購物車裡的那一行修改，不用刪掉重點 | `src/lib/cart.test.ts`、E2E `ordering-layout` |
 | 重新整理或關掉頁面 | 購物車還在 | `src/lib/cart.test.ts` |
 
+## 呼叫店員
+
+客人在自己的點餐頁按「需要服務」或「要結帳」，只是通知，不改變訂單與帳單。測試在 `visit`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 客人要結帳，店員在別的畫面 | 導覽列的「現場」出現數字，「現場」列出桌號、要什麼、等了多久，不用重新整理 | `TestCallStaff`、`TestEveryOperationIsAnnounced`、E2E `call-staff` |
+| 同桌好幾個人都按 | 只有一筆，從第一次按的時間開始算；每支手機都顯示「已經通知店員」 | `TestCallStaff`、`TestCallTogether` |
+| 店員處理完 | 按「已處理」就消失，客人可以再按一次；兩位店員同時按也沒關係 | `TestCallStaff`、E2E `call-staff` |
+| 忘了按「已處理」 | 結帳或離席時自動結束，下一組客人看不到 | `TestCallStaff`、`TestCallEndsAtCheckout` |
+| 結完帳還坐著 | 可以按「需要服務」，不能再按「要結帳」 | `TestCallEndsAtCheckout` |
+| 店裡的網路斷了 | 請客人直接找店員，不會讓他以為已經通知到了 | `TestCallStaffRefused` |
+| 店家不希望客人用手機叫人 | 店長在「設定」關閉；已經在等的仍然留在「現場」 | `TestCallStaffRefused`、E2E `call-staff` |
+| 離席後用舊的網址，或別家門市想處理 | 拒絕 | `TestCallStaff`、`TestCallStaffRefused` |
+
 ## 出餐與外帶
 
 測試在 `order`，另外標示的除外。

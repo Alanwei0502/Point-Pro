@@ -1350,6 +1350,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/visits/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客呼叫店員
+         * @description 同一桌同一種還沒處理時，重複呼叫也算成功，不會多一筆。
+         */
+        post: operations["callStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/calls/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+                kind: components["schemas"]["StaffCallKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 標記呼叫已經處理
+         * @description 已經被別人處理過也算成功。
+         */
+        delete: operations["answerStaffCall"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/staff-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 查看客人能不能用手機呼叫店員 */
+        get: operations["getStaffCallSetting"];
+        /**
+         * 設定客人能不能用手機呼叫店員
+         * @description 關閉之前已經呼叫的仍然留在「現場」，等店員處理。
+         */
+        put: operations["setStaffCallSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/visits/{visit}/checkout": {
         parameters: {
             query?: never;
@@ -2529,7 +2602,26 @@ export interface components {
              */
             nextReservationAt?: string;
         };
+        /**
+         * @description help 是需要服務，checkout 是要結帳。
+         * @enum {string}
+         */
+        StaffCallKind: "help" | "checkout";
+        StaffCall: {
+            kind: components["schemas"]["StaffCallKind"];
+            /** Format: date-time */
+            calledAt: string;
+        };
+        StaffCallInput: {
+            token: string;
+            kind: components["schemas"]["StaffCallKind"];
+        };
+        StaffCallSetting: {
+            enabled: boolean;
+        };
         VisitSummary: {
+            /** @description 還沒處理的呼叫，先按的排前面。 */
+            calls: components["schemas"]["StaffCall"][];
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
             paid: boolean;
             /** Format: uuid */
@@ -2604,6 +2696,8 @@ export interface components {
             orders: components["schemas"]["Order"][];
         };
         Visit: {
+            /** @description 還沒處理的呼叫，先按的排前面。 */
+            calls: components["schemas"]["StaffCall"][];
             /** @description 還有金額要收。離席之後通常不能再結帳，作廢過帳單的例外。 */
             canCheckout: boolean;
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
@@ -2628,6 +2722,10 @@ export interface components {
             token: string;
         };
         GuestVisit: {
+            /** @description 可以呼叫店員。 */
+            callsEnabled: boolean;
+            /** @description 已經通知店員、還沒處理的呼叫。 */
+            calls: components["schemas"]["StaffCallKind"][];
             /** @description 代表點餐頁目前的內容，包含門市的菜單。和上次相同就不用重新讀取頁面。 */
             version: string;
             /** @description 可以用 LINE Pay 付款。 */
@@ -4969,6 +5067,109 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Created"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    callStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCallInput"];
+            };
+        };
+        responses: {
+            /** @description 已經通知店員 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    answerStaffCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+                kind: components["schemas"]["StaffCallKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getStaffCallSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCallSetting"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setStaffCallSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCallSetting"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

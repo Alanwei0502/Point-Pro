@@ -12,6 +12,47 @@ import (
 	"github.com/google/uuid"
 )
 
+const answerAllCalls = `-- name: AnswerAllCalls :exec
+UPDATE staff_calls SET answered_at = now() WHERE visit_id = $1 AND answered_at IS NULL
+`
+
+// 結帳或離席之後，客人要的事都已經有人處理了。
+func (q *Queries) AnswerAllCalls(ctx context.Context, visitID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, answerAllCalls, visitID)
+	return err
+}
+
+const answerCall = `-- name: AnswerCall :exec
+UPDATE staff_calls SET answered_at = now() WHERE visit_id = $1 AND kind = $2 AND answered_at IS NULL
+`
+
+type AnswerCallParams struct {
+	VisitID uuid.UUID
+	Kind    StaffCallKind
+}
+
+func (q *Queries) AnswerCall(ctx context.Context, arg AnswerCallParams) error {
+	_, err := q.db.Exec(ctx, answerCall, arg.VisitID, arg.Kind)
+	return err
+}
+
+const callStaff = `-- name: CallStaff :exec
+INSERT INTO staff_calls (brand_id, visit_id, kind) VALUES ($1, $2, $3)
+ON CONFLICT (brand_id, visit_id, kind) WHERE answered_at IS NULL DO NOTHING
+`
+
+type CallStaffParams struct {
+	BrandID uuid.UUID
+	VisitID uuid.UUID
+	Kind    StaffCallKind
+}
+
+// 已經在等同一種時什麼都不做，才會從第一次按的時間開始算等了多久。
+func (q *Queries) CallStaff(ctx context.Context, arg CallStaffParams) error {
+	_, err := q.db.Exec(ctx, callStaff, arg.BrandID, arg.VisitID, arg.Kind)
+	return err
+}
+
 const createVisit = `-- name: CreateVisit :one
 INSERT INTO visits (brand_id, location_id, reservation_id, party_size, seated_at, service_charge_percent)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -130,7 +171,7 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 }
 
 const getVisitByToken = `-- name: GetVisitByToken :one
-SELECT v.id, v.location_id, v.left_at, l.slug AS location_slug, l.name AS location_name,
+SELECT v.id, v.location_id, v.left_at, l.staff_calls_enabled, l.slug AS location_slug, l.name AS location_name,
        b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended
 FROM visit_tokens k
 JOIN visits v ON v.brand_id = k.brand_id AND v.id = k.visit_id
@@ -140,14 +181,15 @@ WHERE k.token_hash = $1
 `
 
 type GetVisitByTokenRow struct {
-	ID           uuid.UUID
-	LocationID   uuid.UUID
-	LeftAt       *time.Time
-	LocationSlug string
-	LocationName string
-	BrandSlug    string
-	BrandName    string
-	Suspended    bool
+	ID                uuid.UUID
+	LocationID        uuid.UUID
+	LeftAt            *time.Time
+	StaffCallsEnabled bool
+	LocationSlug      string
+	LocationName      string
+	BrandSlug         string
+	BrandName         string
+	Suspended         bool
 }
 
 func (q *Queries) GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error) {
@@ -157,6 +199,7 @@ func (q *Queries) GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVis
 		&i.ID,
 		&i.LocationID,
 		&i.LeftAt,
+		&i.StaffCallsEnabled,
 		&i.LocationSlug,
 		&i.LocationName,
 		&i.BrandSlug,
@@ -323,6 +366,37 @@ func (q *Queries) ListOccupiedTables(ctx context.Context, locationID uuid.UUID) 
 	return items, nil
 }
 
+const listVisitCalls = `-- name: ListVisitCalls :many
+SELECT kind, called_at FROM staff_calls
+WHERE visit_id = $1 AND answered_at IS NULL
+ORDER BY called_at, id
+`
+
+type ListVisitCallsRow struct {
+	Kind     StaffCallKind
+	CalledAt time.Time
+}
+
+func (q *Queries) ListVisitCalls(ctx context.Context, visitID uuid.UUID) ([]ListVisitCallsRow, error) {
+	rows, err := q.db.Query(ctx, listVisitCalls, visitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListVisitCallsRow
+	for rows.Next() {
+		var i ListVisitCallsRow
+		if err := rows.Scan(&i.Kind, &i.CalledAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listVisitTables = `-- name: ListVisitTables :many
 SELECT table_id FROM table_holds WHERE visit_id = $1::uuid
 `
@@ -340,6 +414,40 @@ func (q *Queries) ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uui
 			return nil, err
 		}
 		items = append(items, table_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWaitingCalls = `-- name: ListWaitingCalls :many
+SELECT c.visit_id, c.kind, c.called_at FROM staff_calls c
+JOIN visits v ON v.brand_id = c.brand_id AND v.id = c.visit_id
+WHERE v.location_id = $1 AND v.left_at IS NULL AND c.answered_at IS NULL
+ORDER BY c.called_at, c.id
+`
+
+type ListWaitingCallsRow struct {
+	VisitID  uuid.UUID
+	Kind     StaffCallKind
+	CalledAt time.Time
+}
+
+// 門市裡還在用餐的客人，還沒處理的呼叫。
+func (q *Queries) ListWaitingCalls(ctx context.Context, locationID uuid.UUID) ([]ListWaitingCallsRow, error) {
+	rows, err := q.db.Query(ctx, listWaitingCalls, locationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWaitingCallsRow
+	for rows.Next() {
+		var i ListWaitingCallsRow
+		if err := rows.Scan(&i.VisitID, &i.Kind, &i.CalledAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -418,5 +526,19 @@ type ReleaseVisitTablesParams struct {
 // 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 func (q *Queries) ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error {
 	_, err := q.db.Exec(ctx, releaseVisitTables, arg.LeftAt, arg.VisitID)
+	return err
+}
+
+const setStaffCalls = `-- name: SetStaffCalls :exec
+UPDATE locations SET staff_calls_enabled = $1, updated_at = now() WHERE id = $2
+`
+
+type SetStaffCallsParams struct {
+	Enabled bool
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error {
+	_, err := q.db.Exec(ctx, setStaffCalls, arg.Enabled, arg.ID)
 	return err
 }

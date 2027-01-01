@@ -29,7 +29,7 @@ func (q *Queries) CreateBrand(ctx context.Context, arg CreateBrandParams) error 
 
 const createLocation = `-- name: CreateLocation :one
 INSERT INTO locations (brand_id, slug, name) VALUES ($1, $2, $3)
-RETURNING id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float
+RETURNING id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float, staff_calls_enabled
 `
 
 type CreateLocationParams struct {
@@ -57,6 +57,7 @@ func (q *Queries) CreateLocation(ctx context.Context, arg CreateLocationParams) 
 		&i.FloorRows,
 		&i.ServiceChargePercent,
 		&i.CashFloat,
+		&i.StaffCallsEnabled,
 	)
 	return i, err
 }
@@ -99,7 +100,7 @@ func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (Mem
 }
 
 const getLocationBySlug = `-- name: GetLocationBySlug :one
-SELECT id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float FROM locations WHERE slug = $1
+SELECT id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float, staff_calls_enabled FROM locations WHERE slug = $1
 `
 
 func (q *Queries) GetLocationBySlug(ctx context.Context, slug string) (Location, error) {
@@ -121,12 +122,13 @@ func (q *Queries) GetLocationBySlug(ctx context.Context, slug string) (Location,
 		&i.FloorRows,
 		&i.ServiceChargePercent,
 		&i.CashFloat,
+		&i.StaffCallsEnabled,
 	)
 	return i, err
 }
 
 const listAssignedLocations = `-- name: ListAssignedLocations :many
-SELECT l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float
+SELECT l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled
 FROM locations l
 JOIN member_locations ml ON ml.brand_id = l.brand_id AND ml.location_id = l.id
 WHERE ml.member_id = $1
@@ -159,6 +161,7 @@ func (q *Queries) ListAssignedLocations(ctx context.Context, memberID uuid.UUID)
 			&i.FloorRows,
 			&i.ServiceChargePercent,
 			&i.CashFloat,
+			&i.StaffCallsEnabled,
 		); err != nil {
 			return nil, err
 		}
@@ -171,7 +174,7 @@ func (q *Queries) ListAssignedLocations(ctx context.Context, memberID uuid.UUID)
 }
 
 const listLocations = `-- name: ListLocations :many
-SELECT id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float FROM locations ORDER BY name, id
+SELECT id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float, staff_calls_enabled FROM locations ORDER BY name, id
 `
 
 func (q *Queries) ListLocations(ctx context.Context) ([]Location, error) {
@@ -199,6 +202,7 @@ func (q *Queries) ListLocations(ctx context.Context) ([]Location, error) {
 			&i.FloorRows,
 			&i.ServiceChargePercent,
 			&i.CashFloat,
+			&i.StaffCallsEnabled,
 		); err != nil {
 			return nil, err
 		}
@@ -252,7 +256,7 @@ func (q *Queries) ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsR
 
 const renameLocation = `-- name: RenameLocation :one
 UPDATE locations SET name = $1, updated_at = now() WHERE id = $2
-RETURNING id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float
+RETURNING id, brand_id, slug, name, created_at, updated_at, timezone, slot_minutes, dining_minutes, booking_days, last_order_number, floor_columns, floor_rows, service_charge_percent, cash_float, staff_calls_enabled
 `
 
 type RenameLocationParams struct {
@@ -279,6 +283,7 @@ func (q *Queries) RenameLocation(ctx context.Context, arg RenameLocationParams) 
 		&i.FloorRows,
 		&i.ServiceChargePercent,
 		&i.CashFloat,
+		&i.StaffCallsEnabled,
 	)
 	return i, err
 }

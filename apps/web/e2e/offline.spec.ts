@@ -80,7 +80,7 @@ test("店裡斷網時請客人找店員，恢復後同一個購物車可以送�
     await page.context().setOffline(true);
     await page.waitForTimeout(62_000); // 伺服器等 60 秒沒有回報，才當作離線
     await send.click();
-    await expect(guest.getByRole("alert").filter({ hasText: "請直接找店員點餐" })).toBeVisible();
+    await expect(guest.getByRole("alert").filter({ hasText: "請直接找店員" })).toBeVisible();
     await expect(guest.getByRole("region", { name: "購物車" })).toContainText("牛肉麵");
   });
 

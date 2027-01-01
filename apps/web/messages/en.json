@@ -134,7 +134,7 @@
     "busy": "Another operation is in progress. Please try again shortly.",
     "rate_limited": "Too many requests. Please wait a minute and try again.",
     "too_many_orders": "This table has sent too many orders. Please wait a while, or ask our staff to order for you.",
-    "location_offline": "The restaurant is offline and cannot receive orders right now. Please order with our staff. Your cart is kept.",
+    "location_offline": "The restaurant is offline and cannot receive what you sent. Please ask our staff directly. Your cart is kept.",
     "received_at_invalid": "The time must be within the last 7 days and not in the future.",
     "too_many_requests": "Too many bookings. Please try again later or contact the restaurant.",
     "slot_unavailable": "This time cannot be booked. Please choose another.",
@@ -177,7 +177,8 @@
     "payment_method_not_found": "This payment method is no longer available. Refresh and choose again.",
     "payment_method_taken": "“{subject}” already exists.",
     "too_many_payment_methods": "You can have at most 10. Delete one you no longer use first.",
-    "count_outdated": "Someone just counted the cash, or this count was already saved. Please check the latest record first."
+    "count_outdated": "Someone just counted the cash, or this count was already saved. Please check the latest record first.",
+    "staff_calls_disabled": "This location does not take calls from phones. Please ask our staff directly."
   },
   "Members": {
     "title": "Members",
@@ -233,6 +234,7 @@
       "plan_upgraded": "Upgraded to the Pro plan",
       "plan_downgraded": "Returned to the Free plan",
       "service_charge_set": "Set the service charge at {location} to {percent}%",
+      "staff_calls_set": "{enabled, select, true {Allowed} other {Stopped}} guests calling staff from their phones at {location}",
       "discount_added": "Added the discount “{name}” at {location}",
       "discount_removed": "Removed the discount “{name}” at {location}",
       "discount_applied": "Applied “{name}” to {subject} at {location}",
@@ -442,6 +444,10 @@
     "diningMinutes": "Minutes each party keeps the table",
     "diningHint": "The last slot leaves this much time before closing.",
     "bookingDays": "How many days ahead guests can book",
+    "staffCalls": "Call staff",
+    "staffCallsHint": "Guests can tap “I need help” or “Ready to pay” on the ordering page. The floor screen shows which table it is.",
+    "staffCallsEnabled": "Let guests call staff from their phones",
+    "staffCallsSave": "Save call staff",
     "linePayOn": "On, channel ID {channel}. Payments go to this merchant account.",
     "linePayOff": "Let customers pay on their phones. Payments go to the location's own merchant account.",
     "linePaySetUp": "Set up LINE Pay",
@@ -635,6 +641,23 @@
     "paid": "This table is paid. Ask our staff if you would like to order more.",
     "linePay": "Pay with LINE Pay",
     "serviceCharge": "A {percent}% service charge is added for dining in."
+  },
+  "StaffCall": {
+    "label": "Call staff",
+    "guest": {
+      "help": "I need help",
+      "checkout": "Ready to pay"
+    },
+    "kind": {
+      "help": "Needs help",
+      "checkout": "Ready to pay"
+    },
+    "called": "Our staff have been told: {kinds}. Please wait a moment.",
+    "waiting": "Guests waiting for staff",
+    "waited": "Waiting {minutes} min",
+    "answer": "Done",
+    "answerFor": "{tables}: {kind}, done",
+    "count": "{count, plural, one {# call} other {# calls}} waiting"
   },
   "DateNav": {
     "previous": "Previous day",
