@@ -202,13 +202,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # 每一個都要是 success 才放行，其他結果（包含沒想到的）都擋下。
+      # 以前是列出壞的結果才擋，曾經有 job 在準備階段就失敗，這裡卻通過。
       - name: 確認所有檢查都通過
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         # 透過環境變數傳 JSON，不直接把 ${{ }} 嵌進 shell 指令，避免引號把指令弄壞。
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "有檢查沒有通過："
-          echo "$NEEDS"
-          exit 1
-      - run: echo "全部通過"
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
