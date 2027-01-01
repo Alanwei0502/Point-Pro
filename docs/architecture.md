@@ -259,8 +259,9 @@ erDiagram
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
-| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣 |
+| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
 | `discounts` | 店長設定的折扣，`percent` 或 `amount` 剛好填一個。套用時把內容複製到 `visits` 或 `orders` 的 `discount_*`，`removed_at` 有值代表不能再選 |
+| `custom_payment_methods` | 門市自訂的付款方式，例如街口支付。結帳時把名稱複製到 `bills.method_name`，`removed_at` 有值代表不能再選 |
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態 |

@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
-import { Field } from "@/components/forms/field";
+import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { discountValue } from "@/features/checkout/discount-value";
@@ -11,7 +11,9 @@ import { titled } from "@/lib/page-title";
 
 import {
   addDiscount,
+  addPaymentMethod,
   removeDiscount,
+  removePaymentMethod,
   removeLinePay,
   saveCashFloat,
   saveLinePay,
@@ -27,10 +29,11 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, serviceCharge, discounts, cash, linePay, t, format] = await Promise.all([
+  const [rules, serviceCharge, discounts, paymentMethods, cash, linePay, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
     load(api.GET("/brands/{brand}/locations/{location}/discounts", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/payment-methods", path)),
     load(api.GET("/brands/{brand}/locations/{location}/cash-counts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     getTranslations(),
@@ -140,6 +143,49 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
             action={addDiscount.bind(null, brand, location)}
           >
             <DiscountFields />
+          </FormDialog>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.paymentMethods")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.paymentMethodsHint")}</p>
+        </div>
+        {paymentMethods.length > 0 && (
+          <ul className="divide-y rounded-lg border">
+            {paymentMethods.map((m) => (
+              <li key={m.id} className="flex items-center gap-3 p-3">
+                <span className="mr-auto min-w-0 break-words">{m.name}</span>
+                <FormDialog
+                  trigger={t("Settings.paymentMethodRemove")}
+                  triggerProps={{ variant: "ghost", size: "sm" }}
+                  subject={m.name}
+                  title={t("Settings.paymentMethodRemove")}
+                  submit={t("Settings.paymentMethodRemove")}
+                  submitProps={{ variant: "destructive" }}
+                  action={removePaymentMethod.bind(null, brand, location, m.id)}
+                >
+                  <p className="text-sm">{t("Settings.paymentMethodRemoveConfirm", { name: m.name })}</p>
+                </FormDialog>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div>
+          <FormDialog
+            trigger={t("Settings.paymentMethodAdd")}
+            title={t("Settings.paymentMethodAdd")}
+            submit={t("Settings.paymentMethodAdd")}
+            action={addPaymentMethod.bind(null, brand, location)}
+          >
+            <Field
+              name="name"
+              label={t("Settings.paymentMethodName")}
+              hint={t("Settings.paymentMethodNameHint")}
+              autoComplete="off"
+              {...nameInput}
+            />
           </FormDialog>
         </div>
       </section>

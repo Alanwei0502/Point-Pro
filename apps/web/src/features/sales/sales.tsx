@@ -74,7 +74,7 @@ export function Sales({ sales, period, href }: { sales: SalesData; period: Perio
             <Ranking
               title={t("methods")}
               rows={sales.methods.map((m) => ({
-                name: methods(m.method),
+                name: m.methodName ?? methods(m.method),
                 size: m.total,
                 value: format.number(m.total, twd),
                 detail: share(m.total),

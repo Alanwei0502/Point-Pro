@@ -28,35 +28,36 @@ type brand struct {
 
 // businessTables 是有 brand_id 的資料表，以及用來比對品牌的欄位。
 var businessTables = map[string]string{
-	"brands":               "id",
-	"locations":            "brand_id",
-	"members":              "brand_id",
-	"member_locations":     "brand_id",
-	"invitations":          "brand_id",
-	"invitation_locations": "brand_id",
-	"audit_logs":           "brand_id",
-	"menu_categories":      "brand_id",
-	"menu_items":           "brand_id",
-	"option_groups":        "brand_id",
-	"options":              "brand_id",
-	"location_menu_items":  "brand_id",
-	"option_group_presets": "brand_id",
-	"opening_hours":        "brand_id",
-	"dining_tables":        "brand_id",
-	"floor_fixtures":       "brand_id",
-	"reservations":         "brand_id",
-	"table_holds":          "brand_id",
-	"devices":              "brand_id",
-	"visits":               "brand_id",
-	"visit_tokens":         "brand_id",
-	"orders":               "brand_id",
-	"order_items":          "brand_id",
-	"bills":                "brand_id",
-	"discounts":            "brand_id",
-	"cash_counts":          "brand_id",
-	"line_pay_accounts":    "brand_id",
-	"line_payments":        "brand_id",
-	"subscriptions":        "brand_id",
+	"brands":                 "id",
+	"locations":              "brand_id",
+	"members":                "brand_id",
+	"member_locations":       "brand_id",
+	"invitations":            "brand_id",
+	"invitation_locations":   "brand_id",
+	"audit_logs":             "brand_id",
+	"menu_categories":        "brand_id",
+	"menu_items":             "brand_id",
+	"option_groups":          "brand_id",
+	"options":                "brand_id",
+	"location_menu_items":    "brand_id",
+	"option_group_presets":   "brand_id",
+	"opening_hours":          "brand_id",
+	"dining_tables":          "brand_id",
+	"floor_fixtures":         "brand_id",
+	"reservations":           "brand_id",
+	"table_holds":            "brand_id",
+	"devices":                "brand_id",
+	"visits":                 "brand_id",
+	"visit_tokens":           "brand_id",
+	"orders":                 "brand_id",
+	"order_items":            "brand_id",
+	"bills":                  "brand_id",
+	"discounts":              "brand_id",
+	"custom_payment_methods": "brand_id",
+	"cash_counts":            "brand_id",
+	"line_pay_accounts":      "brand_id",
+	"line_payments":          "brand_id",
+	"subscriptions":          "brand_id",
 }
 
 func TestBrandIsolation(t *testing.T) {
@@ -343,6 +344,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	batch.Queue("INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, quantity) VALUES ($1, $2, $2, 'x', '[]', 1, 1)", b.id, orderID)
 	batch.Queue("INSERT INTO bills (brand_id, location_id, visit_id, total, method, cashier) VALUES ($1, $2, $3, 1, 'cash', 'x')", b.id, b.locationID, visitID)
 	batch.Queue("INSERT INTO discounts (brand_id, location_id, name, percent) VALUES ($1, $2, 'x', 10)", b.id, b.locationID)
+	batch.Queue("INSERT INTO custom_payment_methods (brand_id, location_id, name) VALUES ($1, $2, 'x')", b.id, b.locationID)
 	batch.Queue("INSERT INTO cash_counts (brand_id, location_id, since, opening, received, counted, closing, counted_by) VALUES ($1, $2, now(), 0, 1, 1, 0, 'x')", b.id, b.locationID)
 	batch.Queue("INSERT INTO line_pay_accounts (id, brand_id, location_id, channel_id, channel_secret) VALUES ($1, $2, $3, '1', 'x')", orderID, b.id, b.locationID)
 	batch.Queue("INSERT INTO line_payments (id, brand_id, location_id, account_id, visit_id, token_hash, transaction_id, total) VALUES ($1, $2, $3, $1, $4, $5, 1, 1)", orderID, b.id, b.locationID, visitID, []byte(slug))

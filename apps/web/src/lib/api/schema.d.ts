@@ -1563,6 +1563,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 門市自訂的付款方式
+         * @description 不包含現金、信用卡與 LINE Pay。
+         */
+        get: operations["listPaymentMethods"];
+        put?: never;
+        /**
+         * 新增自訂的付款方式
+         * @description 只留下紀錄，不會扣款。同一家門市不能重複，最多 10 個。
+         */
+        post: operations["createPaymentMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/payment-methods/{method}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                method: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 刪除自訂的付款方式
+         * @description 以前的帳單不受影響。
+         */
+        delete: operations["removePaymentMethod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/discounts": {
         parameters: {
             query?: never;
@@ -2633,8 +2688,11 @@ export interface components {
             version: number;
             quantity: number;
         };
-        /** @enum {string} */
-        PaymentMethod: "cash" | "line_pay" | "card";
+        /**
+         * @description other 是門市自訂的付款方式，名稱另外提供。
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "line_pay" | "card" | "other";
         Bill: {
             /** Format: uuid */
             id: string;
@@ -2648,6 +2706,8 @@ export interface components {
             serviceCharge: number;
             discount?: components["schemas"]["AppliedDiscount"];
             method: components["schemas"]["PaymentMethod"];
+            /** @description 自訂付款方式當時的名稱；method 是 other 才有。 */
+            methodName?: string;
             /** @description 收款的成員；顧客自己用手機付款時沒有。 */
             cashier?: string;
             /** @description 已作廢，LINE Pay 退款還在處理。 */
@@ -2702,6 +2762,8 @@ export interface components {
         };
         SalesMethod: {
             method: components["schemas"]["PaymentMethod"];
+            /** @description 自訂付款方式當時的名稱；method 是 other 才有。 */
+            methodName?: string;
             total: number;
         };
         SalesItem: {
@@ -2721,6 +2783,14 @@ export interface components {
         };
         SuspensionInput: {
             suspended: boolean;
+        };
+        CustomPaymentMethodInput: {
+            name: components["schemas"]["Name"];
+        };
+        CustomPaymentMethod: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /** @description percent 與 amount 剛好填一個。 */
         DiscountInput: {
@@ -2822,10 +2892,15 @@ export interface components {
             /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
             expectedTotal: number;
             /**
-             * @description 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+             * @description 店員當面收款的方式。card 與 other 是店員已經用別的方式收款，這裡只留下紀錄，不會扣款。
              * @enum {string}
              */
-            method: "cash" | "card";
+            method: "cash" | "card" | "other";
+            /**
+             * Format: uuid
+             * @description method 是 other 時，選的是哪一個自訂付款方式。
+             */
+            customMethodId?: string;
             /**
              * @description 補登時填實際收款的時間，格式是門市當地的 `YYYY-MM-DDTHH:MM`，例如斷網時先用紙本記帳。
              *     這張帳單會算在那一天的實收。不能是未來或超過 7 天前；不填就是現在。
@@ -5137,6 +5212,87 @@ export interface operations {
                 "application/json": components["schemas"]["SuspensionInput"];
             };
         };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listPaymentMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 先建立的在前面 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPaymentMethod"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createPaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPaymentMethodInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removePaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                method: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description 成功 */
             204: {

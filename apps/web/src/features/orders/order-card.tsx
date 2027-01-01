@@ -25,10 +25,12 @@ type Props = {
   linePay?: boolean;
   // 外帶訂單可以選用的折扣。內用的折扣是整組來客一起算，不在單張訂單上。
   discounts?: components["schemas"]["Discount"][];
+  // 外帶結帳時可以選用的自訂付款方式，內用的在來客頁結帳。
+  customMethods?: components["schemas"]["CustomPaymentMethod"][];
 };
 
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
-export function OrderCard({ brand, location, timeZone, order, linePay, discounts = [] }: Props) {
+export function OrderCard({ brand, location, timeZone, order, linePay, discounts = [], customMethods = [] }: Props) {
   const t = useTranslations("Orders");
   const pay = useTranslations("Checkout");
   const format = useFormatter();
@@ -139,6 +141,7 @@ export function OrderCard({ brand, location, timeZone, order, linePay, discounts
                   key={charges.total}
                   where={where}
                   total={charges.total}
+                  customMethods={customMethods}
                   triggerProps={{ variant: "outline" }}
                   action={checkoutOrder.bind(null, brand, location, order.id)}
                 />

@@ -72,9 +72,13 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 		if err != nil {
 			return err
 		}
+		name, err := methodName(ctx, q, l.ID, in)
+		if err != nil {
+			return err
+		}
 		id, err = createBill(ctx, q, dbgen.CreateBillParams{
 			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID,
-			Method: dbgen.PaymentMethod(in.Method), Cashier: &m.DisplayName,
+			Method: dbgen.PaymentMethod(in.Method), MethodName: name, Cashier: &m.DisplayName,
 			ReceivedAt: received,
 		}, c)
 		if err != nil {
@@ -169,7 +173,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		res = apigen.ListBills200JSONResponse{TimeZone: l.Timezone, Date: openapi_types.Date{Time: start}, Bills: []apigen.Bill{}}
 		for _, r := range rows {
 			b := apigen.Bill{
-				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), ServiceCharge: int(r.ServiceCharge), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
+				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), ServiceCharge: int(r.ServiceCharge), Method: apigen.PaymentMethod(r.Method), MethodName: r.MethodName, Cashier: r.Cashier,
 				PaidAt: r.PaidAt, ReceivedAt: r.ReceivedAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
 			}
 			if r.DiscountName != nil {

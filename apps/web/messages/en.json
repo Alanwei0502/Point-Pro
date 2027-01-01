@@ -174,6 +174,9 @@
     "table_unavailable": "“{subject}” is already taken during this time. Pick another table.",
     "tables_too_small": "The tables you picked do not have enough seats. Pick another one.",
     "discount_kind": "Fill in either a percentage or an amount.",
+    "payment_method_not_found": "This payment method is no longer available. Refresh and choose again.",
+    "payment_method_taken": "“{subject}” already exists.",
+    "too_many_payment_methods": "You can have at most 10. Delete one you no longer use first.",
     "count_outdated": "Someone just counted the cash, or this count was already saved. Please check the latest record first."
   },
   "Members": {
@@ -234,6 +237,8 @@
       "discount_removed": "Removed the discount “{name}” at {location}",
       "discount_applied": "Applied “{name}” to {subject} at {location}",
       "discount_cancelled": "Cancelled “{name}” for {subject} at {location}",
+      "payment_method_added": "Added the payment method “{name}” at {location}",
+      "payment_method_removed": "Deleted the payment method “{name}” at {location}",
       "cash_counted": "Counted {counted} in cash at {location}, difference {difference}",
       "cash_float_set": "Set the cash float at {location} to {amount}"
     }
@@ -460,6 +465,13 @@
     "discountAmountValue": "Amount off (NT$)",
     "discountRemove": "Remove",
     "discountRemoveConfirm": "“{name}” can no longer be chosen. Guests who already have it keep it.",
+    "paymentMethods": "Other payment methods",
+    "paymentMethodsHint": "Anything you accept besides cash, credit cards and LINE Pay, such as JKOPAY, bank transfers or vouchers. They are only recorded: nothing is charged, and they are left out of cash counts. Up to 10.",
+    "paymentMethodAdd": "Add payment method",
+    "paymentMethodName": "Name",
+    "paymentMethodNameHint": "Shown at checkout, on bills and in sales.",
+    "paymentMethodRemove": "Delete",
+    "paymentMethodRemoveConfirm": "“{name}” can no longer be chosen at checkout. Past bills are not affected.",
     "cashFloat": "Cash float",
     "cashFloatHint": "Left in the drawer for change after each count; the rest is taken out. A new amount applies once the next count is done.",
     "cashFloatAmount": "Amount to leave (NT$)",
@@ -633,7 +645,8 @@
   "PaymentMethod": {
     "cash": "Cash",
     "line_pay": "LINE Pay",
-    "card": "Credit card"
+    "card": "Credit card",
+    "other": "Other"
   },
   "Checkout": {
     "checkout": "Checkout",
@@ -641,6 +654,7 @@
     "cash": "Cash payment",
     "card": "Card payment",
     "cardHint": "Charge {total} on the card terminal first, then confirm here. This only records the payment; it is not connected to the terminal.",
+    "otherHint": "Make sure you have received {total} before confirming. This only records the payment method; nothing is charged.",
     "received": "Cash received",
     "receivedHint": "Optional. Used to work out the change.",
     "backdate": "Backdate: this was paid earlier",
@@ -669,7 +683,8 @@
     "refund": {
       "cash": "Return the cash to the customer first.",
       "line_pay": "The money is refunded to the customer's LINE Pay automatically.",
-      "card": "Refund the card on the terminal first. It is not refunded automatically."
+      "card": "Refund the card on the terminal first. It is not refunded automatically.",
+      "other": "The system does not refund this. Please refund the customer yourself with “{method}”."
     },
     "serviceCharge": "Includes {amount} service charge"
   },

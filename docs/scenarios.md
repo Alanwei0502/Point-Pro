@@ -158,6 +158,21 @@
 | 店員想自己加折扣 | 不行，只有店長以上可以新增與刪除 | `TestDiscountSettings` |
 | 事後想查誰打了折 | 帳單寫出折扣名稱與金額，操作紀錄有套用與取消的人 | `TestDiscount`、`TestDiscountSettings` |
 
+## 自訂付款方式
+
+店長在「設定」新增現金、信用卡與 LINE Pay 以外的付款方式，例如街口支付、轉帳、禮券。只留下紀錄，不會扣款。測試在 `bill`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 客人用街口支付 | 店員確認收到錢後選它結帳，內用與外帶都可以；帳單、當天的小計與營業額都顯示「街口支付」 | `TestCustomPaymentMethod`、E2E `payment-methods` |
+| 一天有好幾種付款方式 | 各自分開列，加起來等於實收 | `TestCustomPaymentMethod`、`src/lib/bills.test.ts` |
+| 清點現金 | 不算進應有的金額 | `TestCustomPaymentMethod` |
+| 店長刪除後查看以前的帳單 | 名稱還在；結帳時不能再選 | `TestCustomPaymentMethod`、E2E `payment-methods` |
+| 結帳畫面開著時，店長剛好刪除 | 拒絕並請店員重新選，不會結帳 | `TestCustomPaymentMethod` |
+| 作廢用它付的帳單 | 提醒店員自己退款，系統不會退 | E2E `payment-methods` |
+| 名稱重複，或超過 10 個 | 拒絕並說明原因；同時新增也只有一個成功 | `TestPaymentMethodSettings` |
+| 店員想自己新增，或想用別家門市的 | 不行 | `TestPaymentMethodSettings` |
+
 ## 清點現金
 
 店員打烊時在門市裝置數錢櫃，系統算出應有的金額：上次留下的錢＋之後收的現金−之後作廢退還的現金。測試在 `bill`。

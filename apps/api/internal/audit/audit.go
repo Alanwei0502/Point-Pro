@@ -42,6 +42,8 @@ const (
 	DiscountRemoved        Action = "discount_removed"
 	DiscountApplied        Action = "discount_applied"
 	DiscountCancelled      Action = "discount_cancelled"
+	PaymentMethodAdded     Action = "payment_method_added"
+	PaymentMethodRemoved   Action = "payment_method_removed"
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。

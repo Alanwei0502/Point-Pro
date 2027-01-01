@@ -151,6 +151,7 @@ const (
 	PaymentMethodCash    PaymentMethod = "cash"
 	PaymentMethodLinePay PaymentMethod = "line_pay"
 	PaymentMethodCard    PaymentMethod = "card"
+	PaymentMethodOther   PaymentMethod = "other"
 )
 
 func (e *PaymentMethod) Scan(src interface{}) error {
@@ -342,6 +343,7 @@ type Bill struct {
 	DiscountName  *string
 	Discount      int32
 	ReceivedAt    *time.Time
+	MethodName    *string
 }
 
 type Brand struct {
@@ -366,6 +368,15 @@ type CashCount struct {
 	CountedBy  string
 	CountedAt  time.Time
 	ReplacedAt *time.Time
+}
+
+type CustomPaymentMethod struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Name       string
+	CreatedAt  time.Time
+	RemovedAt  *time.Time
 }
 
 type Device struct {

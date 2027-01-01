@@ -44,6 +44,7 @@ type Querier interface {
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateCashCount(ctx context.Context, arg CreateCashCountParams) (uuid.UUID, error)
+	CreateCustomPaymentMethod(ctx context.Context, arg CreateCustomPaymentMethodParams) (uuid.UUID, error)
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) error
 	CreateDiscount(ctx context.Context, arg CreateDiscountParams) (uuid.UUID, error)
 	CreateFloorFixture(ctx context.Context, arg CreateFloorFixtureParams) error
@@ -81,6 +82,7 @@ type Querier interface {
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
+	GetCustomPaymentMethod(ctx context.Context, arg GetCustomPaymentMethodParams) (string, error)
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
 	GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDiscountRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)
@@ -117,6 +119,7 @@ type Querier interface {
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListCashCounts(ctx context.Context, locationID uuid.UUID) ([]CashCount, error)
+	ListCustomPaymentMethods(ctx context.Context, locationID uuid.UUID) ([]ListCustomPaymentMethodsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
 	ListDiscounts(ctx context.Context, locationID uuid.UUID) ([]ListDiscountsRow, error)
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
@@ -189,6 +192,7 @@ type Querier interface {
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error
+	RemoveCustomPaymentMethod(ctx context.Context, arg RemoveCustomPaymentMethodParams) (string, error)
 	RemoveDiscount(ctx context.Context, arg RemoveDiscountParams) (string, error)
 	RemoveLinePayAccount(ctx context.Context, locationID uuid.UUID) (int64, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
