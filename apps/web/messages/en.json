@@ -901,8 +901,7 @@
         "served": "{table}: {item}, served {served}/{ordered}",
         "done": "#{number} all served"
       }
-    },
-    "footer": "Takotable is a portfolio project. The source code is on"
+    }
   },
   "FloorPlan": {
     "title": "Floor plan",

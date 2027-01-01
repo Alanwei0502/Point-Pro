@@ -123,15 +123,6 @@ export default async function HomePage() {
           </div>
         </section>
       </main>
-
-      <footer className="mt-auto border-t">
-        <p className="mx-auto w-full max-w-7xl px-4 py-8 text-sm text-muted-foreground">
-          {t("footer")}{" "}
-          <a href={repository} className="underline underline-offset-4">
-            GitHub
-          </a>
-        </p>
-      </footer>
     </div>
   );
 }

@@ -901,8 +901,7 @@
         "served": "{table} {item}，已上 {served}/{ordered}",
         "done": "#{number} 全部上完"
       }
-    },
-    "footer": "章魚小二是作品集專案，原始碼公開在"
+    }
   },
   "FloorPlan": {
     "title": "座位圖",
