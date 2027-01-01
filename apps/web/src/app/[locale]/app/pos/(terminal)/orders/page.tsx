@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ButtonLink } from "@/components/button-link";
 import { OrderCard } from "@/features/orders/order-card";
+import { PauseDialog } from "@/features/pause/pause-dialog";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { titled } from "@/lib/page-title";
@@ -11,7 +12,7 @@ export const generateMetadata = titled("Orders.title");
 
 // 還沒上完的訂單，先點的在前面。
 export default async function OrdersPage() {
-  const { brand, location } = await getTerminal();
+  const { brand, location, orderingPause } = await getTerminal();
   const api = await apiVia("operator");
   const path = { params: { path: { brand: brand.slug, location: location.slug } } };
   const [{ timeZone, orders }, linePay, discounts, customMethods, t] = await Promise.all([
@@ -26,9 +27,10 @@ export default async function OrdersPage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <ButtonLink href="/pos/takeout">
-          {t("newTakeout")}
-        </ButtonLink>
+        <div className="flex gap-2">
+          {!orderingPause && <PauseDialog brand={brand.slug} location={location.slug} />}
+          <ButtonLink href="/pos/takeout">{t("newTakeout")}</ButtonLink>
+        </div>
       </div>
       {orders.length === 0 && <p className="text-muted-foreground">{t("empty")}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-2">

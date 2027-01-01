@@ -461,6 +461,9 @@ func (h *Handler) LookupVisit(ctx context.Context, req apigen.LookupVisitRequest
 		for _, c := range calls {
 			res.Calls = append(res.Calls, c.Kind)
 		}
+		if res.OrderingPause, err = order.PauseOf(ctx, dbgen.New(tx), v.LocationID); err != nil {
+			return err
+		}
 		if res.Orders, err = order.OfVisit(ctx, tx, v.ID); err != nil {
 			return err
 		}

@@ -1397,6 +1397,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/ordering-pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 暫停顧客自己送單
+         * @description 時間到自動恢復。店員代點與外帶不受影響。已經暫停時從現在重新計算。
+         */
+        put: operations["pauseOrdering"];
+        post?: never;
+        /** 提早恢復顧客送單 */
+        delete: operations["resumeOrdering"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/staff-calls": {
         parameters: {
             query?: never;
@@ -2552,6 +2578,7 @@ export interface components {
             lastUsedAt?: string;
         };
         DeviceInfo: {
+            orderingPause?: components["schemas"]["OrderingPause"];
             name: string;
             brand: components["schemas"]["Location"];
             /** @description 品牌已停用，只能讀取。 */
@@ -2601,6 +2628,17 @@ export interface components {
              * @description 現在或接下來的訂位開始時間。
              */
             nextReservationAt?: string;
+        };
+        OrderingPauseInput: {
+            /** @enum {integer} */
+            minutes: 15 | 30 | 60;
+        };
+        /** @description 正在暫停顧客送單。沒有暫停時不會有這個欄位。 */
+        OrderingPause: {
+            /** Format: date-time */
+            until: string;
+            /** @description 恢復的時間，門市當地的 HH:mm。 */
+            localTime: string;
         };
         /**
          * @description help 是需要服務，checkout 是要結帳。
@@ -2722,6 +2760,7 @@ export interface components {
             token: string;
         };
         GuestVisit: {
+            orderingPause?: components["schemas"]["OrderingPause"];
             /** @description 可以呼叫店員。 */
             callsEnabled: boolean;
             /** @description 已經通知店員、還沒處理的呼叫。 */
@@ -5105,6 +5144,58 @@ export interface operations {
                 location: components["parameters"]["LocationSlug"];
                 visit: components["parameters"]["VisitId"];
                 kind: components["schemas"]["StaffCallKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    pauseOrdering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderingPauseInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resumeOrdering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
             };
             cookie?: never;
         };

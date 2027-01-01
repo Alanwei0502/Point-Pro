@@ -242,7 +242,7 @@ erDiagram
 | 資料表 | 內容與值得注意的欄位 |
 |---|---|
 | `brands` | 品牌。`slug` 是網址代稱，全平台唯一；`suspended_at` 有值代表被停用 |
-| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機；`floor_columns`、`floor_rows` 是座位圖的大小（格） |
+| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機；`floor_columns`、`floor_rows` 是座位圖的大小（格）；`ordering_paused_until` 之前顧客不能自己送單，過了就恢復，不用清掉；`staff_calls_enabled` 是能不能用手機呼叫店員 |
 | `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
 | `member_locations` | 成員可以進入哪些門市 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |

@@ -99,6 +99,8 @@ type Querier interface {
 	// 操作憑證對應的成員與裝置。裝置被撤銷、過期或換人之後就查不到。
 	GetOperator(ctx context.Context, operatorTokenHash []byte) (GetOperatorRow, error)
 	GetOrderItem(ctx context.Context, arg GetOrderItemParams) (GetOrderItemRow, error)
+	// 沒有暫停或時間已經過了就查不到。local_time 是門市當地的時間，顧客的手機可能在別的時區。
+	GetOrderingPause(ctx context.Context, id uuid.UUID) (GetOrderingPauseRow, error)
 	// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
 	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
@@ -192,6 +194,7 @@ type Querier interface {
 	// 依陣列的順序重新編號。
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
+	PauseOrdering(ctx context.Context, arg PauseOrderingParams) error
 	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
@@ -208,6 +211,7 @@ type Querier interface {
 	ReplaceCashCount(ctx context.Context, id uuid.UUID) error
 	ReportPresence(ctx context.Context, arg ReportPresenceParams) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
+	ResumeOrdering(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	// 要在沒有設定品牌的情況下執行，見 migration 的說明。
 	SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (bool, error)

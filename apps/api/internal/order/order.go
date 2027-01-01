@@ -110,6 +110,9 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 		if err := RequireOnline(ctx, q, p.locationID); err != nil {
 			return uuid.Nil, err
 		}
+		if err := requireAccepting(ctx, q, p.locationID); err != nil {
+			return uuid.Nil, err
+		}
 		// 已經鎖住來客，同時送出的也會一張一張計算。
 		recent, err := q.CountGuestOrdersSince(ctx, dbgen.CountGuestOrdersSinceParams{VisitID: *p.visitID, Since: time.Now().Add(-guestOrderWindow)})
 		if err != nil {

@@ -167,6 +167,24 @@ func (q *Queries) GetOrderItem(ctx context.Context, arg GetOrderItemParams) (Get
 	return i, err
 }
 
+const getOrderingPause = `-- name: GetOrderingPause :one
+SELECT ordering_paused_until::timestamptz AS until, to_char(ordering_paused_until AT TIME ZONE timezone, 'HH24:MI')::text AS local_time
+FROM locations WHERE id = $1 AND ordering_paused_until > now()
+`
+
+type GetOrderingPauseRow struct {
+	Until     time.Time
+	LocalTime string
+}
+
+// 沒有暫停或時間已經過了就查不到。local_time 是門市當地的時間，顧客的手機可能在別的時區。
+func (q *Queries) GetOrderingPause(ctx context.Context, id uuid.UUID) (GetOrderingPauseRow, error) {
+	row := q.db.QueryRow(ctx, getOrderingPause, id)
+	var i GetOrderingPauseRow
+	err := row.Scan(&i.Until, &i.LocalTime)
+	return i, err
+}
+
 const getTakeoutOrder = `-- name: GetTakeoutOrder :one
 SELECT id, number, discount_name, discount_percent, discount_amount FROM orders WHERE id = $1 AND location_id = $2 AND visit_id IS NULL
 `
@@ -364,6 +382,29 @@ func (q *Queries) NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, err
 	var last_order_number int32
 	err := row.Scan(&last_order_number)
 	return last_order_number, err
+}
+
+const pauseOrdering = `-- name: PauseOrdering :exec
+UPDATE locations SET ordering_paused_until = now() + make_interval(mins => $1::integer) WHERE id = $2
+`
+
+type PauseOrderingParams struct {
+	Minutes int32
+	ID      uuid.UUID
+}
+
+func (q *Queries) PauseOrdering(ctx context.Context, arg PauseOrderingParams) error {
+	_, err := q.db.Exec(ctx, pauseOrdering, arg.Minutes, arg.ID)
+	return err
+}
+
+const resumeOrdering = `-- name: ResumeOrdering :exec
+UPDATE locations SET ordering_paused_until = NULL WHERE id = $1
+`
+
+func (q *Queries) ResumeOrdering(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, resumeOrdering, id)
+	return err
 }
 
 const setItemServed = `-- name: SetItemServed :execrows

@@ -14,6 +14,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
@@ -95,12 +96,17 @@ func (h *Handler) RevokeDevice(ctx context.Context, req apigen.RevokeDeviceReque
 // GetDevice 回傳這台裝置綁定的門市。
 func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject) (apigen.GetDeviceResponseObject, error) {
 	var res apigen.GetDevice200JSONResponse
-	err := h.inDevice(ctx, func(_ pgx.Tx, d dbgen.GetDeviceRow) error {
+	err := h.inDevice(ctx, func(tx pgx.Tx, d dbgen.GetDeviceRow) error {
+		pause, err := order.PauseOf(ctx, dbgen.New(tx), d.LocationID)
+		if err != nil {
+			return err
+		}
 		res = apigen.GetDevice200JSONResponse{
-			Name:      d.Name,
-			Brand:     apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
-			Location:  apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
-			Suspended: d.Suspended,
+			OrderingPause: pause,
+			Name:          d.Name,
+			Brand:         apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
+			Location:      apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
+			Suspended:     d.Suspended,
 		}
 		return nil
 	})

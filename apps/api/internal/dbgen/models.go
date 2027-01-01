@@ -536,6 +536,7 @@ type Location struct {
 	ServiceChargePercent int32
 	CashFloat            int32
 	StaffCallsEnabled    bool
+	OrderingPausedUntil  *time.Time
 }
 
 type LocationMenuItem struct {

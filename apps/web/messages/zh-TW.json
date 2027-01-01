@@ -135,6 +135,7 @@
     "rate_limited": "操作太頻繁，請等一分鐘再試。",
     "too_many_orders": "這一桌剛剛送出太多張訂單，請稍後再點，或請店員幫忙。",
     "location_offline": "店裡的網路暫時中斷，收不到你送出的內容。請直接找店員；已經選好的餐點會留著。",
+    "ordering_paused": "廚房正在忙，{subject} 之後才能送單。已經選好的餐點會留著，急的話請找店員幫忙。",
     "received_at_invalid": "實際收款的時間要在過去七天內，不能是未來。",
     "too_many_requests": "訂位次數太多，請稍後再試，或直接聯絡門市。",
     "slot_unavailable": "這個時間不能訂位，請重新選擇。",
@@ -640,7 +641,8 @@
     "endedHint": "謝謝光臨。需要再點餐時，請找店員。",
     "paid": "已經結帳。需要再點餐時，請找店員。",
     "linePay": "用 LINE Pay 付款",
-    "serviceCharge": "內用另外加收 {percent}% 服務費。"
+    "serviceCharge": "內用另外加收 {percent}% 服務費。",
+    "paused": "廚房正在忙，暫停點餐到 {time}。可以先選好餐點，恢復後再送出；急的話請找店員。"
   },
   "StaffCall": {
     "label": "呼叫店員",
@@ -658,6 +660,15 @@
     "answer": "已處理",
     "answerFor": "{tables} {kind} 已處理",
     "count": "{count} 筆客人呼叫還沒處理"
+  },
+  "Pause": {
+    "pause": "暫停顧客點餐",
+    "hint": "顧客仍然可以看菜單、選餐點與付款，只是不能送單。店員代點、外帶與訂位不受影響。時間到自動恢復。",
+    "howLong": "暫停多久",
+    "minutes": "{count} 分鐘",
+    "confirm": "開始暫停",
+    "paused": "顧客點餐暫停到 {time}",
+    "resume": "現在恢復"
   },
   "DateNav": {
     "previous": "前一天",

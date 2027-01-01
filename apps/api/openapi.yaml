@@ -1616,6 +1616,41 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/ordering-pause:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    put:
+      operationId: pauseOrdering
+      summary: 暫停顧客自己送單
+      description: 時間到自動恢復。店員代點與外帶不受影響。已經暫停時從現在重新計算。
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderingPauseInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: resumeOrdering
+      summary: 提早恢復顧客送單
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/staff-calls:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -3446,6 +3481,8 @@ components:
       type: object
       required: [name, brand, location, suspended]
       properties:
+        orderingPause:
+          $ref: "#/components/schemas/OrderingPause"
         name:
           type: string
         brand:
@@ -3528,6 +3565,24 @@ components:
           type: string
           format: date-time
           description: 現在或接下來的訂位開始時間。
+    OrderingPauseInput:
+      type: object
+      required: [minutes]
+      properties:
+        minutes:
+          type: integer
+          enum: [15, 30, 60]
+    OrderingPause:
+      type: object
+      description: 正在暫停顧客送單。沒有暫停時不會有這個欄位。
+      required: [until, localTime]
+      properties:
+        until:
+          type: string
+          format: date-time
+        localTime:
+          type: string
+          description: 恢復的時間，門市當地的 HH:mm。
     StaffCallKind:
       type: string
       enum: [help, checkout]
@@ -3768,6 +3823,8 @@ components:
       type: object
       required: [version, brand, location, ended, tables, orders, charges, paid, linePay, callsEnabled, calls]
       properties:
+        orderingPause:
+          $ref: "#/components/schemas/OrderingPause"
         callsEnabled:
           type: boolean
           description: 可以呼叫店員。

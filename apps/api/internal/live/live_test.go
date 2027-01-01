@@ -234,6 +234,8 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	guest := strings.TrimPrefix(apitest.Want[apigen.OrderLink](t, api, http.StatusCreated, as("POST", path+"/order-link", nil)).Url, "http://sushi-go.pointpro.test/o/")
 	announced("客人呼叫店員", ok(apitest.Request{Method: "POST", Path: "/visits/call", Body: apigen.StaffCallInput{Token: guest, Kind: apigen.Help}}))
 	announced("處理客人的呼叫", ok(as("DELETE", path+"/calls/help", nil)))
+	announced("暫停點餐", ok(as("PUT", main+"/ordering-pause", apigen.OrderingPauseInput{Minutes: 15})))
+	announced("恢復點餐", ok(as("DELETE", main+"/ordering-pause", nil)))
 	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
 	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))
 	announced("未付款離開", ok(as("POST", path+"/leave-unpaid", pin)))

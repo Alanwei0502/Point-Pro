@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { RefreshEvery } from "@/components/refresh-every";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CallButtons } from "@/features/calls/call-buttons";
 import { Charges } from "@/features/checkout/charges";
 import { Ordering } from "@/features/ordering/ordering";
@@ -70,11 +71,18 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
           {visit.paid ? (
             <p className="text-muted-foreground">{t("paid")}</p>
           ) : (
-            <Ordering
-              menu={await getShopMenu(visit.brand.slug, visit.location.slug)}
-              action={placeOrder.bind(null, token)}
-              storageKey={`cart:${token}`}
-            />
+            <>
+              {visit.orderingPause && (
+                <Alert>
+                  <AlertDescription>{t("paused", { time: visit.orderingPause.localTime })}</AlertDescription>
+                </Alert>
+              )}
+              <Ordering
+                menu={await getShopMenu(visit.brand.slug, visit.location.slug)}
+                action={placeOrder.bind(null, token)}
+                storageKey={`cart:${token}`}
+              />
+            </>
           )}
           {/* 同桌的人各自用手機點餐，要看得到彼此剛點的內容、價格與售完狀態。
               菜單在 visit 之後才讀取，所以版本只會比畫面舊：最多多讀一次，不會漏掉變動。 */}

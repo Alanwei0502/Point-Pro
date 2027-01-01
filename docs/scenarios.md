@@ -83,6 +83,20 @@
 | 加入之後才說不要蔥，或要換辣度 | 點購物車裡的那一行修改，不用刪掉重點 | `src/lib/cart.test.ts`、E2E `ordering-layout` |
 | 重新整理或關掉頁面 | 購物車還在 | `src/lib/cart.test.ts` |
 
+## 暫停點餐
+
+廚房忙不過來時，店員在「待出餐」或「供應狀態」暫停 15、30 或 60 分鐘。測試在 `order`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 顧客送單 | 說明幾點之後才能送，購物車留著；點餐頁上方也會先說明 | `TestPauseOrdering`、E2E `pause-ordering` |
+| 忘記恢復 | 時間到自動恢復，不用有人按 | `TestPauseOrdering` |
+| 提早忙完，或要改時間 | 按「現在恢復」；要改時間就恢復後再選一次 | `TestPauseOrdering`、E2E `pause-ordering` |
+| 店員代點、外帶 | 不受影響 | `TestPauseOrdering`、E2E `pause-ordering` |
+| 暫停前送出、沒收到回應又重送 | 回傳原本的訂單，不會說不能點 | `TestPauseOrdering` |
+| 別人在另一台裝置按了暫停 | 每一台的每一頁都顯示「顧客點餐暫停到幾點」，不用重新整理 | `TestEveryOperationIsAnnounced`、E2E `pause-ordering` |
+| 別家門市 | 不受影響 | `TestPauseOrderingRefused` |
+
 ## 呼叫店員
 
 客人在自己的點餐頁按「需要服務」或「要結帳」，只是通知，不改變訂單與帳單。測試在 `visit`。
