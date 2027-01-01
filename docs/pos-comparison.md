@@ -11,7 +11,7 @@
 | 依出餐區分開 | 出單機 | 廚房螢幕 | 沒寫（有兩台出單機的方案） | 出單機 | 不支援 | **沒有** |
 | 廚房螢幕 | 沒寫 | 有 | 沒寫 | 規劃中 | 有 | 有 |
 | 菜單套餐 | 有 | 有 | 沒寫 | 有 | 有 | **沒有** |
-| 拆帳 | 均分、依品項 | 沒寫 | 有 | 均分、依品項 | 依品項，發票分開 | **沒有** |
+| 拆帳 | 均分、依品項 | 沒寫 | 有，沒寫怎麼分 | 均分、依品項 | 依品項，發票分開 | **沒有** |
 | 線上訂位 | 有 | 沒寫 | 有 | 有 | 有 | 有 |
 | 訂金、候位 | 有 | 沒寫 | 沒寫 | 沒寫 | 有 | 沒有 |
 | 掃碼點餐 | 有 | 有 | 有 | 有 | 有 | 有 |
@@ -20,9 +20,9 @@
 | 會員集點 | 有 | 有 | 有 | 有 | 有 | 沒有 |
 | 電子發票 | 有 | 有 | 有 | 有 | 有，店家用自己的帳號 | **沒有** |
 | 刷卡 | 金額帶入台新刷卡機 | 金額帶入刷卡機 | 手持機本身可刷 | 沒寫 | 只記錄 | 只記錄 |
-| 斷網時 | 宣稱可點餐結帳 | 沒寫 | 沒寫 | 沒寫 | App 可點餐、收現金、印單 | **不能用** |
+| 斷網時 | 宣稱可連續營業 48 小時 | 沒寫 | 沒寫 | 沒寫 | App 可點餐、收現金、印單 | **不能用** |
 | 庫存、打卡 | 有 | 有 | 有 | 沒寫 | 有 | 沒有 |
-| 費用（新台幣） | 月費 1,950 起，開通 990 | 沒寫 | 買斷 16,490 或年租 6,980，另加雲端年費 990 | 一次 39,900 起，另加年費 7,200（含發票 9,600） | 月費 399 到 2,199 | 一家門市免費 |
+| 費用（新台幣） | 月費 1,950 起，開通 990；掃碼點餐與訂位依單量另計 | 沒寫 | 買斷 16,490 或年租 6,980，另加雲端年費 990 | 一次 39,900 起，另加年費 7,200（含發票 9,600） | 月費 399 到 2,199 | 一家門市免費 |
 
 ## 看出來的事
 
@@ -31,6 +31,68 @@
 - **斷網是雲端系統最大的弱點**，iCHEF 與 Cool-Bowl 都當成賣點。Cool-Bowl 說明只有安裝 App 才能緊急收銀，用 Safari 開網頁不行，而且出單機走店內網路，不經過雲端。
 - **最像我們的是 Cool-Bowl**：同樣以網頁為主，店家用自己的 LINE Pay、綠界與發票帳號，平台不經手款項。單店月費 399 到 599 元，價格很難比它低。
 - **我們已經有而且不輸的**：依座位圖自動分配與併桌、桌況與下一步提示、多人同時操作不會重複收錢、先數錢才顯示差額的現金清點、操作紀錄。**先找重視訂位與桌邊服務的小型餐廳**，不要和飲料店、零售方案競爭。
+
+## 流程：值得學的做法
+
+| 做法 | 誰在用 | 我們 |
+|---|---|---|
+| 自訂只記錄的付款方式（街口、轉帳），報表分開列 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow)、[Cool-Bowl](https://cool-bowl.com/pos/cashier) | **缺**。現在只能記成現金或信用卡，對帳會錯 → [S12-9](https://github.com/Alanwei0502/takotable/issues/194) |
+| 忙不過來時暫停顧客點餐 | [Cool-Bowl](https://cool-bowl.com/pos/online-ordering) | **缺** → [S12-10](https://github.com/Alanwei0502/takotable/issues/195) |
+| 開店前的準備 | iCHEF [派人到店設定](https://www.ichefpos.com/zh-tw/service-support-community)；Cool-Bowl 給 [30 天準備期](https://cool-bowl.com/pos/faq) | **缺**引導 → [S12-11](https://github.com/Alanwei0502/takotable/issues/196) |
+| 用預先訂餐代替訂金，沒來可以外帶 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) | 寫進[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |
+| 只開放一部分座位給線上訂位，其餘留給現場 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) 建議 3 到 6 成 | 同上；現在全部的桌子都能線上訂 |
+| 近一年未到滿幾次就不能線上訂位 | [Cool-Bowl](https://cool-bowl.com/pos/reservations) | 同上；現在只標記未到，沒有統計 |
+| 排隊時先點餐，入座後直接出餐 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow) | 同上 |
+| 每組客人一張點餐碼，離席就失效 | [Cool-Bowl](https://cool-bowl.com/pos/types/hotpot) | 已經有，列印是 [S13-5](https://github.com/Alanwei0502/takotable/issues/185) |
+| 收銀台有開店檢查清單，沒做完不能收第一筆 | [Cool-Bowl](https://cool-bowl.com/pos/cashier) | 不做。我們的原則是提醒但不擋操作 |
+| 條件不符就不給折扣，店員按錯也沒關係 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow) | 折扣只能選店長設定好的；限時條件等有人要求再做 |
+| 通路價：同一道餐點在不同分店賣不同價錢 | [BearPOS](https://www.bearpos.me/bearpos/franchise) | 各門市只能標售完或隱藏。有連鎖店家要求再做 |
+
+iCHEF 的[設計理念](https://www.ichefpos.com/zh-tw/design-concept)有兩點可以用來檢查我們的畫面：
+
+- **不順手的功能等於不存在**。忙的時候店員只會按最前面的按鈕，所以常用的要放在最前面，少用的（例如補登）收起來。
+- **共用的權限密碼最後每個人都知道**。我們的主管核准是每人自己的 PIN，並留下紀錄，方向是對的；要提醒店家不要共用。
+
+## 技術與軟體實踐
+
+只有 iCHEF 有公開的程式碼，其他四家沒有找到。以下只看公開資料，標示「推論」的沒有得到對方證實。
+
+| 看到的 | 代表什麼 | 我們 |
+|---|---|---|
+| iCHEF 斷網時資料[留在店內的主機 iPad](https://www.ichefpos.com/zh-tw/system-flexibility)，恢復後上傳；[公開的函式庫副本](https://github.com/iCHEF)有區域網路連線、本機資料庫與網路校時 | 推論：原生 App，店內有一台當主機，平板之間直接同步 | 差距最大的地方，網頁做不到。切片 19 只做一台裝置 |
+| Cool-Bowl 的 [App](https://apps.apple.com/tw/app/id6842247644) 只有 1.6 MB，能斷網收銀，也能直接列印、不用裝憑證 | 推論：網頁外面包一層原生的殼，補上瀏覽器做不到的事 | **切片 19 改成兩種做法都做原型**，不只考慮瀏覽器 |
+| 同一個 App 有練習模式，不算營收 | 斷網時才第一次用，一定會出錯 | 加進切片 19 |
+| iCHEF [2017 年起用 GraphQL](https://www.ithome.com.tw/news/128334)，好處是前端在開發時就知道格式對不對 | 每家店要的報表不同，一支 API 就能應付 | 不換。`openapi.yaml` 產生兩邊的型別，已經有同樣的好處 |
+| iCHEF 的 [gypcrete](https://github.com/iCHEF/gypcrete) 元件庫：自動產生變更紀錄、合併前比對畫面、發布時不用長期的密鑰 | 多個產品共用元件時才需要 | 只有一個網站，不拆套件。AWS 已經用 OIDC，不放長期密鑰 |
+| iCHEF 讓工程師[輪流處理店家的問題](https://www.ichefpos.com/zh-tw/engineer-of-ichef) | 寫程式的人要知道現場發生什麼 | 試營運時每個問題都記成 issue，不只口頭處理 |
+| BearPOS 總部改價後，[要通知分店手動同步](https://www.bearpos.me/bearpos/franchise) | 各機台存一份資料的代價 | 我們改完立刻生效，做離線功能時不要失去這一點 |
+
+對照時也發現自己的問題：CI 的把關在某個檢查還沒開始就失敗時，仍然會放行，已經[改成全部成功才放行](https://github.com/Alanwei0502/takotable/pull/192)。
+
+## 商業模式
+
+| | 怎麼賺錢 | 怎麼找到客人 | 怎麼留住客人 |
+|---|---|---|---|
+| iCHEF | [月費](https://www.ichefpos.com/zh-tw/pricing) 1,950 起，加開機台另計；掃碼點餐 500 單 600 起、訂位 150 單 750 起（[常見問題](https://www.ichefpos.com/zh-tw/qna)） | 各地顧問免費到店、7 天試用 | 每天真人客服、備機、老闆社群 |
+| Ushow | 沒有公開價格，[功能模組另外加購](https://www.ushowpos.com/cloud/) | 餐飲與零售都做，軟硬體一起 | 遠端管理與串接 |
+| 飲食共和國 | [硬體加軟體買斷](https://www.twroct.com/plans) 19,880 起，也可以年租 | 價格全部公開；軟體免費的單開發票方案（發票流量每年 4,800） | [保固內直接換新](https://www.twroct.com/support) |
+| BearPOS | [一次付清](https://www.bearpos.me/bearpos/purchase)加雲端年費 7,200，另賣企業專屬 App | 政府補助方案、每月 840 的純發票方案 | 從一家店到連鎖都用同一套 |
+| Cool-Bowl | 月費 399 到 2,199，[不抽成](https://cool-bowl.com/pricing/pos) | [示範店](https://cool-bowl.com/pos/features)可以直接操作、[同業比價頁](https://cool-bowl.com/pricing/pos/compare)、[介紹分潤](https://cool-bowl.com/partner) | 資料可以匯出、合約越長越便宜 |
+
+**看出來的事**
+
+- **貴的不是軟體**。iCHEF 的最低月費約是 Cool-Bowl 的五倍，賣的是到店安裝、客服與備機。一個人做不到，就不該收那個價錢，也不該承諾。
+- **兩家都從自己的店開始**：iCHEF 起家於[自家的牛肉麵店](https://www.ichefpos.com/zh-tw/about-ichef)，Cool-Bowl 也是[自家門市](https://cool-bowl.com/about)。我們沒有店，所以第一家試營運的店更重要，要能常常去現場。
+- **用小東西帶客人進來**：單開發票是常見的入口。我們的強項是訂位，可以考慮讓「只用訂位」成為入口。
+
+**建議**（最後由你決定）
+
+1. **定位維持不變**：重視訂位與桌邊服務的小店。不和 Cool-Bowl 比便宜，也不和 iCHEF 比功能多。
+2. **單店改成收月費，準備期免費**。現在一家門市免費，等於最主要的客戶都不付錢（見[切片 17](roadmap.md#切片-17訂閱改用綠界)）。
+3. **不抽成，不依單量計費**。店家算得出每個月要付多少，也符合我們不經手款項的原則。
+4. **寫進服務條款**（S12-4）：約期內不漲價、漲價[提前兩個月公告](https://www.ichefpos.com/zh-tw/pricing-adjustment)、隨時可以匯出資料。
+5. **決定對外營業後，先開一家可以操作的示範店**。目前的[展示頁](https://alanwei0502.github.io/takotable/)只能看，QA 平常也沒有開；示範店要一直開著，會有主機費用。
+6. **分潤、比價頁與補助方案都先不做**，要先有幾家願意推薦的店。
 
 ## 暫時不做
 
@@ -42,6 +104,8 @@
 | 自己的外送派單、團訂 | 和訂位、桌邊服務的方向不同 |
 
 ## 讀過的主要頁面
+
+第二輪（流程、技術與商業模式）的來源直接連在上面的表格裡。只讀公開的頁面，沒有登入，也沒有使用任何一家的程式碼。
 
 - iCHEF：[價格](https://www.ichefpos.com/zh-tw/pricing)、[功能](https://www.ichefpos.com/zh-tw/technology-pos)、[硬體](https://www.ichefpos.com/zh-tw/hardware)、[支付](https://www.ichefpos.com/zh-tw/third-party-payment)、[拆單](https://support.ichefpos.com/?p=13114)、[併單](https://support.ichefpos.com/?p=13059)、[套餐](https://support.ichefpos.com/?p=14055)、[出單機分單](https://support.ichefpos.com/?p=14230)
 - Ushow：[機種比較](https://www.ushowpos.com/pos-compare/)、[廚房螢幕](https://www.ushowpos.com/kds/)、[刷卡](https://www.ushowpos.com/payment/)、[電子發票](https://www.ushowpos.com/elecinvoice/)、[會員](https://www.ushowpos.com/member/)

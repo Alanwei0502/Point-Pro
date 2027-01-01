@@ -317,7 +317,7 @@
 | 5 | 14 電子發票 | 五家都有，完成後才能服務要開發票的餐廳 |
 | 6 | 19 斷網時的緊急收銀 | 先靠備援網路撐過試營運，再依實際斷網的情況決定做到哪裡 |
 | 7 | 20 線上外帶 | 五家都有類似功能，我們已經有公開菜單與 LINE Pay，要補的不多 |
-| 有需要時 | 15、16、17、21、22、23 | 有店家提出需求，或客戶多到不適合用匯款收月費時 |
+| 有需要時 | 15、16、17、21、22、23、24 | 有店家提出需求，或客戶多到不適合用匯款收月費時 |
 
 ### 整個階段共通的原則
 
@@ -341,7 +341,11 @@
 | [S12-6](https://github.com/Alanwei0502/takotable/issues/184) | 備援網路與斷網時的應變流程 |
 | [S12-7](https://github.com/Alanwei0502/takotable/issues/189) | 店家離線時擋下客人送單（已完成） |
 | [S12-8](https://github.com/Alanwei0502/takotable/issues/190) | 補登帳單可以填實際收款時間（已完成） |
+| [S12-9](https://github.com/Alanwei0502/takotable/issues/194) | 自訂付款方式（只記錄） |
+| [S12-10](https://github.com/Alanwei0502/takotable/issues/195) | 廚房忙不過來時暫停顧客點餐 |
+| [S12-11](https://github.com/Alanwei0502/takotable/issues/196) | 開店前的設定檢查清單 |
 
+- **S12-9 到 S12-11** 是[研究其他 POS 的流程](pos-comparison.md#流程值得學的做法)之後加的，不擋試營運。S12-9 先做：第一家店只要有收街口或轉帳就會用到，沒有的話對帳會錯。
 - **免用發票的條件**：每月銷售額未達 20 萬元的小店；大眾化飲食店經核准後，[即使超過也能免用到 2028 年底](https://udn.com/news/story/7243/9387561)，但[單季實際銷售額達 240 萬元等情況會停止適用](https://wantrich.chinatimes.com/news/20260319900769-420501)。由店家自己向國稅局確認。
 
 **完成的定義**：真正的客人在店裡點餐並付款，當天的現金、刷卡與 LINE Pay 都對得起來。
@@ -359,6 +363,7 @@
 | [S13-5](https://github.com/Alanwei0502/takotable/issues/185) | 入座時列印點餐 QR code |
 
 - **由出單機向我們取單**，使用 [Star CloudPRNT](https://star-m.jp/products/s_print/sdk/StarCloudPRNT/manual/en/protocol-guide.html)：出單機定時詢問伺服器有沒有工作。店裡不用裝程式，iPad 也能用，也不必從瀏覽器連到區域網路。
+- **出單機壞掉時**，店長可以把它的工作改由另一台印，不用重新設定每個出餐區。[iCHEF 也是這樣處理](https://www.ichefpos.com/zh-tw/system-flexibility)。
 - **錢櫃接在出單機上**，由[同一個通道控制](https://star-emea.com/what-is-cloudprnt/)。
 - **列印不能影響點餐與結帳**：工作和訂單在同一個交易寫入，出單機離線時照常營業，恢復後再印。
 - **可能重複、不能遺漏**：印完但回報失敗時會再印一次，單子上要看得出是同一張。
@@ -465,8 +470,12 @@
 - **只做點餐、收現金、登記刷卡與出單**。不能用 LINE Pay、作廢、訂位與清點現金。
 - **離線時只新增紀錄，不修改**。每一筆有裝置產生的識別碼與時間，恢復後依序上傳；重送不會重複，和現在的 `requestId` 相同。
 - **已經收的錢一定要收下**，不能因為價格變了或餐點售完而拒絕。對不上的（例如那一桌同時用手機付了 LINE Pay）另外列出來給店長處理。
+- **有練習模式**，平常就能練一次，不算進營收。斷網時才第一次用一定會出錯。
 - **上傳完之前不能清點現金**，否則晚到的帳單會落在已經清點過的時段。
 - **離線時不驗證 PIN**：6 位數的 PIN 就算只把雜湊存在裝置上，也能很快試出來。改成選名字，並標示「離線時操作」。
+- **兩種做法都先做原型再決定**：
+  - 瀏覽器加 service worker：不用上架，但 iPad 的 Safari 要裝憑證才能列印。
+  - 很薄的 App，裡面仍然是現在的網頁：可以直接連出單機，也能避免平板休眠。代價是要付開發者帳號年費、通過審核並維護兩個平台。Cool-Bowl 的 App 只有 1.6 MB，[看起來就是這樣做](pos-comparison.md#技術與軟體實踐)。
 - **列印改走店內網路**：iPad 的 Safari 要先[安裝出單機的憑證](https://star-m.jp/products/s_print/mcprint3/manual/en/settings/settingsWebPRNT.htm)；Chrome 則會[詢問是否允許連到區域網路](https://developer.chrome.com/blog/local-network-access)。[Cool-Bowl 也是這樣做](https://cool-bowl.com/pos/hardware)，並要求使用 Safari。
 
 **先做原型確認**：
@@ -492,6 +501,10 @@
 - 我們的強項是訂位，這是最適合做出差異的地方。iCHEF 與 Cool-Bowl 都有候位、訂金與提醒。
 - 現在只寄 email。台灣的顧客比較常看 LINE，但要先請顧客綁定店家的官方帳號。
 - 訂金直接進店家自己的金流帳戶，我們不經手。
+- **預先訂餐可能比訂金好**：iCHEF 讓客人訂位時先付餐點的錢，沒來也能外帶，比較不會為了不退訂金吵架。我們已經有公開菜單與 LINE Pay。
+- **線上訂位只開放一部分的桌子**，其餘留給現場客。現在全部都能線上訂。
+- **未到的統計**：先讓店長看得到未到率，再決定要不要限制常常沒來的人。個資滿 12 個月會清除，只能算這段期間。
+- **候位時可以先點餐**，入座後直接出餐。
 
 ## 切片 22：會員集點
 
@@ -506,5 +519,16 @@
 
 - **要先通過對方審核**：[Uber Eats](https://developer.uber.com/docs/eats/guides/getting-started) 要簽保密與授權協議，並要求 [99% 的訂單成功進單](https://developer.uber.com/docs/eats/quality-and-performance)；[foodpanda](https://integration.foodpanda.com/en/documentation/) 也要簽約取得帳號。沒有正式客戶之前不容易通過。
 - 先做 Uber Eats。
+
+## 切片 24：讓店家用自己的 AI 查營業狀況
+
+**目標**：店長在 Claude 或 ChatGPT 裡用問的，就知道今天賣多少、哪一道賣最好。
+
+- Cool-Bowl [已經有](https://cool-bowl.com/ai)，用 MCP 連線，AI 的費用由店家自己付，我們不用負擔模型的成本。
+- **先只做查詢**：營業額、熱銷餐點、訂位與桌況。權限和登入的人相同，不提供顧客的姓名、電話與備註。
+- **之後要能修改時，影響越大確認越多**：標售完可以直接生效，改價格要到後台確認；收款、作廢與退款永遠不開放。
+- 我們的 API 都有規格（`openapi.yaml`），挑幾支開放就好，不用另外寫一套。
+
+**開工時要決定**：Cognito 能不能當這種連線的授權伺服器；操作紀錄怎麼標示是 AI 做的；要不要只給付費方案。
 
 暫時不做的功能與原因見[比較文件](pos-comparison.md#暫時不做)。
