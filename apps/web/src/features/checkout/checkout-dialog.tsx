@@ -34,6 +34,7 @@ export function CheckoutDialog({ where, total, action, triggerProps }: Props) {
   const [received, setReceived] = useState("");
   const change = Number(received) - total;
   const showChange = useShowChange();
+  const [backdating, setBackdating] = useState(false);
 
   return (
     <FormDialog
@@ -116,6 +117,18 @@ export function CheckoutDialog({ where, total, action, triggerProps }: Props) {
             </>
           )}
         </>
+      )}
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={backdating}
+          onChange={(event) => setBackdating(event.target.checked)}
+          className="size-5 accent-primary"
+        />
+        {t("backdate")}
+      </label>
+      {backdating && (
+        <Field name="receivedAt" label={t("receivedAt")} hint={t("receivedAtHint")} type="datetime-local" required />
       )}
     </FormDialog>
   );

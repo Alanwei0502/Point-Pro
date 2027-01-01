@@ -47,6 +47,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/app/
       subject: detail.subject ?? "",
       approver: detail.approver ?? "",
       channel: detail.channel ?? "",
+      receivedAt: detail.receivedAt ?? "",
       total: format.number(Number(detail.total ?? 0), twd),
       role: text(detail.role, true),
       from: text(detail.from, isRole),

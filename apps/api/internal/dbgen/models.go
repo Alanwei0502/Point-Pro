@@ -341,6 +341,7 @@ type Bill struct {
 	ServiceCharge int32
 	DiscountName  *string
 	Discount      int32
+	ReceivedAt    *time.Time
 }
 
 type Brand struct {

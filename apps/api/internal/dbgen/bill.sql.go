@@ -17,10 +17,11 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, paid_at, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp(), COALESCE((
-    SELECT min(b.sold_at) FROM bills b
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, paid_at, received_at, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp(), $11::timestamptz, COALESCE($11::timestamptz, (
+    SELECT b.sold_at FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
+    ORDER BY b.paid_at DESC LIMIT 1
 ), now()))
 RETURNING id
 `
@@ -36,9 +37,10 @@ type CreateBillParams struct {
 	ServiceCharge int32
 	Method        PaymentMethod
 	Cashier       *string
+	ReceivedAt    *time.Time
 }
 
-// 重新結帳時，金額算在第一次結帳的那一天。
+// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
 // paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createBill,
@@ -52,6 +54,7 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 		arg.ServiceCharge,
 		arg.Method,
 		arg.Cashier,
+		arg.ReceivedAt,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -193,7 +196,7 @@ func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams
 }
 
 const listBills = `-- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.cashier, b.paid_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.cashier, b.paid_at, b.received_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -224,6 +227,7 @@ type ListBillsRow struct {
 	Method        PaymentMethod
 	Cashier       *string
 	PaidAt        time.Time
+	ReceivedAt    *time.Time
 	VoidedAt      *time.Time
 	Refunding     bool
 	OrderNumber   *int32
@@ -250,6 +254,7 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.Method,
 			&i.Cashier,
 			&i.PaidAt,
+			&i.ReceivedAt,
 			&i.VoidedAt,
 			&i.Refunding,
 			&i.OrderNumber,

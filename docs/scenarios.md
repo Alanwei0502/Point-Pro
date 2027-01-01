@@ -125,6 +125,9 @@
 | 半夜 12 點前後結帳 | 用門市當地的日期分日 | `TestDailyBills` |
 | 隔天才作廢 | 只影響原本那一天 | `TestDailyBills` |
 | 隔天才作廢並重新結帳 | 算在原本那一天，並標出真正結帳的日期與時間 | `TestCheckoutAgainOnAnotherDay` |
+| 斷網時先用紙本記帳、收了錢，恢復後才補登 | 結帳時勾選「補登」並填實際收款的時間，算在那一天；帳單上看得到實際收款與補登的時間，操作紀錄留下誰、金額與時間。內用與外帶都可以，不用店長核准 | `TestBackdatedCheckout`、`TestBackdatedTakeout`、E2E `backdate` |
+| 補登時忘了填時間 | 作廢後重新結帳並填上；之後再作廢重結也維持補登的那一天 | `TestBackdatedAfterVoid` |
+| 補登填了未來、超過七天前或不存在的時間 | 拒絕，不會結帳 | `TestBackdatedRefused`、E2E `backdate` |
 | 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
 | 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
 
@@ -164,6 +167,7 @@
 | 清點 | 送出之後才顯示應有的金額與差額，並說明要取出多少、留多少零用金 | `TestCashCount`、E2E `cash-count` |
 | 第一次清點 | 從當天 00:00（門市時間）開始算，原本的錢用零用金代替 | `TestCashCount` |
 | 清點過的帳單才作廢，或改成刷卡 | 退還的現金算在下一次清點 | `TestCashCount` |
+| 已經清點過，才補登之前收的現金 | 算在下一次清點。**先補登再清點**，當天的差額才會對 | `TestBackdatedCheckout` |
 | 錢比零用金少 | 全部留在錢櫃，下一次從實際留下的金額開始算 | `TestCashCount` |
 | 數錯了 | 重新清點取代最近一次，從同一個時間開始算；舊的留著，標示為已重新清點 | `TestCashCountAgain`、E2E `cash-count` |
 | 兩個人同時清點，或沒收到回應又送一次 | 第二次不存，請他先看最近的紀錄 | `TestCashCountAgain` |

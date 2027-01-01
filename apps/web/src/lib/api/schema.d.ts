@@ -2654,9 +2654,14 @@ export interface components {
             refunding: boolean;
             /**
              * Format: date-time
-             * @description 真正結帳的時間。作廢後改天才重新結帳時，會晚於帳單所在的日期。
+             * @description 在系統上結帳的時間。作廢後改天才重新結帳，或是補登時，會晚於帳單所在的日期。
              */
             paidAt: string;
+            /**
+             * Format: date-time
+             * @description 補登時填的實際收款時間；不是補登的沒有。
+             */
+            receivedAt?: string;
             tables: string[];
             /** Format: date-time */
             voidedAt?: string;
@@ -2821,6 +2826,11 @@ export interface components {
              * @enum {string}
              */
             method: "cash" | "card";
+            /**
+             * @description 補登時填實際收款的時間，格式是門市當地的 `YYYY-MM-DDTHH:MM`，例如斷網時先用紙本記帳。
+             *     這張帳單會算在那一天的實收。不能是未來或超過 7 天前；不填就是現在。
+             */
+            receivedAt?: string;
         };
         ExpectedTotalInput: {
             /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */

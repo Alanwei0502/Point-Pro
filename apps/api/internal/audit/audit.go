@@ -31,6 +31,7 @@ const (
 	DeviceRevoked          Action = "device_revoked"
 	OrderItemCancelled     Action = "order_item_cancelled"
 	BillVoided             Action = "bill_voided"
+	BillBackdated          Action = "bill_backdated"
 	VisitLeftUnpaid        Action = "visit_left_unpaid"
 	LinePaySet             Action = "line_pay_set"
 	LinePayRemoved         Action = "line_pay_removed"

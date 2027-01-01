@@ -64,6 +64,10 @@ type subject struct {
 func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.CheckoutInput, s subject) (id uuid.UUID, err error) {
 	err = access.InLocation(ctx, h.db, brand, location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
+		received, err := h.receivedAt(in.ReceivedAt, l)
+		if err != nil {
+			return err
+		}
 		c, err := payable(ctx, tx, l.ID, s, in.ExpectedTotal)
 		if err != nil {
 			return err
@@ -71,13 +75,40 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 		id, err = createBill(ctx, q, dbgen.CreateBillParams{
 			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID,
 			Method: dbgen.PaymentMethod(in.Method), Cashier: &m.DisplayName,
+			ReceivedAt: received,
 		}, c)
 		if err != nil {
 			return err
 		}
+		if received != nil {
+			if err := audit.Record(ctx, tx, m, audit.BillBackdated, audit.Detail{
+				"total": strconv.Itoa(c.Total), "receivedAt": received.Format("2006-01-02 15:04"), "location": l.Name,
+			}); err != nil {
+				return err
+			}
+		}
 		return live.Publish(ctx, q, l.ID)
 	})
 	return id, err
+}
+
+// maxBackdate 是補登最多可以往前多久。夠用來補斷網時的帳，又不會改到早就對完的帳。
+const maxBackdate = 7 * 24 * time.Hour
+
+// receivedAt 解讀補登時填的實際收款時間，那是門市當地的時間。沒有填時回傳 nil。
+func (h *Handler) receivedAt(in *string, l dbgen.Location) (*time.Time, error) {
+	if in == nil {
+		return nil, nil
+	}
+	zone, err := time.LoadLocation(l.Timezone)
+	if err != nil {
+		return nil, fmt.Errorf("門市 %s 的時區不正確：%w", l.ID, err)
+	}
+	at, err := time.ParseInLocation("2006-01-02T15:04", *in, zone)
+	if now := h.now(); err != nil || at.After(now) || at.Before(now.Add(-maxBackdate)) {
+		return nil, apierr.Invalid("received_at_invalid", "receivedAt must be within the last 7 days")
+	}
+	return &at, nil
 }
 
 // createBill 用算好的應付金額建立帳單。
@@ -139,7 +170,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		for _, r := range rows {
 			b := apigen.Bill{
 				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), ServiceCharge: int(r.ServiceCharge), Method: apigen.PaymentMethod(r.Method), Cashier: r.Cashier,
-				PaidAt: r.PaidAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
+				PaidAt: r.PaidAt, ReceivedAt: r.ReceivedAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
 			}
 			if r.DiscountName != nil {
 				b.Discount = &apigen.AppliedDiscount{Name: *r.DiscountName, Amount: int(r.Discount)}
