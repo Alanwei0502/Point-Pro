@@ -28,6 +28,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/logging"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/printer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/subscription"
@@ -50,6 +51,7 @@ type (
 	billHandler         = bill.Handler
 	liveHandler         = live.Handler
 	subscriptionHandler = subscription.Handler
+	printerHandler      = printer.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -70,6 +72,7 @@ type handlers struct {
 	*billHandler
 	*liveHandler
 	*subscriptionHandler
+	*printerHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -106,9 +109,10 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		return nil, fmt.Errorf("設定信任的代理失敗：%w", err)
 	}
 	// 要放在最前面，後面的 log 才有 trace ID。
-	// 即時更新是維持好幾個小時的連線，健康檢查每幾秒一次，記錄下來只會干擾判讀。
+	// 即時更新是維持好幾個小時的連線，健康檢查與出單機每幾秒一次，記錄下來只會干擾判讀。
+	// 出單機的網址裡還有憑證，不能出現在 trace 裡。
 	r.Use(otelgin.Middleware(telemetry.Service, otelgin.WithGinFilter(func(c *gin.Context) bool {
-		return c.FullPath() != "/healthz" && c.FullPath() != "/readyz" && !strings.HasSuffix(c.FullPath(), "/events")
+		return c.FullPath() != "/healthz" && c.FullPath() != "/readyz" && !strings.HasSuffix(c.FullPath(), "/events") && c.FullPath() != printer.Path
 	})))
 	// 限流放在檢查格式之後，填錯欄位不算次數。
 	r.Use(logging.RequestLogger(deps.Logger), gin.Recovery(), validate, limitPublic(deps.Logger), limitGuestBookings(deps.Logger))
@@ -128,6 +132,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		billHandler:         bill.NewHandler(deps.DB, deps.LinePay),
 		liveHandler:         live.NewHandler(deps.DB, deps.Live),
 		subscriptionHandler: subscription.NewHandler(deps.DB, deps.Stripe, deps.SiteURL, deps.Logger),
+		printerHandler:      printer.NewHandler(deps.DB, deps.SiteURL, deps.Logger),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, []apigen.StrictMiddlewareFunc{ownContext}, apigen.StrictGinServerOptions{
@@ -144,6 +149,11 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 
 	// Stripe 呼叫的端點，格式由 Stripe 決定，而且要用原始內容驗證簽章，所以不放在契約裡。
 	r.POST("/webhooks/stripe", h.Webhook)
+
+	// 出單機連線的端點，格式由 Star 決定。
+	r.POST(printer.Path, h.Poll)
+	r.GET(printer.Path, h.Take)
+	r.DELETE(printer.Path, h.Confirm)
 
 	return r, nil
 }

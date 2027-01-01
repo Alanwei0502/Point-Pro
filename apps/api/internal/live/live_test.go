@@ -236,6 +236,12 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	announced("處理客人的呼叫", ok(as("DELETE", path+"/calls/help", nil)))
 	announced("暫停點餐", ok(as("PUT", main+"/ordering-pause", apigen.OrderingPauseInput{Minutes: 15})))
 	announced("恢復點餐", ok(as("DELETE", main+"/ordering-pause", nil)))
+	announced("新增出單機", func() {
+		apitest.Want[any](t, api, http.StatusCreated, as("POST", main+"/printers", apigen.NewPrinter{Name: "廚房"}))
+	})
+	printer := main + "/printers/" + apitest.Want[[]apigen.Printer](t, api, http.StatusOK, as("GET", main+"/printers", nil))[0].Id.String()
+	announced("修改出單機", ok(as("PUT", printer, apigen.PrinterInput{Name: "吧台"})))
+	announced("移除出單機", ok(as("DELETE", printer, nil)))
 	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
 	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))
 	announced("未付款離開", ok(as("POST", path+"/leave-unpaid", pin)))

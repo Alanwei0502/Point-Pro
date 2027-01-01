@@ -67,6 +67,8 @@ type Querier interface {
 	CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error)
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) error
+	CreatePrintJob(ctx context.Context, arg CreatePrintJobParams) error
+	CreatePrinter(ctx context.Context, arg CreatePrinterParams) error
 	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
 	CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.UUID, error)
 	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
@@ -86,6 +88,8 @@ type Querier interface {
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
+	// 代印取消後才回報的也要算數，所以也看是誰取走的。
+	FinishPrintJob(ctx context.Context, arg FinishPrintJobParams) (int64, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
 	GetCustomPaymentMethod(ctx context.Context, arg GetCustomPaymentMethodParams) (string, error)
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
@@ -161,6 +165,8 @@ type Querier interface {
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
 	ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error)
+	// 出單機超過 2 分鐘沒有詢問就是離線。剛新增、還沒連線過的，從新增的時間開始算。
+	ListPrinters(ctx context.Context, locationID uuid.UUID) ([]ListPrintersRow, error)
 	ListReservationTables(ctx context.Context, reservationID uuid.UUID) ([]uuid.UUID, error)
 	// search 是空字串時列出全部；否則只列出姓名或電話符合、還在等待的。電話只比對數字，所以要先去掉其他符號。
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
@@ -182,6 +188,8 @@ type Querier interface {
 	LockMemberForPIN(ctx context.Context, arg LockMemberForPINParams) (LockMemberForPINRow, error)
 	// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
 	LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error)
+	LockPrinterByToken(ctx context.Context, tokenHash []byte) (LockPrinterByTokenRow, error)
+	LockPrinters(ctx context.Context, locationID uuid.UUID) ([]LockPrintersRow, error)
 	// 修改訂位時先鎖住它，順序和取消相同（訂位、桌位佔用）；順序不同會互相等待（deadlock）。
 	LockReservation(ctx context.Context, id uuid.UUID) error
 	// 點餐、結帳與離席都要先鎖住來客，才不會離席的同時又成立一張訂單。
@@ -190,6 +198,9 @@ type Querier interface {
 	LockVisit(ctx context.Context, arg LockVisitParams) (LockVisitRow, error)
 	// 要先用 LockLocation 鎖住門市。
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
+	// 這一台接下來要印的：自己的（沒有交給別台代印時），以及由它代印的。
+	// 超過一天的不再印，久沒開機的出單機才不會一次印出好幾天前的單子。
+	NextPrintJob(ctx context.Context, printerID uuid.UUID) (NextPrintJobRow, error)
 	NotifyBrandChanged(ctx context.Context, brandID uuid.UUID) error
 	// 交易 commit 之後才會送出；同一個交易裡相同的通知只會送一次。
 	NotifyLocationChanged(ctx context.Context, locationID uuid.UUID) error
@@ -200,9 +211,12 @@ type Querier interface {
 	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
+	RecordPoll(ctx context.Context, arg RecordPollParams) error
 	// 換桌時放開不再使用的桌子。直接刪除：來客、訂單與帳單都用這裡的紀錄顯示桌號，留著會顯示成兩張。
 	ReleaseMovedTables(ctx context.Context, arg ReleaseMovedTablesParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
+	// 代印的那一台被移除時，原本的工作回到自己的出單機。
+	ReleaseSubstitute(ctx context.Context, arg ReleaseSubstituteParams) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error
 	RemoveCustomPaymentMethod(ctx context.Context, arg RemoveCustomPaymentMethodParams) (string, error)
@@ -215,6 +229,7 @@ type Querier interface {
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
 	ResumeOrdering(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
+	RevokePrinter(ctx context.Context, arg RevokePrinterParams) (string, error)
 	// 要在沒有設定品牌的情況下執行，見 migration 的說明。
 	SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (bool, error)
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
@@ -240,12 +255,14 @@ type Querier interface {
 	// 每一天、每種付款方式的實收。日期用門市當地的。
 	SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([]SumSalesByDayRow, error)
 	TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error)
+	TakePrintJob(ctx context.Context, arg TakePrintJobParams) error
 	UnsettledLinePayments(ctx context.Context, staleBefore time.Time) ([]UnsettledLinePaymentsRow, error)
 	UpdateBookingRules(ctx context.Context, arg UpdateBookingRulesParams) error
 	UpdateLinePaySecret(ctx context.Context, arg UpdateLinePaySecretParams) error
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
 	UpdateOptionGroupPreset(ctx context.Context, arg UpdateOptionGroupPresetParams) (int64, error)
+	UpdatePrinter(ctx context.Context, arg UpdatePrinterParams) error
 	// token_hash 是 NULL 時沿用原本的連結。
 	UpdateReservation(ctx context.Context, arg UpdateReservationParams) error
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error

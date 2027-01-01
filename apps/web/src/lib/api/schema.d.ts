@@ -913,6 +913,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/printers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 門市的出單機 */
+        get: operations["listPrinters"];
+        put?: never;
+        /**
+         * 新增出單機
+         * @description 網址含有憑證，只在這時回傳一次。
+         */
+        post: operations["addPrinter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/printers/{printer}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                printer: components["parameters"]["PrinterId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 改名，或指定由另一台代印
+         * @description 代印時，還沒印的與之後的工作都由那一台印出，直到取消。已經印出的不會再印。
+         */
+        put: operations["updatePrinter"];
+        post?: never;
+        /**
+         * 移除出單機
+         * @description 網址立刻失效，還沒印的工作不會再印。
+         */
+        delete: operations["removePrinter"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/printers/{printer}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                printer: components["parameters"]["PrinterId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 印測試頁 */
+        post: operations["printTestPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/devices/{device}": {
         parameters: {
             query?: never;
@@ -2611,7 +2690,49 @@ export interface components {
             /** Format: date-time */
             lastUsedAt?: string;
         };
+        /**
+         * @description offline 是超過 2 分鐘沒有連線；其他由出單機自己回報。
+         * @enum {string}
+         */
+        PrinterStatus: "ok" | "offline" | "paper_out" | "cover_open" | "error";
+        Printer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components["schemas"]["PrinterStatus"];
+            /**
+             * Format: date-time
+             * @description 最後一次連線。沒有代表還沒連線過。
+             */
+            lastSeenAt?: string;
+            /**
+             * Format: uuid
+             * @description 目前由這一台代印。
+             */
+            substituteId?: string;
+        };
+        NewPrinter: {
+            name: components["schemas"]["Name"];
+        };
+        PrinterInput: {
+            name: components["schemas"]["Name"];
+            /**
+             * Format: uuid
+             * @description 由同一家門市的這一台代印。沒有代表自己印。
+             */
+            substituteId?: string;
+        };
+        PrinterAddress: {
+            /** @description 填在出單機 CloudPRNT 設定裡的網址。 */
+            url: string;
+        };
+        PrinterAlert: {
+            name: string;
+            status: components["schemas"]["PrinterStatus"];
+        };
         DeviceInfo: {
+            /** @description 門市的出單機目前的狀況。已經交給別台代印的不列出。 */
+            printers: components["schemas"]["PrinterAlert"][];
             orderingPause?: components["schemas"]["OrderingPause"];
             name: string;
             brand: components["schemas"]["Location"];
@@ -3176,6 +3297,7 @@ export interface components {
         VisitId: string;
         OrderItemId: string;
         DeviceId: string;
+        PrinterId: string;
         StaffId: string;
         ReservationId: string;
         CategoryId: string;
@@ -4485,6 +4607,141 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeviceCredential"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listPrinters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 出單機 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Printer"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    addPrinter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPrinter"];
+            };
+        };
+        responses: {
+            /** @description 已新增 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrinterAddress"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updatePrinter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                printer: components["parameters"]["PrinterId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrinterInput"];
+            };
+        };
+        responses: {
+            /** @description 已儲存 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removePrinter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                printer: components["parameters"]["PrinterId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已移除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    printTestPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                printer: components["parameters"]["PrinterId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已加入列印工作 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

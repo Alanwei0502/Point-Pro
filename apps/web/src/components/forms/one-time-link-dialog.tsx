@@ -8,15 +8,23 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
-// 和 FormDialog 的差別：成功後不關閉，改成顯示邀請連結。連結只有這一次看得到。
-export function InviteDialog({
+// 和 FormDialog 的差別：成功後不關閉，改成顯示 action 回傳的連結（data.link）。連結只有這一次看得到。
+export function OneTimeLinkDialog({
+  trigger,
+  submit,
+  linkTitle,
+  linkHint,
   action,
   children,
 }: {
+  trigger: string;
+  submit: string;
+  linkTitle: string;
+  linkHint: string;
   action: ComponentProps<typeof ActionForm>["action"];
   children: ReactNode;
 }) {
-  const t = useTranslations("Members");
+  const t = useTranslations("Common");
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<string>();
   const [copied, setCopied] = useState(false);
@@ -32,15 +40,15 @@ export function InviteDialog({
         }
       }}
     >
-      <DialogTrigger render={<Button />}>{t("invite")}</DialogTrigger>
+      <DialogTrigger render={<Button />}>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t(link ? "linkTitle" : "invite")}</DialogTitle>
+          <DialogTitle>{link ? linkTitle : trigger}</DialogTitle>
         </DialogHeader>
         {link ? (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">{t("linkHint")}</p>
-            <Input readOnly value={link} aria-label={t("linkTitle")} onFocus={(event) => event.target.select()} />
+            <p className="text-sm text-muted-foreground">{linkHint}</p>
+            <Input readOnly value={link} aria-label={linkTitle} onFocus={(event) => event.target.select()} />
             <Button
               onClick={async () => {
                 await navigator.clipboard.writeText(link);
@@ -53,7 +61,7 @@ export function InviteDialog({
         ) : (
           <ActionForm action={action} onSuccess={(state) => setLink(state.data?.link)} className="flex flex-col gap-4">
             {children}
-            <SubmitButton>{t("createLink")}</SubmitButton>
+            <SubmitButton>{submit}</SubmitButton>
           </ActionForm>
         )}
       </DialogContent>

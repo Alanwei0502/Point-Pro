@@ -9,6 +9,7 @@ import { SuspendedNotice } from "@/components/suspended-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangeNotice } from "@/features/checkout/change-notice";
 import { PauseNotice } from "@/features/pause/pause-notice";
+import { PrinterNotice } from "@/features/printers/printer-notice";
 import { getTerminal } from "@/lib/pos";
 
 import { endOperator } from "../actions";
@@ -16,7 +17,7 @@ import { CallCount } from "./call-count";
 import { IdleLock } from "./idle-lock";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
-  const [{ brand, location, suspended, orderingPause, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+  const [{ brand, location, suspended, orderingPause, printers, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
 
   return (
     // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
@@ -66,6 +67,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
       <LiveUpdates url="/pos/live" className="w-full px-4 pt-4" />
       {suspended && <SuspendedNotice />}
       {orderingPause && <PauseNotice brand={brand.slug} location={location.slug} pause={orderingPause} />}
+      <PrinterNotice printers={printers} />
       <ChangeNotice>
         <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none">
           {children}

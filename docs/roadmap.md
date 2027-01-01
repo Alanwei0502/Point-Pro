@@ -358,7 +358,7 @@
 
 | Issue | 內容 |
 |---|---|
-| [S13-1](https://github.com/Alanwei0502/takotable/issues/167) | 門市出單機設定與列印佇列 |
+| [S13-1](https://github.com/Alanwei0502/takotable/issues/167) | 門市出單機設定與列印佇列（已完成） |
 | [S13-2](https://github.com/Alanwei0502/takotable/issues/168) | 送出訂單時列印廚房單 |
 | [S13-3](https://github.com/Alanwei0502/takotable/issues/169) | 結帳明細與打開錢櫃 |
 | [S13-4](https://github.com/Alanwei0502/takotable/issues/170) | 買一台出單機與錢櫃實測 |

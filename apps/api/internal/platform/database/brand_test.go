@@ -59,6 +59,8 @@ var businessTables = map[string]string{
 	"line_pay_accounts":      "brand_id",
 	"line_payments":          "brand_id",
 	"subscriptions":          "brand_id",
+	"printers":               "brand_id",
+	"print_jobs":             "brand_id",
 }
 
 func TestBrandIsolation(t *testing.T) {
@@ -321,6 +323,9 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	invitationID := uuid.New()
 	batch.Queue("INSERT INTO invitations (id, brand_id, token_hash, role, display_name, expires_at) VALUES ($1, $2, $3, 'manager', 'x', now())", invitationID, b.id, []byte(slug))
 	batch.Queue("INSERT INTO invitation_locations (brand_id, invitation_id, location_id) VALUES ($1, $2, $3)", b.id, invitationID, b.locationID)
+	printerID := uuid.New()
+	batch.Queue("INSERT INTO printers (id, brand_id, location_id, name, token_hash) VALUES ($1, $2, $3, 'x', $4)", printerID, b.id, b.locationID, []byte(slug))
+	batch.Queue("INSERT INTO print_jobs (brand_id, printer_id, content) VALUES ($1, $2, '{}')", b.id, printerID)
 	categoryID, itemID, groupID := uuid.New(), uuid.New(), uuid.New()
 	batch.Queue("INSERT INTO menu_categories (id, brand_id, name) VALUES ($1, $2, 'x')", categoryID, b.id)
 	batch.Queue("INSERT INTO menu_items (id, brand_id, category_id, name, price) VALUES ($1, $2, $3, 'x', 1)", itemID, b.id, categoryID)

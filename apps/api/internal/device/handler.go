@@ -20,6 +20,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/pin"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/printer"
 )
 
 const (
@@ -101,8 +102,13 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		if err != nil {
 			return err
 		}
+		printers, err := printer.Alerts(ctx, dbgen.New(tx), d.LocationID)
+		if err != nil {
+			return err
+		}
 		res = apigen.GetDevice200JSONResponse{
 			OrderingPause: pause,
+			Printers:      printers,
 			Name:          d.Name,
 			Brand:         apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
 			Location:      apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},

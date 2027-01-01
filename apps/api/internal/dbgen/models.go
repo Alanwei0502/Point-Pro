@@ -231,6 +231,93 @@ func (ns NullPlan) Value() (driver.Value, error) {
 	return string(ns.Plan), nil
 }
 
+type PrintJobState string
+
+const (
+	PrintJobStateWaiting PrintJobState = "waiting"
+	PrintJobStateTaken   PrintJobState = "taken"
+	PrintJobStatePrinted PrintJobState = "printed"
+	PrintJobStateFailed  PrintJobState = "failed"
+)
+
+func (e *PrintJobState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PrintJobState(s)
+	case string:
+		*e = PrintJobState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PrintJobState: %T", src)
+	}
+	return nil
+}
+
+type NullPrintJobState struct {
+	PrintJobState PrintJobState
+	Valid         bool // Valid is true if PrintJobState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPrintJobState) Scan(value interface{}) error {
+	if value == nil {
+		ns.PrintJobState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PrintJobState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPrintJobState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PrintJobState), nil
+}
+
+type PrinterProblem string
+
+const (
+	PrinterProblemPaperOut  PrinterProblem = "paper_out"
+	PrinterProblemCoverOpen PrinterProblem = "cover_open"
+	PrinterProblemError     PrinterProblem = "error"
+)
+
+func (e *PrinterProblem) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PrinterProblem(s)
+	case string:
+		*e = PrinterProblem(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PrinterProblem: %T", src)
+	}
+	return nil
+}
+
+type NullPrinterProblem struct {
+	PrinterProblem PrinterProblem
+	Valid          bool // Valid is true if PrinterProblem is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPrinterProblem) Scan(value interface{}) error {
+	if value == nil {
+		ns.PrinterProblem, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PrinterProblem.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPrinterProblem) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PrinterProblem), nil
+}
+
 type ReservationStatus string
 
 const (
@@ -677,6 +764,30 @@ type PlatformBrand struct {
 	CreatedAt     time.Time
 	SuspendedAt   *time.Time
 	LocationCount int64
+}
+
+type PrintJob struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	PrinterID  uuid.UUID
+	Content    []byte
+	State      PrintJobState
+	TakenBy    *uuid.UUID
+	CreatedAt  time.Time
+	FinishedAt *time.Time
+}
+
+type Printer struct {
+	ID           uuid.UUID
+	BrandID      uuid.UUID
+	LocationID   uuid.UUID
+	Name         string
+	TokenHash    []byte
+	SubstituteID *uuid.UUID
+	PolledAt     *time.Time
+	Problem      *PrinterProblem
+	CreatedAt    time.Time
+	RevokedAt    *time.Time
 }
 
 type PublicBrand struct {

@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { discountValue } from "@/features/checkout/discount-value";
+import { PrinterSettings } from "@/features/printers/printer-settings";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
@@ -32,7 +33,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, staffCalls, serviceCharge, discounts, paymentMethods, cash, linePay, t, format] = await Promise.all([
+  const [rules, staffCalls, serviceCharge, discounts, paymentMethods, cash, linePay, printers, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/staff-calls", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
@@ -40,6 +41,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
     load(api.GET("/brands/{brand}/locations/{location}/payment-methods", path)),
     load(api.GET("/brands/{brand}/locations/{location}/cash-counts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/printers", path)),
     getTranslations(),
     getFormatter(),
   ]);
@@ -235,6 +237,8 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
           <SubmitButton className="self-start">{t("Settings.cashFloatSave")}</SubmitButton>
         </ActionForm>
       </section>
+
+      <PrinterSettings brand={brand} location={location} printers={printers} />
 
       <section className="flex flex-col gap-4">
         <div>

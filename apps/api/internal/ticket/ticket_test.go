@@ -1,0 +1,76 @@
+package ticket_test
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
+	"strings"
+	"testing"
+
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/ticket"
+)
+
+func draw(t *testing.T, lines ...ticket.Line) image.Image {
+	t.Helper()
+	raw, err := ticket.Ticket{Lines: lines}.PNG("A1B2C3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 超過 512 KB，大多數的機種會拒絕。
+	if len(raw) > 512<<10 {
+		t.Errorf("圖片有 %d bytes，超過出單機的上限", len(raw))
+	}
+	img, err := png.Decode(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return img
+}
+
+func TestPNG(t *testing.T) {
+	t.Run("寬度是 80mm 出單機的點數，而且只有黑白", func(t *testing.T) {
+		img := draw(t, ticket.Line{Text: "桌位 A1", Size: ticket.Large}, ticket.Line{Rule: true}, ticket.Line{Text: "牛肉麵 × 2"})
+		if got := img.Bounds().Dx(); got != 576 {
+			t.Errorf("預期寬 576 點，實際 %d", got)
+		}
+		if p, ok := img.ColorModel().(color.Palette); !ok || len(p) != 2 {
+			t.Errorf("預期只有兩種顏色，實際 %v", img.ColorModel())
+		}
+	})
+
+	t.Run("中文字畫得出來，不是同一個方框", func(t *testing.T) {
+		a, b := draw(t, ticket.Line{Text: "麵"}), draw(t, ticket.Line{Text: "飯"})
+		if bytes.Equal(a.(*image.Paletted).Pix, b.(*image.Paletted).Pix) {
+			t.Error("兩個不同的字畫出來相同，字型裡可能沒有中文")
+		}
+	})
+
+	t.Run("太長的品名會換行，不會被切掉", func(t *testing.T) {
+		one := draw(t, ticket.Line{Text: "麵", Size: ticket.Large}).Bounds().Dy()
+		long := draw(t, ticket.Line{Text: strings.Repeat("麵", 20), Size: ticket.Large}).(*image.Paletted)
+		if long.Bounds().Dy() <= one {
+			t.Errorf("預期比一行的 %d 高，實際 %d", one, long.Bounds().Dy())
+		}
+		for y := range long.Rect.Dy() {
+			if long.ColorIndexAt(575, y) == 1 {
+				t.Fatalf("第 %d 列印到紙的最右邊，字可能被切掉", y)
+			}
+		}
+	})
+
+	t.Run("同樣的內容、不同的編號，圖片不同", func(t *testing.T) {
+		one := ticket.Ticket{Lines: []ticket.Line{{Text: "麵"}}}
+		a, _ := one.PNG("AAAAAA")
+		b, _ := one.PNG("BBBBBB")
+		if bytes.Equal(a, b) {
+			t.Error("編號沒有印出來")
+		}
+	})
+
+	t.Run("不認得的大小", func(t *testing.T) {
+		if _, err := (ticket.Ticket{Lines: []ticket.Line{{Text: "x", Size: "huge"}}}).PNG("A"); err == nil {
+			t.Error("預期失敗")
+		}
+	})
+}
