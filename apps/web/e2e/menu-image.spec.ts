@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { addItem, createBrand, hydrated } from "./support";
 
 // 縮小要用到瀏覽器的 canvas，單元測試測不到。

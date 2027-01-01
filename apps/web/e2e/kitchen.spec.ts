@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addItem, addTable, addToCart, clockIn, createBrand, hydrated, seatAtA1, setUpCounter } from "./support";
 
 test("廚房看得到要做什麼、等了多久，按錯可以復原", async ({ page, browser }) => {

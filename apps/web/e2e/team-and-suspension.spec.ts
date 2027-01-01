@@ -1,5 +1,6 @@
-import { type Browser, expect, test } from "@playwright/test";
+import { type Browser } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { createBrand, fill, hydrated, login } from "./support";
 
 // 老闆、店長與平台管理者各自登入自己的瀏覽器。

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addTable, createBrand, openEveryDay } from "./support";
 
 test("新門市照著清單設定，做完一項就少一項", async ({ page }) => {

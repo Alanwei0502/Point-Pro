@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { addItem, createBrand, dialog, fill, hydrated, openEveryDay } from "./support";
 
 // 公開菜單由網站快取。快取的對錯只有整個網站一起跑才看得出來。

@@ -7,7 +7,12 @@ export default defineConfig({
   timeout: 180_000,
   expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",
+  reporter: [
+    ["list"],
+    // 每個步驟的截圖與結果，見 e2e/record.ts。
+    ["./e2e/record-reporter.ts", { outputFile: "e2e-record.html" }],
+    ...(process.env.CI ? [["github"] as const, ["html", { open: "never" }] as const] : []),
+  ],
   use: {
     baseURL: process.env.E2E_URL ?? "http://app.localhost",
     // 用已經安裝的 Chrome（GitHub 的 runner 也有），不用另外下載瀏覽器。
