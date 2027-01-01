@@ -1,6 +1,6 @@
 # 章魚小二重寫 Roadmap
 
-把章魚小二（原名 Point Pro）從 Express + Vite 重寫成 **Go + Next.js + PostgreSQL、部署在 AWS 的多品牌 SaaS**，同時當作軟體工程的學習專案與作品集。名詞以 [`GLOSSARY.md`](../GLOSSARY.md) 為準，架構決策見 [`docs/adr/`](./adr/)。
+把章魚小二（原名 Point Pro）從 Express + Vite 重寫成 **Go + Next.js + PostgreSQL、部署在 AWS 的多品牌 SaaS**。名詞以 [`GLOSSARY.md`](../GLOSSARY.md) 為準，架構決策見 [`docs/adr/`](./adr/)。
 
 **目前進度**（2026-12）：切片 1 到 11 都完成，在本機可以完整操作。切片 0 剩下把正式環境建立在 AWS 上，要先買網域。想了解做出來的系統，讀[架構導覽](./architecture.md)。
 

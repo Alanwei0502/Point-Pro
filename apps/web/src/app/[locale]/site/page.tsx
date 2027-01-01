@@ -14,9 +14,7 @@ import { marketingHref } from "@/lib/marketing";
 
 import "@/features/site/site.css";
 
-const repository = "https://github.com/Alanwei0502/takotable";
-
-// 發布到 GitHub Pages 的作品展示頁（make showcase）。那裡只有這一頁，沒有後台可以登入。
+// 發布到 GitHub Pages 的首頁（make showcase）。那裡只有這一頁，沒有後台可以登入。
 const showcase = process.env.SHOWCASE_BASE_PATH;
 
 const features = ["reservations", "ordering", "live", "payment", "locations", "control"] as const;
@@ -65,15 +63,11 @@ export default async function HomePage() {
             <p style={delay(100)} className="rise text-lg text-pretty text-muted-foreground">
               {t("lead")}
             </p>
-            <div style={delay(200)} className="rise">
-              {showcase ? (
-                <a href={repository} className={cn(buttonVariants({ size: "lg" }))}>
-                  {t("source")}
-                </a>
-              ) : (
+            {!showcase && (
+              <div style={delay(200)} className="rise">
                 <StartLink size="lg">{t("start")}</StartLink>
-              )}
-            </div>
+              </div>
+            )}
           </div>
           <TabletDemo />
         </section>
