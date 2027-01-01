@@ -209,6 +209,7 @@
     "station_not_found": "This station was deleted. Please reload.",
     "nothing_to_print": "No printer is set up for the dishes in this order, or they are all cancelled.",
     "receipt_printer_missing": "No receipt printer is set up. Ask a manager to choose one in the location settings.",
+    "qr_printer_missing": "No printer is chosen for the ordering QR code. Ask a manager to choose one in the location settings.",
     "drawer_offline": "The printer is offline, so the drawer cannot be opened. Please use the key.",
     "bill_voided": "This bill has been voided and cannot be printed.",
     "printer_not_found": "This printer was removed. Please reload."
@@ -573,6 +574,9 @@
     "counterHint": "The cash drawer opens by itself when a bill is paid in cash, not by card or LINE Pay.",
     "receipt": "Receipts and cash drawer",
     "receiptHint": "This printer prints the receipts, and the cash drawer is plugged into it. Staff choose whether to print at checkout.",
+    "qr": "Ordering QR code",
+    "qrHint": "Print it for guests to take to their table. It stops working once they leave.",
+    "qrOnSeating": "Print one automatically when guests are seated",
     "counterSave": "Save counter settings"
   },
   "Pos": {
@@ -649,6 +653,8 @@
     "qr": "Order QR code",
     "qrTitle": "Scan to order",
     "qrHint": "Everyone at the table can scan it. It stops working after they leave.",
+    "qrPrint": "Print QR code",
+    "qrSent": "Sent",
     "order": "Order",
     "orderFor": "Order for {tables}",
     "backTo": "Back to {tables}",

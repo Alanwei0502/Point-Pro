@@ -337,6 +337,22 @@
 | 出單機離線時按「開錢櫃」 | 說明要用鑰匙開，不留紀錄 | `TestOpenCashDrawer` |
 | 沒有設定，或出單機已經移除 | 結帳照常；門市裝置看不到列印與開錢櫃的按鈕 | `TestReceipt`、E2E `receipts` |
 
+### 點餐 QR code
+
+門市選一台出單機印點餐 QR code，入座時可以自動印一張給客人帶到桌上。測試在 `visit`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 入座時自動印 | 印門市名稱、桌號、QR code 與「離席後失效」；訂位的客人入座也印 | `TestPrintOnSeating`、E2E `seating-qr` |
+| 沒有開啟自動印 | 不印，來客頁仍然可以手動印 | `TestPrintOnSeating` |
+| 兩位店員同時帶到同一張桌子 | 只有成功的那一組會印 | `TestPrintOnSeating` |
+| 晚到的朋友也要，或紙弄丟了 | 可以一直補印，新舊與螢幕上的都有效 | `TestReprintOrderLink`、E2E `seating-qr` |
+| 換桌 | 不重印，原本的仍然有效 | `TestPrintOnSeating` |
+| 離席 | 紙上的失效，也不能再補印 | `TestReprintOrderLink`、E2E `seating-qr` |
+| 出單機恢復時客人已經離席 | 不再印，不會把失效的 QR code 拿給下一組客人 | `TestReprintOrderLink` |
+| 選的出單機被移除 | 當作沒有設定，入座照常 | `TestPrintOnSeating`、`TestReprintOrderLink` |
+| 開啟自動印但沒有選出單機 | 不能儲存，說明要先選一台 | `TestQRPrintingSettings`、E2E `seating-qr` |
+
 ## 開店檢查清單
 
 門市總覽列出開始營業前還缺什麼：餐點、桌子、營業時間、有 PIN 的人、綁定的裝置、錢櫃零用金。測試在 `brand`。

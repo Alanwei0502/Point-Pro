@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"rsc.io/qr"
+
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/ticket"
 )
 
@@ -117,4 +119,32 @@ func TestBlank(t *testing.T) {
 	if p.Rect.Dx() != 576 || p.Rect.Dy() > 10 || bytes.Contains(p.Pix, []byte{1}) {
 		t.Errorf("只開錢櫃時只能是很窄的空白：%v", p.Rect)
 	}
+}
+
+func TestQR(t *testing.T) {
+	link := "https://sushi-go.takotable.example.com/o/" + strings.Repeat("aZ09-_", 11)
+	t.Run("畫出來的每一格都和內容相同，四周留白", func(t *testing.T) {
+		img := draw(t, ticket.Line{QR: link}).(*image.Paletted)
+		code, err := qr.Encode(link, qr.M)
+		if err != nil {
+			t.Fatal(err)
+		}
+		const margin = 8
+		dot := 400 / (code.Size + 8)
+		left, top := (576-code.Size*dot)/2, margin+4*dot
+		for row := -4; row < code.Size+4; row++ {
+			for col := -4; col < code.Size+4; col++ {
+				black := img.ColorIndexAt(left+col*dot+dot/2, top+row*dot+dot/2) == 1
+				if black != code.Black(col, row) {
+					t.Fatalf("第 %d 列第 %d 格不正確", row, col)
+				}
+			}
+		}
+	})
+
+	t.Run("太長時回報錯誤，不會印出掃不到的圖", func(t *testing.T) {
+		if _, err := (ticket.Ticket{Lines: []ticket.Line{{QR: strings.Repeat("長", 1000)}}}).PNG("A1B2C3"); err == nil {
+			t.Error("預期回報錯誤")
+		}
+	})
 }

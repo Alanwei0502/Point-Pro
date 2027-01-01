@@ -32,8 +32,8 @@ export async function getTerminal() {
   if (!device || !operator) {
     redirect("/pos");
   }
-  const { brand, location, suspended, orderingPause, printers, receiptPrinting } = device;
-  return { brand, location, suspended, orderingPause, printers, receiptPrinting, operator };
+  const { brand, location, suspended, orderingPause, printers, receiptPrinting, qrPrinting } = device;
+  return { brand, location, suspended, orderingPause, printers, receiptPrinting, qrPrinting, operator };
 }
 
 // 現場的桌位與客人。頁首的呼叫人數與「現場」頁都要用，同一次產生畫面只讀取一次。

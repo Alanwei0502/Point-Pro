@@ -362,7 +362,7 @@
 | [S13-2](https://github.com/Alanwei0502/takotable/issues/168) | 送出訂單時列印廚房單（已完成） |
 | [S13-3](https://github.com/Alanwei0502/takotable/issues/169) | 結帳明細與打開錢櫃（已完成） |
 | [S13-4](https://github.com/Alanwei0502/takotable/issues/170) | 買一台出單機與錢櫃實測 |
-| [S13-5](https://github.com/Alanwei0502/takotable/issues/185) | 入座時列印點餐 QR code |
+| [S13-5](https://github.com/Alanwei0502/takotable/issues/185) | 入座時列印點餐 QR code（已完成） |
 
 - **由出單機向我們取單**，使用 [Star CloudPRNT](https://star-m.jp/products/s_print/sdk/StarCloudPRNT/manual/en/protocol-guide.html)：出單機定時詢問伺服器有沒有工作。店裡不用裝程式，iPad 也能用，也不必從瀏覽器連到區域網路。
 - **出單機壞掉時**，店長可以把它的工作改由另一台印，不用重新設定每個出餐區。[iCHEF 也是這樣處理](https://www.ichefpos.com/zh-tw/system-flexibility)。

@@ -62,6 +62,17 @@ export async function createOrderLink(brand: string, location: string, visit: st
   }, "/pos");
 }
 
+export async function printOrderLink(brand: string, location: string, visit: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/visits/{visit}/order-link/print", {
+        params: { path: { brand, location, visit } },
+      }),
+    );
+  }, "/pos");
+}
+
 export async function endVisit(brand: string, location: string, visit: string): Promise<ActionState> {
   const api = await apiVia("operator");
   return save(async () => {

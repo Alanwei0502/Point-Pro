@@ -95,7 +95,11 @@ export async function saveCounterPrinting(
     unwrap(
       await api.PUT("/brands/{brand}/locations/{location}/counter-printing", {
         params: { path: { brand, location } },
-        body: { receiptPrinterId: text(form, "receiptPrinterId") || undefined },
+        body: {
+          receiptPrinterId: text(form, "receiptPrinterId") || undefined,
+          qrPrinterId: text(form, "qrPrinterId") || undefined,
+          printQrOnSeating: form.has("printQrOnSeating"),
+        },
       }),
     );
   });

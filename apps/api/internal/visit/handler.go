@@ -28,7 +28,9 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/printer"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/ticket"
 )
 
 // Handler 處理來客的 API。
@@ -155,6 +157,16 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 		}
 		if err := hold(ctx, q, l, id, now, periods); err != nil {
 			return err
+		}
+		// 同一個交易：桌子被別人先坐走時，不會印出沒有用的 QR code。
+		p, err := printer.QRPrinterOf(ctx, q, l.ID)
+		if err != nil {
+			return err
+		}
+		if p != nil && p.OnSeating {
+			if err := h.printOrderLink(ctx, tx, m, l, *p, id); err != nil {
+				return err
+			}
 		}
 		return live.Publish(ctx, q, l.ID)
 	})
@@ -316,27 +328,62 @@ func getVisit(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) (dbgen.G
 // CreateOrderLink 產生點餐 QR code 的網址。可以重複產生，先前的仍然有效。
 func (h *Handler) CreateOrderLink(ctx context.Context, req apigen.CreateOrderLinkRequestObject) (apigen.CreateOrderLinkResponseObject, error) {
 	var link string
-	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
-		v, err := getVisit(ctx, tx, l.ID, req.Visit)
-		if err != nil {
-			return err
-		}
-		if v.LeftAt != nil {
-			return errEnded
-		}
-		tok, hash := token.New(m.BrandID)
-		if err := dbgen.New(tx).CreateVisitToken(ctx, dbgen.CreateVisitTokenParams{TokenHash: hash, BrandID: m.BrandID, VisitID: v.ID}); err != nil {
-			return fmt.Errorf("建立點餐連結失敗：%w", err)
-		}
-		u := h.siteURL
-		u.Host = m.BrandSlug + "." + u.Host
-		link = u.JoinPath("o", tok).String()
-		return nil
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
+		link, _, err = h.orderLink(ctx, tx, m, l.ID, req.Visit)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return apigen.CreateOrderLink201JSONResponse{Url: link}, nil
+}
+
+// PrintOrderLink 印一張點餐 QR code。每一張的網址都不同，先前的仍然有效。
+func (h *Handler) PrintOrderLink(ctx context.Context, req apigen.PrintOrderLinkRequestObject) (apigen.PrintOrderLinkResponseObject, error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		p, err := printer.QRPrinterOf(ctx, dbgen.New(tx), l.ID)
+		if err != nil {
+			return err
+		}
+		if p == nil {
+			return apierr.Invalid("qr_printer_missing", "no printer is set up for the ordering QR code")
+		}
+		return h.printOrderLink(ctx, tx, m, l, *p, req.Visit)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.PrintOrderLink204Response{}, nil
+}
+
+func (h *Handler) printOrderLink(ctx context.Context, tx pgx.Tx, m access.Member, l dbgen.Location, p printer.QRPrinter, visitID uuid.UUID) error {
+	link, v, err := h.orderLink(ctx, tx, m, l.ID, visitID)
+	if err != nil {
+		return err
+	}
+	return p.Send(ctx, dbgen.New(tx), m.BrandID, v.ID, ticket.Ticket{Lines: []ticket.Line{
+		{Text: m.BrandName, Size: ticket.Large}, {Text: l.Name}, {Rule: true},
+		{Text: "桌位 " + strings.Join(v.TableNames, "、"), Size: ticket.Large}, {QR: link},
+		{Text: "用手機掃描點餐，同桌都可以掃"}, {Text: "離席後失效"},
+	}})
+}
+
+// orderLink 產生一個新的點餐網址。已經離席的來客不行。
+func (h *Handler) orderLink(ctx context.Context, tx pgx.Tx, m access.Member, locationID, visitID uuid.UUID) (string, dbgen.GetVisitRow, error) {
+	v, err := getVisit(ctx, tx, locationID, visitID)
+	if err != nil {
+		return "", v, err
+	}
+	if v.LeftAt != nil {
+		return "", v, errEnded
+	}
+	tok, hash := token.New(m.BrandID)
+	if err := dbgen.New(tx).CreateVisitToken(ctx, dbgen.CreateVisitTokenParams{TokenHash: hash, BrandID: m.BrandID, VisitID: v.ID}); err != nil {
+		return "", v, fmt.Errorf("建立點餐連結失敗：%w", err)
+	}
+	u := h.siteURL
+	u.Host = m.BrandSlug + "." + u.Host
+	return u.JoinPath("o", tok).String(), v, nil
 }
 
 var errEnded = apierr.Conflict("visit_ended", "the visit has ended")

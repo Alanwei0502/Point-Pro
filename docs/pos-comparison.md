@@ -59,7 +59,7 @@
 | 只開放一部分座位給線上訂位，其餘留給現場 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) 建議 3 到 6 成 | 同上；現在全部的桌子都能線上訂 |
 | 近一年未到滿幾次就不能線上訂位 | [Cool-Bowl](https://cool-bowl.com/pos/reservations) | 同上；現在只標記未到，沒有統計 |
 | 排隊時先點餐，入座後直接出餐 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow) | 同上 |
-| 每組客人一張點餐碼，離席就失效 | [Cool-Bowl](https://cool-bowl.com/pos/types/hotpot) | 已經有，只用店號加桌號當網址的話，別桌的網址猜得出來；列印是 [S13-5](https://github.com/Alanwei0502/takotable/issues/185) |
+| 每組客人一張點餐碼，離席就失效 | [Cool-Bowl](https://cool-bowl.com/pos/types/hotpot) | 已經有，只用店號加桌號當網址的話，別桌的網址猜得出來；入座時也能印出來給客人帶到桌上 |
 | 收銀台有開店檢查清單，沒做完不能收第一筆 | [Cool-Bowl](https://cool-bowl.com/pos/cashier) | 不做。我們的原則是提醒但不擋操作 |
 | 手機顯示已扣款、店裡卻沒收到：[先不要重複收款，查證後由人工補單](https://www.futuretech.tw/zixun/2567.html) | 富啟 | 已經有，而且是自動的：結果不明時不能改收現金，每 30 秒向 LINE Pay 查詢一次 |
 | 帳結清之後要改，[走更正並留下前後的值](https://www.futuretech.tw/zixun/2409.html) | 富啟 | 已經有：作廢要主管核准，補登會標示並寫進操作紀錄 |

@@ -110,8 +110,13 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		if err != nil {
 			return err
 		}
+		qr, err := printer.QRPrinterOf(ctx, dbgen.New(tx), d.LocationID)
+		if err != nil {
+			return err
+		}
 		res = apigen.GetDevice200JSONResponse{
 			ReceiptPrinting: counter != nil,
+			QrPrinting:      qr != nil,
 			OrderingPause:   pause,
 			Printers:        printers,
 			Name:            d.Name,
