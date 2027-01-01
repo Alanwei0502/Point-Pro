@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { FormDialog } from "@/components/forms/form-dialog";
+import { OneTimeLinkDialog } from "@/components/forms/one-time-link-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { load } from "@/lib/api/load";
@@ -10,7 +11,6 @@ import { getBrand } from "@/lib/brand";
 import { titled } from "@/lib/page-title";
 
 import { invite, removeMember, revokeInvitation, updateMember } from "./actions";
-import { InviteDialog } from "./invite-dialog";
 import { MemberFields } from "./member-fields";
 
 export const generateMetadata = titled("Members.title");
@@ -41,9 +41,15 @@ export default async function MembersPage({ params }: PageProps<"/[locale]/app/[
       <section className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">{t("Members.title")}</h1>
-          <InviteDialog action={invite.bind(null, slug)}>
+          <OneTimeLinkDialog
+            trigger={t("Members.invite")}
+            submit={t("Members.createLink")}
+            linkTitle={t("Members.linkTitle")}
+            linkHint={t("Members.linkHint")}
+            action={invite.bind(null, slug)}
+          >
             <MemberFields locations={brand.locations} />
-          </InviteDialog>
+          </OneTimeLinkDialog>
         </div>
         <Table>
           <TableHeader>

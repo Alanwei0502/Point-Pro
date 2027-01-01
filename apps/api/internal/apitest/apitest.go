@@ -50,6 +50,8 @@ type API struct {
 	Mail *Mailbox
 	// Images 記下被刪除的圖片。
 	Images *ImageBucket
+	// URL 是真的連得到的網址，給出單機這種自己送請求的對象使用。
+	URL    string
 	router *gin.Engine
 	live   *live.Hub
 
@@ -144,7 +146,7 @@ func build(t *testing.T, db database.Beginner) *API {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &API{router: router, idp: idp, Mail: mail, Images: images, live: hub, LinePay: fake, Payments: payments, Stripe: fakeStripe}
+	return &API{URL: apiSrv.URL, router: router, idp: idp, Mail: mail, Images: images, live: hub, LinePay: fake, Payments: payments, Stripe: fakeStripe}
 }
 
 // Serve 處理一個自己組成的請求，給不在契約裡的端點使用。

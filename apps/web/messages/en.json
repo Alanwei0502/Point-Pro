@@ -34,7 +34,9 @@
     "actions": "Actions",
     "actionOn": "{action}: {name}",
     "skipToContent": "Skip to main content",
-    "categories": "Categories"
+    "categories": "Categories",
+    "copy": "Copy link",
+    "copied": "Copied"
   },
   "Onboarding": {
     "title": "Create your brand",
@@ -201,7 +203,8 @@
     "payment_method_taken": "“{subject}” already exists.",
     "too_many_payment_methods": "You can have at most 10. Delete one you no longer use first.",
     "count_outdated": "Someone just counted the cash, or this count was already saved. Please check the latest record first.",
-    "staff_calls_disabled": "This location does not take calls from phones. Please ask our staff directly."
+    "staff_calls_disabled": "This location does not take calls from phones. Please ask our staff directly.",
+    "printer_substitute_invalid": "Choose another printer at this location that prints its own tickets."
   },
   "Members": {
     "title": "Members",
@@ -209,8 +212,6 @@
     "createLink": "Create invitation link",
     "linkTitle": "Invitation link",
     "linkHint": "Send this link to them. It works once within 7 days, and you will not see it again after closing.",
-    "copy": "Copy link",
-    "copied": "Copied",
     "name": "Name",
     "role": "Role",
     "roleHint": {
@@ -265,7 +266,9 @@
       "payment_method_added": "Added the payment method “{name}” at {location}",
       "payment_method_removed": "Deleted the payment method “{name}” at {location}",
       "cash_counted": "Counted {counted} in cash at {location}, difference {difference}",
-      "cash_float_set": "Set the cash float at {location} to {amount}"
+      "cash_float_set": "Set the cash float at {location} to {amount}",
+      "printer_added": "Added the printer “{name}” at {location}",
+      "printer_removed": "Removed the printer “{name}” at {location}"
     }
   },
   "Invite": {
@@ -505,6 +508,40 @@
     "cashFloatHint": "Left in the drawer for change after each count; the rest is taken out. A new amount applies once the next count is done.",
     "cashFloatAmount": "Amount to leave (NT$)",
     "cashFloatSave": "Save cash float"
+  },
+  "Printers": {
+    "title": "Printers",
+    "hint": "For models that support Star CloudPRNT. The printer fetches its own jobs, so nothing needs to be installed.",
+    "add": "Add printer",
+    "name": "Name",
+    "nameHint": "For example: Kitchen or Counter.",
+    "addressTitle": "Printer address",
+    "addressHint": "Enter this as the CloudPRNT URL in the printer settings. It is shown only once, so keep it private. If you lose it, remove the printer and add it again.",
+    "edit": "Edit printer",
+    "substitute": "Print on another printer",
+    "substituteHint": "For when this one breaks. Waiting and new tickets print there until you change it back.",
+    "substituteNone": "Print here",
+    "substituted": "Printing on “{name}” for now",
+    "neverSeen": "Not connected yet. Enter the address in the printer settings.",
+    "status": {
+      "ok": "Ready, last seen {at}",
+      "offline": "Not connected, last seen {at}",
+      "paper_out": "Out of paper",
+      "cover_open": "Cover open",
+      "error": "The printer reported an error"
+    },
+    "test": "Test page",
+    "testOf": "Test page: {name}",
+    "testSent": "Sent",
+    "remove": "Remove",
+    "removeConfirm": "After removing “{name}”, its address stops working and waiting tickets will not print.",
+    "alert": {
+      "ok": "Printer “{name}” is ready",
+      "offline": "Printer “{name}” is not connected. Check its power and network; printing resumes once it is back.",
+      "paper_out": "Printer “{name}” is out of paper. Printing resumes once you load paper.",
+      "cover_open": "The cover of printer “{name}” is open. Printing resumes once it is closed.",
+      "error": "Printer “{name}” has a problem. Check the lights on it."
+    }
   },
   "Pos": {
     "unboundTitle": "This device is not bound",

@@ -5,6 +5,7 @@
 #   瀏覽器上傳圖片 → s3:9090（模擬 S3）
 #   api 請款 → linepay:8091（模擬 LINE Pay）
 #   api 訂閱 ⇄ stripe:8092（模擬 Stripe）
+#   printer:8093（模擬出單機）→ api 取單
 #   api 寄信 → mail:1025（Mailpit），在 http://localhost:8025 看信
 #   make observe：api 送 trace → jaeger:16686、送指標 → prometheus:9091 → grafana:3001（平常不啟動）
 #   make migrate（在 api 容器裡執行）→ db:5432（PostgreSQL）
@@ -159,6 +160,23 @@ services:
       WEBHOOK_URL: http://api:8080/webhooks/stripe
     ports:
       - "127.0.0.1:8092:8092"
+    volumes:
+      - ./apps/api:/src
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/home/dev/.cache/go-build
+
+  # 模擬出單機（見 apps/api/internal/devprinter）。在門市設定新增出單機，把網址貼到 http://localhost:8093。
+  printer:
+    build: *api-build
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /src
+    command: ["go", "run", "./cmd/devprinter"]
+    environment:
+      HOME: /home/dev
+      GOCACHE: /home/dev/.cache/go-build
+      API_URL: http://api:8080
+    ports:
+      - "127.0.0.1:8093:8093"
     volumes:
       - ./apps/api:/src
       - go-mod-cache:/go/pkg/mod

@@ -263,6 +263,8 @@ erDiagram
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
 | `discounts` | 店長設定的折扣，`percent` 或 `amount` 剛好填一個。套用時把內容複製到 `visits` 或 `orders` 的 `discount_*`，`removed_at` 有值代表不能再選 |
 | `custom_payment_methods` | 門市自訂的付款方式，例如街口支付。結帳時把名稱複製到 `bills.method_name`，`removed_at` 有值代表不能再選 |
+| `printers` | 門市的出單機。憑證只存雜湊；`substitute_id` 是代印的那一台；`polled_at` 超過 2 分鐘就是離線 |
+| `print_jobs` | 列印工作。`printer_id` 是原本要印的那一台，代印時不改。`content` 是要印的文字，不是圖片，印完就清掉 |
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態 |
@@ -477,6 +479,7 @@ sequenceDiagram
 | 登入 | `cmd/devidp` | Cognito |
 | LINE Pay | `cmd/devlinepay` | LINE Pay（預設 sandbox） |
 | Stripe | `cmd/devstripe` | Stripe |
+| 出單機 | `cmd/devprinter` | 支援 Star CloudPRNT 的機種（還沒用真機測過，S13-4） |
 | 寄信 | Mailpit | SES |
 | 圖片 | S3Mock | S3 |
 
@@ -485,6 +488,14 @@ sequenceDiagram
 1. **不在資料庫交易裡呼叫外部服務**。對方可能要等幾十秒，這段時間門市會一直被鎖住。
 2. **先記錄「正要做什麼」，再去做**。程式中途當掉時，才知道有哪些付款要追。
 3. **結果不明時以對方的紀錄為準**。逾時不代表沒扣款，要再查詢一次。
+
+出單機的方向相反，是它來問我們（[`printer`](../apps/api/internal/printer/cloudprnt.go)）：
+
+1. **POST 詢問**：每隔幾秒一次，同時回報缺紙等狀況。有工作就回它的編號。
+2. **GET 取單**：這時才把文字畫成圖片（[`ticket`](../apps/api/internal/ticket/ticket.go)），中文不受出單機的字型限制。
+3. **DELETE 回報**：印完才算完成。沒有收到回報就再給一次，所以可能重複、不會遺漏。
+
+內容和傳送的方式分開，斷網時才能改走店內網路（切片 19）。
 
 ### 4.7 可觀測性
 

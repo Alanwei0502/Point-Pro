@@ -34,7 +34,9 @@
     "actions": "操作",
     "actionOn": "{action}：{name}",
     "skipToContent": "跳到主要內容",
-    "categories": "分類"
+    "categories": "分類",
+    "copy": "複製連結",
+    "copied": "已複製"
   },
   "Onboarding": {
     "title": "建立你的品牌",
@@ -201,7 +203,8 @@
     "payment_method_taken": "已經有「{subject}」了。",
     "too_many_payment_methods": "最多只能有 10 個，請先刪除不用的。",
     "count_outdated": "剛剛已經有人清點過，或這次其實已經存好了。請先看最近一次的紀錄。",
-    "staff_calls_disabled": "這家店目前沒有開放用手機呼叫店員，請直接找店員。"
+    "staff_calls_disabled": "這家店目前沒有開放用手機呼叫店員，請直接找店員。",
+    "printer_substitute_invalid": "只能選同一家門市、自己正在印的另一台出單機。"
   },
   "Members": {
     "title": "成員",
@@ -209,8 +212,6 @@
     "createLink": "產生邀請連結",
     "linkTitle": "邀請連結",
     "linkHint": "把連結傳給對方。7 天內有效，只能使用一次，關閉後就看不到了。",
-    "copy": "複製連結",
-    "copied": "已複製",
     "name": "名稱",
     "role": "角色",
     "roleHint": {
@@ -265,7 +266,9 @@
       "payment_method_added": "在{location}新增付款方式「{name}」",
       "payment_method_removed": "刪除{location}的付款方式「{name}」",
       "cash_counted": "清點{location}的現金 {counted}，差額 {difference}",
-      "cash_float_set": "把{location}的零用金設為 {amount}"
+      "cash_float_set": "把{location}的零用金設為 {amount}",
+      "printer_added": "新增{location}的出單機「{name}」",
+      "printer_removed": "移除{location}的出單機「{name}」"
     }
   },
   "Invite": {
@@ -505,6 +508,40 @@
     "cashFloatHint": "每次清點後留在錢櫃、用來找零的金額，其餘取出。修改後從下一次清點完開始照新的金額留。",
     "cashFloatAmount": "留多少元",
     "cashFloatSave": "儲存零用金"
+  },
+  "Printers": {
+    "title": "出單機",
+    "hint": "支援 Star CloudPRNT 的機種。出單機自己連到這裡取單，店裡不用裝程式。",
+    "add": "新增出單機",
+    "name": "名稱",
+    "nameHint": "例如：廚房、櫃台。",
+    "addressTitle": "出單機的網址",
+    "addressHint": "填進出單機設定的 CloudPRNT 網址。只會顯示這一次，不要給別人；弄丟了就移除後重新新增。",
+    "edit": "編輯出單機",
+    "substitute": "由哪一台代印",
+    "substituteHint": "這一台壞掉時使用。還沒印的與之後的都由那一台印出，直到改回來。",
+    "substituteNone": "自己印",
+    "substituted": "由「{name}」代印中",
+    "neverSeen": "還沒有連線過。請把網址填進出單機。",
+    "status": {
+      "ok": "正常，最後連線 {at}",
+      "offline": "沒有連線，最後連線 {at}",
+      "paper_out": "缺紙",
+      "cover_open": "上蓋開啟",
+      "error": "出單機回報錯誤"
+    },
+    "test": "印測試頁",
+    "testOf": "印測試頁：{name}",
+    "testSent": "已送出",
+    "remove": "移除",
+    "removeConfirm": "移除「{name}」後，它的網址立刻失效，還沒印的單子不會再印。",
+    "alert": {
+      "ok": "「{name}」出單機正常",
+      "offline": "「{name}」出單機沒有連線。請檢查電源與網路，恢復後會繼續印。",
+      "paper_out": "「{name}」出單機缺紙。裝好紙之後會繼續印。",
+      "cover_open": "「{name}」出單機的上蓋沒有關好。關好之後會繼續印。",
+      "error": "「{name}」出單機有問題，請查看機器上的燈號。"
+    }
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",

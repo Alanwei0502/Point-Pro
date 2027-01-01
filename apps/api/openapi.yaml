@@ -27,6 +27,8 @@ tags:
     description: 營業規則、桌位與訂位
   - name: device
     description: 門市裝置、店員與 PIN
+  - name: printer
+    description: 出單機
   - name: visit
     description: 來客：入座、點餐 QR code 與離席
   - name: order
@@ -1067,6 +1069,100 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DeviceCredential"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/printers:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listPrinters
+      summary: 門市的出單機
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 出單機
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Printer"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: addPrinter
+      summary: 新增出單機
+      description: 網址含有憑證，只在這時回傳一次。
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewPrinter"
+      responses:
+        "201":
+          description: 已新增
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrinterAddress"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/printers/{printer}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/PrinterId"
+    put:
+      operationId: updatePrinter
+      summary: 改名，或指定由另一台代印
+      description: 代印時，還沒印的與之後的工作都由那一台印出，直到取消。已經印出的不會再印。
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrinterInput"
+      responses:
+        "204":
+          description: 已儲存
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removePrinter
+      summary: 移除出單機
+      description: 網址立刻失效，還沒印的工作不會再印。
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 已移除
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/printers/{printer}/test:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/PrinterId"
+    post:
+      operationId: printTestPage
+      summary: 印測試頁
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 已加入列印工作
         default:
           $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/devices/{device}:
@@ -2466,6 +2562,13 @@ components:
       schema:
         type: string
         format: uuid
+    PrinterId:
+      name: printer
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     StaffId:
       name: member
       in: path
@@ -3510,10 +3613,69 @@ components:
         lastUsedAt:
           type: string
           format: date-time
+    PrinterStatus:
+      type: string
+      enum: [ok, offline, paper_out, cover_open, error]
+      description: offline 是超過 2 分鐘沒有連線；其他由出單機自己回報。
+    Printer:
+      type: object
+      required: [id, name, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/PrinterStatus"
+        lastSeenAt:
+          type: string
+          format: date-time
+          description: 最後一次連線。沒有代表還沒連線過。
+        substituteId:
+          type: string
+          format: uuid
+          description: 目前由這一台代印。
+    NewPrinter:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+    PrinterInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        substituteId:
+          type: string
+          format: uuid
+          description: 由同一家門市的這一台代印。沒有代表自己印。
+    PrinterAddress:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          description: 填在出單機 CloudPRNT 設定裡的網址。
+    PrinterAlert:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/PrinterStatus"
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended]
+      required: [name, brand, location, suspended, printers]
       properties:
+        printers:
+          type: array
+          description: 門市的出單機目前的狀況。已經交給別台代印的不列出。
+          items:
+            $ref: "#/components/schemas/PrinterAlert"
         orderingPause:
           $ref: "#/components/schemas/OrderingPause"
         name:

@@ -279,6 +279,23 @@
 | 想看別家餐廳的資料 | 每張資料表都擋下 | `TestBrandIsolation`（`platform/database`） |
 | 很多台裝置同時看同一家門市 | 任何操作都會通知其他裝置 | `TestEveryOperationIsAnnounced`（`live`） |
 
+## 出單機
+
+出單機自己來問有沒有工作、取走、印完回報。測試在 `printer`，圖片在 `ticket`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 新增出單機 | 網址含有憑證，只顯示一次；門市裝置與別的品牌不能新增 | `TestPrinters`、E2E `printers` |
+| 移除出單機 | 網址立刻失效，還沒印的不再印 | `TestPrinters` |
+| 印完但回報失敗 | 再給同一件，編號相同，看得出是同一張 | `TestPrinters` |
+| 缺紙、上蓋開啟 | 工作留著，門市裝置顯示原因，恢復後印出 | `TestPrinters`、E2E `printers` |
+| 出單機說這張圖片它印不出來 | 記錄錯誤並跳過，不擋住後面的 | `TestPrinters` |
+| 超過 2 分鐘沒有連線 | 門市裝置顯示提醒，不擋任何操作；恢復後依序印出 | `TestPrinters` |
+| 關機好幾天才打開 | 超過一天的單子不再印 | `TestPrinters` |
+| 一台壞掉，指定另一台代印 | 還沒印的與之後的都由那一台印；取消後新的回到原本那一台，印過的不再印 | `TestSubstitutePrinter` |
+| 兩個人同時把 A 交給 B、把 B 交給 A | 只有一個成功，才不會兩台的工作都沒有人印 | `TestSubstituteTogether` |
+| 品名太長 | 換行，不會切掉 | `TestPNG` |
+
 ## 開店檢查清單
 
 門市總覽列出開始營業前還缺什麼：餐點、桌子、營業時間、有 PIN 的人、綁定的裝置、錢櫃零用金。測試在 `brand`。
