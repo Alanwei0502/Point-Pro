@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addItem, addTable, clockIn, createBrand, hydrated, quickAdd, setUpCounter } from "./support";
 
 // iPad 橫拿時瀏覽器可以用的大小。

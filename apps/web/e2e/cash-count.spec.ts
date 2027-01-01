@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addItem, clockIn, createBrand, dialog, fill, quickAdd, setUpCounter } from "./support";
 
 test("打烊時清點現金，短少時寫備註，店長在後台看得到", async ({ page }) => {

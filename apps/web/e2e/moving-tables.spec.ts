@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addItem, addTable, addToCart, clockIn, createBrand, seatAtA1, setUpCounter } from "./support";
 
 test("客人點完餐後換到另一桌", async ({ page, browser }) => {

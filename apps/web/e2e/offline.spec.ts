@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addItem, addTable, addToCart, clockIn, createBrand, hydrated, seatAtA1, setUpCounter } from "./support";
 
 // 尖峰時段店裡的網路斷掉：畫面不能默默停在舊的內容，恢復之後要自己跟上。

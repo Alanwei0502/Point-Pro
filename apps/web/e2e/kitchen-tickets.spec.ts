@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addTable, addToCart, clockIn, createBrand, dialog, fill, hydrated, seatAtA1, setUpCounter } from "./support";
 
 // 模擬的出單機（apps/api/internal/devprinter）。

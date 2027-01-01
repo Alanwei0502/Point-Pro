@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./record";
 
 test("頁面被插入外站的程式時，瀏覽器不會載入", async ({ page }) => {
   await page.goto("http://localhost/");

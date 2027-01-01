@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { addTable, clockIn, createBrand, hydrated, setUpCounter, staff } from "./support";
 
 async function press(page: Page, digits: string) {
