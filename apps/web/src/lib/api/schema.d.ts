@@ -1027,6 +1027,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/device/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 回報裝置的畫面是不是開著
+         * @description 畫面開著時定期回報 watching 為 true，螢幕關掉或離開頁面之前回報 false。沒有先回報 false 就沒有訊號，代表店裡離線，顧客不能自己送單。
+         */
+        put: operations["reportPresence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/device/operator": {
         parameters: {
             query?: never;
@@ -4415,6 +4435,31 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeviceInfo"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reportPresence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    watching: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description 已記錄 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

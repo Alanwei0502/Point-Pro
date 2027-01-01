@@ -91,3 +91,17 @@ WHERE id = @id;
 
 -- name: GetEmployeeNumber :one
 SELECT employee_number FROM members WHERE id = @id;
+
+-- name: ReportPresence :exec
+UPDATE devices SET reported_at = now(), watching = @watching WHERE id = @id;
+
+-- name: IsLocationOffline :one
+-- 只看最近回報的那一台：它的畫面開著，卻超過 60 秒沒有下一次回報。
+-- 裝置每 20 秒回報一次（網頁的 src/lib/presence.ts），漏掉三次才算。從來沒有回報過的門市不算離線。
+SELECT COALESCE((
+    SELECT d.watching AND d.reported_at < now() - interval '60 seconds'
+    FROM devices d
+    WHERE d.location_id = @location_id AND d.revoked_at IS NULL AND d.reported_at IS NOT NULL
+    ORDER BY d.reported_at DESC
+    LIMIT 1
+), false)::boolean;

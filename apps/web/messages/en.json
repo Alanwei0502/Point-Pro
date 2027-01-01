@@ -134,6 +134,7 @@
     "busy": "Another operation is in progress. Please try again shortly.",
     "rate_limited": "Too many requests. Please wait a minute and try again.",
     "too_many_orders": "This table has sent too many orders. Please wait a while, or ask our staff to order for you.",
+    "location_offline": "The restaurant is offline and cannot receive orders right now. Please order with our staff. Your cart is kept.",
     "too_many_requests": "Too many bookings. Please try again later or contact the restaurant.",
     "slot_unavailable": "This time cannot be booked. Please choose another.",
     "slot_full": "This time has just filled up. Please choose another.",

@@ -107,6 +107,14 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	}
 
 	if p.visitID != nil && p.placedBy == nil {
+		// 顧客用自己的行動網路，店裡斷網時仍然送得到這裡，但廚房看不到。
+		offline, err := q.IsLocationOffline(ctx, p.locationID)
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("查詢門市是否離線失敗：%w", err)
+		}
+		if offline {
+			return uuid.Nil, apierr.Conflict("location_offline", "the location is offline and cannot receive orders")
+		}
 		// 已經鎖住來客，同時送出的也會一張一張計算。
 		recent, err := q.CountGuestOrdersSince(ctx, dbgen.CountGuestOrdersSinceParams{VisitID: *p.visitID, Since: time.Now().Add(-guestOrderWindow)})
 		if err != nil {

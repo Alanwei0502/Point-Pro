@@ -60,3 +60,35 @@ test("斷線時廚房看得到提示，顧客的購物車還在，恢復後自�
     await expect(guest.getByRole("button", { name: /牛肉麵.*售完/ })).toBeDisabled({ timeout: 30_000 });
   });
 });
+
+// 客人的手機用自己的行動網路，店裡斷網時訂單仍然送得出去，廚房卻看不到。
+test("店裡斷網時請客人找店員，恢復後同一個購物車可以送出", async ({ page, browser }) => {
+  const orderUrl = await test.step("Given 客人已經入座，購物車裡有一份餐點", async () => {
+    const brand = await createBrand(page, "e2e-location-offline");
+    await addItem(page, brand, "牛肉麵", "180");
+    await addTable(page, brand);
+    await setUpCounter(page, brand);
+    await clockIn(page);
+    return seatAtA1(page);
+  });
+  const guest = await (await browser.newContext({ locale: "zh-TW" })).newPage();
+  await guest.goto(orderUrl);
+  await addToCart(guest, "牛肉麵");
+  const send = guest.getByRole("button", { name: /送出訂單/ });
+
+  await test.step("When 店裡斷網超過一分鐘後客人送單，Then 請他找店員，購物車還在", async () => {
+    await page.context().setOffline(true);
+    await page.waitForTimeout(62_000); // 伺服器等 60 秒沒有回報，才當作離線
+    await send.click();
+    await expect(guest.getByRole("alert").filter({ hasText: "請直接找店員點餐" })).toBeVisible();
+    await expect(guest.getByRole("region", { name: "購物車" })).toContainText("牛肉麵");
+  });
+
+  await test.step("When 店裡恢復連線後客人再送一次，Then 訂單成立", async () => {
+    const reported = page.waitForResponse((r) => r.url().endsWith("/pos/presence") && r.ok(), { timeout: 30_000 });
+    await page.context().setOffline(false);
+    await reported;
+    await send.click();
+    await expect(guest.getByRole("status").filter({ hasText: "訂單已送出" })).toBeVisible();
+  });
+});

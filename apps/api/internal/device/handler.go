@@ -110,6 +110,20 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 	return res, nil
 }
 
+// ReportPresence 記錄裝置的畫面是不是開著，用來判斷店裡有沒有斷網（order 的 location_offline）。
+func (h *Handler) ReportPresence(ctx context.Context, req apigen.ReportPresenceRequestObject) (apigen.ReportPresenceResponseObject, error) {
+	err := h.inDevice(ctx, func(tx pgx.Tx, d dbgen.GetDeviceRow) error {
+		if err := dbgen.New(tx).ReportPresence(ctx, dbgen.ReportPresenceParams{ID: d.ID, Watching: req.Body.Watching}); err != nil {
+			return fmt.Errorf("記錄裝置的回報失敗：%w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.ReportPresence204Response{}, nil
+}
+
 // StartOperator 用員工編號與 PIN 換一張操作憑證，取代裝置上前一位操作的人。
 func (h *Handler) StartOperator(ctx context.Context, req apigen.StartOperatorRequestObject) (apigen.StartOperatorResponseObject, error) {
 	var tok string

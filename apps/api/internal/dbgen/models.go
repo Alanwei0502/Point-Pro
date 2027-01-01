@@ -379,6 +379,8 @@ type Device struct {
 	OperatorID        *uuid.UUID
 	OperatorTokenHash []byte
 	OperatorExpiresAt *time.Time
+	ReportedAt        *time.Time
+	Watching          bool
 }
 
 type DiningTable struct {

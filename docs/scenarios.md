@@ -65,6 +65,7 @@
 | 網路不穩，重複送出 | 只成立一張 | `TestGuestOrders`、`TestOrderingTogether` |
 | 同桌的人點餐、上菜、換桌、結帳，或店家改價、售完 | 開著的手機 15 秒內自動更新；別桌與別家門市的變動不會讓它重新讀取 | `TestGuestPageVersion`（`visit`）、E2E `order-to-checkout`、`service-to-closing` |
 | 顧客看菜單時手機斷線 | 菜單與購物車都還在，恢復後繼續自動更新 | E2E `offline`、`src/lib/changed.test.ts` |
+| 店裡對外斷網，客人用行動網路送單 | 斷網超過 60 秒就不收單，請客人直接找店員；購物車還在，恢復後可以再送。平板休眠不算斷網。斷網後的前 60 秒仍然會收單，恢復時廚房會自動更新 | `TestGuestOrderWhileOffline`、`src/lib/presence.test.ts`、E2E `offline` |
 | 送單時 Wi-Fi 斷線 | 購物車還在，恢復後可以再送 | E2E `service-to-closing`、`src/lib/reply.test.ts` |
 | 點餐到一半餐點售完 | 整張訂單都不成立，請顧客修改 | `TestOrderRejected`、E2E `service-to-closing` |
 | 點餐到一半價格或選項改了 | 不會用舊價格成立，要重新確認金額 | `TestGuestOrders`、`TestPrice` |

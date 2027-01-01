@@ -339,6 +339,8 @@
 | [S12-4](https://github.com/Alanwei0502/takotable/issues/165) | 隱私權政策、服務條款與店家合約 |
 | [S12-5](https://github.com/Alanwei0502/takotable/issues/166) | 找第一家店並試營運（要先完成切片 13） |
 | [S12-6](https://github.com/Alanwei0502/takotable/issues/184) | 備援網路與斷網時的應變流程 |
+| [S12-7](https://github.com/Alanwei0502/takotable/issues/189) | 店家離線時擋下客人送單（已完成） |
+| [S12-8](https://github.com/Alanwei0502/takotable/issues/190) | 補登帳單可以填實際收款時間 |
 
 - **免用發票的條件**：每月銷售額未達 20 萬元的小店；大眾化飲食店經核准後，[即使超過也能免用到 2028 年底](https://udn.com/news/story/7243/9387561)，但[單季實際銷售額達 240 萬元等情況會停止適用](https://wantrich.chinatimes.com/news/20260319900769-420501)。由店家自己向國稅局確認。
 
@@ -451,7 +453,7 @@
 
 1. **備援網路**（S12-6）：有 4G／5G 備援的路由器，不用改程式就能處理大部分的情況。
 2. **斷網時不要出錯**，不需要離線模式：
-   - **店家離線時擋下客人送單**。客人的手機用自己的行動網路，店裡斷網時仍然送得出去，客人以為點好了，廚房卻看不到。
+   - **店家離線時擋下客人送單**（[S12-7](https://github.com/Alanwei0502/takotable/issues/189)，已完成）。客人的手機用自己的行動網路，店裡斷網時仍然送得出去，客人以為點好了，廚房卻看不到。
    - **補登要能填實際時間**。現在 `CreateBill` 一律用資料庫當下的時間，隔天才補登會算錯天。
 3. **緊急收銀**：這個切片。
 
