@@ -41,6 +41,56 @@ export async function checkoutVisit(
   }, "/pos");
 }
 
+// 對話框把選好的拆法放在 split：{ parts } 或 { shares }。
+export async function splitBill(
+  brand: string,
+  location: string,
+  visit: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    const split = JSON.parse(text(form, "split")) as Omit<components["schemas"]["SplitInput"], "expectedTotal">;
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/visits/{visit}/split", {
+        params: { path: { brand, location, visit } },
+        body: { ...split, expectedTotal: Number(text(form, "total")) },
+      }),
+    );
+  }, "/pos");
+}
+
+export async function cancelSplit(brand: string, location: string, visit: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/locations/{location}/visits/{visit}/split", {
+        params: { path: { brand, location, visit } },
+      }),
+    );
+  }, "/pos");
+}
+
+export async function checkoutShare(
+  brand: string,
+  location: string,
+  visit: string,
+  share: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/visits/{visit}/split/{share}/checkout", {
+        params: { path: { brand, location, visit, share } },
+        body: payment(form),
+      }),
+    );
+  }, "/pos");
+}
+
 export async function checkoutOrder(
   brand: string,
   location: string,

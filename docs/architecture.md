@@ -231,6 +231,9 @@ erDiagram
     visits |o--o{ orders : "內用"
     orders ||--|{ order_items : "品項"
     visits |o--o{ bills : "內用結帳"
+    visits ||--o{ bill_shares : "拆帳"
+    bill_shares ||--o{ bill_share_items : "依品項拆時"
+    bill_shares |o--o{ bills : "每一份結帳"
     orders |o--o{ bills : "外帶結帳"
     locations ||--o{ line_pay_accounts : "收款設定"
     line_pay_accounts ||--o{ line_payments : "收款帳戶"
@@ -261,6 +264,7 @@ erDiagram
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
+| `bill_shares`、`bill_share_items` | 拆帳的每一份，以及依品項拆時包含哪些餐點（均分的沒有）。金額在拆的時候就算好；取消或重新拆是填 `removed_at`，作廢過的帳單還會參照。結帳後 `bills.share_id` 指向它 |
 | `discounts` | 店長設定的折扣，`percent` 或 `amount` 剛好填一個。套用時把內容複製到 `visits` 或 `orders` 的 `discount_*`，`removed_at` 有值代表不能再選 |
 | `custom_payment_methods` | 門市自訂的付款方式，例如街口支付。結帳時把名稱複製到 `bills.method_name`，`removed_at` 有值代表不能再選 |
 | `stations` | 品牌的出餐區。`menu_categories.station_id` 是分類屬於哪一區，空的是不分區 |
@@ -335,7 +339,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | 規則 | 怎麼保證 |
 |---|---|
 | 同一張桌子同一時間只給一組人 | `EXCLUDE USING gist (table_id WITH =, period WITH &&)`：同桌且時間重疊就拒絕 |
-| 一個來客（或一張外帶訂單）只能有一張有效的帳單 | 部分唯一索引：`UNIQUE (brand_id, visit_id) WHERE voided_at IS NULL`，外帶是 `order_id` |
+| 一個來客（拆帳時是每一份，外帶是一張訂單）只能有一張有效的帳單 | 部分唯一索引：`UNIQUE (brand_id, visit_id, share_id) NULLS NOT DISTINCT WHERE voided_at IS NULL`，外帶是 `order_id` |
 | 同一次點餐不會成立兩次 | `UNIQUE (brand_id, request_id)` |
 | 同一組客人不會同時有兩筆 LINE Pay 在扣款 | 部分唯一索引：`UNIQUE (brand_id, visit_id) WHERE status = 'confirming'` |
 | 訂單不是內用就是外帶 | `CHECK (num_nonnulls(visit_id, customer_name) = 1)` |
@@ -746,6 +750,12 @@ stateDiagram-v2
 2. **離席**：`end()`（[`visit/handler.go`](../apps/api/internal/visit/handler.go)）填上 `left_at`，把 `table_holds` 縮短到現在，桌子就空出來，點餐連結也失效。還有錢沒付時會被拒絕，只能由主管核准「未付款離開」。
 3. **作廢**：主管核准後填上 `voided_at`，之後可以重新結帳，客人已經離開也可以。用 LINE Pay 付的會自動退款。
 
+**拆帳**先把每一份的金額存成 `bill_shares`，之後每一份各自結帳、各自成為一張帳單（[`bill/split.go`](../apps/api/internal/bill/split.go)，金額怎麼分在 [`order/split.go`](../apps/api/internal/order/split.go)）：
+
+- 有帳單不代表付清，所以「有沒有付清」一律問資料庫函式 `visit_paid()`，不要自己查 `bills`。
+- 還沒有人付款時，改了訂單或折扣會自動取消拆帳；付了一份之後就不能再改（`order.PrepareChange`）。所以每一份的加總永遠等於應付金額。
+- 之後串接電子發票時，一張帳單一張發票，拆帳不用另外處理。
+
 作廢後改天才重新結帳時，`sold_at` 沿用最近作廢的那一張，所以金額算在原本那一天；`paid_at` 仍然是在系統上結帳的時間。作廢是從那一天扣掉的，補回來也要在同一天，兩天的對帳才不會一多一少。
 
 斷網時先用紙本記帳、恢復後**補登**的，店員會填實際收款的時間（`received_at`，最多七天前），`sold_at` 跟著它。現金清點看的是 `paid_at`，所以補登的現金算在下一次清點，不會落在已經清點過的時段而漏掉。
@@ -789,7 +799,7 @@ stateDiagram-v2
 | 整合測試 | 真的 PostgreSQL + 完整的 API | 每個領域的 `*_test.go`，用 `apitest` 啟動 |
 | 隔離測試 | 每張表都看不到別的品牌 | [`brand_test.go`](../apps/api/internal/platform/database/brand_test.go) |
 | 前端測試 | 購物車、網域判斷、語系是否一致 | `*.test.ts` |
-| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)、[換桌](../apps/web/e2e/moving-tables.spec.ts)、[斷線與恢復](../apps/web/e2e/offline.spec.ts)、[各裝置的點餐版面](../apps/web/e2e/ordering-layout.spec.ts)、[廚房畫面](../apps/web/e2e/kitchen.spec.ts)、[桌況與下一步](../apps/web/e2e/floor-states.spec.ts)、[換人與自動鎖定](../apps/web/e2e/operator-switch.spec.ts)、[出餐到打烊](../apps/web/e2e/service-to-closing.spec.ts)、[成員與停用品牌](../apps/web/e2e/team-and-suspension.spec.ts)，`make test-e2e` |
+| E2E 測試 | 用真的 Chrome 走完關鍵流程 | [點餐到結帳](../apps/web/e2e/order-to-checkout.spec.ts)、[顧客線上訂位](../apps/web/e2e/guest-booking.spec.ts)、[換桌](../apps/web/e2e/moving-tables.spec.ts)、[斷線與恢復](../apps/web/e2e/offline.spec.ts)、[各裝置的點餐版面](../apps/web/e2e/ordering-layout.spec.ts)、[廚房畫面](../apps/web/e2e/kitchen.spec.ts)、[桌況與下一步](../apps/web/e2e/floor-states.spec.ts)、[換人與自動鎖定](../apps/web/e2e/operator-switch.spec.ts)、[出餐到打烊](../apps/web/e2e/service-to-closing.spec.ts)、[拆帳](../apps/web/e2e/split-bill.spec.ts)、[成員與停用品牌](../apps/web/e2e/team-and-suspension.spec.ts)，`make test-e2e` |
 
 開發流程（先寫情境，再寫會失敗的測試）見 [`docs/agents/testing.md`](./agents/testing.md)；餐廳現場的情境與對應的測試見 [`docs/scenarios.md`](./scenarios.md)。
 
@@ -840,7 +850,7 @@ stateDiagram-v2
 | 資料庫備份 | prod 設定成備份 7 天並開啟刪除保護（[`database.tf`](../infra/modules/app/database.tf)），但**還沒有建立過，也沒有練習過還原**。QA 不備份 |
 | 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
-目前不支援的功能（拆帳、電子發票、套餐等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)；給真正的餐廳使用前要補的部分，規劃在 [`roadmap.md`](./roadmap.md#給真正的餐廳使用)。
+目前不支援的功能（電子發票、套餐等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)；給真正的餐廳使用前要補的部分，規劃在 [`roadmap.md`](./roadmap.md#給真正的餐廳使用)。
 
 ---
 

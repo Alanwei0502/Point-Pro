@@ -8,11 +8,13 @@ import { MAX_QUANTITY } from "@/lib/cart";
 export function Quantity({
   value,
   min = 0,
+  max = MAX_QUANTITY,
   label,
   onChange,
 }: {
   value: number;
   min?: number;
+  max?: number;
   label: string;
   onChange: (value: number) => void;
 }) {
@@ -37,7 +39,7 @@ export function Quantity({
         variant="outline"
         size="icon"
         aria-label={t("more", { name: label })}
-        disabled={value >= MAX_QUANTITY}
+        disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
         <Plus aria-hidden />

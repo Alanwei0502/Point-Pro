@@ -15,11 +15,6 @@ import (
 
 // 拆帳。情境見 https://github.com/Alanwei0502/takotable/issues/186。
 
-func (f fixture) visit(t *testing.T, visit string) apigen.Visit {
-	t.Helper()
-	return apitest.Want[apigen.Visit](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: visit, Operator: f.operator})
-}
-
 func (f fixture) split(visit string, in apigen.SplitInput) apitest.Request {
 	return apitest.Request{Method: "PUT", Path: visit + "/split", Operator: f.operator, Body: in}
 }
@@ -84,7 +79,7 @@ func TestSplitEvenlyAndPay(t *testing.T) {
 			"重新拆":  f.split(visit, evenly(300, 2)),
 			"取消拆帳": f.cancelSplit(visit),
 			"改折扣":  f.apply(visit, nil),
-			"取消品項": f.post(main+"/order-items/"+v.Orders[0].Items[0].Id.String()+"/cancel", apigen.CancelItemInput{Version: 1, Quantity: 1}),
+			"取消品項": f.post(main+"/order-items/"+v.Orders[0].Items[0].Id.String()+"/cancel", apigen.CancelInput{Version: 1, Quantity: 1}),
 		} {
 			t.Run(name, func(t *testing.T) { apitest.WantError(t, f.API, http.StatusConflict, "partly_paid", r) })
 		}
@@ -107,9 +102,7 @@ func TestSplitEvenlyAndPay(t *testing.T) {
 		if slices.Sort(parts); day.Total != 300 || !slices.Equal(parts, []int{13, 23, 33}) {
 			t.Errorf("帳單不正確：%+v", day)
 		}
-		if c := f.nextCount(t); c.Received != 200 {
-			t.Errorf("應收的現金應該是 200：%+v", c)
-		}
+		wantCount(t, f.count(t, 200, false), 0, 200, 0, 0)
 	})
 
 	t.Run("營業額不變，熱銷餐點不重複計算", func(t *testing.T) {
@@ -149,7 +142,7 @@ func TestSplitEvenlyAndPay(t *testing.T) {
 func TestSplitByItemsWithDiscountAndServiceCharge(t *testing.T) {
 	t.Parallel()
 	f := setup(t)
-	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: main + "/service-charge", As: amy, Body: apigen.ServiceCharge{Percent: 10}})
+	f.chargeTenPercent(t)
 	visit := f.seat(t)
 	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(1)))
 	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(4)))
@@ -209,7 +202,7 @@ func TestSplitDroppedByChanges(t *testing.T) {
 	item := f.visit(t, visit).Orders[0].Items[0].Id.String()
 	half := f.percentOff(t, "五折", 50)
 	dropped(t, f.post(visit+"/orders", f.order(1)), http.StatusCreated, 180)
-	dropped(t, f.post(main+"/order-items/"+item+"/cancel", apigen.CancelItemInput{Version: 1, Quantity: 1}), http.StatusNoContent, 120)
+	dropped(t, f.post(main+"/order-items/"+item+"/cancel", apigen.CancelInput{Version: 1, Quantity: 1}), http.StatusNoContent, 120)
 	dropped(t, f.apply(visit, &half), http.StatusNoContent, 60)
 	dropped(t, f.cancelSplit(visit), http.StatusNoContent, 60)
 
@@ -295,7 +288,14 @@ func TestSplitAndLinePay(t *testing.T) {
 		Token: v.qr, RequestId: uuid.New(), ExpectedTotal: 60, Items: f.order(1).Items,
 	}))
 	// 還沒付的人仍然可以叫店員來結帳。
-	apitest.Want[any](t, f.API, http.StatusNoContent, guest("/visits/calls", apigen.StaffCallInput{Token: v.qr, Kind: apigen.Checkout}))
+	apitest.Want[any](t, f.API, http.StatusNoContent, guest("/visits/call", apigen.StaffCallInput{Token: v.qr, Kind: apigen.Checkout}))
+}
+
+func wantCodes(t *testing.T, got []int, want ...int) {
+	t.Helper()
+	if slices.Sort(got); !slices.Equal(got, want) {
+		t.Errorf("狀態碼應該是 %v：%v", want, got)
+	}
 }
 
 func TestSplitAtTheSameTime(t *testing.T) {
@@ -304,7 +304,7 @@ func TestSplitAtTheSameTime(t *testing.T) {
 	visit, shares := f.dineAndSplit(t, 2, 2)
 	t.Run("兩個櫃台同時收同一份，只收一次", func(t *testing.T) {
 		r := f.payShare(visit, shares[0], cash(60))
-		wantCodes(t, f.Together(t, "bills", r, r), http.StatusCreated, http.StatusConflict)
+		wantCodes(t, f.Together(t, "locations", r, r), http.StatusCreated, http.StatusConflict)
 		if got := f.bills(t).Total; got != 60 {
 			t.Errorf("只收一次 60 元：%d", got)
 		}
@@ -315,11 +315,23 @@ func TestSplitAtTheSameTime(t *testing.T) {
 			apitest.Want[any](t, f.API, http.StatusNoContent, f.post(visit+"/end", nil))
 			return f.dineAndSplit(t, 2, 2)
 		}()
-		wantCodes(t, f.Together(t, "bills", f.payShare(visit, shares[0], cash(60)), f.payShare(visit, shares[1], card(60))), http.StatusCreated, http.StatusCreated)
+		wantCodes(t, f.Together(t, "locations", f.payShare(visit, shares[0], cash(60)), f.payShare(visit, shares[1], card(60))), http.StatusCreated, http.StatusCreated)
 		if !f.visit(t, visit).Paid {
 			t.Error("兩份都付了就是付清")
 		}
 	})
+}
+
+func TestSharePaidWhileOrdering(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	visit, shares := f.dineAndSplit(t, 2, 2)
+	// 誰先都可以，但不能收了舊的金額又多出沒收到錢的訂單。
+	codes := f.Together(t, "locations", f.payShare(visit, shares[0], cash(60)), f.post(visit+"/orders", f.order(1)))
+	wantCodes(t, codes, http.StatusCreated, http.StatusConflict)
+	if v := f.visit(t, visit); (v.Charges.Total == 120) != (len(v.Shares) == 2 && v.Shares[0].Paid) {
+		t.Errorf("收款與加點只能成立一個：%+v", v)
+	}
 }
 
 func TestSplitRefused(t *testing.T) {
@@ -343,4 +355,42 @@ func TestSplitRefused(t *testing.T) {
 	empty := f.cancelSplit(visit)
 	apitest.Want[any](t, f.API, http.StatusNoContent, empty)
 	apitest.Want[any](t, f.API, http.StatusNoContent, empty) // 重送也沒關係
+}
+
+func TestShareReceipts(t *testing.T) {
+	t.Parallel()
+	f, _, p := setupCounter(t)
+	withReceipt := func(in apigen.CheckoutInput) apigen.CheckoutInput {
+		yes := true
+		in.PrintReceipt = &yes
+		return in
+	}
+	visit := f.seat(t)
+	f.chargeTenPercent(t)
+	apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(2)))
+
+	apitest.Want[any](t, f.API, http.StatusNoContent, f.split(visit, evenly(120, 3)))
+	apitest.Want[any](t, f.API, http.StatusCreated, f.payShare(visit, f.visit(t, visit).Shares[1], withReceipt(cash(40))))
+	got := f.waiting(t)
+	for _, line := range []string{"A1（2／3）", "2× 鮭魚|$120", "整桌合計|$120", "均分 3 份", "總計|$40"} {
+		if !strings.Contains(got, line) {
+			t.Errorf("均分的明細應該有 %q：\n%s", line, got)
+		}
+	}
+	wantCounter(t, "均分的一份", p, 1, 1)
+	apitest.Want[any](t, f.API, http.StatusNoContent, f.void(f.bills(t).Bills[0].Id, "1", good))
+	wantCounter(t, "退還現金", p, 1, 2)
+
+	off := f.amountOff(t, "折 20", 20)
+	apitest.Want[any](t, f.API, http.StatusNoContent, f.apply(visit, &off))
+	item := f.visit(t, visit).Orders[0].Items[0].Id
+	one := [][]apigen.ShareItem{{{ItemId: item, Quantity: 1}}, {{ItemId: item, Quantity: 1}}}
+	apitest.Want[any](t, f.API, http.StatusNoContent, f.split(visit, apigen.SplitInput{ExpectedTotal: 100, Shares: &one}))
+	apitest.Want[any](t, f.API, http.StatusCreated, f.payShare(visit, f.visit(t, visit).Shares[0], withReceipt(card(50))))
+	got = f.waiting(t)
+	for _, line := range []string{"A1（1／2）", "1× 鮭魚|$60", "小計|$60", "折 20|-$10", "總計|$50"} {
+		if !strings.Contains(got, line) {
+			t.Errorf("依品項的明細應該有 %q：\n%s", line, got)
+		}
+	}
 }

@@ -244,6 +244,9 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	announced("設定廚房單", ok(as("PUT", main+"/kitchen-printers", apigen.KitchenPrintersInput{Printers: []apigen.StationPrinter{}})))
 	announced("設定櫃台的列印", ok(as("PUT", main+"/counter-printing", apigen.CounterPrinting{})))
 	announced("移除出單機", ok(as("DELETE", printer, nil)))
+	parts := 2
+	announced("拆帳", ok(as("PUT", path+"/split", apigen.SplitInput{ExpectedTotal: 120, Parts: &parts})))
+	announced("取消拆帳", ok(as("DELETE", path+"/split", nil)))
 	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
 	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))
 	announced("未付款離開", ok(as("POST", path+"/leave-unpaid", pin)))
