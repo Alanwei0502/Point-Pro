@@ -106,6 +106,9 @@ type Querier interface {
 	HoldTables(ctx context.Context, arg HoldTablesParams) error
 	// 多道餐點可以共用同一張圖片。
 	ImageInUse(ctx context.Context, imageKey string) (bool, error)
+	// 只看最近回報的那一台：它的畫面開著，卻超過 60 秒沒有下一次回報。
+	// 裝置每 20 秒回報一次（網頁的 src/lib/presence.ts），漏掉三次才算。從來沒有回報過的門市不算離線。
+	IsLocationOffline(ctx context.Context, locationID uuid.UUID) (bool, error)
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
@@ -191,6 +194,7 @@ type Querier interface {
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
 	ReplaceCashCount(ctx context.Context, id uuid.UUID) error
+	ReportPresence(ctx context.Context, arg ReportPresenceParams) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	// 要在沒有設定品牌的情況下執行，見 migration 的說明。

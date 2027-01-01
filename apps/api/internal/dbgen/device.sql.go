@@ -191,6 +191,25 @@ func (q *Queries) GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow
 	return i, err
 }
 
+const isLocationOffline = `-- name: IsLocationOffline :one
+SELECT COALESCE((
+    SELECT d.watching AND d.reported_at < now() - interval '60 seconds'
+    FROM devices d
+    WHERE d.location_id = $1 AND d.revoked_at IS NULL AND d.reported_at IS NOT NULL
+    ORDER BY d.reported_at DESC
+    LIMIT 1
+), false)::boolean
+`
+
+// 只看最近回報的那一台：它的畫面開著，卻超過 60 秒沒有下一次回報。
+// 裝置每 20 秒回報一次（網頁的 src/lib/presence.ts），漏掉三次才算。從來沒有回報過的門市不算離線。
+func (q *Queries) IsLocationOffline(ctx context.Context, locationID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isLocationOffline, locationID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const listDevices = `-- name: ListDevices :many
 SELECT id, name, created_at, last_used_at FROM devices
 WHERE location_id = $1 AND revoked_at IS NULL
@@ -321,6 +340,20 @@ type RecordPINFailureParams struct {
 
 func (q *Queries) RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error {
 	_, err := q.db.Exec(ctx, recordPINFailure, arg.MaxFailures, arg.LockedUntil, arg.ID)
+	return err
+}
+
+const reportPresence = `-- name: ReportPresence :exec
+UPDATE devices SET reported_at = now(), watching = $1 WHERE id = $2
+`
+
+type ReportPresenceParams struct {
+	Watching bool
+	ID       uuid.UUID
+}
+
+func (q *Queries) ReportPresence(ctx context.Context, arg ReportPresenceParams) error {
+	_, err := q.db.Exec(ctx, reportPresence, arg.Watching, arg.ID)
 	return err
 }
 

@@ -1213,6 +1213,29 @@ paths:
                 $ref: "#/components/schemas/DeviceInfo"
         default:
           $ref: "#/components/responses/Error"
+  /device/presence:
+    put:
+      operationId: reportPresence
+      summary: 回報裝置的畫面是不是開著
+      description: 畫面開著時定期回報 watching 為 true，螢幕關掉或離開頁面之前回報 false。沒有先回報 false 就沒有訊號，代表店裡離線，顧客不能自己送單。
+      tags: [device]
+      security:
+        - deviceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [watching]
+              properties:
+                watching:
+                  type: boolean
+      responses:
+        "204":
+          description: 已記錄
+        default:
+          $ref: "#/components/responses/Error"
   /device/operator:
     post:
       operationId: startOperator
