@@ -853,6 +853,8 @@
     "navLabel": "Site",
     "logIn": "Log in",
     "start": "Start for free",
+    "operator": "Takotable is a service of <company>Octomind (章魚腦有限公司)</company>",
+    "taxId": "Taiwan business ID {id}",
     "headline": "Reservations to checkout, in one place",
     "lead": "Guests book online, order by scanning a code and pay on their phones, while your screens update in step. For single restaurants and multi-location brands.",
     "featuresTitle": "What a restaurant does every day",
