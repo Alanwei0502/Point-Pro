@@ -2,7 +2,7 @@
 
 提供給多個餐飲品牌使用的訂位與點餐 SaaS：顧客線上訂位、入座後掃碼點餐，各門市的成員在後台接單、管理訂位與菜單並結帳。
 
-以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來，同時也是軟體工程的學習專案。原名 Point Pro，程式碼、資料庫與 AWS 資源的代號仍沿用 `point-pro`。**[看產品首頁與操作示範](https://alanwei0502.github.io/takotable/)**。進度見 [Roadmap issue](https://github.com/Alanwei0502/takotable/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
+以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來。原名 Point Pro，程式碼、資料庫與 AWS 資源的代號仍沿用 `point-pro`。**[看產品首頁與操作示範](https://alanwei0502.github.io/takotable/)**。進度見 [Roadmap issue](https://github.com/Alanwei0502/takotable/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
 
 ## 目錄
 
