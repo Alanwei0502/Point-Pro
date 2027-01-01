@@ -343,7 +343,7 @@
 | [S12-8](https://github.com/Alanwei0502/takotable/issues/190) | 補登帳單可以填實際收款時間（已完成） |
 | [S12-9](https://github.com/Alanwei0502/takotable/issues/194) | 自訂付款方式（只記錄，已完成） |
 | [S12-10](https://github.com/Alanwei0502/takotable/issues/195) | 廚房忙不過來時暫停顧客點餐（已完成） |
-| [S12-11](https://github.com/Alanwei0502/takotable/issues/196) | 開店前的設定檢查清單 |
+| [S12-11](https://github.com/Alanwei0502/takotable/issues/196) | 開店前的設定檢查清單（已完成） |
 | [S12-12](https://github.com/Alanwei0502/takotable/issues/199) | 客人用手機呼叫店員或要求結帳（已完成） |
 
 - **S12-9 到 S12-12** 是[研究其他 POS 的流程](pos-comparison.md#流程值得學的做法)之後加的，不擋試營運。S12-9 先做：第一家店只要有收街口或轉帳就會用到，沒有的話對帳會錯。

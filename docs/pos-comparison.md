@@ -54,7 +54,7 @@
 | 營業中從錢櫃拿錢買菜，記下收入與支出 | [飲食共和國](https://www.twroct.com/applications)、[點點收銀](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8)（加值功能） | **缺**。現在會變成清點時的差額，只能寫備註。試營運時看多常發生再決定 |
 | 客人按鈴叫店員 | 弘昌賣[實體服務鈴](https://www.futureoa.com.tw/product-1035.html) | **已補上**（[S12-12](https://github.com/Alanwei0502/takotable/issues/199)）：客人在點餐頁按「需要服務」或「要結帳」，門市裝置看得到是哪一桌、等了多久 |
 | 忙不過來時暫停顧客點餐 | [Cool-Bowl](https://cool-bowl.com/pos/online-ordering) | **已補上**（[S12-10](https://github.com/Alanwei0502/takotable/issues/195)）：暫停 15、30 或 60 分鐘，時間到自動恢復 |
-| 開店前的準備 | iCHEF [派人到店設定](https://www.ichefpos.com/zh-tw/service-support-community)；Cool-Bowl 給 [30 天準備期](https://cool-bowl.com/pos/faq) | **缺**引導 → [S12-11](https://github.com/Alanwei0502/takotable/issues/196) |
+| 開店前的準備 | iCHEF [派人到店設定](https://www.ichefpos.com/zh-tw/service-support-community)；Cool-Bowl 給 [30 天準備期](https://cool-bowl.com/pos/faq) | **已補上引導**（[S12-11](https://github.com/Alanwei0502/takotable/issues/196)）：門市總覽列出還缺什麼，每一項連到設定的頁面 |
 | 用預先訂餐代替訂金，沒來可以外帶 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) | 寫進[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |
 | 只開放一部分座位給線上訂位，其餘留給現場 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) 建議 3 到 6 成 | 同上；現在全部的桌子都能線上訂 |
 | 近一年未到滿幾次就不能線上訂位 | [Cool-Bowl](https://cool-bowl.com/pos/reservations) | 同上；現在只標記未到，沒有統計 |

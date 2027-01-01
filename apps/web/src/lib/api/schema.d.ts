@@ -1423,6 +1423,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 這家門市開始營業前還缺什麼
+         * @description 由目前的資料算出來。只是提醒，不擋任何操作。
+         */
+        get: operations["getSetupChecklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/staff-calls": {
         parameters: {
             query?: never;
@@ -2117,6 +2142,15 @@ export interface components {
         Location: {
             slug: components["schemas"]["Slug"];
             name: components["schemas"]["Name"];
+        };
+        /**
+         * @description menu 是品牌還沒有任何餐點，available_item 是有餐點但這家門市全部售完或不供應。
+         * @enum {string}
+         */
+        SetupStep: "menu" | "available_item" | "tables" | "hours" | "pin" | "device" | "cash_float";
+        SetupChecklist: {
+            /** @description 還沒完成的項目，依建議的順序。全部完成時是空的。 */
+            missing: components["schemas"]["SetupStep"][];
         };
         LocationUpdate: {
             name: components["schemas"]["Name"];
@@ -5207,6 +5241,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSetupChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupChecklist"];
+                };
             };
             default: components["responses"]["Error"];
         };
