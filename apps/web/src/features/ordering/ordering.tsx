@@ -119,7 +119,7 @@ export function Ordering({ menu, action, children, storageKey, staff = false, ca
                       count={cart.lines.reduce((sum, l) => (l.itemId === item.id ? sum + l.quantity : sum), 0)}
                       onClick={() =>
                         // 沒有選項的，店員按一下就加入；備註與份數可以在購物車裡改。
-                        staff && item.optionGroups.length === 0
+                        staff && item.optionGroups.length === 0 && item.setGroups.length === 0
                           ? add(item, { itemId: item.id, optionIds: [], quantity: 1, note: "", unitPrice: item.price })
                           : setChoosing({ item })
                       }
@@ -171,6 +171,8 @@ export function Ordering({ menu, action, children, storageKey, staff = false, ca
             <ItemForm
               key={`${choosing.item.id}-${choosing.index}`}
               item={choosing.item}
+              items={items}
+              soldOut={soldOut}
               line={choosing.index === undefined ? undefined : cart.lines[choosing.index]}
               compact={staff}
               onSubmit={(line) => {

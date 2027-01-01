@@ -141,7 +141,10 @@ func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemR
 		if err != nil {
 			return categoryError(err)
 		}
-		return saveOptions(ctx, q, m.BrandID, id, req.Body.OptionGroups)
+		if err := saveOptions(ctx, q, m.BrandID, id, req.Body.OptionGroups); err != nil {
+			return err
+		}
+		return saveSet(ctx, q, m.BrandID, id, req.Body.SetGroups)
 	})
 	if err != nil {
 		return nil, err
@@ -170,7 +173,10 @@ func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemR
 		if unused, err = unusedImage(ctx, q, before); err != nil {
 			return err
 		}
-		return saveOptions(ctx, q, m.BrandID, req.Item, req.Body.OptionGroups)
+		if err := saveOptions(ctx, q, m.BrandID, req.Item, req.Body.OptionGroups); err != nil {
+			return err
+		}
+		return saveSet(ctx, q, m.BrandID, req.Item, req.Body.SetGroups)
 	})
 	if err != nil {
 		return nil, err
@@ -185,6 +191,9 @@ func (h *Handler) DeleteMenuItem(ctx context.Context, req apigen.DeleteMenuItemR
 	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
 		image, err := lockImage(ctx, q, req.Item)
 		if err != nil {
+			return err
+		}
+		if err := requireNotInSet(ctx, q, req.Item); err != nil {
 			return err
 		}
 		n, err := q.DeleteMenuItem(ctx, req.Item)
@@ -329,6 +338,9 @@ func checkItem(brandID uuid.UUID, item *apigen.MenuItemInput) error {
 	// 只接受自己品牌上傳的圖片。
 	if item.ImageKey != nil && !strings.HasPrefix(*item.ImageKey, imagePrefix(brandID)) {
 		return apierr.Invalid("invalid_image", "image does not belong to this brand")
+	}
+	if err := checkSet(item); err != nil {
+		return err
 	}
 	return checkOptionGroups(item.OptionGroups)
 }

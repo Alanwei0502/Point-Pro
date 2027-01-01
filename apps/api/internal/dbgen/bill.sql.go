@@ -506,7 +506,7 @@ SELECT (array_agg(i.name ORDER BY i.id DESC))[1]::text AS name,
        sum((i.quantity - i.cancelled_quantity) * i.unit_price)::bigint AS total
 FROM bills b
 JOIN orders o ON o.brand_id = b.brand_id AND (o.visit_id = b.visit_id OR o.id = b.order_id)
-JOIN order_items i ON i.brand_id = o.brand_id AND i.order_id = o.id AND i.cancelled_quantity < i.quantity
+JOIN order_items i ON i.brand_id = o.brand_id AND i.order_id = o.id AND i.cancelled_quantity < i.quantity AND i.set_item_id IS NULL
 WHERE b.location_id = $1 AND b.voided_at IS NULL AND b.sold_at >= $2 AND b.sold_at < $3
   AND NOT EXISTS (
       SELECT 1 FROM bills e
@@ -530,6 +530,7 @@ type ListTopItemsRow struct {
 }
 
 // 改過名字的餐點算同一種，用最近一次售出時的名字。
+// 套餐算一種，裡面的每一道不另外列。
 // 拆帳的一桌有好幾張帳單，只在最早的那一張算一次。
 func (q *Queries) ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error) {
 	rows, err := q.db.Query(ctx, listTopItems, arg.LocationID, arg.FromTime, arg.UntilTime)

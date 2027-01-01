@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
@@ -12,6 +13,7 @@ import { DiscountDialog } from "@/features/checkout/discount-dialog";
 import type { components } from "@/lib/api/schema";
 import { dateIn, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
+import { cancellable, type Dish, remaining } from "@/lib/order-item";
 
 import { cancelItem, reprintOrder, setItemServed } from "./actions";
 import { OrderItemText } from "./order-item-text";
@@ -63,62 +65,54 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
       </header>
       <ul className="divide-y">
         {order.items.map((item) => {
-          const remaining = item.quantity - item.cancelledQuantity - item.servedQuantity;
-          const serve = (quantity: number) =>
-            setItemServed.bind(null, brand, location, item.id, {
-              version: item.version,
-              servedQuantity: item.servedQuantity + quantity,
-            });
+          const left = cancellable(item);
+          const cancel = left > 0 && !order.paid && !locked && (
+            <FormDialog
+              trigger={t("cancel")}
+              triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
+              subject={item.name}
+              title={t("cancelOf", { name: item.name })}
+              submit={t("cancel")}
+              submitProps={{ variant: "destructive" }}
+              action={cancelItem.bind(null, brand, location, item.id, item.version)}
+            >
+              <Field name="quantity" label={t("cancelQuantity")} type="number" min={1} max={left} defaultValue={left} required />
+            </FormDialog>
+          );
+          if (item.parts.length === 0) {
+            return (
+              <li key={item.id} className="flex flex-wrap items-center gap-2 p-3">
+                <OrderItemText item={item} />
+                <ServeButtons brand={brand} location={location} dish={item} cancel={cancel} />
+              </li>
+            );
+          }
+          // 套餐：整份一起取消，裡面一道一道上菜。
           return (
             <li key={item.id} className="flex flex-wrap items-center gap-2 p-3">
-              <OrderItemText item={item} />
-              {/* 改錯的放左邊，上菜放右邊：忙的時候不會按到隔壁。 */}
-              <div className="flex w-full items-center gap-1">
-                {remaining > 0 && !order.paid && !locked && (
-                  <FormDialog
-                    trigger={t("cancel")}
-                    triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
-                    subject={item.name}
-                    title={t("cancelOf", { name: item.name })}
-                    submit={t("cancel")}
-                    submitProps={{ variant: "destructive" }}
-                    action={cancelItem.bind(null, brand, location, item.id, item.version)}
-                  >
-                    <Field
-                      name="quantity"
-                      label={t("cancelQuantity")}
-                      type="number"
-                      min={1}
-                      max={remaining}
-                      defaultValue={remaining}
-                      required
-                    />
-                  </FormDialog>
-                )}
-                {item.servedQuantity > 0 && (
-                  <ActionForm action={serve(-1)}>
-                    <SubmitButton variant="ghost" size="sm" aria-label={t("undoOf", { name: item.name })}>
-                      {t("undo")}
-                    </SubmitButton>
-                  </ActionForm>
-                )}
-                {remaining > 0 && (
-                  <div className="ml-auto flex gap-2">
-                    {remaining > 1 && (
-                      <ActionForm action={serve(1)}>
-                        <SubmitButton variant="outline" aria-label={t("serveOneOf", { name: item.name })}>
-                          {t("serveOne")}
-                        </SubmitButton>
-                      </ActionForm>
-                    )}
-                    <ActionForm action={serve(remaining)}>
-                      <SubmitButton className="min-w-16" aria-label={t("serveOf", { name: item.name })}>
-                        {t("serve")}
-                      </SubmitButton>
-                    </ActionForm>
-                  </div>
-                )}
-              </div>
+              <OrderItemText item={{ ...item, parts: [] }} />
+              {cancel && <div className="w-full">{cancel}</div>}
+              <ul aria-label={t("partsOf", { name: item.name })} className="flex w-full flex-col gap-3 border-l-2 pl-3">
+                {item.parts.map((part) => {
+                  const ordered = part.quantity - part.cancelledQuantity;
+                  return (
+                    <li key={part.id} className="flex flex-wrap items-center gap-2">
+                      <div className="mr-auto min-w-0">
+                        <p className={ordered === 0 ? "text-muted-foreground line-through" : "font-medium"}>
+                          {part.name} × {ordered || part.quantity}
+                        </p>
+                        <p className="text-sm text-muted-foreground">{part.options.map((o) => o.name).join("、")}</p>
+                      </div>
+                      {ordered > 0 && (
+                        <Badge variant={part.servedQuantity === ordered ? "secondary" : "default"}>
+                          {t("served", { served: part.servedQuantity, ordered })}
+                        </Badge>
+                      )}
+                      <ServeButtons brand={brand} location={location} dish={part} />
+                    </li>
+                  );
+                })}
+              </ul>
             </li>
           );
         })}
@@ -165,5 +159,51 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
         </footer>
       )}
     </article>
+  );
+}
+
+// 改錯的放左邊，上菜放右邊：忙的時候不會按到隔壁。
+function ServeButtons({
+  brand,
+  location,
+  dish,
+  cancel,
+}: {
+  brand: string;
+  location: string;
+  dish: Omit<Dish, "note">;
+  cancel?: ReactNode;
+}) {
+  const t = useTranslations("Orders");
+  const left = remaining(dish);
+  const serve = (quantity: number) =>
+    setItemServed.bind(null, brand, location, dish.id, { version: dish.version, servedQuantity: dish.servedQuantity + quantity });
+  return (
+    <div className="flex w-full items-center gap-1">
+      {cancel}
+      {dish.servedQuantity > 0 && (
+        <ActionForm action={serve(-1)}>
+          <SubmitButton variant="ghost" size="sm" aria-label={t("undoOf", { name: dish.name })}>
+            {t("undo")}
+          </SubmitButton>
+        </ActionForm>
+      )}
+      {left > 0 && (
+        <div className="ml-auto flex gap-2">
+          {left > 1 && (
+            <ActionForm action={serve(1)}>
+              <SubmitButton variant="outline" aria-label={t("serveOneOf", { name: dish.name })}>
+                {t("serveOne")}
+              </SubmitButton>
+            </ActionForm>
+          )}
+          <ActionForm action={serve(left)}>
+            <SubmitButton className="min-w-16" aria-label={t("serveOf", { name: dish.name })}>
+              {t("serve")}
+            </SubmitButton>
+          </ActionForm>
+        </div>
+      )}
+    </div>
   );
 }

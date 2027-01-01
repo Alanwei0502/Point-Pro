@@ -285,6 +285,28 @@
 | 改價、售完、改名或停用品牌之後，顧客打開公開菜單 | 馬上看到新的內容；公開菜單平常用快取 | E2E `public-menu`、`team-and-suspension` |
 | 上傳手機拍的大照片 | 上傳前先縮小，顧客開菜單時不用下載原檔 | `src/lib/shrink-image.test.ts`、E2E `menu-image` |
 
+## 套餐
+
+測試在 `menu` 與 `order` 的 `set_test.go`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 設定「主餐＋飲料任選 2 杯」 | 分成幾組，每一組列出可以選的餐點、選幾個、加多少錢；兩杯可以選一樣的 | `TestSetMeals`、E2E `set-meals` |
+| 套餐裡放了另一個套餐，或同一組列了兩次 | 不能儲存；已經在套餐裡的餐點也不能改成套餐 | `TestSetMeals` |
+| 刪除還在套餐裡的餐點 | 不能刪除，說明是哪個套餐 | `TestSetMeals`、E2E `set-meals` |
+| 某一組少選、多選，或牛排沒選熟度 | 不能送出 | `TestOrderSetMeal`、`src/lib/cart.test.ts`、E2E `set-meals` |
+| 選了要加價的飲料，又加珍珠 | 套餐價加上加價與選項；不算餐點原本的價格 | `TestOrderSetMeal`、`src/lib/cart.test.ts`、E2E `set-meals` |
+| 紅茶賣完 | 套餐裡不能選紅茶，選別的還可以點；整組都賣完時，整份套餐顯示售完 | `TestSetMeals`、E2E `set-meals` |
+| 選好之後飲料剛售完 | 整張訂單都不成立，請顧客重選 | `TestOrderSetMeal`、`src/lib/cart.test.ts` |
+| 送出後套餐改名、改價或改內容 | 訂單保留下單當時的內容 | `TestOrderSetMeal` |
+| 牛排在熱食、紅茶在吧台 | 各自印到自己的出餐區，寫出是哪份套餐；備註每一張都有 | `TestSetMealInKitchen`、`src/lib/kitchen.test.ts` |
+| 只上了其中一道 | 每一道分開記錄，全部上了才算上完一份 | `TestSetMealInKitchen`、E2E `set-meals` |
+| 兩個出餐區同時上菜 | 兩邊都成功，套餐的進度正確 | `TestSetMealAtTheSameTime` |
+| 客人要取消套餐裡的其中一道 | 不行，只能整份取消 | `TestSetMealInKitchen` |
+| 已經上了一道才要取消整份 | 不行，要先退回；點兩份時，還沒開始上的那一份可以取消 | `TestSetMealInKitchen`、`src/lib/order-item.test.ts`、E2E `set-meals` |
+| 取消的同時廚房上了其中一道 | 只有一邊成功 | `TestSetMealAtTheSameTime` |
+| 拆帳、折扣與熱銷餐點 | 套餐算一項，金額都在套餐上，裡面的餐點不另外計算 | `TestSetMealSales`（`bill`）、E2E `set-meals` |
+
 ## 店員、裝置與權限
 
 測試在 `device`，另外標示的除外。
@@ -420,7 +442,7 @@
 | 電子發票 | 需要另外申請並串接加值中心。規劃在[切片 14](roadmap.md#切片-14電子發票) |
 | 店員自己輸入折扣金額、單一餐點折扣、多個折扣疊加、折扣碼、限時折扣 | 只能從店長設定的清單選一個 |
 | 營業中途放錢或拿錢的紀錄、多個錢櫃、按班別清點、連接收銀機 | 一家門市一個錢櫃；中途拿走的錢會變成差額，寫在備註 |
-| 套餐 | 還沒有設計規則。規劃在[切片 18](roadmap.md#切片-18拆帳與套餐) |
+| 自動把單點湊成套餐、依時段販售的套餐、只在套餐裡賣而不能單點的餐點 | 不在目前的範圍 |
 | 會員、點數、庫存 | 不在目前的範圍 |
 | 候位 | 還沒有設計規則；現場客有空桌才能入座。規劃在[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |
 | 兩組客人直接對調桌子 | 先把一組換到空桌，再換另一組 |

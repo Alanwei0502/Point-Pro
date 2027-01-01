@@ -20,7 +20,7 @@ type Images interface {
 	Delete(ctx context.Context, key string) error
 }
 
-// load 讀取整份菜單。四張表各查一次再組合，不會隨餐點數量增加查詢次數（N+1）。
+// load 讀取整份菜單。每張表各查一次再組合，不會隨餐點數量增加查詢次數（N+1）。
 func load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
 	q := dbgen.New(tx)
 	categories, err := q.ListMenuCategories(ctx)
@@ -40,6 +40,11 @@ func load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
 		return apigen.Menu{}, fmt.Errorf("查詢選項失敗：%w", err)
 	}
 
+	sets, err := loadSets(ctx, q)
+	if err != nil {
+		return apigen.Menu{}, err
+	}
+
 	// 由內往外組合。每一層的查詢都已經排好順序，依序加入就會維持順序。
 	optionsOf := map[uuid.UUID][]apigen.MenuOption{}
 	for _, o := range options {
@@ -55,7 +60,7 @@ func load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
 	for _, i := range items {
 		item := apigen.MenuItem{
 			Id: i.ID, Name: i.Name, Description: i.Description, Price: int(i.Price),
-			ImageKey: i.ImageKey, OptionGroups: orEmpty(groupsOf[i.ID]),
+			ImageKey: i.ImageKey, OptionGroups: orEmpty(groupsOf[i.ID]), SetGroups: orEmpty(sets[i.ID]),
 		}
 		if i.ImageKey != nil {
 			url := images.PublicURL(*i.ImageKey)
@@ -90,6 +95,7 @@ func OfLocation(ctx context.Context, tx pgx.Tx, images Images, locationID uuid.U
 	for _, r := range rows {
 		availability[r.MenuItemID] = r.Availability
 	}
+	unorderable := limitSets(&menu, availability)
 	shop := ShopMenu{Categories: []apigen.MenuCategory{}, SoldOutItemIDs: []uuid.UUID{}}
 	for _, c := range menu.Categories {
 		visible := []apigen.MenuItem{}
@@ -98,6 +104,9 @@ func OfLocation(ctx context.Context, tx pgx.Tx, images Images, locationID uuid.U
 			case dbgen.ItemAvailabilityHidden:
 				continue
 			case dbgen.ItemAvailabilitySoldOut:
+				unorderable[item.Id] = true
+			}
+			if unorderable[item.Id] {
 				shop.SoldOutItemIDs = append(shop.SoldOutItemIDs, item.Id)
 			}
 			visible = append(visible, item)

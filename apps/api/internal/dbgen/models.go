@@ -781,6 +781,8 @@ type OrderItem struct {
 	CancelledQuantity int32
 	Version           int32
 	StationID         *uuid.UUID
+	IsSet             bool
+	SetItemID         *uuid.UUID
 }
 
 type PlatformBrand struct {
@@ -842,6 +844,24 @@ type Reservation struct {
 	UpdatedAt     time.Time
 	AnonymizedAt  *time.Time
 	GuestPhoneKey string
+}
+
+type SetChoice struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	SetGroupID uuid.UUID
+	MenuItemID uuid.UUID
+	PriceDelta int32
+	Position   int32
+}
+
+type SetGroup struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	MenuItemID uuid.UUID
+	Name       string
+	PickCount  int32
+	Position   int32
 }
 
 type StaffCall struct {

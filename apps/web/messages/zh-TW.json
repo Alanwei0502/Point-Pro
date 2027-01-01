@@ -185,6 +185,13 @@
     "item_unavailable": "有餐點剛剛售完或下架，請移除後再送出。",
     "price_changed": "菜單價格剛剛更新，請確認新的金額後再送出。",
     "option_selection_invalid": "餐點的選項有變動，請重新選擇。",
+    "set_with_options": "套餐不能有自己的選項群組，請在裡面的餐點上設定。",
+    "set_choice_repeated": "同一組不能列出重複的餐點。要選兩份一樣的，請把「選幾個」改成 2。",
+    "set_too_many_picks": "一份套餐最多選 20 道餐點。",
+    "set_nested": "套餐裡不能有另一個套餐。",
+    "item_in_set": "「{subject}」還可以選到這道餐點，請先從套餐移除再刪除。",
+    "set_served_by_part": "套餐要一道一道上菜。",
+    "set_cancelled_whole": "套餐要整份一起取消。",
     "quantity_exceeded": "數量超過可以處理的份數。",
     "order_changed": "這個餐點剛剛被別人改過，已經更新成最新狀態。",
     "duplicate_request": "這張訂單已經送出過。",
@@ -308,6 +315,21 @@
     "floorPlan": "座位圖"
   },
   "Menu": {
+    "kind": "類型",
+    "single": "單點",
+    "setMeal": "套餐",
+    "setGroups": "套餐內容",
+    "setGroupsHint": "客人在每一組選好餐點，價格用上面的套餐價，不加餐點原本的價格。",
+    "setGroup": "分組",
+    "setGroupName": "分組名稱",
+    "setGroupExample": "例如：飲料",
+    "setCount": "選幾個",
+    "removeSetGroup": "移除分組",
+    "addSetGroup": "新增分組",
+    "setChoice": "可以選的餐點",
+    "chooseItem": "選擇餐點",
+    "removeSetChoice": "移除",
+    "addSetChoice": "新增可以選的餐點",
     "title": "菜單",
     "empty": "先新增一個分類，再加入餐點。",
     "emptyCategory": "這個分類還沒有餐點。",
@@ -684,6 +706,8 @@
     "title": "來客"
   },
   "Ordering": {
+    "setSlot": "{group}（第 {number} 個）",
+    "optionOf": "{item}：{group}",
     "cart": "購物車",
     "cartEmpty": "點選餐點加入。",
     "cartCount": "共 {count} 份",
@@ -710,6 +734,7 @@
     "placed": "訂單已送出。"
   },
   "Orders": {
+    "partsOf": "{name}的內容",
     "title": "待出餐",
     "empty": "目前沒有要出的餐點。",
     "newTakeout": "新增外帶",

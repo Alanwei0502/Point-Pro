@@ -26,6 +26,7 @@ import { replyOf } from "@/lib/reply";
 import { shrinkImage } from "@/lib/shrink-image";
 
 import { GroupEditor } from "../group-editor";
+import { type SetCandidate, SetGroups } from "./set-groups";
 
 type Item = components["schemas"]["MenuItem"];
 type CreatePreset = (group: OptionGroupContent) => Promise<ActionState>;
@@ -40,6 +41,7 @@ export function ItemForm({
   examples,
   categories,
   categoryId,
+  candidates,
   item,
 }: {
   action: ComponentProps<typeof ActionForm>["action"];
@@ -49,10 +51,13 @@ export function ItemForm({
   examples: OptionGroupContent[];
   categories: { id: string; name: string }[];
   categoryId?: string;
+  // 可以放進套餐的餐點。
+  candidates: SetCandidate[];
   item?: Item;
 }) {
   const t = useTranslations();
   const [uploading, setUploading] = useState(false);
+  const [isSet, setIsSet] = useState((item?.setGroups.length ?? 0) > 0);
 
   return (
     <ActionForm action={action} className="flex flex-col gap-6">
@@ -81,12 +86,31 @@ export function ItemForm({
       <Field name="description" label={t("Menu.description")}>
         <Textarea id="description" name="description" maxLength={500} defaultValue={item?.description} />
       </Field>
-      <OptionGroups
-        initial={item?.optionGroups ?? []}
-        presets={presets}
-        examples={examples}
-        createPreset={createPreset}
-      />
+      {/* 沒有其他餐點時還不能組成套餐。 */}
+      {(isSet || candidates.length > 0) && (
+        <fieldset className="grid max-w-sm grid-cols-2 gap-2">
+          <legend className="mb-2 font-medium">{t("Menu.kind")}</legend>
+          {[false, true].map((set) => (
+            <label
+              key={String(set)}
+              className="flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            >
+              <input type="radio" name="kind" checked={isSet === set} onChange={() => setIsSet(set)} className="sr-only" />
+              {t(set ? "Menu.setMeal" : "Menu.single")}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {isSet ? (
+        <SetGroups initial={item?.setGroups ?? []} candidates={candidates} />
+      ) : (
+        <OptionGroups
+          initial={item?.optionGroups ?? []}
+          presets={presets}
+          examples={examples}
+          createPreset={createPreset}
+        />
+      )}
       <SubmitButton size="lg" disabled={uploading}>
         {t("Common.save")}
       </SubmitButton>

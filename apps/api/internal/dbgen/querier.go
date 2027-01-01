@@ -27,6 +27,7 @@ type Querier interface {
 	// 已經在等同一種時什麼都不做，才會從第一次按的時間開始算等了多久。
 	CallStaff(ctx context.Context, arg CallStaffParams) error
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
+	CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
@@ -69,10 +70,12 @@ type Querier interface {
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
 	CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error)
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
-	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) error
+	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (uuid.UUID, error)
 	CreatePrintJob(ctx context.Context, arg CreatePrintJobParams) error
 	CreatePrinter(ctx context.Context, arg CreatePrinterParams) error
 	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
+	CreateSetChoice(ctx context.Context, arg CreateSetChoiceParams) error
+	CreateSetGroup(ctx context.Context, arg CreateSetGroupParams) error
 	CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.UUID, error)
 	CreateStation(ctx context.Context, arg CreateStationParams) (uuid.UUID, error)
 	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
@@ -82,6 +85,7 @@ type Querier interface {
 	CreateVisitToken(ctx context.Context, arg CreateVisitTokenParams) error
 	DatabaseTime(ctx context.Context) (time.Time, error)
 	DeleteItemOptionGroups(ctx context.Context, menuItemID uuid.UUID) error
+	DeleteItemSetGroups(ctx context.Context, menuItemID uuid.UUID) error
 	DeleteMember(ctx context.Context, id uuid.UUID) error
 	DeleteMenuCategory(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error)
@@ -109,6 +113,7 @@ type Querier interface {
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
 	// 操作憑證對應的成員與裝置。裝置被撤銷、過期或換人之後就查不到。
 	GetOperator(ctx context.Context, operatorTokenHash []byte) (GetOperatorRow, error)
+	// started_quantity：已經開始上的份數，不能取消。套餐只要上了其中一道就算。
 	GetOrderItem(ctx context.Context, arg GetOrderItemParams) (GetOrderItemRow, error)
 	// 沒有暫停或時間已經過了就查不到。local_time 是門市當地的時間，顧客的手機可能在別的時區。
 	GetOrderingPause(ctx context.Context, id uuid.UUID) (GetOrderingPauseRow, error)
@@ -131,6 +136,8 @@ type Querier interface {
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
 	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
+	// 有沒有套餐包含另一個套餐。
+	HasNestedSet(ctx context.Context) (bool, error)
 	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
 	HoldTables(ctx context.Context, arg HoldTablesParams) error
 	// 多道餐點可以共用同一張圖片。
@@ -138,6 +145,7 @@ type Querier interface {
 	// 只看最近回報的那一台：它的畫面開著，卻超過 60 秒沒有下一次回報。
 	// 裝置每 20 秒回報一次（網頁的 src/lib/presence.ts），漏掉三次才算。從來沒有回報過的門市不算離線。
 	IsLocationOffline(ctx context.Context, locationID uuid.UUID) (bool, error)
+	// pending：還要上幾道，套餐算裡面的每一道。
 	// charged：收過錢而且沒有作廢。charged 但沒有 paid，就是拆帳付了一部分。
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
 	// 某個成員被指派的門市。
@@ -158,6 +166,8 @@ type Querier interface {
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
 	// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
 	ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error)
+	// 套餐目前的分組與選擇的 ID，儲存時用來判斷哪些可以沿用。
+	ListItemSetIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemSetIDsRow, error)
 	ListLocations(ctx context.Context) ([]Location, error)
 	// 用 Cognito 登入的成員（管理者與店長），以及被指派的門市代稱。
 	ListLoginMembers(ctx context.Context) ([]ListLoginMembersRow, error)
@@ -188,12 +198,17 @@ type Querier interface {
 	ListReservationTables(ctx context.Context, reservationID uuid.UUID) ([]uuid.UUID, error)
 	// search 是空字串時列出全部；否則只列出姓名或電話符合、還在等待的。電話只比對數字，所以要先去掉其他符號。
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
+	ListSetChoices(ctx context.Context) ([]SetChoice, error)
+	ListSetGroups(ctx context.Context) ([]SetGroup, error)
+	// 哪些套餐可以選到這道餐點。
+	ListSetsWithItem(ctx context.Context, menuItemID uuid.UUID) ([]string, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	// 已經移除的出單機不算，那一區就不印。
 	ListStationPrinters(ctx context.Context, locationID uuid.UUID) ([]ListStationPrintersRow, error)
 	ListStations(ctx context.Context) ([]ListStationsRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 改過名字的餐點算同一種，用最近一次售出時的名字。
+	// 套餐算一種，裡面的每一道不另外列。
 	// 拆帳的一桌有好幾張帳單，只在最早的那一張算一次。
 	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
 	ListVisitCalls(ctx context.Context, visitID uuid.UUID) ([]ListVisitCallsRow, error)
@@ -210,6 +225,7 @@ type Querier interface {
 	LockMemberForPIN(ctx context.Context, arg LockMemberForPINParams) (LockMemberForPINRow, error)
 	// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
 	LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error)
+	LockOrderItem(ctx context.Context, id uuid.UUID) error
 	LockPrinterByToken(ctx context.Context, tokenHash []byte) (LockPrinterByTokenRow, error)
 	// NO KEY：加入列印工作只確認出單機存在，送出訂單不用等出單機的請求結束。
 	LockPrinters(ctx context.Context, locationID uuid.UUID) ([]LockPrintersRow, error)
@@ -283,6 +299,8 @@ type Querier interface {
 	SumSales(ctx context.Context, arg SumSalesParams) (int64, error)
 	// 每一天、每種付款方式的實收。日期用門市當地的。
 	SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([]SumSalesByDayRow, error)
+	// 套餐上完幾份，由最慢的那一道決定。版本一起加 1：正要取消這份套餐的人會知道已經開始上菜。
+	SyncSetServed(ctx context.Context, id uuid.UUID) error
 	TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error)
 	TakePrintJob(ctx context.Context, arg TakePrintJobParams) error
 	UnsettledLinePayments(ctx context.Context, staleBefore time.Time) ([]UnsettledLinePaymentsRow, error)

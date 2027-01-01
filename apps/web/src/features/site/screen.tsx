@@ -185,6 +185,7 @@ function TicketLine({ line, tappable, justServed }: { line: Line; tappable?: boo
           servedQuantity: line.served,
           cancelledQuantity: 0,
           version: 0,
+          parts: [],
         }}
       />
       <span className="flex w-full items-center gap-1">

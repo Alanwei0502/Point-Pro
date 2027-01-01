@@ -1,4 +1,5 @@
 import type { components } from "./api/schema";
+import { details } from "./order-item";
 
 type Schemas = components["schemas"];
 
@@ -20,7 +21,7 @@ export const splitLines = (orders: Schemas["Order"][]): SplitLine[] =>
     .map((i) => ({
       id: i.id,
       name: i.name,
-      options: i.options.map((o) => o.name).join("、"),
+      options: details(i).join("、"),
       unitPrice: i.unitPrice,
       quantity: i.quantity - i.cancelledQuantity,
     }))

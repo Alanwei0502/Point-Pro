@@ -3224,6 +3224,112 @@ components:
           type: string
         priceDelta:
           $ref: "#/components/schemas/Price"
+    MenuSetGroup:
+      type: object
+      description: 套餐的一個分組，例如「選一杯飲料」。
+      required: [id, name, count, choices]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        count:
+          type: integer
+          description: 剛好要選幾個，同一道可以重複選。
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuSetChoice"
+
+    MenuSetChoice:
+      type: object
+      required: [id, itemId, priceDelta]
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        priceDelta:
+          $ref: "#/components/schemas/Price"
+
+    MenuSetGroupInput:
+      type: object
+      required: [name, count, choices]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 原有的 ID；新增的不用帶。
+        name:
+          $ref: "#/components/schemas/Name"
+        count:
+          type: integer
+          minimum: 1
+          maximum: 10
+        choices:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/MenuSetChoiceInput"
+
+    MenuSetChoiceInput:
+      type: object
+      required: [itemId, priceDelta]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 原有的 ID；新增的不用帶。
+        itemId:
+          type: string
+          format: uuid
+        priceDelta:
+          $ref: "#/components/schemas/Price"
+
+    SetPick:
+      type: object
+      required: [choiceId, optionIds]
+      properties:
+        choiceId:
+          type: string
+          format: uuid
+        optionIds:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+
+    OrderItemPart:
+      type: object
+      required: [id, name, options, quantity, servedQuantity, cancelledQuantity, version]
+      properties:
+        stationId:
+          type: string
+          format: uuid
+          description: 下單當時的出餐區。
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemOption"
+        quantity:
+          type: integer
+        servedQuantity:
+          type: integer
+        cancelledQuantity:
+          type: integer
+        version:
+          type: integer
+
     MenuOptionGroup:
       type: object
       required: [id, name, minSelect, maxSelect, options]
@@ -3243,7 +3349,7 @@ components:
             $ref: "#/components/schemas/MenuOption"
     MenuItem:
       type: object
-      required: [id, name, description, price, optionGroups]
+      required: [id, name, description, price, optionGroups, setGroups]
       properties:
         id:
           type: string
@@ -3262,6 +3368,11 @@ components:
           type: string
         imageUrl:
           type: string
+        setGroups:
+          type: array
+          description: 有內容的是套餐。套餐沒有自己的選項群組。
+          items:
+            $ref: "#/components/schemas/MenuSetGroup"
     MenuCategory:
       type: object
       required: [id, name, items]
@@ -3478,6 +3589,13 @@ components:
         imageKey:
           type: string
           maxLength: 200
+        setGroups:
+          type: array
+          description: 有內容就是套餐，不能同時有選項群組，也不能包含另一個套餐。
+          x-go-type-skip-optional-pointer: true
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/MenuSetGroupInput"
     ImageUploadInput:
       type: object
       required: [contentType, size]
@@ -4305,7 +4423,7 @@ components:
           type: integer
     OrderItem:
       type: object
-      required: [id, name, options, unitPrice, note, quantity, servedQuantity, cancelledQuantity, version]
+      required: [id, name, options, unitPrice, note, quantity, servedQuantity, cancelledQuantity, version, parts]
       properties:
         stationId:
           type: string
@@ -4334,6 +4452,11 @@ components:
         version:
           type: integer
           description: 修改時要帶回來；不符合代表別人先改過了。
+        parts:
+          type: array
+          description: 套餐裡的每一道，不是套餐的沒有。上菜是一道一道上，取消則是整份一起。
+          items:
+            $ref: "#/components/schemas/OrderItemPart"
     Order:
       type: object
       description: 有 `visitId` 是內用，有 `customerName` 是外帶。外帶才有 `charges`；內用要看整組來客。
@@ -4509,6 +4632,13 @@ components:
         note:
           type: string
           maxLength: 100
+        picks:
+          type: array
+          description: 點套餐時選的每一道。
+          x-go-type-skip-optional-pointer: true
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/SetPick"
     OrderInput:
       type: object
       required: [requestId, expectedTotal, items]

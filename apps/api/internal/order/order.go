@@ -27,7 +27,8 @@ const (
 func loadCatalog(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) (catalog, error) {
 	c := catalog{
 		items: map[uuid.UUID]dbgen.MenuItem{}, groups: map[uuid.UUID][]dbgen.OptionGroup{},
-		options: map[uuid.UUID][]dbgen.Option{}, unavailable: map[uuid.UUID]bool{},
+		options: map[uuid.UUID][]dbgen.Option{}, setGroups: map[uuid.UUID][]dbgen.SetGroup{},
+		setChoices: map[uuid.UUID][]dbgen.SetChoice{}, unavailable: map[uuid.UUID]bool{},
 	}
 	items, err := q.ListMenuItems(ctx)
 	if err != nil {
@@ -41,6 +42,14 @@ func loadCatalog(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) (c
 	if err != nil {
 		return c, fmt.Errorf("查詢選項失敗：%w", err)
 	}
+	setGroups, err := q.ListSetGroups(ctx)
+	if err != nil {
+		return c, fmt.Errorf("查詢套餐分組失敗：%w", err)
+	}
+	setChoices, err := q.ListSetChoices(ctx)
+	if err != nil {
+		return c, fmt.Errorf("查詢套餐的選擇失敗：%w", err)
+	}
 	availability, err := q.ListAvailability(ctx, locationID)
 	if err != nil {
 		return c, fmt.Errorf("查詢供應狀態失敗：%w", err)
@@ -53,6 +62,12 @@ func loadCatalog(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) (c
 	}
 	for _, o := range options {
 		c.options[o.OptionGroupID] = append(c.options[o.OptionGroupID], o)
+	}
+	for _, g := range setGroups {
+		c.setGroups[g.MenuItemID] = append(c.setGroups[g.MenuItemID], g)
+	}
+	for _, s := range setChoices {
+		c.setChoices[s.SetGroupID] = append(c.setChoices[s.SetGroupID], s)
 	}
 	for _, a := range availability {
 		c.unavailable[a.MenuItemID] = a.Availability != dbgen.ItemAvailabilityAvailable
@@ -146,21 +161,36 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 		return uuid.Nil, fmt.Errorf("建立訂單失敗：%w", err)
 	}
 	for _, l := range lines {
-		options, err := json.Marshal(l.options)
+		item, err := createItem(ctx, q, p.brandID, id, nil, l)
 		if err != nil {
-			return uuid.Nil, fmt.Errorf("轉換選項失敗：%w", err)
+			return uuid.Nil, err
 		}
-		if err := q.CreateOrderItem(ctx, dbgen.CreateOrderItemParams{
-			BrandID: p.brandID, OrderID: id, MenuItemID: l.itemID, Name: l.name, Options: options,
-			UnitPrice: int32(l.unitPrice), Note: l.note, Quantity: int32(l.quantity),
-		}); err != nil {
-			return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)
+		for _, part := range l.parts {
+			if _, err := createItem(ctx, q, p.brandID, id, &item, part); err != nil {
+				return uuid.Nil, err
+			}
 		}
 	}
 	if _, err := printKitchen(ctx, tx, kitchenTicket{brandID: p.brandID, locationID: p.locationID, orderID: id}); err != nil {
 		return uuid.Nil, err
 	}
 	return id, live.Publish(ctx, q, p.locationID)
+}
+
+// createItem 存下訂單品項。set 是所屬的套餐。
+func createItem(ctx context.Context, q *dbgen.Queries, brandID, orderID uuid.UUID, set *uuid.UUID, l line) (uuid.UUID, error) {
+	options, err := json.Marshal(l.options)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("轉換選項失敗：%w", err)
+	}
+	id, err := q.CreateOrderItem(ctx, dbgen.CreateOrderItemParams{
+		BrandID: brandID, OrderID: orderID, MenuItemID: l.itemID, Name: l.name, Options: options,
+		UnitPrice: int32(l.unitPrice), Note: l.note, Quantity: int32(l.quantity), IsSet: len(l.parts) > 0, SetItemID: set,
+	})
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)
+	}
+	return id, nil
 }
 
 // RequireOnline 確認店裡看得到顧客送出的內容。
@@ -228,7 +258,7 @@ func Subtotal(orders []apigen.Order) int {
 	return total
 }
 
-// withItems 一次查出所有訂單的品項再分配，不會每張訂單各查一次。
+// withItems 一次查出所有訂單的品項再分配，不會每張訂單各查一次。套餐裡的每一道放在套餐的 Parts。
 func withItems(ctx context.Context, tx pgx.Tx, orders []apigen.Order) error {
 	ids := make([]uuid.UUID, 0, len(orders))
 	index := map[uuid.UUID]int{}
@@ -241,16 +271,36 @@ func withItems(ctx context.Context, tx pgx.Tx, orders []apigen.Order) error {
 	if err != nil {
 		return fmt.Errorf("查詢訂單品項失敗：%w", err)
 	}
+	parts := map[uuid.UUID][]apigen.OrderItemPart{} // 以套餐的 ID 為鍵
 	for _, r := range rows {
+		if r.SetItemID != nil {
+			part := apigen.OrderItemPart{
+				Id: r.ID, Name: r.Name, Quantity: int(r.Quantity), ServedQuantity: int(r.ServedQuantity),
+				CancelledQuantity: int(r.CancelledQuantity), Version: int(r.Version), StationId: r.StationID,
+			}
+			if err := json.Unmarshal(r.Options, &part.Options); err != nil {
+				return fmt.Errorf("訂單品項 %s 的選項不正確：%w", r.ID, err)
+			}
+			parts[*r.SetItemID] = append(parts[*r.SetItemID], part)
+			continue
+		}
 		item := apigen.OrderItem{
 			Id: r.ID, Name: r.Name, UnitPrice: int(r.UnitPrice), Note: r.Note, Quantity: int(r.Quantity),
 			ServedQuantity: int(r.ServedQuantity), CancelledQuantity: int(r.CancelledQuantity), Version: int(r.Version), StationId: r.StationID,
+			Parts: []apigen.OrderItemPart{},
 		}
 		if err := json.Unmarshal(r.Options, &item.Options); err != nil {
 			return fmt.Errorf("訂單品項 %s 的選項不正確：%w", r.ID, err)
 		}
 		o := &orders[index[r.OrderID]]
 		o.Items = append(o.Items, item)
+	}
+	for _, o := range orders {
+		for i := range o.Items {
+			if p := parts[o.Items[i].Id]; p != nil {
+				o.Items[i].Parts = p
+			}
+		}
 	}
 	return nil
 }

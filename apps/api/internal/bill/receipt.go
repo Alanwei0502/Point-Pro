@@ -112,6 +112,18 @@ func receipt(ctx context.Context, tx pgx.Tx, l dbgen.Location, billID uuid.UUID)
 			if len(options) > 0 {
 				t.Lines = append(t.Lines, ticket.Line{Text: "　" + strings.Join(options, "、"), Size: ticket.Small})
 			}
+			for _, p := range i.Parts {
+				text := "　" + p.Name
+				for n, o := range p.Options {
+					if n == 0 {
+						text += "："
+					} else {
+						text += "、"
+					}
+					text += o.Name
+				}
+				t.Lines = append(t.Lines, ticket.Line{Text: text, Size: ticket.Small})
+			}
 		}
 	}
 	t.Lines = append(t.Lines, ticket.Line{Rule: true})

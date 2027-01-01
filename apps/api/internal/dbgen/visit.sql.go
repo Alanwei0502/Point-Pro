@@ -240,7 +240,7 @@ func (q *Queries) HoldTableForVisit(ctx context.Context, arg HoldTableForVisitPa
 
 const listActiveVisits = `-- name: ListActiveVisits :many
 SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
-       COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
+       COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity) FILTER (WHERE NOT i.is_set), 0)::integer AS pending,
        COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS subtotal,
        visit_paid(v.brand_id, v.id)::boolean AS paid,
        EXISTS (
@@ -270,6 +270,7 @@ type ListActiveVisitsRow struct {
 	Charged              bool
 }
 
+// pending：還要上幾道，套餐算裡面的每一道。
 // charged：收過錢而且沒有作廢。charged 但沒有 paid，就是拆帳付了一部分。
 func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error) {
 	rows, err := q.db.Query(ctx, listActiveVisits, locationID)

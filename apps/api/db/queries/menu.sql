@@ -103,3 +103,41 @@ DO UPDATE SET availability = EXCLUDED.availability, updated_at = now();
 
 -- name: FindPublicBrand :one
 SELECT id, slug, name, suspended FROM public_brands WHERE slug = @slug;
+
+-- name: ListSetGroups :many
+SELECT * FROM set_groups ORDER BY position, id;
+
+-- name: ListSetChoices :many
+SELECT * FROM set_choices ORDER BY position, id;
+
+-- name: ListItemSetIDs :many
+-- 套餐目前的分組與選擇的 ID，儲存時用來判斷哪些可以沿用。
+SELECT g.id AS group_id, c.id AS choice_id
+FROM set_groups g
+JOIN set_choices c ON c.brand_id = g.brand_id AND c.set_group_id = g.id
+WHERE g.menu_item_id = @menu_item_id;
+
+-- name: DeleteItemSetGroups :exec
+DELETE FROM set_groups WHERE menu_item_id = @menu_item_id;
+
+-- name: CreateSetGroup :exec
+INSERT INTO set_groups (id, brand_id, menu_item_id, name, pick_count, position)
+VALUES (@id, @brand_id, @menu_item_id, @name, @pick_count, @position);
+
+-- name: CreateSetChoice :exec
+INSERT INTO set_choices (id, brand_id, set_group_id, menu_item_id, price_delta, position)
+VALUES (@id, @brand_id, @set_group_id, @menu_item_id, @price_delta, @position);
+
+-- name: HasNestedSet :one
+-- 有沒有套餐包含另一個套餐。
+SELECT EXISTS (
+    SELECT 1 FROM set_choices c JOIN set_groups g ON g.brand_id = c.brand_id AND g.menu_item_id = c.menu_item_id
+);
+
+-- name: ListSetsWithItem :many
+-- 哪些套餐可以選到這道餐點。
+SELECT DISTINCT i.name FROM set_choices c
+JOIN set_groups g ON g.brand_id = c.brand_id AND g.id = c.set_group_id
+JOIN menu_items i ON i.brand_id = g.brand_id AND i.id = g.menu_item_id
+WHERE c.menu_item_id = @menu_item_id
+ORDER BY i.name;

@@ -142,12 +142,73 @@ func (q *Queries) CreateOptionGroupPreset(ctx context.Context, arg CreateOptionG
 	return id, err
 }
 
+const createSetChoice = `-- name: CreateSetChoice :exec
+INSERT INTO set_choices (id, brand_id, set_group_id, menu_item_id, price_delta, position)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CreateSetChoiceParams struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	SetGroupID uuid.UUID
+	MenuItemID uuid.UUID
+	PriceDelta int32
+	Position   int32
+}
+
+func (q *Queries) CreateSetChoice(ctx context.Context, arg CreateSetChoiceParams) error {
+	_, err := q.db.Exec(ctx, createSetChoice,
+		arg.ID,
+		arg.BrandID,
+		arg.SetGroupID,
+		arg.MenuItemID,
+		arg.PriceDelta,
+		arg.Position,
+	)
+	return err
+}
+
+const createSetGroup = `-- name: CreateSetGroup :exec
+INSERT INTO set_groups (id, brand_id, menu_item_id, name, pick_count, position)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CreateSetGroupParams struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	MenuItemID uuid.UUID
+	Name       string
+	PickCount  int32
+	Position   int32
+}
+
+func (q *Queries) CreateSetGroup(ctx context.Context, arg CreateSetGroupParams) error {
+	_, err := q.db.Exec(ctx, createSetGroup,
+		arg.ID,
+		arg.BrandID,
+		arg.MenuItemID,
+		arg.Name,
+		arg.PickCount,
+		arg.Position,
+	)
+	return err
+}
+
 const deleteItemOptionGroups = `-- name: DeleteItemOptionGroups :exec
 DELETE FROM option_groups WHERE menu_item_id = $1
 `
 
 func (q *Queries) DeleteItemOptionGroups(ctx context.Context, menuItemID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteItemOptionGroups, menuItemID)
+	return err
+}
+
+const deleteItemSetGroups = `-- name: DeleteItemSetGroups :exec
+DELETE FROM set_groups WHERE menu_item_id = $1
+`
+
+func (q *Queries) DeleteItemSetGroups(ctx context.Context, menuItemID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteItemSetGroups, menuItemID)
 	return err
 }
 
@@ -201,6 +262,20 @@ func (q *Queries) FindPublicBrand(ctx context.Context, slug string) (PublicBrand
 		&i.Suspended,
 	)
 	return i, err
+}
+
+const hasNestedSet = `-- name: HasNestedSet :one
+SELECT EXISTS (
+    SELECT 1 FROM set_choices c JOIN set_groups g ON g.brand_id = c.brand_id AND g.menu_item_id = c.menu_item_id
+)
+`
+
+// 有沒有套餐包含另一個套餐。
+func (q *Queries) HasNestedSet(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasNestedSet)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const imageInUse = `-- name: ImageInUse :one
@@ -268,6 +343,39 @@ func (q *Queries) ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) (
 	for rows.Next() {
 		var i ListItemOptionIDsRow
 		if err := rows.Scan(&i.GroupID, &i.OptionID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listItemSetIDs = `-- name: ListItemSetIDs :many
+SELECT g.id AS group_id, c.id AS choice_id
+FROM set_groups g
+JOIN set_choices c ON c.brand_id = g.brand_id AND c.set_group_id = g.id
+WHERE g.menu_item_id = $1
+`
+
+type ListItemSetIDsRow struct {
+	GroupID  uuid.UUID
+	ChoiceID uuid.UUID
+}
+
+// 套餐目前的分組與選擇的 ID，儲存時用來判斷哪些可以沿用。
+func (q *Queries) ListItemSetIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemSetIDsRow, error) {
+	rows, err := q.db.Query(ctx, listItemSetIDs, menuItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListItemSetIDsRow
+	for rows.Next() {
+		var i ListItemSetIDsRow
+		if err := rows.Scan(&i.GroupID, &i.ChoiceID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -434,6 +542,97 @@ func (q *Queries) ListOptions(ctx context.Context) ([]Option, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSetChoices = `-- name: ListSetChoices :many
+SELECT id, brand_id, set_group_id, menu_item_id, price_delta, position FROM set_choices ORDER BY position, id
+`
+
+func (q *Queries) ListSetChoices(ctx context.Context) ([]SetChoice, error) {
+	rows, err := q.db.Query(ctx, listSetChoices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SetChoice
+	for rows.Next() {
+		var i SetChoice
+		if err := rows.Scan(
+			&i.ID,
+			&i.BrandID,
+			&i.SetGroupID,
+			&i.MenuItemID,
+			&i.PriceDelta,
+			&i.Position,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSetGroups = `-- name: ListSetGroups :many
+SELECT id, brand_id, menu_item_id, name, pick_count, position FROM set_groups ORDER BY position, id
+`
+
+func (q *Queries) ListSetGroups(ctx context.Context) ([]SetGroup, error) {
+	rows, err := q.db.Query(ctx, listSetGroups)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SetGroup
+	for rows.Next() {
+		var i SetGroup
+		if err := rows.Scan(
+			&i.ID,
+			&i.BrandID,
+			&i.MenuItemID,
+			&i.Name,
+			&i.PickCount,
+			&i.Position,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSetsWithItem = `-- name: ListSetsWithItem :many
+SELECT DISTINCT i.name FROM set_choices c
+JOIN set_groups g ON g.brand_id = c.brand_id AND g.id = c.set_group_id
+JOIN menu_items i ON i.brand_id = g.brand_id AND i.id = g.menu_item_id
+WHERE c.menu_item_id = $1
+ORDER BY i.name
+`
+
+// 哪些套餐可以選到這道餐點。
+func (q *Queries) ListSetsWithItem(ctx context.Context, menuItemID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listSetsWithItem, menuItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

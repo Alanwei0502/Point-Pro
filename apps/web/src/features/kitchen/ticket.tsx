@@ -71,6 +71,7 @@ export function KitchenTicket({
                   <span className={cn("block text-xl font-semibold", line.remaining === 0 && "text-muted-foreground line-through")}>
                     {line.name}
                   </span>
+                  {line.set && <span className="block text-sm text-muted-foreground">{line.set}</span>}
                   {details && (
                     <span id={`${line.id}-details`} className="block text-lg font-medium text-red-700 dark:text-red-400">
                       {details}

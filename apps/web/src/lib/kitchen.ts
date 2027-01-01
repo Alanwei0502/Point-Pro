@@ -1,21 +1,23 @@
 import type { components } from "@/lib/api/schema";
+import { type Dish, dishes, remaining } from "@/lib/order-item";
 
 export type Order = components["schemas"]["Order"];
-export type TicketLine = Order["items"][number] & { remaining: number };
+export type TicketLine = Dish & { remaining: number };
 export type Ticket = Order & { lines: TicketLine[] };
 // 把某一項改成總共上了幾份。version 不符合代表別人先改過了，伺服器會拒絕。
 export type ServedChange = { item: string } & components["schemas"]["ServedInput"];
 
-// 廚房要做的訂單。上完的餐點不列；取消的留著，廚房才知道不用做。
+// 廚房要做的訂單。上完的餐點不列；取消的留著，廚房才知道不用做。套餐分成裡面的每一道。
 // 清單裡還有「上完但沒結帳」的外帶，那是櫃檯的事。
-// shown 決定要看哪些品項，只看一個出餐區時用（inStation）。
-export function tickets(orders: Order[], shown: (item: Order["items"][number]) => boolean = () => true): Ticket[] {
+// shown 決定要看哪幾道，只看一個出餐區時用（inStation）。
+export function tickets(orders: Order[], shown: (dish: Dish) => boolean = () => true): Ticket[] {
   return orders
     .map((o) => ({
       ...o,
       lines: o.items
+        .flatMap(dishes)
         .filter(shown)
-        .map((i) => ({ ...i, remaining: i.quantity - i.cancelledQuantity - i.servedQuantity }))
+        .map((i) => ({ ...i, remaining: remaining(i) }))
         .filter((i) => i.remaining > 0 || i.cancelledQuantity > 0),
     }))
     .filter((o) => o.lines.some((l) => l.remaining > 0));

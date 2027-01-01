@@ -1,12 +1,25 @@
 import type { components } from "./api/schema";
+import { withOptions } from "./order-item";
 
 type Schemas = components["schemas"];
 export type MenuItem = Schemas["MenuItem"];
 type Group = Schemas["MenuOptionGroup"];
+export type SetPick = Schemas["SetPick"];
+// 以 ID 為鍵的整份菜單。套餐的內容要從這裡找。
+export type Items = ReadonlyMap<string, MenuItem>;
 
 // 購物車的一行。金額一律由最新的菜單算出來，菜單改價之後，畫面上的總額會跟著更新。
 // unitPrice 是加入時看到的單價，只用來提示價格變了；以前存下來的購物車沒有。
-export type CartLine = { itemId: string; optionIds: string[]; quantity: number; note: string; unitPrice?: number };
+// picks 是套餐裡選的每一道，不是套餐的沒有內容。
+export type CartLine = {
+  itemId: string;
+  optionIds: string[];
+  picks?: SetPick[];
+  quantity: number;
+  note: string;
+  unitPrice?: number;
+};
+type Chosen = Pick<CartLine, "optionIds" | "picks">;
 
 export const MAX_QUANTITY = 99;
 
@@ -42,8 +55,8 @@ export function toggleOption(group: Group, optionIds: string[], optionId: string
   return chosen.length < group.maxSelect ? [...optionIds, optionId] : optionIds;
 }
 
-// 每個群組選的數量都符合規定，而且沒有已經不存在的選項。和 API 的檢查一致。
-export function isComplete(item: MenuItem, optionIds: string[]): boolean {
+// 每個群組選的數量都符合規定，而且沒有已經不存在的選項。
+function optionsComplete(item: MenuItem, optionIds: string[]): boolean {
   const known = item.optionGroups.flatMap((g) => g.options.map((o) => o.id));
   return (
     optionIds.every((id) => known.includes(id)) &&
@@ -54,13 +67,42 @@ export function isComplete(item: MenuItem, optionIds: string[]): boolean {
   );
 }
 
-export function unitPrice(item: MenuItem, optionIds: string[]): number {
-  return item.optionGroups
-    .flatMap((g) => chosenIn(g, optionIds))
-    .reduce((sum, o) => sum + o.priceDelta, item.price);
+// 選的都齊了、也都還能點。套餐的每一組要剛好選滿，裡面的每一道也要選好自己的選項。和 API 的檢查一致。
+export function isComplete(item: MenuItem, { optionIds, picks = [] }: Chosen, items: Items, soldOut: ReadonlySet<string>): boolean {
+  const resolved = picksOf(item, picks, items);
+  return (
+    optionsComplete(item, optionIds) &&
+    resolved.length === picks.length &&
+    item.setGroups.every((g) => resolved.filter((p) => p.groupId === g.id).length === g.count) &&
+    resolved.every((p) => !soldOut.has(p.item.id) && optionsComplete(p.item, p.optionIds))
+  );
 }
 
-const lineKey = (l: CartLine) => JSON.stringify([l.itemId, [...l.optionIds].sort(), l.note]);
+// 套餐裡選的每一道，依分組的順序排列。菜單上已經沒有的不列。
+function picksOf(item: MenuItem, picks: SetPick[], items: Items) {
+  return item.setGroups.flatMap((g) =>
+    picks.flatMap(({ choiceId, optionIds }) => {
+      const choice = g.choices.find((c) => c.id === choiceId);
+      const picked = choice && items.get(choice.itemId);
+      return picked ? [{ groupId: g.id, item: picked, priceDelta: choice.priceDelta, optionIds }] : [];
+    }),
+  );
+}
+
+const optionsPrice = (item: MenuItem, optionIds: string[]) =>
+  item.optionGroups.flatMap((g) => chosenIn(g, optionIds)).reduce((sum, o) => sum + o.priceDelta, 0);
+
+// 一份的價格：含選項，套餐再加上每一道的加價與選項。裡面餐點原本的價格不算。
+export const linePrice = (item: MenuItem, { optionIds, picks = [] }: Chosen, items: Items): number =>
+  picksOf(item, picks, items).reduce(
+    (sum, p) => sum + p.priceDelta + optionsPrice(p.item, p.optionIds),
+    item.price + optionsPrice(item, optionIds),
+  );
+
+const optionNames = (item: MenuItem, optionIds: string[]) =>
+  item.optionGroups.flatMap((g) => chosenIn(g, optionIds).map((o) => o.name));
+
+const lineKey = (l: CartLine) => JSON.stringify([l.itemId, [...l.optionIds].sort(), l.picks ?? [], l.note]);
 
 // 加入購物車。內容完全相同的合併成一行，單價用最後一次看到的。
 export function addLine(lines: CartLine[], line: CartLine): CartLine[] {
@@ -83,15 +125,20 @@ export function replaceLine(lines: CartLine[], index: number, line: CartLine): C
 
 // 用目前的菜單計算購物車。放進購物車之後才售完、刪除或改了選項的餐點，orderable 是 false；
 // 只是改了價格的仍然可以點，previousPrice 是加入時的單價。
-export function priceCart(lines: CartLine[], items: Map<string, MenuItem>, soldOut: Set<string>) {
+export function priceCart(lines: CartLine[], items: Items, soldOut: ReadonlySet<string>) {
   const priced = lines.map((line) => {
     const item = items.get(line.itemId);
-    const orderable = item !== undefined && !soldOut.has(item.id) && isComplete(item, line.optionIds);
-    const price = item ? unitPrice(item, line.optionIds) : 0;
+    const orderable = item !== undefined && !soldOut.has(item.id) && isComplete(item, line, items, soldOut);
+    const price = item ? linePrice(item, line, items) : 0;
     return {
       ...line,
       name: item?.name,
-      options: item?.optionGroups.flatMap((g) => chosenIn(g, line.optionIds).map((o) => o.name)) ?? [],
+      options: item
+        ? [
+            ...optionNames(item, line.optionIds),
+            ...picksOf(item, line.picks ?? [], items).map((p) => withOptions(p.item.name, optionNames(p.item, p.optionIds))),
+          ]
+        : [],
       subtotal: price * line.quantity,
       orderable,
       previousPrice: orderable && line.unitPrice !== price ? line.unitPrice : undefined,
