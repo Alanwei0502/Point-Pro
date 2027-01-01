@@ -17,6 +17,9 @@ import "@/features/site/site.css";
 // 發布到 GitHub Pages 的首頁（make showcase）。那裡只有這一頁，沒有後台可以登入。
 const showcase = process.env.SHOWCASE_BASE_PATH;
 
+// 經營章魚小二的公司，資料和公司官網一致。
+const company = { url: "https://alanwei0502.github.io/octomind/", taxId: "62257899" } as const;
+
 const features = ["reservations", "ordering", "live", "payment", "locations", "control"] as const;
 
 const plans = [
@@ -117,6 +120,21 @@ export default async function HomePage() {
           </div>
         </section>
       </main>
+
+      <footer className="mt-auto border-t">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-8 text-sm text-muted-foreground">
+          <p>
+            {t.rich("operator", {
+              company: (name) => (
+                <a href={company.url} className="underline underline-offset-4">
+                  {name}
+                </a>
+              ),
+            })}
+          </p>
+          <p>{t("taxId", { id: company.taxId })}</p>
+        </div>
+      </footer>
     </div>
   );
 }
