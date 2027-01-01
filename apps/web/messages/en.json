@@ -189,6 +189,12 @@
     "order_changed": "Someone else just changed this item. The latest state is shown.",
     "duplicate_request": "This order was already placed.",
     "already_paid": "Already paid. Void the bill first to make changes.",
+    "partly_paid": "Part of the bill is already paid. Void the paid bills first to make changes.",
+    "bill_split": "This table's bill is split. Check out one share at a time.",
+    "split_changed": "The order or discount changed after the bill was split. Split it again.",
+    "split_items": "Every item must go to exactly one share. Please check again.",
+    "split_share_empty": "Every share needs at least one item to pay for.",
+    "split_too_many": "The total is too small for this many shares.",
     "nothing_to_pay": "There is nothing to pay.",
     "total_changed": "The total has changed. Check the new amount before taking payment.",
     "approver_not_manager": "Only a manager or admin can approve this.",
@@ -653,6 +659,7 @@
       "ordering": "Not ordered",
       "waiting": "Waiting",
       "served": "All served",
+      "partlyPaid": "Partly paid",
       "paid": "Paid"
     }
   },
@@ -745,6 +752,8 @@
     "otherStation": "No station"
   },
   "GuestOrder": {
+    "split": "Staff are splitting the bill. Please pay them directly.",
+    "partlyPaid": "Checkout has started. Ask staff if you would like to order more.",
     "table": "Table {tables}",
     "ordered": "Your order",
     "ended": "Visit ended",
@@ -1001,6 +1010,32 @@
     "subtotal": "Subtotal",
     "serviceCharge": "Service charge {percent}%",
     "total": "Total {total}"
+  },
+  "Split": {
+    "split": "Split bill",
+    "title": "Split bill",
+    "evenly": "Evenly",
+    "items": "By item",
+    "confirm": "Split into {count}",
+    "parts": "Shares",
+    "each": "{amount} each",
+    "firstAndOthers": "Share 1 {first}, others {other} each",
+    "tooMany": "The total is too small for this many shares.",
+    "choose": "Pick a share, then add its items.",
+    "share": "Share {number}",
+    "shareOf": "{where} ({number}/{count})",
+    "add": "Add a share",
+    "remove": "Remove share {number}",
+    "left": "{count} left to assign",
+    "assigned": "All assigned",
+    "takeRest": "Give the rest to share {number}",
+    "leftTotal": "{count, plural, one {# item} other {# items}} left to assign.",
+    "ready": "Everything is assigned.",
+    "emptyShare": "Every share needs at least one item to pay for.",
+    "adjusted": "Discounts and service charge are divided in proportion.",
+    "heading": "Split bill ({paid} of {count} paid)",
+    "paid": "Paid",
+    "cancel": "Cancel split"
   },
   "Discount": {
     "title": "Choose a discount",

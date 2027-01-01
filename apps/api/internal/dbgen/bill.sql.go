@@ -17,8 +17,8 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, clock_timestamp(), $12::timestamptz, COALESCE($12::timestamptz, (
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, share_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, clock_timestamp(), $13::timestamptz, COALESCE($13::timestamptz, (
     SELECT b.sold_at FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
     ORDER BY b.paid_at DESC LIMIT 1
@@ -31,6 +31,7 @@ type CreateBillParams struct {
 	LocationID    uuid.UUID
 	VisitID       *uuid.UUID
 	OrderID       *uuid.UUID
+	ShareID       *uuid.UUID
 	Total         int32
 	DiscountName  *string
 	Discount      int32
@@ -49,6 +50,7 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 		arg.LocationID,
 		arg.VisitID,
 		arg.OrderID,
+		arg.ShareID,
 		arg.Total,
 		arg.DiscountName,
 		arg.Discount,
@@ -207,7 +209,11 @@ const getPaymentState = `-- name: GetPaymentState :one
 SELECT EXISTS (
     SELECT 1 FROM bills
     WHERE voided_at IS NULL AND (visit_id = $1::uuid OR order_id = $2::uuid)
-) AS paid, EXISTS (
+) AS charged, (
+    SELECT count(*) FROM bill_shares s
+    WHERE s.visit_id = $1::uuid AND s.removed_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM bills b WHERE b.share_id = s.id AND b.voided_at IS NULL)
+) AS open_shares, EXISTS (
     SELECT 1 FROM line_payments
     WHERE status = 'confirming' AND (visit_id = $1::uuid OR order_id = $2::uuid)
 ) AS confirming
@@ -219,20 +225,24 @@ type GetPaymentStateParams struct {
 }
 
 type GetPaymentStateRow struct {
-	Paid       bool
+	Charged    bool
+	OpenShares int64
 	Confirming bool
 }
 
-// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
+// charged：有有效的帳單。open_shares：拆帳還沒付的份數。
+// 兩個都有就是付了一部分，只有 charged 就是付清。confirming：LINE Pay 正在扣款，結果還不知道。
 func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error) {
 	row := q.db.QueryRow(ctx, getPaymentState, arg.VisitID, arg.OrderID)
 	var i GetPaymentStateRow
-	err := row.Scan(&i.Paid, &i.Confirming)
+	err := row.Scan(&i.Charged, &i.OpenShares, &i.Confirming)
 	return i, err
 }
 
 const getReceipt = `-- name: GetReceipt :one
 SELECT b.visit_id, b.order_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name,
+       b.share_id, s.number AS share_number, s.parts AS share_parts,
+       COALESCE((SELECT sum(w.total) FROM bill_shares w WHERE w.brand_id = s.brand_id AND w.visit_id = s.visit_id AND w.removed_at IS NULL), 0)::integer AS table_total,
        (b.voided_at IS NOT NULL)::boolean AS voided, br.name AS brand_name, o.number AS order_number, o.customer_name,
        to_char(COALESCE(b.received_at, b.paid_at) AT TIME ZONE l.timezone, 'YYYY-MM-DD HH24:MI')::text AS local_time,
        ARRAY(
@@ -245,6 +255,7 @@ FROM bills b
 JOIN locations l ON l.brand_id = b.brand_id AND l.id = b.location_id
 JOIN brands br ON br.id = b.brand_id
 LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
+LEFT JOIN bill_shares s ON s.brand_id = b.brand_id AND s.id = b.share_id
 WHERE b.id = $1 AND b.location_id = $2
 `
 
@@ -262,6 +273,10 @@ type GetReceiptRow struct {
 	ServiceCharge int32
 	Method        PaymentMethod
 	MethodName    *string
+	ShareID       *uuid.UUID
+	ShareNumber   *int32
+	ShareParts    *int32
+	TableTotal    int32
 	Voided        bool
 	BrandName     string
 	OrderNumber   *int32
@@ -283,6 +298,10 @@ func (q *Queries) GetReceipt(ctx context.Context, arg GetReceiptParams) (GetRece
 		&i.ServiceCharge,
 		&i.Method,
 		&i.MethodName,
+		&i.ShareID,
+		&i.ShareNumber,
+		&i.ShareParts,
+		&i.TableTotal,
 		&i.Voided,
 		&i.BrandName,
 		&i.OrderNumber,
@@ -295,6 +314,7 @@ func (q *Queries) GetReceipt(ctx context.Context, arg GetReceiptParams) (GetRece
 
 const listBills = `-- name: ListBills :many
 SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.sold_at, b.voided_at,
+       s.number AS share_number, s.parts AS share_parts,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -305,6 +325,7 @@ SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge,
 FROM bills b
 LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
 LEFT JOIN line_payments p ON p.bill_id = b.id
+LEFT JOIN bill_shares s ON s.brand_id = b.brand_id AND s.id = b.share_id
 WHERE b.location_id = $1 AND b.sold_at >= $2 AND b.sold_at < $3
 ORDER BY b.sold_at DESC, b.id DESC
 `
@@ -329,6 +350,8 @@ type ListBillsRow struct {
 	ReceivedAt    *time.Time
 	SoldAt        time.Time
 	VoidedAt      *time.Time
+	ShareNumber   *int32
+	ShareParts    *int32
 	Refunding     bool
 	OrderNumber   *int32
 	CustomerName  *string
@@ -358,6 +381,8 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.ReceivedAt,
 			&i.SoldAt,
 			&i.VoidedAt,
+			&i.ShareNumber,
+			&i.ShareParts,
 			&i.Refunding,
 			&i.OrderNumber,
 			&i.CustomerName,
@@ -483,6 +508,10 @@ FROM bills b
 JOIN orders o ON o.brand_id = b.brand_id AND (o.visit_id = b.visit_id OR o.id = b.order_id)
 JOIN order_items i ON i.brand_id = o.brand_id AND i.order_id = o.id AND i.cancelled_quantity < i.quantity
 WHERE b.location_id = $1 AND b.voided_at IS NULL AND b.sold_at >= $2 AND b.sold_at < $3
+  AND NOT EXISTS (
+      SELECT 1 FROM bills e
+      WHERE e.brand_id = b.brand_id AND e.visit_id = b.visit_id AND e.voided_at IS NULL AND (e.sold_at, e.id) < (b.sold_at, b.id)
+  )
 GROUP BY i.menu_item_id
 ORDER BY quantity DESC, total DESC, i.menu_item_id
 LIMIT 10
@@ -501,6 +530,7 @@ type ListTopItemsRow struct {
 }
 
 // 改過名字的餐點算同一種，用最近一次售出時的名字。
+// 拆帳的一桌有好幾張帳單，只在最早的那一張算一次。
 func (q *Queries) ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error) {
 	rows, err := q.db.Query(ctx, listTopItems, arg.LocationID, arg.FromTime, arg.UntilTime)
 	if err != nil {

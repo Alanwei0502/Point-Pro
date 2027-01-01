@@ -189,6 +189,12 @@
     "order_changed": "這個餐點剛剛被別人改過，已經更新成最新狀態。",
     "duplicate_request": "這張訂單已經送出過。",
     "already_paid": "已經結帳了，不能再修改。需要修改時請先作廢帳單。",
+    "partly_paid": "已經有人付款了，不能再修改。需要修改時請先作廢付過的帳單。",
+    "bill_split": "這一桌已經拆帳，請一份一份結帳。",
+    "split_changed": "拆帳之後餐點或折扣改過了，請重新拆帳。",
+    "split_items": "每一份餐點都要剛好分給一份帳單，請重新確認。",
+    "split_share_empty": "每一份都要有需要付款的餐點。",
+    "split_too_many": "金額太小，不能分成這麼多份。",
     "nothing_to_pay": "沒有需要付款的金額。",
     "total_changed": "金額剛剛改變了，請確認新的金額後再收款。",
     "approver_not_manager": "只有店長以上可以核准。",
@@ -653,6 +659,7 @@
       "ordering": "未點餐",
       "waiting": "等餐",
       "served": "已上齊",
+      "partlyPaid": "付了一部分",
       "paid": "已結帳"
     }
   },
@@ -745,6 +752,8 @@
     "otherStation": "不分區"
   },
   "GuestOrder": {
+    "split": "店員正在分開結帳，請直接向店員付款。",
+    "partlyPaid": "已經開始結帳。需要再點餐時，請找店員。",
     "table": "桌位 {tables}",
     "ordered": "已經點的",
     "ended": "用餐已結束",
@@ -1001,6 +1010,32 @@
     "subtotal": "小計",
     "serviceCharge": "服務費 {percent}%",
     "total": "合計 {total}"
+  },
+  "Split": {
+    "split": "拆帳",
+    "title": "拆帳",
+    "evenly": "均分",
+    "items": "依餐點",
+    "confirm": "分成 {count} 份",
+    "parts": "份數",
+    "each": "每份 {amount}",
+    "firstAndOthers": "第 1 份 {first}，其他每份 {other}",
+    "tooMany": "金額太小，不能分成這麼多份。",
+    "choose": "先選第幾份，再加入這一份的餐點。",
+    "share": "第 {number} 份",
+    "shareOf": "{where}（{number}／{count}）",
+    "add": "多一份",
+    "remove": "移除第 {number} 份",
+    "left": "還有 {count} 份沒分",
+    "assigned": "分完了",
+    "takeRest": "剩下的都給第 {number} 份",
+    "leftTotal": "還有 {count} 份餐點沒分。",
+    "ready": "全部分完了。",
+    "emptyShare": "每一份都要有需要付款的餐點。",
+    "adjusted": "折扣與服務費會依金額比例分攤。",
+    "heading": "拆帳（已付 {paid}／{count}）",
+    "paid": "已付",
+    "cancel": "取消拆帳"
   },
   "Discount": {
     "title": "選擇折扣",

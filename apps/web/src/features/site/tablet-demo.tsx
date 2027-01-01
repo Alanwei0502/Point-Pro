@@ -200,7 +200,7 @@ function Map({
       people: seated ? 2 : 0,
       minutes: 20,
       pending,
-      state: seated ? visitState({ total: totalOf(lines), pendingQuantity: pending, paid: false }) : undefined,
+      state: seated ? visitState({ total: totalOf(lines), pendingQuantity: pending, paid: false, partlyPaid: false }) : undefined,
     },
   ];
   return (

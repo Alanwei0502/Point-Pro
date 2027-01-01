@@ -11,12 +11,14 @@ WHERE location_id = @location_id AND reservation_id IS NOT NULL AND ends_at > @n
 GROUP BY table_id;
 
 -- name: ListActiveVisits :many
+-- charged：收過錢而且沒有作廢。charged 但沒有 paid，就是拆帳付了一部分。
 SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
        COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS subtotal,
+       visit_paid(v.brand_id, v.id)::boolean AS paid,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
-       ) AS paid
+       ) AS charged
 FROM visits v
 LEFT JOIN reservations r ON r.brand_id = v.brand_id AND r.id = v.reservation_id
 LEFT JOIN orders o ON o.brand_id = v.brand_id AND o.visit_id = v.id
@@ -43,9 +45,10 @@ DELETE FROM table_holds WHERE visit_id = @visit_id::uuid AND table_id <> ALL(@ke
 
 -- name: GetVisit :one
 SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
+       visit_paid(v.brand_id, v.id)::boolean AS paid,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
-       ) AS paid,
+       ) AS charged,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
        ) AS voided,

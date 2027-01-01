@@ -31,10 +31,12 @@ type Props = {
   customMethods?: components["schemas"]["CustomPaymentMethod"][];
   // 外帶結帳時可以印明細。
   receipt?: boolean;
+  // 拆帳付了一部分，不能再取消品項。
+  locked?: boolean;
 };
 
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
-export function OrderCard({ brand, location, timeZone, order, reprintable, linePay, discounts = [], customMethods = [], receipt }: Props) {
+export function OrderCard({ brand, location, timeZone, order, reprintable, linePay, discounts = [], customMethods = [], receipt, locked }: Props) {
   const t = useTranslations("Orders");
   const pay = useTranslations("Checkout");
   const format = useFormatter();
@@ -72,7 +74,7 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
               <OrderItemText item={item} />
               {/* 改錯的放左邊，上菜放右邊：忙的時候不會按到隔壁。 */}
               <div className="flex w-full items-center gap-1">
-                {remaining > 0 && !order.paid && (
+                {remaining > 0 && !order.paid && !locked && (
                   <FormDialog
                     trigger={t("cancel")}
                     triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}

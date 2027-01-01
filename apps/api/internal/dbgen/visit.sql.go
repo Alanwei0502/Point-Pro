@@ -113,9 +113,10 @@ func (q *Queries) EndVisit(ctx context.Context, arg EndVisitParams) error {
 
 const getVisit = `-- name: GetVisit :one
 SELECT v.id, v.party_size, v.seated_at, v.left_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
+       visit_paid(v.brand_id, v.id)::boolean AS paid,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
-       ) AS paid,
+       ) AS charged,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NOT NULL AND b.visit_id = v.id
        ) AS voided,
@@ -146,6 +147,7 @@ type GetVisitRow struct {
 	DiscountAmount       *int32
 	GuestName            string
 	Paid                 bool
+	Charged              bool
 	Voided               bool
 	TableNames           []string
 }
@@ -164,6 +166,7 @@ func (q *Queries) GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow
 		&i.DiscountAmount,
 		&i.GuestName,
 		&i.Paid,
+		&i.Charged,
 		&i.Voided,
 		&i.TableNames,
 	)
@@ -239,9 +242,10 @@ const listActiveVisits = `-- name: ListActiveVisits :many
 SELECT v.id, v.party_size, v.seated_at, v.service_charge_percent, v.discount_name, v.discount_percent, v.discount_amount, COALESCE(r.guest_name, '')::text AS guest_name,
        COALESCE(sum(i.quantity - i.cancelled_quantity - i.served_quantity), 0)::integer AS pending,
        COALESCE(sum(i.unit_price * (i.quantity - i.cancelled_quantity)), 0)::integer AS subtotal,
+       visit_paid(v.brand_id, v.id)::boolean AS paid,
        EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = v.brand_id AND b.voided_at IS NULL AND b.visit_id = v.id
-       ) AS paid
+       ) AS charged
 FROM visits v
 LEFT JOIN reservations r ON r.brand_id = v.brand_id AND r.id = v.reservation_id
 LEFT JOIN orders o ON o.brand_id = v.brand_id AND o.visit_id = v.id
@@ -263,8 +267,10 @@ type ListActiveVisitsRow struct {
 	Pending              int32
 	Subtotal             int32
 	Paid                 bool
+	Charged              bool
 }
 
+// charged：收過錢而且沒有作廢。charged 但沒有 paid，就是拆帳付了一部分。
 func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error) {
 	rows, err := q.db.Query(ctx, listActiveVisits, locationID)
 	if err != nil {
@@ -286,6 +292,7 @@ func (q *Queries) ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([
 			&i.Pending,
 			&i.Subtotal,
 			&i.Paid,
+			&i.Charged,
 		); err != nil {
 			return nil, err
 		}

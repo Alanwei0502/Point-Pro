@@ -161,6 +161,27 @@
 | 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
 | 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
 
+## 拆帳
+
+內用的客人要分開付時，店員在這一桌按「拆帳」。測試在 `bill` 的 `split_test.go`，金額怎麼分在 `order`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 大家平均分 | 分成 2 到 20 份，送出前就看得到每份多少錢；除不盡的元數放在第一份 | `TestSplitEvenlyAndPay`、E2E `split-bill` |
+| 各付各的 | 決定每一份有哪些餐點，同一道點了幾份也可以分給不同人；沒分完不能送出 | `TestSplitByItemsWithDiscountAndServiceCharge`、`src/lib/split.test.ts`、E2E `split-bill` |
+| 有折扣或服務費 | 依每一份的小計比例分攤，除不盡的從第一份起各補 1 元，加起來一定等於整桌的金額 | `TestSplitByItemsWithDiscountAndServiceCharge`、E2E `split-bill` |
+| 有人付現、有人刷卡 | 每一份是一張帳單，各有自己的付款方式與明細；清點現金只算付現的那幾份 | `TestSplitEvenlyAndPay`、`TestShareReceipts` |
+| 只有一部分的人付了 | 座位圖顯示「付了一部分」，還不能離席 | `TestSplitEvenlyAndPay`、`src/lib/floor.test.ts`、E2E `split-bill` |
+| 有人付了之後才想加點、取消餐點、改折扣或重拆 | 拒絕；先作廢付過的帳單才能改 | `TestSplitEvenlyAndPay` |
+| 還沒有人付，又加點或改了折扣 | 拆帳自動取消，再拆一次，不會漏收新加的餐點 | `TestSplitDroppedByChanges`、E2E `split-bill` |
+| 收錢的同時又加點 | 只有一邊成功 | `TestSharePaidWhileOrdering` |
+| 兩個櫃台同時收同一份，或各收一份 | 同一份只收一次；不同的兩份都成功 | `TestSplitAtTheSameTime` |
+| 一份收錯付款方式 | 只作廢那一份並重新收，客人離席後也可以 | `TestSplitEvenlyAndPay`、E2E `split-bill` |
+| 每一份都作廢，改成一個人付 | 可以取消拆帳，整桌一起結 | `TestVoidEveryShareThenPayTogether` |
+| 付了一部分就有人跑掉 | 店長核准「未付款離開」，只記下沒付的金額 | `TestLeaveAfterPartlyPaid` |
+| 顧客想用手機付 | 拆帳後不能用 LINE Pay 付整桌，畫面請客人直接向店員付款；LINE Pay 正在確認時也不能拆 | `TestSplitAndLinePay`、E2E `split-bill` |
+| 拆帳後的營業額與熱銷餐點 | 營業額不變，筆數是帳單張數；餐點只算一次 | `TestSplitEvenlyAndPay`、E2E `split-bill` |
+
 ## 服務費
 
 每家門市在「設定」填百分比，只收內用。測試在 `bill`，計算在 `order`。
@@ -392,7 +413,7 @@
 
 | 情境 | 原因 |
 |---|---|
-| 拆帳、部分付款 | 一次付清讓「有沒有付錢」只有兩種狀態。規劃在[切片 18](roadmap.md#切片-18拆帳與套餐) |
+| 先付一部分金額（訂金、儲值）、外帶拆帳 | 內用可以[拆帳](#拆帳)，但每一份都要付清；外帶請分開下單 |
 | 部分退款 | 作廢整張再重新結帳，結果相同 |
 | 刷卡機連線 | 各家銀行不同；店員刷完再記錄。規劃在[切片 15](roadmap.md#切片-15刷卡機連線) |
 | 多個錢櫃、營業中從錢櫃拿錢的紀錄 | 一家門市一個錢櫃；拿錢的差額在清點時寫備註 |

@@ -1723,6 +1723,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/visits/{visit}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 拆帳
+         * @description 把整桌的應付金額分成幾份，每一份各自結帳。還沒有人付款之前可以重新拆或取消。
+         *     還沒有人付款時又點餐、取消品項或改折扣，會自動取消拆帳。
+         */
+        put: operations["splitBill"];
+        post?: never;
+        /**
+         * 取消拆帳
+         * @description 已經有人付款時不行，要先作廢那一份的帳單。
+         */
+        delete: operations["cancelSplit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/visits/{visit}/split/{share}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+                share: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 結帳其中一份 */
+        post: operations["checkoutShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/visits/{visit}/leave-unpaid": {
         parameters: {
             query?: never;
@@ -3090,6 +3145,8 @@ export interface components {
             enabled: boolean;
         };
         VisitSummary: {
+            /** @description 拆帳之後付了一部分。 */
+            partlyPaid: boolean;
             /** @description 還沒處理的呼叫，先按的排前面。 */
             calls: components["schemas"]["StaffCall"][];
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
@@ -3174,6 +3231,8 @@ export interface components {
             orders: components["schemas"]["Order"][];
         };
         Visit: {
+            /** @description 拆帳的每一份；沒有拆帳是空的。拆帳時只能一份一份結帳。 */
+            shares: components["schemas"]["BillShare"][];
             /** @description 還沒處理的呼叫，先按的排前面。 */
             calls: components["schemas"]["StaffCall"][];
             /** @description 還有金額要收。離席之後通常不能再結帳，作廢過帳單的例外。 */
@@ -3200,6 +3259,10 @@ export interface components {
             token: string;
         };
         GuestVisit: {
+            /** @description 店員已經拆帳，不能用手機付整桌。 */
+            split: boolean;
+            /** @description 拆帳之後付了一部分，不能再點餐。 */
+            partlyPaid: boolean;
             orderingPause?: components["schemas"]["OrderingPause"];
             /** @description 可以呼叫店員。 */
             callsEnabled: boolean;
@@ -3278,6 +3341,7 @@ export interface components {
              * @description 內用的來客；外帶沒有。
              */
             visitId?: string;
+            share?: components["schemas"]["SharePosition"];
             total: number;
             /** @description total 裡面的服務費。 */
             serviceCharge: number;
@@ -3464,6 +3528,40 @@ export interface components {
         LinePayInput: {
             channelId: string;
             channelSecret: string;
+        };
+        /** @description `parts` 與 `shares` 剛好填一個。 */
+        SplitInput: {
+            /** @description 畫面上顯示的整桌總額。和目前的金額不同時會拒絕。 */
+            expectedTotal: number;
+            /** @description 均分成幾份。除不盡的元數放在第一份。 */
+            parts?: number;
+            /** @description 依品項拆，每一份包含哪些餐點。沒有取消的餐點要剛好分完。 */
+            shares?: components["schemas"]["ShareItem"][][];
+        };
+        ShareItem: {
+            /**
+             * Format: uuid
+             * @description 訂單品項。
+             */
+            itemId: string;
+            quantity: number;
+        };
+        /** @description 拆帳的第幾份、總共幾份；沒有拆帳的帳單沒有。 */
+        SharePosition: {
+            number: number;
+            parts: number;
+        };
+        /** @description 拆帳的一份。 */
+        BillShare: {
+            /** Format: uuid */
+            id: string;
+            /** @description 第幾份，從 1 開始。 */
+            number: number;
+            /** @description 這一份的應付金額，已經包含分攤的折扣與服務費。 */
+            total: number;
+            paid: boolean;
+            /** @description 依品項拆時的內容；均分的是空的。 */
+            items: components["schemas"]["ShareItem"][];
         };
         CheckoutInput: {
             /** @description 畫面上顯示的總額。和目前的金額不同時會拒絕。 */
@@ -6150,6 +6248,92 @@ export interface operations {
         };
         responses: {
             /** @description 已付清 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    splitBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitInput"];
+            };
+        };
+        responses: {
+            /** @description 已拆好 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已取消；本來就沒有拆帳也是 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    checkoutShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+                share: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutInput"];
+            };
+        };
+        responses: {
+            /** @description 這一份已付清 */
             201: {
                 headers: {
                     [name: string]: unknown;

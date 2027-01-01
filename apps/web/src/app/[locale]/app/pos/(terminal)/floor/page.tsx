@@ -107,7 +107,7 @@ export default async function FloorPage() {
                 <span className="size-3 rounded-sm border border-dashed border-field bg-background" />
                 {t("legendFree")}
               </span>
-              {(["ordering", "waiting", "served", "paid"] as const).map((state) => (
+              {(["ordering", "waiting", "served", "partlyPaid", "paid"] as const).map((state) => (
                 <span key={state} className="flex items-center gap-1.5">
                   <span className={cn("size-3 rounded-sm", visitColors[state])} />
                   {t(`state.${state}`)}
@@ -129,7 +129,9 @@ export default async function FloorPage() {
                   <span className="flex gap-1">
                     <Badge className={visitColors[visitState(v)]}>{stateText(v)}</Badge>
                     {/* 先付款、餐還沒上完：桌上寫的是等餐，這裡補上已經付過。 */}
-                    {v.paid && v.pendingQuantity > 0 && <Badge variant="secondary">{t("paid")}</Badge>}
+                    {v.pendingQuantity > 0 && (v.paid || v.partlyPaid) && (
+                      <Badge variant="secondary">{t(v.paid ? "state.paid" : "state.partlyPaid")}</Badge>
+                    )}
                   </span>
                 </span>
                 <span className="text-sm text-muted-foreground">

@@ -66,9 +66,12 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
         <ul className="divide-y rounded-lg border">
           {day.bills.map((b) => {
             // 滿 12 個月的稱呼會清成空字串，仍然是外帶。
+            const tables = b.tables.join("、");
             const subject = b.customerName !== undefined
               ? `#${b.orderNumber} ${t("Orders.takeout", { name: b.customerName })}`
-              : b.tables.join("、");
+              : b.share
+                ? t("Split.shareOf", { where: tables, number: b.share.number, count: b.share.parts })
+                : tables;
             return (
               <li key={b.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="mr-auto">

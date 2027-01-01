@@ -56,5 +56,6 @@ export const visitColors: Record<VisitState, string> = {
   ordering: "border-amber-400 bg-amber-300 text-black hover:bg-amber-300/90",
   waiting: "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
   served: "border-sky-700 bg-sky-700 text-white hover:bg-sky-700/90",
+  partlyPaid: "border-violet-700 bg-violet-700 text-white hover:bg-violet-700/90",
   paid: "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-700/90",
 };
