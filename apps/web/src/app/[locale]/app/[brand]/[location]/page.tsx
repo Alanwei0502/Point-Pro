@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ButtonLink } from "@/components/button-link";
 import { Sales } from "@/features/sales/sales";
+import { SetupChecklist } from "@/features/setup/checklist";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { titled } from "@/lib/page-title";
@@ -14,11 +15,14 @@ export default async function LocationPage({ params, searchParams }: PageProps<"
   const [{ brand, location }, { days }, t] = await Promise.all([params, searchParams, getTranslations("LocationHome")]);
   const period = parsePeriod(days);
   const api = await sessionApi();
-  const sales = await load(
-    api.GET("/brands/{brand}/locations/{location}/sales", {
-      params: { path: { brand, location }, query: { days: period } },
-    }),
-  );
+  const [sales, setup] = await Promise.all([
+    load(
+      api.GET("/brands/{brand}/locations/{location}/sales", {
+        params: { path: { brand, location }, query: { days: period } },
+      }),
+    ),
+    load(api.GET("/brands/{brand}/locations/{location}/setup", { params: { path: { brand, location } } })),
+  ]);
   const links = [
     { label: t("guestMenu"), url: shopUrl(brand, `/${location}/menu`) },
     { label: t("guestBooking"), url: shopUrl(brand, `/${location}/book`) },
@@ -27,6 +31,7 @@ export default async function LocationPage({ params, searchParams }: PageProps<"
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+      <SetupChecklist brand={brand} location={location} missing={setup.missing} />
       <Sales sales={sales} period={period} href={`/${brand}/${location}`} />
       <ButtonLink href={`/${brand}/${location}/cash`} variant="outline" className="self-start">
         {t("cash")}

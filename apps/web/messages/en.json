@@ -76,6 +76,28 @@
     "guestBooking": "Guest booking page:",
     "cash": "Cash count records"
   },
+  "Setup": {
+    "title": "{count, plural, one {# thing} other {# things}} left to set up before you open",
+    "hint": "Each one disappears once it is done. Nothing is blocked in the meantime.",
+    "step": {
+      "menu": "Add your first dish",
+      "available_item": "Make at least one dish available",
+      "tables": "Add tables",
+      "hours": "Set opening hours",
+      "pin": "Add someone with a PIN",
+      "device": "Bind a device",
+      "cash_float": "Set the cash float"
+    },
+    "why": {
+      "menu": "Guests need something to order.",
+      "available_item": "Every dish is sold out or hidden right now.",
+      "tables": "Needed to seat guests and take reservations.",
+      "hours": "Guests cannot book online without opening hours.",
+      "pin": "Staff start work on a device with their employee number and PIN.",
+      "device": "A bound tablet or computer is needed to order, serve and take payment.",
+      "cash_float": "So cash counts know how much change to leave."
+    }
+  },
   "Sales": {
     "title": "Sales",
     "period": "Period",

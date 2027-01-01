@@ -279,6 +279,19 @@
 | 想看別家餐廳的資料 | 每張資料表都擋下 | `TestBrandIsolation`（`platform/database`） |
 | 很多台裝置同時看同一家門市 | 任何操作都會通知其他裝置 | `TestEveryOperationIsAnnounced`（`live`） |
 
+## 開店檢查清單
+
+門市總覽列出開始營業前還缺什麼：餐點、桌子、營業時間、有 PIN 的人、綁定的裝置、錢櫃零用金。測試在 `brand`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 剛建立的品牌 | 列出六項，每一項連到設定的頁面；只是提醒，不擋任何操作 | `TestSetupChecklist`、E2E `setup-checklist` |
+| 設定好一項 | 那一項消失；全部完成就不顯示 | `TestSetupChecklist`、E2E `setup-checklist` |
+| 之後又拿掉，例如撤銷最後一台裝置 | 再出現：由目前的資料算出來，不另外記錄「已完成」 | `TestSetupChecklist` |
+| 有餐點，但全部售完或不供應 | 提醒至少讓一道供應中 | `TestSetupChecklist` |
+| 開了第二家門市 | 各自計算；菜單是共用的，管理者的 PIN 每一家都能用 | `TestSetupChecklist` |
+| 店員 | 看不到 | `TestSetupChecklist` |
+
 ## 品牌與訂閱
 
 | 情境 | 系統怎麼做 | 測試 |

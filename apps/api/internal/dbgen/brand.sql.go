@@ -129,6 +129,51 @@ func (q *Queries) GetLocationBySlug(ctx context.Context, slug string) (Location,
 	return i, err
 }
 
+const getSetup = `-- name: GetSetup :one
+SELECT
+    EXISTS (SELECT 1 FROM menu_items i WHERE i.brand_id = l.brand_id) AS has_menu,
+    EXISTS (
+        SELECT 1 FROM menu_items i WHERE i.brand_id = l.brand_id AND NOT EXISTS (
+            SELECT 1 FROM location_menu_items a
+            WHERE a.brand_id = l.brand_id AND a.location_id = l.id AND a.menu_item_id = i.id AND a.availability <> 'available'
+        )
+    ) AS has_available_item,
+    EXISTS (SELECT 1 FROM dining_tables t WHERE t.brand_id = l.brand_id AND t.location_id = l.id AND t.archived_at IS NULL) AS has_table,
+    EXISTS (SELECT 1 FROM opening_hours o WHERE o.brand_id = l.brand_id AND o.location_id = l.id) AS has_hours,
+    -- 管理者可以操作每一家門市，其他人要被指派（LockMemberForPIN 也是這樣判斷）。
+    EXISTS (
+        SELECT 1 FROM members m WHERE m.brand_id = l.brand_id AND m.pin_hash IS NOT NULL AND (m.role = 'admin' OR EXISTS (
+            SELECT 1 FROM member_locations ml WHERE ml.brand_id = m.brand_id AND ml.member_id = m.id AND ml.location_id = l.id
+        ))
+    ) AS has_pin,
+    EXISTS (SELECT 1 FROM devices d WHERE d.brand_id = l.brand_id AND d.location_id = l.id AND d.revoked_at IS NULL) AS has_device
+FROM locations l WHERE l.id = $1
+`
+
+type GetSetupRow struct {
+	HasMenu          bool
+	HasAvailableItem bool
+	HasTable         bool
+	HasHours         bool
+	HasPin           bool
+	HasDevice        bool
+}
+
+// 開始營業需要的東西是不是都有了。由目前的資料算出來，拿掉最後一張桌子時會再變成沒有。
+func (q *Queries) GetSetup(ctx context.Context, locationID uuid.UUID) (GetSetupRow, error) {
+	row := q.db.QueryRow(ctx, getSetup, locationID)
+	var i GetSetupRow
+	err := row.Scan(
+		&i.HasMenu,
+		&i.HasAvailableItem,
+		&i.HasTable,
+		&i.HasHours,
+		&i.HasPin,
+		&i.HasDevice,
+	)
+	return i, err
+}
+
 const listAssignedLocations = `-- name: ListAssignedLocations :many
 SELECT l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until
 FROM locations l

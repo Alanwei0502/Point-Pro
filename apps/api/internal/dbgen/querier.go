@@ -105,6 +105,8 @@ type Querier interface {
 	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
 	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
+	// 開始營業需要的東西是不是都有了。由目前的資料算出來，拿掉最後一張桌子時會再變成沒有。
+	GetSetup(ctx context.Context, locationID uuid.UUID) (GetSetupRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
 	GetSubscription(ctx context.Context, brandID uuid.UUID) (GetSubscriptionRow, error)
 	GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams) (GetTakeoutOrderRow, error)
