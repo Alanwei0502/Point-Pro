@@ -867,7 +867,6 @@
     "navLabel": "Site",
     "logIn": "Log in",
     "start": "Start for free",
-    "source": "View the source",
     "headline": "Reservations to checkout, in one place",
     "lead": "Guests book online, order by scanning a code and pay on their phones, while your screens update in step. For single restaurants and multi-location brands.",
     "featuresTitle": "What a restaurant does every day",
@@ -943,8 +942,7 @@
         "served": "{table}: {item}, served {served}/{ordered}",
         "done": "#{number} all served"
       }
-    },
-    "footer": "Takotable is a portfolio project. The source code is on"
+    }
   },
   "FloorPlan": {
     "title": "Floor plan",

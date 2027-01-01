@@ -405,7 +405,7 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
         {frame.dialog === "qr" && (
           <>
             <div className="mx-auto w-64">
-              <QrCode value="https://github.com/Alanwei0502/takotable" label="" />
+              <QrCode value={t("Site.metaTitle")} label="" />
             </div>
             <p className="text-center text-sm text-muted-foreground">{t("Visit.qrHint")}</p>
           </>

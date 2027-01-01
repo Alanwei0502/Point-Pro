@@ -1,4 +1,4 @@
-# 作品展示頁：把產品首頁輸出成靜態檔，發布到 GitHub Pages。和 AWS 的部署無關，AWS 沒開的時候也看得到。
+# 把產品首頁輸出成靜態檔，發布到 GitHub Pages。和 AWS 的部署無關，AWS 沒開的時候也看得到。
 name: Showcase
 
 on:
