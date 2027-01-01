@@ -84,6 +84,13 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 		if err != nil {
 			return err
 		}
+		if err := atCounter(ctx, tx, l, counterWork{
+			billID: id, receipt: in.PrintReceipt != nil && *in.PrintReceipt,
+			// 補登的錢早就收進錢櫃了；折到 0 元的沒有收錢。
+			drawer: in.Method == apigen.CheckoutInputMethodCash && received == nil && c.Total > 0,
+		}); err != nil {
+			return err
+		}
 		if received != nil {
 			if err := audit.Record(ctx, tx, m, audit.BillBackdated, audit.Detail{
 				"total": strconv.Itoa(c.Total), "receivedAt": received.Format("2006-01-02 15:04"), "location": l.Name,
@@ -218,12 +225,16 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 		if err := q.LockLocation(ctx, l.ID); err != nil {
 			return fmt.Errorf("鎖定門市失敗：%w", err)
 		}
-		total, err := q.VoidBill(ctx, dbgen.VoidBillParams{ID: req.Bill, LocationID: l.ID})
+		voided, err := q.VoidBill(ctx, dbgen.VoidBillParams{ID: req.Bill, LocationID: l.ID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apierr.NotFound("bill not found or already voided")
 		}
 		if err != nil {
 			return fmt.Errorf("作廢帳單失敗：%w", err)
+		}
+		// 退還現金要開錢櫃。
+		if err := atCounter(ctx, tx, l, counterWork{billID: req.Bill, drawer: voided.Method == dbgen.PaymentMethodCash && voided.Total > 0}); err != nil {
+			return err
 		}
 		brandID = m.BrandID
 		refundID, err = q.StartRefund(ctx, &req.Bill)
@@ -234,7 +245,7 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 			return err
 		}
 		return audit.Record(ctx, tx, m, audit.BillVoided, audit.Detail{
-			"total": strconv.Itoa(int(total)), "approver": approver, "location": l.Name,
+			"total": strconv.Itoa(int(voided.Total)), "approver": approver, "location": l.Name,
 		})
 	})
 	if err := errors.Join(err, denied); err != nil {

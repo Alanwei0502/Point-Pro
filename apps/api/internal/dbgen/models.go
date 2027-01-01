@@ -624,6 +624,7 @@ type Location struct {
 	CashFloat            int32
 	StaffCallsEnabled    bool
 	OrderingPausedUntil  *time.Time
+	ReceiptPrinterID     *uuid.UUID
 }
 
 type LocationMenuItem struct {
@@ -769,14 +770,15 @@ type PlatformBrand struct {
 }
 
 type PrintJob struct {
-	ID         uuid.UUID
-	BrandID    uuid.UUID
-	PrinterID  uuid.UUID
-	Content    []byte
-	State      PrintJobState
-	TakenBy    *uuid.UUID
-	CreatedAt  time.Time
-	FinishedAt *time.Time
+	ID          uuid.UUID
+	BrandID     uuid.UUID
+	PrinterID   uuid.UUID
+	Content     []byte
+	State       PrintJobState
+	TakenBy     *uuid.UUID
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+	OpensDrawer bool
 }
 
 type Printer struct {

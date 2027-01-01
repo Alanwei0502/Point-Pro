@@ -40,3 +40,14 @@ export async function saveNote(
     );
   }, "/pos");
 }
+
+export async function openDrawer(brand: string, location: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/cash-drawer/open", {
+        params: { path: { brand, location } },
+      }),
+    );
+  }, "/pos");
+}

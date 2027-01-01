@@ -6,6 +6,7 @@ import { FormDialog } from "@/components/forms/form-dialog";
 import { countCash, saveNote } from "@/features/cash/actions";
 import { CashCountList } from "@/features/cash/cash-count-list";
 import { CashFields } from "@/features/cash/cash-fields";
+import { DrawerButton } from "@/features/cash/drawer-button";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
 import { titled } from "@/lib/page-title";
@@ -15,7 +16,7 @@ export const generateMetadata = titled("Cash.title");
 
 // 打烊時清點錢櫃的現金。送出之後才看得到應有的金額。
 export default async function CashPage() {
-  const { brand, location } = await getTerminal();
+  const { brand, location, receiptPrinting } = await getTerminal();
   const api = await apiVia("operator");
   const [data, t] = await Promise.all([
     load(
@@ -48,7 +49,10 @@ export default async function CashPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("Cash.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("Cash.hint")}</p>
         </div>
-        {countDialog(t("Cash.count"), false, { size: "lg" })}
+        <div className="flex items-start gap-2">
+          {receiptPrinting && <DrawerButton brand={brand.slug} location={location.slug} />}
+          {countDialog(t("Cash.count"), false, { size: "lg" })}
+        </div>
       </div>
       <CashCountList
         data={data}

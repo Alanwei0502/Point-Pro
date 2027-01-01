@@ -40,11 +40,19 @@ func NewHandler(db database.Beginner, siteURL url.URL, logger *slog.Logger) *Han
 
 // Enqueue 加入一件列印工作。要和產生它的操作用同一個交易：訂單成立就一定有單子，失敗就不會印。
 func Enqueue(ctx context.Context, q *dbgen.Queries, brandID, printerID uuid.UUID, t ticket.Ticket) error {
-	raw, err := json.Marshal(t)
-	if err != nil {
-		return fmt.Errorf("轉換單子失敗：%w", err)
+	return enqueue(ctx, q, brandID, printerID, &t, false)
+}
+
+// enqueue 的 t 是 nil 時只開錢櫃，不印東西。
+func enqueue(ctx context.Context, q *dbgen.Queries, brandID, printerID uuid.UUID, t *ticket.Ticket, drawer bool) error {
+	var raw []byte
+	if t != nil {
+		var err error
+		if raw, err = json.Marshal(t); err != nil {
+			return fmt.Errorf("轉換單子失敗：%w", err)
+		}
 	}
-	if err := q.CreatePrintJob(ctx, dbgen.CreatePrintJobParams{BrandID: brandID, PrinterID: printerID, Content: raw}); err != nil {
+	if err := q.CreatePrintJob(ctx, dbgen.CreatePrintJobParams{BrandID: brandID, PrinterID: printerID, Content: raw, OpensDrawer: drawer}); err != nil {
 		return fmt.Errorf("加入列印工作失敗：%w", err)
 	}
 	return nil

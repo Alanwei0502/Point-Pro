@@ -36,6 +36,7 @@ type Printer struct {
 	mu      sync.Mutex
 	status  string
 	printed []Page
+	drawer  int
 	silent  bool
 	result  string
 }
@@ -78,7 +79,14 @@ func (p *Printer) Printed() []Page {
 	return append([]Page(nil), p.printed...)
 }
 
-// Poll 詢問一次，有工作就取走、印出並回報。回傳有沒有印東西。
+// Drawer 是錢櫃打開過幾次。
+func (p *Printer) Drawer() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.drawer
+}
+
+// Poll 詢問一次，有工作就取走、印出並回報。回傳有沒有工作。
 func (p *Printer) Poll(ctx context.Context) (bool, error) {
 	status := p.Status()
 	// 官方文件規定 statusCode 要先編碼，因為同一個值也會放在網址裡。
@@ -114,9 +122,14 @@ func (p *Printer) Poll(ctx context.Context) (bool, error) {
 	p.mu.Lock()
 	result, silent := p.result, p.silent
 	p.result, p.silent = "", false
+	if header.Get("X-Star-CashDrawer") == "start" {
+		p.drawer++
+	}
 	if result == "" {
 		result = Ready
-		p.printed = append(p.printed, Page{Token: job.JobToken, Image: image, Header: header})
+		if header.Get("X-Star-Cut") != "none" { // 不切紙的只是為了開錢櫃
+			p.printed = append(p.printed, Page{Token: job.JobToken, Image: image, Header: header})
+		}
 	}
 	p.mu.Unlock()
 	if silent {

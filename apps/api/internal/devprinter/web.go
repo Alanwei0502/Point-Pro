@@ -95,7 +95,7 @@ func (w *Web) show(res http.ResponseWriter, req *http.Request) {
 		pages = append(pages, n)
 	}
 	render(res, printerPage, map[string]any{
-		"ID": req.PathValue("id"), "Status": p.Status(), "Pages": pages,
+		"ID": req.PathValue("id"), "Status": p.Status(), "Pages": pages, "Drawer": p.Drawer(),
 		"Choices": []struct{ Value, Label string }{{Ready, "正常"}, {PaperOut, "缺紙"}, {CoverOpen, "上蓋開啟"}, {off, "關機"}},
 	})
 }
@@ -137,5 +137,5 @@ var printerPage = template.Must(template.New("printer").Parse(`<!doctype html><h
 <meta http-equiv="refresh" content="2"><title>模擬出單機</title><body style="font-family:sans-serif;max-width:640px;margin:40px auto">
 <h1>模擬出單機 {{.ID}}</h1>
 <form method="post">{{$now := .Status}}{{range .Choices}}<button name="status" value="{{.Value}}" aria-pressed="{{eq .Value $now}}">{{if eq .Value $now}}● {{end}}{{.Label}}</button> {{end}}</form>
-<p>印了 {{len .Pages}} 張</p>
+<p>印了 {{len .Pages}} 張</p><p>錢櫃開了 {{.Drawer}} 次</p>
 {{$id := .ID}}{{range .Pages}}<p><img src="/{{$id}}/{{.}}" alt="第 {{.}} 張" style="border:1px solid #ccc;width:384px"></p>{{end}}`))

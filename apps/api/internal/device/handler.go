@@ -106,13 +106,18 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		if err != nil {
 			return err
 		}
+		counter, err := printer.CounterOf(ctx, dbgen.New(tx), d.LocationID)
+		if err != nil {
+			return err
+		}
 		res = apigen.GetDevice200JSONResponse{
-			OrderingPause: pause,
-			Printers:      printers,
-			Name:          d.Name,
-			Brand:         apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
-			Location:      apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
-			Suspended:     d.Suspended,
+			ReceiptPrinting: counter != nil,
+			OrderingPause:   pause,
+			Printers:        printers,
+			Name:            d.Name,
+			Brand:           apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
+			Location:        apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
+			Suspended:       d.Suspended,
 		}
 		return nil
 	})

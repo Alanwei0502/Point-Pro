@@ -17,6 +17,7 @@ function paymentMethod(form: FormData): Pick<components["schemas"]["CheckoutInpu
 const payment = (form: FormData) => ({
   expectedTotal: Number(text(form, "total")),
   ...paymentMethod(form),
+  printReceipt: form.has("printReceipt"),
   // 沒有勾選補登時沒有這一欄。
   receivedAt: text(form, "receivedAt") || undefined,
 });
@@ -151,6 +152,17 @@ export async function voidBill(
       await api.POST("/brands/{brand}/locations/{location}/bills/{bill}/void", {
         params: { path: { brand, location, bill } },
         body: approval(form),
+      }),
+    );
+  }, "/pos");
+}
+
+export async function printReceipt(brand: string, location: string, bill: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/bills/{bill}/receipt", {
+        params: { path: { brand, location, bill } },
       }),
     );
   }, "/pos");

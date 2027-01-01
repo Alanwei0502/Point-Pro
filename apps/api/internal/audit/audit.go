@@ -47,6 +47,7 @@ const (
 	PaymentMethodRemoved   Action = "payment_method_removed"
 	PrinterAdded           Action = "printer_added"
 	PrinterRemoved         Action = "printer_removed"
+	DrawerOpened           Action = "drawer_opened"
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。

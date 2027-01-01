@@ -2,10 +2,12 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ButtonLink } from "@/components/button-link";
 import { DateNav } from "@/components/date-nav";
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Link } from "@/components/link";
 import { Badge } from "@/components/ui/badge";
-import { voidBill } from "@/features/checkout/actions";
+import { printReceipt, voidBill } from "@/features/checkout/actions";
+import { DrawerButton } from "@/features/cash/drawer-button";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
@@ -19,7 +21,7 @@ export const generateMetadata = titled("Bills.title");
 
 // 一天的帳單與實收金額，打烊時用來對帳：現金對錢櫃，信用卡對刷卡機的結帳單。
 export default async function BillsPage({ searchParams }: PageProps<"/[locale]/app/pos/bills">) {
-  const [{ brand, location }, { date }] = await Promise.all([getTerminal(), searchParams]);
+  const [{ brand, location, receiptPrinting }, { date }] = await Promise.all([getTerminal(), searchParams]);
   const api = await apiVia("operator");
   const [day, t, format] = await Promise.all([
     load(
@@ -40,9 +42,12 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t("Bills.title")}</h1>
-        <ButtonLink href="/pos/cash" variant="outline">
-          {t("Cash.title")}
-        </ButtonLink>
+        <div className="flex items-start gap-2">
+          {receiptPrinting && <DrawerButton brand={brand.slug} location={location.slug} />}
+          <ButtonLink href="/pos/cash" variant="outline">
+            {t("Cash.title")}
+          </ButtonLink>
+        </div>
       </div>
       <DateNav href="/pos/bills" date={day.date} />
       <div className="flex items-baseline justify-between">
@@ -92,6 +97,13 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                 <span className={b.voidedAt ? "text-muted-foreground line-through" : "font-medium"}>
                   {format.number(b.total, twd)}
                 </span>
+                {receiptPrinting && !b.voidedAt && (
+                  <ActionForm action={printReceipt.bind(null, brand.slug, location.slug, b.id)} successMessage={t("Bills.receiptSent")}>
+                    <SubmitButton variant="ghost" size="sm" aria-label={t("Bills.receiptOf", { subject })}>
+                      {t("Bills.receipt")}
+                    </SubmitButton>
+                  </ActionForm>
+                )}
                 {b.voidedAt ? (
                   <Badge variant="secondary">{t(b.refunding ? "Bills.refunding" : "Bills.voided")}</Badge>
                 ) : (
