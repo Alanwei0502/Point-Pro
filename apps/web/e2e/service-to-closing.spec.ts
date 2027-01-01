@@ -159,4 +159,13 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await expect(box.getByRole("alert")).toContainText("一次最多下載 92 天");
     await expect(box.getByLabel("從")).toHaveValue("2026-01-01");
   });
+
+  await test.step("When 改成可以下載的範圍，Then 下載成功，不再顯示錯誤", async () => {
+    const box = page.locator("#export");
+    const from = box.getByLabel("從");
+    await hydrated(from);
+    await from.fill(await box.getByLabel("到").inputValue());
+    await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "下載 CSV" }).click()]);
+    await expect(box.getByRole("alert")).toBeHidden();
+  });
 });

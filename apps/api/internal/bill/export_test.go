@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
 )
@@ -129,6 +131,17 @@ func TestExportColumns(t *testing.T) {
 		}
 	})
 
+	t.Run("併桌的兩張桌子都寫", func(t *testing.T) {
+		f := setup(t)
+		tables := []uuid.UUID{f.table, f.AddTable(t, main, amy, "B2", 4)}
+		visit := main + "/visits/" + apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(main+"/visits", apigen.SeatInput{PartySize: 4, TableIds: tables})).Id.String()
+		apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/orders", f.order(1)))
+		apitest.Want[any](t, f.API, http.StatusCreated, f.post(visit+"/checkout", cash(60)))
+		if r := f.export(t, midnight, midnight)[1]; r[3] != "內用 A1、B2" {
+			t.Errorf("桌號不正確：%q", r[3])
+		}
+	})
+
 	t.Run("外帶寫號碼，不寫客人的稱呼", func(t *testing.T) {
 		in := f.order(1)
 		order := apitest.Want[apigen.Created](t, f.API, http.StatusCreated, f.post(main+"/orders", apigen.TakeoutOrderInput{
@@ -210,4 +223,10 @@ func TestExportRefused(t *testing.T) {
 	}
 	byLee("/brands/sushi-go/locations/taipei", http.StatusOK)
 	byLee(main, http.StatusNotFound)
+
+	// 品牌停用後仍然拿得到自己的資料。
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{
+		Method: "PUT", Path: "/platform/brands/sushi-go/suspension", As: "ops@example.com", PlatformAdmin: true, Body: apigen.SuspensionInput{Suspended: true},
+	})
+	f.export(t, midnight, midnight)
 }
