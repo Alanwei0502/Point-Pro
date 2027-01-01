@@ -1,6 +1,6 @@
 # 和市面上 POS 系統的比較
 
-比較六家台灣的餐飲 POS，用來決定 [roadmap](roadmap.md#給真正的餐廳使用) 要先補什麼。
+比較六家台灣的餐飲 POS，用來決定 [roadmap](roadmap.md#給真正的餐廳使用) 要先補什麼。另外看了[兩家類型不同的廠商](#另外兩家類型不同不放進上面的表)。
 
 內容整理自各家官網，查證於 2027-01-01，沒有實際試用。**「沒寫」代表讀過的頁面沒有提到，不代表沒有這個功能**。BearPOS 的頁面有些是 2018 年的內容，可能已經過時。點點收銀的會員與庫存只寫在 [App 說明](https://apps.apple.com/us/app/id6743696635)裡，開發者的名稱和官網的公司不同，沒有確認兩者的關係。
 
@@ -24,6 +24,20 @@
 | 庫存、打卡 | 有 | 有 | 有 | 沒寫 | 有 | 有庫存，沒寫打卡 | 沒有 |
 | 費用（新台幣） | 月費 1,950 起，開通 990；掃碼點餐與訂位依單量另計 | 沒寫 | 買斷 16,490 或年租 6,980，另加雲端年費 990 | 一次 39,900 起，另加年費 7,200（含發票 9,600） | 月費 399 到 2,199 | 含主機、出單機與錢櫃 8,999 起；電子發票每月 650，開通 2,000 | 一家門市免費 |
 
+## 另外兩家：類型不同，不放進上面的表
+
+| | [富啟科技](https://www.futuretech.tw/canyin/) | [弘昌數位科技](https://www.futureoa.com.tw/) |
+|---|---|---|
+| 是什麼 | 給連鎖品牌與商場的總部系統 | 事務機與收銀設備的經銷商，也有自己品牌的收銀套裝 |
+| 客戶 | 連鎖餐飲、便利商店、團膳、百貨 | 小吃店、早餐店、飲料店、零售門市 |
+| 餐飲功能 | POS、掃碼、自助機、廚房螢幕、分單列印、食材效期、Uber Eats 與 foodpanda、總部控管 | [futureLite](https://www.futureoa.com.tw/product-1181.html)：點單、口味、折扣、掛單、交班、日結、匯出 Excel |
+| 發票 | 電子發票 | 傳統的二聯式或三聯式發票機，也賣電子發票 |
+| 斷網時 | [暫存在機台，恢復後補傳](https://www.futuretech.tw/zixun/2497.html) | 沒寫 |
+| 費用 | 沒有公開，由專人報價 | 收銀軟體免月費、免年費；設備可以買也可以[租](https://www.futureoa.com.tw/Rent.html) |
+
+- **富啟不是我們的對手，是連鎖店長大以後的選擇**。中央菜單、食材效期、叫貨與區域主管權限都是總部的需求，小店用不到。
+- **弘昌的競爭方式是「買斷設備、軟體不收錢」**。店家會問為什麼我們要收月費，要能回答：訂位、桌況、掃碼點餐，以及不用自己更新。
+
 ## 看出來的事
 
 - **出單機、電子發票與掃碼點餐六家都有**，會員集點也有五家，已經是基本功能，不是賣點。
@@ -38,6 +52,7 @@
 |---|---|---|
 | 自訂只記錄的付款方式（街口、轉帳），報表分開列 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow)、[Cool-Bowl](https://cool-bowl.com/pos/cashier)；點點收銀的教學也有[增加支付方式](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8) | **缺**。現在只能記成現金或信用卡，對帳會錯 → [S12-9](https://github.com/Alanwei0502/takotable/issues/194) |
 | 營業中從錢櫃拿錢買菜，記下收入與支出 | [飲食共和國](https://www.twroct.com/applications)、[點點收銀](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8)（加值功能） | **缺**。現在會變成清點時的差額，只能寫備註。試營運時看多常發生再決定 |
+| 客人按鈴叫店員 | 弘昌賣[實體服務鈴](https://www.futureoa.com.tw/product-1035.html) | **缺**，而且我們主打桌邊服務。客人的頁面只寫「請找店員」→ [S12-12](https://github.com/Alanwei0502/takotable/issues/199) |
 | 忙不過來時暫停顧客點餐 | [Cool-Bowl](https://cool-bowl.com/pos/online-ordering) | **缺** → [S12-10](https://github.com/Alanwei0502/takotable/issues/195) |
 | 開店前的準備 | iCHEF [派人到店設定](https://www.ichefpos.com/zh-tw/service-support-community)；Cool-Bowl 給 [30 天準備期](https://cool-bowl.com/pos/faq) | **缺**引導 → [S12-11](https://github.com/Alanwei0502/takotable/issues/196) |
 | 用預先訂餐代替訂金，沒來可以外帶 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) | 寫進[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |
@@ -46,6 +61,8 @@
 | 排隊時先點餐，入座後直接出餐 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow) | 同上 |
 | 每組客人一張點餐碼，離席就失效 | [Cool-Bowl](https://cool-bowl.com/pos/types/hotpot) | 已經有，只用店號加桌號當網址的話，別桌的網址猜得出來；列印是 [S13-5](https://github.com/Alanwei0502/takotable/issues/185) |
 | 收銀台有開店檢查清單，沒做完不能收第一筆 | [Cool-Bowl](https://cool-bowl.com/pos/cashier) | 不做。我們的原則是提醒但不擋操作 |
+| 手機顯示已扣款、店裡卻沒收到：[先不要重複收款，查證後由人工補單](https://www.futuretech.tw/zixun/2567.html) | 富啟 | 已經有，而且是自動的：結果不明時不能改收現金，每 30 秒向 LINE Pay 查詢一次 |
+| 帳結清之後要改，[走更正並留下前後的值](https://www.futuretech.tw/zixun/2409.html) | 富啟 | 已經有：作廢要主管核准，補登會標示並寫進操作紀錄 |
 | 條件不符就不給折扣，店員按錯也沒關係 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow) | 折扣只能選店長設定好的；限時條件等有人要求再做 |
 | 通路價：同一道餐點在不同分店賣不同價錢 | [BearPOS](https://www.bearpos.me/bearpos/franchise) | 各門市只能標售完或隱藏。有連鎖店家要求再做 |
 
@@ -56,7 +73,7 @@ iCHEF 的[設計理念](https://www.ichefpos.com/zh-tw/design-concept)有兩點�
 
 ## 技術與軟體實踐
 
-只有 iCHEF 有公開的程式碼，其他五家沒有找到。以下只看公開資料，標示「推論」的沒有得到對方證實。
+只有 iCHEF 有公開的程式碼，其他家沒有找到。以下只看公開資料，標示「推論」的沒有得到對方證實。
 
 | 看到的 | 代表什麼 | 我們 |
 |---|---|---|
@@ -66,6 +83,7 @@ iCHEF 的[設計理念](https://www.ichefpos.com/zh-tw/design-concept)有兩點�
 | iCHEF [2017 年起用 GraphQL](https://www.ithome.com.tw/news/128334)，好處是前端在開發時就知道格式對不對 | 每家店要的報表不同，一支 API 就能應付 | 不換。`openapi.yaml` 產生兩邊的型別，已經有同樣的好處 |
 | iCHEF 的 [gypcrete](https://github.com/iCHEF/gypcrete) 元件庫：自動產生變更紀錄、合併前比對畫面、發布時不用長期的密鑰 | 多個產品共用元件時才需要 | 只有一個網站，不拆套件。AWS 已經用 OIDC，不放長期密鑰 |
 | iCHEF 讓工程師[輪流處理店家的問題](https://www.ichefpos.com/zh-tw/engineer-of-ichef) | 寫程式的人要知道現場發生什麼 | 試營運時每個問題都記成 issue，不只口頭處理 |
+| 富啟的斷線收銀：[離線的交易有標記，補傳失敗或重複的列出來處理，並定期演練](https://www.futuretech.tw/zixun/2497.html) | 補傳一定會有例外，重點是看得出來是哪一筆 | 切片 19 原本就會列出對不上的，再加上離線標記與定期演練 |
 | 點點收銀的[下載頁](https://sites.google.com/view/ddposdownload/%E9%A6%96%E9%A0%81)有遠端桌面、藍牙設定與改平板 IP 的工具，[更新也有教學](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8) | 推論：程式裝在店裡的主機上，更新與排除問題要一台一台處理 | 網頁沒有這個負擔。如果切片 19 做成 App，殼要盡量薄，更新才能留在網頁 |
 | 點點收銀的[發票申請表](https://www.ddpos.org/%E9%9B%BB%E5%AD%90%E7%99%BC%E7%A5%A8)請店家用 LINE 提供發票平台的密碼 | 密碼會留在聊天紀錄裡 | 切片 14 由店家自己在後台輸入，客服也不收密碼 |
 | BearPOS 總部改價後，[要通知分店手動同步](https://www.bearpos.me/bearpos/franchise) | 各機台存一份資料的代價 | 我們改完立刻生效，做離線功能時不要失去這一點 |
@@ -82,6 +100,8 @@ iCHEF 的[設計理念](https://www.ichefpos.com/zh-tw/design-concept)有兩點�
 | BearPOS | [一次付清](https://www.bearpos.me/bearpos/purchase)加雲端年費 7,200，另賣企業專屬 App | 政府補助方案、每月 840 的純發票方案 | 從一家店到連鎖都用同一套 |
 | Cool-Bowl | 月費 399 到 2,199，[不抽成](https://cool-bowl.com/pricing/pos) | [示範店](https://cool-bowl.com/pos/features)可以直接操作、[同業比價頁](https://cool-bowl.com/pricing/pos/compare)、[介紹分潤](https://cool-bowl.com/partner) | 資料可以匯出、合約越長越便宜 |
 | 點點收銀 | [整套硬體](https://www.ddpos.org) 8,999 起，廚房出單機、貼紙機等[另外加購](https://www.ddpos.org/pos%E5%B0%BA%E5%AF%B8)；[電子發票](https://www.ddpos.org/%E9%9B%BB%E5%AD%90%E7%99%BC%E7%A5%A8)每月 650 | 低價套裝、[各地經銷商](https://www.ddpos.org/%E5%90%88%E4%BD%9C)、三個預約看機的地點 | 電子發票月費；依行業推薦配備，連釣蝦場都有 |
+| 富啟 | 沒有公開價格，依規模報價與客製 | 連鎖品牌案例、大量的[教學文章](https://www.futuretech.tw/zixun/) | 系統整合與維運 |
+| 弘昌 | 賣與[租](https://www.futureoa.com.tw/Rent.html)設備、維修、耗材、電子發票 | 辦公設備的既有客戶、線上商城 | 定期保養，合約期間的維修 |
 
 **看出來的事**
 
