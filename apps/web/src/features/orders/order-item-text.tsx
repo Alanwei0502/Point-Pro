@@ -3,8 +3,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
 import { twd } from "@/lib/money";
+import { details } from "@/lib/order-item";
 
-// 訂單品項的內容與進度，顧客與門市看到的一樣。
+// 訂單品項的內容與進度，顧客與門市看到的一樣。套餐的進度是整份上完了幾份。
 export function OrderItemText({ item }: { item: components["schemas"]["OrderItem"] }) {
   const t = useTranslations("Orders");
   const format = useFormatter();
@@ -16,7 +17,7 @@ export function OrderItemText({ item }: { item: components["schemas"]["OrderItem
           {item.name} × {ordered || item.quantity}
         </p>
         <p className="text-sm text-muted-foreground">
-          {[...item.options.map((o) => o.name), item.note].filter(Boolean).join("、")}
+          {[...details(item), item.note].filter(Boolean).join("、")}
         </p>
       </div>
       {item.cancelledQuantity > 0 && (

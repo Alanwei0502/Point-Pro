@@ -14,6 +14,8 @@ type catalog struct {
 	items       map[uuid.UUID]dbgen.MenuItem
 	groups      map[uuid.UUID][]dbgen.OptionGroup // 以餐點 ID 為鍵
 	options     map[uuid.UUID][]dbgen.Option      // 以選項群組 ID 為鍵
+	setGroups   map[uuid.UUID][]dbgen.SetGroup    // 以餐點 ID 為鍵，有的就是套餐
+	setChoices  map[uuid.UUID][]dbgen.SetChoice   // 以套餐分組 ID 為鍵
 	unavailable map[uuid.UUID]bool
 }
 
@@ -25,6 +27,7 @@ type line struct {
 	unitPrice int
 	quantity  int
 	note      string
+	parts     []line // 套餐裡的每一道，金額已經算在套餐的 unitPrice 裡
 }
 
 // price 檢查點的內容並計算價格。價格一律由伺服器依菜單計算，不使用顧客傳來的金額；
@@ -44,6 +47,9 @@ func (c catalog) price(input []apigen.OrderLineInput, expectedTotal int) ([]line
 		if err := c.choose(&l, in.OptionIds); err != nil {
 			return nil, err
 		}
+		if err := c.pick(&l, in.Picks); err != nil {
+			return nil, err
+		}
 		total += l.unitPrice * l.quantity
 		lines = append(lines, l)
 	}
@@ -53,13 +59,51 @@ func (c catalog) price(input []apigen.OrderLineInput, expectedTotal int) ([]line
 	return lines, nil
 }
 
+// pick 把套餐裡選的每一道加進 l，依分組的順序排列。不是套餐的不能有。
+func (c catalog) pick(l *line, picks []apigen.SetPick) error {
+	matched := 0
+	for _, g := range c.setGroups[l.itemID] {
+		choices := map[uuid.UUID]dbgen.SetChoice{}
+		for _, choice := range c.setChoices[g.ID] {
+			choices[choice.ID] = choice
+		}
+		count := 0
+		for _, p := range picks {
+			choice, ok := choices[p.ChoiceId]
+			if !ok {
+				continue
+			}
+			count++
+			if c.unavailable[choice.MenuItemID] {
+				return apierr.Conflict("item_unavailable", "an item is no longer available")
+			}
+			part := line{itemID: choice.MenuItemID, name: c.items[choice.MenuItemID].Name, quantity: l.quantity, options: []apigen.OrderItemOption{}}
+			if err := c.choose(&part, p.OptionIds); err != nil {
+				return err
+			}
+			l.unitPrice += int(choice.PriceDelta) + part.unitPrice // 這時候的 unitPrice 是選項的加價
+			part.unitPrice = 0
+			l.parts = append(l.parts, part)
+		}
+		if count != int(g.PickCount) {
+			return errSelection
+		}
+		matched += count
+	}
+	if matched != len(picks) {
+		return errSelection
+	}
+	return nil
+}
+
+var errSelection = apierr.Invalid("option_selection_invalid", "selected options do not match the item")
+
 // choose 把選項加進 l。每個群組選的數量要符合規定，也不能有不屬於這道餐點的選項。
 func (c catalog) choose(l *line, optionIDs []uuid.UUID) error {
-	invalid := apierr.Invalid("option_selection_invalid", "selected options do not match the item")
 	chosen := map[uuid.UUID]bool{}
 	for _, id := range optionIDs {
 		if chosen[id] {
-			return invalid
+			return errSelection
 		}
 		chosen[id] = true
 	}
@@ -75,11 +119,11 @@ func (c catalog) choose(l *line, optionIDs []uuid.UUID) error {
 			l.options = append(l.options, apigen.OrderItemOption{Group: g.Name, Name: o.Name, PriceDelta: int(o.PriceDelta)})
 		}
 		if count < int(g.MinSelect) || count > int(g.MaxSelect) {
-			return invalid
+			return errSelection
 		}
 	}
 	if len(chosen) > 0 {
-		return invalid
+		return errSelection
 	}
 	return nil
 }

@@ -211,6 +211,9 @@ erDiagram
     menu_categories ||--o{ menu_items : "分類"
     menu_items ||--o{ option_groups : "例如辣度"
     option_groups ||--o{ options : "例如小辣"
+    menu_items ||--o{ set_groups : "套餐的分組"
+    set_groups ||--o{ set_choices : "可以選的餐點"
+    menu_items ||--o{ set_choices : ""
     menu_items ||--o{ location_menu_items : "各門市供應狀態"
     locations ||--o{ location_menu_items : ""
     brands ||--o{ option_group_presets : "常用選項的範本"
@@ -251,6 +254,7 @@ erDiagram
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
 | `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網（5.7） |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
+| `set_groups`、`set_choices` | 套餐的分組與可以選的餐點。有分組的 `menu_items` 就是套餐；外鍵讓還在套餐裡的餐點不能刪除 |
 | `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |
 | `location_menu_items` | 某門市的某道菜是售完還是不供應。沒有紀錄就是供應中 |
 | `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
@@ -262,7 +266,7 @@ erDiagram
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `staff_calls` | 客人用手機呼叫店員。`answered_at` 是空的代表還在等，部分唯一索引讓同一桌同一種只有一筆；結帳與離席時一起填上 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
-| `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖 |
+| `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖。套餐是一列（`is_set`），裡面的每一道各是一列（`set_item_id` 指向套餐）：金額只在套餐那一列，出餐區與上菜在每一道；套餐的 `served_quantity` 是每一道的最小值，所以「還有沒有沒上完的」不用分開判斷 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
 | `bill_shares`、`bill_share_items` | 拆帳的每一份，以及依品項拆時包含哪些餐點（均分的沒有）。金額在拆的時候就算好；取消或重新拆是填 `removed_at`，作廢過的帳單還會參照。結帳後 `bills.share_id` 指向它 |
 | `discounts` | 店長設定的折扣，`percent` 或 `amount` 剛好填一個。套用時把內容複製到 `visits` 或 `orders` 的 `discount_*`，`removed_at` 有值代表不能再選 |
@@ -850,7 +854,7 @@ stateDiagram-v2
 | 資料庫備份 | prod 設定成備份 7 天並開啟刪除保護（[`database.tf`](../infra/modules/app/database.tf)），但**還沒有建立過，也沒有練習過還原**。QA 不備份 |
 | 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
-目前不支援的功能（電子發票、套餐等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)；給真正的餐廳使用前要補的部分，規劃在 [`roadmap.md`](./roadmap.md#給真正的餐廳使用)。
+目前不支援的功能（電子發票、刷卡機連線等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)；給真正的餐廳使用前要補的部分，規劃在 [`roadmap.md`](./roadmap.md#給真正的餐廳使用)。
 
 ---
 

@@ -31,6 +31,21 @@ func (q *Queries) CancelItem(ctx context.Context, arg CancelItemParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const cancelSetParts = `-- name: CancelSetParts :exec
+UPDATE order_items SET cancelled_quantity = cancelled_quantity + $1, version = version + 1
+WHERE set_item_id = $2::uuid
+`
+
+type CancelSetPartsParams struct {
+	Quantity  int32
+	SetItemID uuid.UUID
+}
+
+func (q *Queries) CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error {
+	_, err := q.db.Exec(ctx, cancelSetParts, arg.Quantity, arg.SetItemID)
+	return err
+}
+
 const countGuestOrdersSince = `-- name: CountGuestOrdersSince :one
 SELECT count(*) FROM orders WHERE visit_id = $1::uuid AND placed_by IS NULL AND created_at > $2
 `
@@ -80,13 +95,14 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.
 	return id, err
 }
 
-const createOrderItem = `-- name: CreateOrderItem :exec
-INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, station_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (
+const createOrderItem = `-- name: CreateOrderItem :one
+INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, is_set, set_item_id, station_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, (
     SELECT c.station_id FROM menu_items i
     JOIN menu_categories c ON c.brand_id = i.brand_id AND c.id = i.category_id
     WHERE i.id = $3
 ))
+RETURNING id
 `
 
 type CreateOrderItemParams struct {
@@ -98,10 +114,12 @@ type CreateOrderItemParams struct {
 	UnitPrice  int32
 	Note       string
 	Quantity   int32
+	IsSet      bool
+	SetItemID  *uuid.UUID
 }
 
-func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) error {
-	_, err := q.db.Exec(ctx, createOrderItem,
+func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createOrderItem,
 		arg.BrandID,
 		arg.OrderID,
 		arg.MenuItemID,
@@ -110,8 +128,12 @@ func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams
 		arg.UnitPrice,
 		arg.Note,
 		arg.Quantity,
+		arg.IsSet,
+		arg.SetItemID,
 	)
-	return err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const findOrderByRequest = `-- name: FindOrderByRequest :one
@@ -131,7 +153,8 @@ func (q *Queries) FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (
 }
 
 const getOrderItem = `-- name: GetOrderItem :one
-SELECT i.id, i.name, i.version, i.quantity, i.served_quantity, i.cancelled_quantity, o.id AS order_id, o.number, o.visit_id
+SELECT i.id, i.name, i.version, i.quantity, i.cancelled_quantity, i.is_set, i.set_item_id, o.id AS order_id, o.number, o.visit_id,
+       GREATEST(i.served_quantity, (SELECT max(p.served_quantity) FROM order_items p WHERE p.set_item_id = i.id))::integer AS started_quantity
 FROM order_items i
 JOIN orders o ON o.brand_id = i.brand_id AND o.id = i.order_id
 WHERE i.id = $1 AND o.location_id = $2
@@ -147,13 +170,16 @@ type GetOrderItemRow struct {
 	Name              string
 	Version           int32
 	Quantity          int32
-	ServedQuantity    int32
 	CancelledQuantity int32
+	IsSet             bool
+	SetItemID         *uuid.UUID
 	OrderID           uuid.UUID
 	Number            int32
 	VisitID           *uuid.UUID
+	StartedQuantity   int32
 }
 
+// started_quantity：已經開始上的份數，不能取消。套餐只要上了其中一道就算。
 func (q *Queries) GetOrderItem(ctx context.Context, arg GetOrderItemParams) (GetOrderItemRow, error) {
 	row := q.db.QueryRow(ctx, getOrderItem, arg.ID, arg.LocationID)
 	var i GetOrderItemRow
@@ -162,11 +188,13 @@ func (q *Queries) GetOrderItem(ctx context.Context, arg GetOrderItemParams) (Get
 		&i.Name,
 		&i.Version,
 		&i.Quantity,
-		&i.ServedQuantity,
 		&i.CancelledQuantity,
+		&i.IsSet,
+		&i.SetItemID,
 		&i.OrderID,
 		&i.Number,
 		&i.VisitID,
+		&i.StartedQuantity,
 	)
 	return i, err
 }
@@ -220,7 +248,7 @@ func (q *Queries) GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams
 }
 
 const listOrderItems = `-- name: ListOrderItems :many
-SELECT id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, cancelled_quantity, version, station_id FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id
+SELECT id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, cancelled_quantity, version, station_id, is_set, set_item_id FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id
 `
 
 func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error) {
@@ -246,6 +274,8 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]O
 			&i.CancelledQuantity,
 			&i.Version,
 			&i.StationID,
+			&i.IsSet,
+			&i.SetItemID,
 		); err != nil {
 			return nil, err
 		}
@@ -374,6 +404,15 @@ func (q *Queries) ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const lockOrderItem = `-- name: LockOrderItem :exec
+SELECT 1 FROM order_items WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockOrderItem(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockOrderItem, id)
+	return err
+}
+
 const nextOrderNumber = `-- name: NextOrderNumber :one
 UPDATE locations SET last_order_number = last_order_number % 999 + 1 WHERE id = $1
 RETURNING last_order_number
@@ -427,4 +466,17 @@ func (q *Queries) SetItemServed(ctx context.Context, arg SetItemServedParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const syncSetServed = `-- name: SyncSetServed :exec
+UPDATE order_items s SET version = version + 1, served_quantity = (
+    SELECT min(p.served_quantity) FROM order_items p WHERE p.set_item_id = s.id
+)
+WHERE s.id = $1
+`
+
+// 套餐上完幾份，由最慢的那一道決定。版本一起加 1：正要取消這份套餐的人會知道已經開始上菜。
+func (q *Queries) SyncSetServed(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, syncSetServed, id)
+	return err
 }

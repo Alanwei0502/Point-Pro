@@ -12,6 +12,7 @@ const line = (id: string, quantity: number, served = 0, cancelled = 0): Order["i
   servedQuantity: served,
   cancelledQuantity: cancelled,
   version: 3,
+  parts: [],
 });
 const order = (id: string, ...items: Order["items"]): Order => ({
   id,
@@ -74,4 +75,17 @@ test("只看一個出餐區時，沒有那一區餐點的訂單不出現；刪�
   const names = (station: string) => tickets(orders, inStation(station, stations)).map((t) => t.lines.map((l) => l.name));
   expect(names("hot")).toEqual([["牛排"]]);
   expect(names("")).toEqual([["鮭魚", "舊的"]]);
+});
+
+test("套餐分成裡面的每一道，各自出現在自己的出餐區", () => {
+  const set = {
+    ...line("雙人套餐", 1),
+    note: "分開裝",
+    parts: [
+      { ...line("牛排", 1), stationId: "hot" },
+      { ...line("紅茶", 1), stationId: "bar" },
+    ],
+  };
+  const [ticket] = tickets([order("o1", set)], inStation("bar", [{ id: "hot" }, { id: "bar" }]));
+  expect(ticket.lines.map((l) => [l.name, l.set, l.note, l.remaining])).toEqual([["紅茶", "雙人套餐", "分開裝", 1]]);
 });

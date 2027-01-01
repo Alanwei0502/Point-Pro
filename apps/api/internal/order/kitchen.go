@@ -75,11 +75,13 @@ func printKitchen(ctx context.Context, tx pgx.Tx, k kitchenTicket) (int, error) 
 		if quantity == 0 {
 			continue
 		}
-		station := orZero(i.StationId)
-		if !known[station] {
-			station = uuid.Nil
+		for _, d := range dishes(i) {
+			station := orZero(d.station)
+			if !known[station] {
+				station = uuid.Nil
+			}
+			lines[station] = append(lines[station], d.lines(quantity)...)
 		}
-		lines[station] = append(lines[station], itemLines(i, quantity)...)
 	}
 
 	where := "外帶 " + deref(head.CustomerName)
@@ -107,18 +109,40 @@ func printKitchen(ctx context.Context, tx pgx.Tx, k kitchenTicket) (int, error) 
 	return printed, nil
 }
 
-// itemLines 是一項餐點：數量在前，選項與備註各自一行。廚房用不到價格。
-func itemLines(i apigen.OrderItem, quantity int) []ticket.Line {
-	lines := []ticket.Line{{Text: fmt.Sprintf("%d× %s", quantity, i.Name), Size: ticket.Large}}
+// dish 是廚房要做的一道。
+type dish struct {
+	station         *uuid.UUID
+	name, set, note string // set 是所屬的套餐
+	options         []apigen.OrderItemOption
+}
+
+// dishes 把套餐分成裡面的每一道，各自送到自己的出餐區。備註是寫給整份套餐的，所以每一道都要看得到。
+func dishes(i apigen.OrderItem) []dish {
+	if len(i.Parts) == 0 {
+		return []dish{{station: i.StationId, name: i.Name, note: i.Note, options: i.Options}}
+	}
+	var all []dish
+	for _, p := range i.Parts {
+		all = append(all, dish{station: p.StationId, name: p.Name, set: i.Name, note: i.Note, options: p.Options})
+	}
+	return all
+}
+
+// lines 是印出來的內容：數量在前，套餐名稱、選項與備註各自一行。廚房用不到價格。
+func (d dish) lines(quantity int) []ticket.Line {
+	lines := []ticket.Line{{Text: fmt.Sprintf("%d× %s", quantity, d.name), Size: ticket.Large}}
+	if d.set != "" {
+		lines = append(lines, ticket.Line{Text: "　" + d.set})
+	}
 	var options []string
-	for _, o := range i.Options {
+	for _, o := range d.options {
 		options = append(options, o.Name)
 	}
 	if len(options) > 0 {
 		lines = append(lines, ticket.Line{Text: "　" + strings.Join(options, "、")})
 	}
-	if i.Note != "" {
-		lines = append(lines, ticket.Line{Text: "　備註：" + i.Note})
+	if d.note != "" {
+		lines = append(lines, ticket.Line{Text: "　備註：" + d.note})
 	}
 	return lines
 }

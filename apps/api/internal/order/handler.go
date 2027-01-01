@@ -127,6 +127,15 @@ func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedReq
 		if err != nil {
 			return err
 		}
+		if item.IsSet {
+			return apierr.Invalid("set_served_by_part", "serve the items in a set meal one by one")
+		}
+		if item.SetItemID != nil {
+			// 同一份套餐的兩道可能同時在不同的出餐區上菜。先鎖住套餐，後面那一個才算得到前面的。
+			if err := q.LockOrderItem(ctx, *item.SetItemID); err != nil {
+				return fmt.Errorf("鎖定套餐失敗：%w", err)
+			}
+		}
 		if req.Body.ServedQuantity > int(item.Quantity-item.CancelledQuantity) {
 			return apierr.Invalid("quantity_exceeded", "quantity exceeds what was ordered")
 		}
@@ -136,6 +145,11 @@ func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedReq
 		if err := changed(n, err); err != nil {
 			return err
 		}
+		if item.SetItemID != nil {
+			if err := q.SyncSetServed(ctx, *item.SetItemID); err != nil {
+				return fmt.Errorf("更新套餐的進度失敗：%w", err)
+			}
+		}
 		return live.Publish(ctx, q, l.ID)
 	})
 	if err != nil {
@@ -144,7 +158,7 @@ func (h *Handler) SetItemServed(ctx context.Context, req apigen.SetItemServedReq
 	return apigen.SetItemServed204Response{}, nil
 }
 
-// CancelItem 取消還沒上菜的份數。
+// CancelItem 取消還沒上菜的份數。套餐整份一起取消，已經上了其中一道的那一份不能取消。
 func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestObject) (apigen.CancelItemResponseObject, error) {
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
@@ -159,12 +173,20 @@ func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestOb
 		if err := PrepareChange(ctx, q, item.VisitID, &item.OrderID); err != nil {
 			return err
 		}
-		if req.Body.Quantity > int(item.Quantity-item.CancelledQuantity-item.ServedQuantity) {
+		if item.SetItemID != nil {
+			return apierr.Invalid("set_cancelled_whole", "cancel the whole set meal instead of one of its items")
+		}
+		if req.Body.Quantity > int(item.Quantity-item.CancelledQuantity-item.StartedQuantity) {
 			return apierr.Invalid("quantity_exceeded", "only items that are not served can be cancelled")
 		}
 		n, err := q.CancelItem(ctx, dbgen.CancelItemParams{ID: item.ID, Version: item.Version, Quantity: int32(req.Body.Quantity)})
 		if err := changed(n, err); err != nil {
 			return err
+		}
+		if item.IsSet {
+			if err := q.CancelSetParts(ctx, dbgen.CancelSetPartsParams{SetItemID: item.ID, Quantity: int32(req.Body.Quantity)}); err != nil {
+				return fmt.Errorf("取消套餐裡的餐點失敗：%w", err)
+			}
 		}
 		if _, err := printKitchen(ctx, tx, kitchenTicket{
 			brandID: m.BrandID, locationID: l.ID, orderID: item.OrderID, heading: "取消", item: item.ID, quantity: req.Body.Quantity,

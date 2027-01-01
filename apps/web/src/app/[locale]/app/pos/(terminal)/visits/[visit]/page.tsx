@@ -19,6 +19,7 @@ import { apiVia } from "@/lib/auth/via";
 import { clockFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
+import { dishes, remaining } from "@/lib/order-item";
 import { getTerminal } from "@/lib/pos";
 import { splitLines, unpaidTotal } from "@/lib/split";
 
@@ -52,8 +53,8 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
     getFormatter(),
   ]);
   const unserved = visit.orders
-    .flatMap((o) => o.items)
-    .reduce((sum, i) => sum + i.quantity - i.cancelledQuantity - i.servedQuantity, 0);
+    .flatMap((o) => o.items.flatMap(dishes))
+    .reduce((sum, d) => sum + remaining(d), 0);
   // 下一步最可能做的事用最顯眼的按鈕：先點餐，再結帳，最後離席。
   const next = visit.canCheckout ? "checkout" : visit.paid ? "end" : "order";
   const where = visit.tables.join("、");

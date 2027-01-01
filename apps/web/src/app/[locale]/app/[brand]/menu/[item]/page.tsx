@@ -42,6 +42,10 @@ export default async function ItemPage({ params }: PageProps<"/[locale]/app/[bra
         examples={examples}
         categories={categories.map(({ id, name }) => ({ id, name }))}
         categoryId={category?.id}
+        candidates={categories
+          .flatMap((c) => c.items)
+          .filter((i) => i.id !== id && i.setGroups.length === 0)
+          .map(({ id, name }) => ({ id, name }))}
         item={item}
       />
     </div>

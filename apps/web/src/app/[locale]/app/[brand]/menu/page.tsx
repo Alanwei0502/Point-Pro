@@ -9,6 +9,7 @@ import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Link } from "@/components/link";
 import { MenuImage } from "@/components/menu-image";
+import { Badge } from "@/components/ui/badge";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
@@ -111,7 +112,8 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
                       className="font-medium underline-offset-4 hover:underline"
                     >
                       {item.name}
-                    </Link>
+                    </Link>{" "}
+                    {item.setGroups.length > 0 && <Badge variant="secondary">{t("Menu.setMeal")}</Badge>}
                     <p className="text-sm text-muted-foreground">{format.number(item.price, twd)}</p>
                   </div>
                   <Move

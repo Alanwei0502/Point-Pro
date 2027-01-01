@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { type Assignment, evenShares, isComplete, shareSubtotal, splitLines, toShares, unassigned, unpaidTotal } from "./split";
 
-const item = { options: [], note: "", servedQuantity: 0, version: 1 };
+const item = { options: [], note: "", servedQuantity: 0, version: 1, parts: [] };
 const order = { id: "o", number: 1, createdAt: "", tables: [], paid: false };
 const lines = splitLines([
   { ...order, items: [{ ...item, id: "noodles", name: "牛肉麵", unitPrice: 180, quantity: 3, cancelledQuantity: 1 }] },

@@ -39,6 +39,8 @@ var businessTables = map[string]string{
 	"menu_items":             "brand_id",
 	"option_groups":          "brand_id",
 	"options":                "brand_id",
+	"set_groups":             "brand_id",
+	"set_choices":            "brand_id",
 	"location_menu_items":    "brand_id",
 	"option_group_presets":   "brand_id",
 	"opening_hours":          "brand_id",
@@ -337,6 +339,9 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	batch.Queue("INSERT INTO menu_items (id, brand_id, category_id, name, price) VALUES ($1, $2, $3, 'x', 1)", itemID, b.id, categoryID)
 	batch.Queue("INSERT INTO option_groups (id, brand_id, menu_item_id, name, min_select, max_select, position) VALUES ($1, $2, $3, 'x', 0, 1, 0)", groupID, b.id, itemID)
 	batch.Queue("INSERT INTO options (id, brand_id, option_group_id, name, price_delta, position) VALUES (uuidv7(), $1, $2, 'x', 0, 0)", b.id, groupID)
+	setGroupID := uuid.New()
+	batch.Queue("INSERT INTO set_groups (id, brand_id, menu_item_id, name, pick_count, position) VALUES ($1, $2, $3, 'x', 1, 0)", setGroupID, b.id, itemID)
+	batch.Queue("INSERT INTO set_choices (id, brand_id, set_group_id, menu_item_id, price_delta, position) VALUES (uuidv7(), $1, $2, $3, 0, 0)", b.id, setGroupID, itemID)
 	batch.Queue("INSERT INTO location_menu_items (brand_id, location_id, menu_item_id, availability) VALUES ($1, $2, $3, 'sold_out')", b.id, b.locationID, itemID)
 	batch.Queue("INSERT INTO option_group_presets (brand_id, name, min_select, max_select, options) VALUES ($1, 'x', 0, 1, '[{}]')", b.id)
 	tableID, reservationID := uuid.New(), uuid.New()

@@ -2612,6 +2612,62 @@ export interface components {
             name: string;
             priceDelta: components["schemas"]["Price"];
         };
+        /** @description 套餐的一個分組，例如「選一杯飲料」。 */
+        MenuSetGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description 剛好要選幾個，同一道可以重複選。 */
+            count: number;
+            choices: components["schemas"]["MenuSetChoice"][];
+        };
+        MenuSetChoice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            priceDelta: components["schemas"]["Price"];
+        };
+        MenuSetGroupInput: {
+            /**
+             * Format: uuid
+             * @description 原有的 ID；新增的不用帶。
+             */
+            id?: string;
+            name: components["schemas"]["Name"];
+            count: number;
+            choices: components["schemas"]["MenuSetChoiceInput"][];
+        };
+        MenuSetChoiceInput: {
+            /**
+             * Format: uuid
+             * @description 原有的 ID；新增的不用帶。
+             */
+            id?: string;
+            /** Format: uuid */
+            itemId: string;
+            priceDelta: components["schemas"]["Price"];
+        };
+        SetPick: {
+            /** Format: uuid */
+            choiceId: string;
+            optionIds: string[];
+        };
+        OrderItemPart: {
+            /**
+             * Format: uuid
+             * @description 下單當時的出餐區。
+             */
+            stationId?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            options: components["schemas"]["OrderItemOption"][];
+            quantity: number;
+            servedQuantity: number;
+            cancelledQuantity: number;
+            version: number;
+        };
         MenuOptionGroup: {
             /** Format: uuid */
             id: string;
@@ -2629,6 +2685,8 @@ export interface components {
             optionGroups: components["schemas"]["MenuOptionGroup"][];
             imageKey?: string;
             imageUrl?: string;
+            /** @description 有內容的是套餐。套餐沒有自己的選項群組。 */
+            setGroups: components["schemas"]["MenuSetGroup"][];
         };
         MenuCategory: {
             /**
@@ -2745,6 +2803,8 @@ export interface components {
             price: components["schemas"]["Price"];
             optionGroups: components["schemas"]["MenuOptionGroupInput"][];
             imageKey?: string;
+            /** @description 有內容就是套餐，不能同時有選項群組，也不能包含另一個套餐。 */
+            setGroups?: components["schemas"]["MenuSetGroupInput"][];
         };
         ImageUploadInput: {
             /** @enum {string} */
@@ -3203,6 +3263,8 @@ export interface components {
             cancelledQuantity: number;
             /** @description 修改時要帶回來；不符合代表別人先改過了。 */
             version: number;
+            /** @description 套餐裡的每一道，不是套餐的沒有。上菜是一道一道上，取消則是整份一起。 */
+            parts: components["schemas"]["OrderItemPart"][];
         };
         /** @description 有 `visitId` 是內用，有 `customerName` 是外帶。外帶才有 `charges`；內用要看整組來客。 */
         Order: {
@@ -3287,6 +3349,8 @@ export interface components {
             quantity: number;
             optionIds: string[];
             note: string;
+            /** @description 點套餐時選的每一道。 */
+            picks?: components["schemas"]["SetPick"][];
         };
         OrderInput: {
             /**

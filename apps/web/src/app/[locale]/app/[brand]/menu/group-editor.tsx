@@ -76,16 +76,18 @@ export function GroupEditor({
             onChange={(e) => patchOption(o.key, { name: e.target.value })}
             {...nameInput}
           />
-          <Input
-            aria-label={t("priceDelta")}
-            type="number"
-            min={0}
-            max={1000000}
-            required
-            className="w-28"
-            value={o.priceDelta}
-            onChange={(e) => patchOption(o.key, { priceDelta: e.target.valueAsNumber || 0 })}
-          />
+          <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
+            {t("priceDelta")}
+            <Input
+              type="number"
+              min={0}
+              max={1000000}
+              required
+              className="w-24 text-foreground"
+              value={o.priceDelta}
+              onChange={(e) => patchOption(o.key, { priceDelta: e.target.valueAsNumber || 0 })}
+            />
+          </label>
           <Button
             type="button"
             variant="ghost"

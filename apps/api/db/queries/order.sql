@@ -12,13 +12,14 @@ VALUES (@brand_id, @location_id, @number, @visit_id, sqlc.narg(customer_name)::t
         sqlc.narg(customer_name)::text IS NOT NULL)
 RETURNING id;
 
--- name: CreateOrderItem :exec
-INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, station_id)
-VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity, (
+-- name: CreateOrderItem :one
+INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, is_set, set_item_id, station_id)
+VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity, @is_set, sqlc.narg(set_item_id), (
     SELECT c.station_id FROM menu_items i
     JOIN menu_categories c ON c.brand_id = i.brand_id AND c.id = i.category_id
     WHERE i.id = @menu_item_id
-));
+))
+RETURNING id;
 
 -- name: CountGuestOrdersSince :one
 -- 顧客自己送的，不含店員代點。
@@ -62,7 +63,9 @@ ORDER BY o.id;
 SELECT * FROM order_items WHERE order_id = ANY(@order_ids::uuid[]) ORDER BY id;
 
 -- name: GetOrderItem :one
-SELECT i.id, i.name, i.version, i.quantity, i.served_quantity, i.cancelled_quantity, o.id AS order_id, o.number, o.visit_id
+-- started_quantity：已經開始上的份數，不能取消。套餐只要上了其中一道就算。
+SELECT i.id, i.name, i.version, i.quantity, i.cancelled_quantity, i.is_set, i.set_item_id, o.id AS order_id, o.number, o.visit_id,
+       GREATEST(i.served_quantity, (SELECT max(p.served_quantity) FROM order_items p WHERE p.set_item_id = i.id))::integer AS started_quantity
 FROM order_items i
 JOIN orders o ON o.brand_id = i.brand_id AND o.id = i.order_id
 WHERE i.id = @id AND o.location_id = @location_id;
@@ -70,6 +73,20 @@ WHERE i.id = @id AND o.location_id = @location_id;
 -- name: SetItemServed :execrows
 UPDATE order_items SET served_quantity = @served_quantity, version = version + 1
 WHERE id = @id AND version = @version;
+
+-- name: LockOrderItem :exec
+SELECT 1 FROM order_items WHERE id = @id FOR UPDATE;
+
+-- name: SyncSetServed :exec
+-- 套餐上完幾份，由最慢的那一道決定。版本一起加 1：正要取消這份套餐的人會知道已經開始上菜。
+UPDATE order_items s SET version = version + 1, served_quantity = (
+    SELECT min(p.served_quantity) FROM order_items p WHERE p.set_item_id = s.id
+)
+WHERE s.id = @id;
+
+-- name: CancelSetParts :exec
+UPDATE order_items SET cancelled_quantity = cancelled_quantity + @quantity, version = version + 1
+WHERE set_item_id = @set_item_id::uuid;
 
 -- name: CancelItem :execrows
 UPDATE order_items SET cancelled_quantity = cancelled_quantity + @quantity, version = version + 1

@@ -76,8 +76,9 @@ export async function saveItem(
       description: text(form, "description"),
       price: Number(text(form, "price")),
       imageKey: text(form, "imageKey") || undefined,
-      // 選項是巢狀資料，表單欄位表達不了，所以用 JSON 傳；內容由 Go API 依契約檢查。
+      // 選項與套餐分組是巢狀資料，表單欄位表達不了，所以用 JSON 傳；內容由 Go API 依契約檢查。
       optionGroups: JSON.parse(text(form, "optionGroups") || "[]"),
+      setGroups: JSON.parse(text(form, "setGroups") || "[]"),
     };
     if (item) {
       unwrap(

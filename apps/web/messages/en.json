@@ -185,6 +185,13 @@
     "item_unavailable": "An item is no longer available. Remove it and try again.",
     "price_changed": "Prices have changed. Check the new total and try again.",
     "option_selection_invalid": "The options have changed. Choose them again.",
+    "set_with_options": "A set meal cannot have its own option groups. Add them to the items inside.",
+    "set_choice_repeated": "An item is listed twice in the same group. To let guests pick two, set “Pick” to 2.",
+    "set_too_many_picks": "A set meal can include at most 20 items.",
+    "set_nested": "A set meal cannot contain another set meal.",
+    "item_in_set": "“{subject}” still includes this item. Remove it from the set meal first.",
+    "set_served_by_part": "Serve the items in a set meal one by one.",
+    "set_cancelled_whole": "Cancel the whole set meal instead.",
     "quantity_exceeded": "That is more than can be changed.",
     "order_changed": "Someone else just changed this item. The latest state is shown.",
     "duplicate_request": "This order was already placed.",
@@ -308,6 +315,21 @@
     "floorPlan": "Floor plan"
   },
   "Menu": {
+    "kind": "Type",
+    "single": "Single item",
+    "setMeal": "Set meal",
+    "setGroups": "Set meal contents",
+    "setGroupsHint": "Guests pick items from each group. They pay the set price above, not the items' own prices.",
+    "setGroup": "Group",
+    "setGroupName": "Group name",
+    "setGroupExample": "e.g. Drinks",
+    "setCount": "Pick",
+    "removeSetGroup": "Remove group",
+    "addSetGroup": "Add group",
+    "setChoice": "Item to choose from",
+    "chooseItem": "Choose an item",
+    "removeSetChoice": "Remove",
+    "addSetChoice": "Add an item",
     "title": "Menu",
     "empty": "Add a category first, then add items to it.",
     "emptyCategory": "No items in this category yet.",
@@ -684,6 +706,8 @@
     "title": "Visit"
   },
   "Ordering": {
+    "setSlot": "{group} ({number})",
+    "optionOf": "{item}: {group}",
     "cart": "Cart",
     "cartEmpty": "Tap an item to add it.",
     "cartCount": "{count, plural, one {# item} other {# items}}",
@@ -710,6 +734,7 @@
     "placed": "Order sent."
   },
   "Orders": {
+    "partsOf": "Items in {name}",
     "title": "Orders to serve",
     "empty": "Nothing to serve.",
     "newTakeout": "New takeout",
