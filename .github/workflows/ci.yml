@@ -45,7 +45,7 @@ jobs:
           cache-dependency-path: apps/api/go.sum
 
       # 版本要和 Makefile 的 GOLANGCI_LINT_IMAGE 一致，本機與 CI 的結果才會相同。
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.16.0
           working-directory: apps/api
