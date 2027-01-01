@@ -444,7 +444,7 @@
 |---|---|
 | [S18-1](https://github.com/Alanwei0502/takotable/issues/186) | 拆帳：均分或依品項 |
 | [S18-2](https://github.com/Alanwei0502/takotable/issues/187) | 套餐 |
-| [S18-3](https://github.com/Alanwei0502/takotable/issues/188) | 營業報表匯出 CSV |
+| [S18-3](https://github.com/Alanwei0502/takotable/issues/188) | 營業報表匯出 CSV（已完成） |
 
 - **改掉「一次付清，不拆帳」**：這是切片 6 的決定，當時是為了讓「有沒有付錢」只有兩種狀態。現在一組來客會多出「付了一部分」，離席、加點、作廢、現金清點與報表都要一起檢查。
 - **每一份是一張帳單**，有自己的付款方式，之後也有自己的發票。iCHEF 與 Cool-Bowl 都是這樣。

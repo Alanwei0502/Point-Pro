@@ -2120,6 +2120,43 @@ paths:
                 $ref: "#/components/schemas/Sales"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/sales/export:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: exportSales
+      summary: 下載一段期間的帳單明細
+      description: |
+        CSV，一列一張帳單，舊的在前面，包含已作廢的。沒有作廢的總額和 getSales 的營業額相同。
+        給後台看，所以不接受門市裝置的操作憑證。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: 第一天，門市當地的日期。
+          schema:
+            type: string
+            format: date
+        - name: until
+          in: query
+          required: true
+          description: 最後一天，包含在內。最多 92 天。
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: UTF-8，開頭有 BOM
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/bills/{bill}/receipt:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"

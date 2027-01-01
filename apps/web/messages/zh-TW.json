@@ -101,6 +101,11 @@
     }
   },
   "Sales": {
+    "export": "下載帳單明細",
+    "exportHint": "CSV 檔，一列一張帳單，可以用 Excel 開啟或交給會計。已作廢的也會列出，加總時要排除。",
+    "exportFrom": "從",
+    "exportUntil": "到",
+    "exportDownload": "下載 CSV",
     "title": "營業額",
     "period": "期間",
     "days": "{days, plural, =1 {今天} other {最近 # 天}}",
@@ -210,6 +215,8 @@
     "nothing_to_print": "這張訂單的餐點沒有設定出單機，或已經全部取消。",
     "receipt_printer_missing": "還沒有設定印結帳明細的出單機。請店長在門市設定選擇。",
     "qr_printer_missing": "還沒有選擇印點餐 QR code 的出單機。請店長在門市設定選擇。",
+    "date_range_invalid": "結束日期不能早於開始日期。",
+    "date_range_too_long": "一次最多下載 92 天，請分成幾次下載。",
     "drawer_offline": "出單機沒有連線，開不了錢櫃。請用鑰匙打開。",
     "bill_voided": "這張帳單已經作廢，不能補印。",
     "printer_not_found": "這台出單機已經被移除，請重新整理。"

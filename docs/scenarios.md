@@ -230,7 +230,11 @@
 | 作廢，或改天才重新結帳 | 和「帳單」頁一致：作廢的不算，重新結帳的算在原本那一天 | `TestSales`、`TestSalesAfterCheckoutAgain` |
 | 今天還沒過完就和之前比較 | 前一段期間只算到同一個時間 | `TestSalesComparedWithSameTime`、`src/lib/sales.test.ts` |
 | 餐點改過名字、加價或取消幾份 | 合併成一列；金額含加價，取消的不算 | `TestSalesItems` |
-| 店員想看營業額統計 | 不行；店員不進後台 | `TestSalesRefused` |
+| 店員想看營業額統計 | 不行；店員不進後台 | `TestSalesRefused`、`TestExportRefused` |
+| 要把帳單交給會計 | 下載 CSV，一列一張，最長 92 天；Excel 開啟中文不會變成亂碼 | `TestExportSales`、E2E `service-to-closing` |
+| 下載的加總和畫面對帳 | 沒有作廢的總額等於營業額，補登與重新結帳的也算在同一天；作廢的列出並標示 | `TestExportMatchesSales` |
+| 折扣名稱、桌號或店員名稱像公式或日期 | 開啟後顯示原本的文字，不會計算，`1-2` 桌也不會變成 1 月 2 日 | `TestExportColumns` |
+| 客人的個資 | 不在下載的檔案裡，外帶只寫號碼 | `TestExportColumns` |
 
 ## LINE Pay
 

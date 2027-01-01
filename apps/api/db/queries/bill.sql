@@ -23,7 +23,7 @@ VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @discount_name, @
 RETURNING id;
 
 -- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.sold_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h

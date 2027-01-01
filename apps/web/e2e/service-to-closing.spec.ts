@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import {
@@ -135,5 +137,25 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await sales.getByRole("link", { name: "今天" }).click();
     await expect(sales.getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
     await expect(sales.getByRole("definition").filter({ hasText: "$200" }).first()).toBeVisible();
+  });
+  await test.step("When 店長下載帳單明細，Then 作廢的標示出來，其餘加起來等於營業額", async () => {
+    const box = page.locator("#export");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      box.getByRole("button", { name: "下載 CSV" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^${brand}-main-\\d{4}-\\d\\d-01-.*\\.csv$`));
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv.startsWith("\ufeff門市,營業日,")).toBe(true);
+    const rows = csv.trim().split("\r\n").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/,內用 A1,.*,200,信用卡,.*,作廢$/);
+    expect(rows[1]).toMatch(/,內用 A1,.*,200,現金,.*,$/);
+
+    // 下載後仍然在原本的頁面；選太長時說明原因，選好的日期還在。
+    await box.getByLabel("從").fill("2026-01-01");
+    await box.getByRole("button", { name: "下載 CSV" }).click();
+    await expect(box.getByRole("alert")).toContainText("一次最多下載 92 天");
+    await expect(box.getByLabel("從")).toHaveValue("2026-01-01");
   });
 });
