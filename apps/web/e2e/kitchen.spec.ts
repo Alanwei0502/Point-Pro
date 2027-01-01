@@ -49,8 +49,10 @@ test("廚房看得到要做什麼、等了多久，按錯可以復原", async ({
   await test.step("When 過了 10 分鐘、20 分鐘，Then 顯示等了多久", async () => {
     await page.clock.fastForward("11:00");
     await expect(ticket.getByText(/^1[01] 分$/)).toBeVisible();
-    await page.clock.fastForward("10:00");
-    await expect(ticket.getByText(/^2[01] 分$/)).toBeVisible();
+    // 快轉會讓即時更新重新連線、重新讀取頁面，改用伺服器真正的時間，等候時間又從 0 開始算。
+    // 不一定什麼時候發生，所以這次快轉的時間自己就要超過 20 分鐘。
+    await page.clock.fastForward("21:00");
+    await expect(ticket.getByText(/^[23]\d 分$/)).toBeVisible();
   });
 
   await test.step("When 先上 1 份，Then 剩下的還在", async () => {
