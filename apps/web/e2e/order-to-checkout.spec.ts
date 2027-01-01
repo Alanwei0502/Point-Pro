@@ -88,11 +88,14 @@ test("顧客掃碼點餐，用 LINE Pay 付款，店員結帳", async ({ page, b
     const reads: string[] = [];
     friend.on("request", (request) => request.headers()["rsc"] && reads.push(request.url()));
     // 回到這個分頁時會立刻檢查，不用等 15 秒。第二次有回應時，第一次早就決定好要不要重新讀取。
-    for (let n = 0; n < 2; n++) {
-      const checked = friend.waitForResponse(/\/version$/);
+    const check = async () => {
+      const checked = friend.waitForResponse(/\/version$/, { timeout: 3_000 });
       await friend.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
       expect((await checked).status()).toBe(200);
-    }
+    };
+    // 按鈕可以按時，監聽這個事件的程式不一定已經開始，所以第一次要試到有回應為止。
+    await expect(check).toPass();
+    await check();
     expect(reads).toEqual([]);
   });
 
