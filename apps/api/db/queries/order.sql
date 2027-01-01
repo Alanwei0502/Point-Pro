@@ -72,3 +72,14 @@ WHERE id = @id AND version = @version;
 -- name: CancelItem :execrows
 UPDATE order_items SET cancelled_quantity = cancelled_quantity + @quantity, version = version + 1
 WHERE id = @id AND version = @version;
+
+-- name: PauseOrdering :exec
+UPDATE locations SET ordering_paused_until = now() + make_interval(mins => @minutes::integer) WHERE id = @id;
+
+-- name: ResumeOrdering :exec
+UPDATE locations SET ordering_paused_until = NULL WHERE id = @id;
+
+-- name: GetOrderingPause :one
+-- 沒有暫停或時間已經過了就查不到。local_time 是門市當地的時間，顧客的手機可能在別的時區。
+SELECT ordering_paused_until::timestamptz AS until, to_char(ordering_paused_until AT TIME ZONE timezone, 'HH24:MI')::text AS local_time
+FROM locations WHERE id = @id AND ordering_paused_until > now();

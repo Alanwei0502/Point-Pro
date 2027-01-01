@@ -135,6 +135,7 @@
     "rate_limited": "Too many requests. Please wait a minute and try again.",
     "too_many_orders": "This table has sent too many orders. Please wait a while, or ask our staff to order for you.",
     "location_offline": "The restaurant is offline and cannot receive what you sent. Please ask our staff directly. Your cart is kept.",
+    "ordering_paused": "The kitchen is busy. You can send your order after {subject}. Your cart is kept, or ask our staff for help.",
     "received_at_invalid": "The time must be within the last 7 days and not in the future.",
     "too_many_requests": "Too many bookings. Please try again later or contact the restaurant.",
     "slot_unavailable": "This time cannot be booked. Please choose another.",
@@ -640,7 +641,8 @@
     "endedHint": "Thank you. Ask our staff if you would like to order again.",
     "paid": "This table is paid. Ask our staff if you would like to order more.",
     "linePay": "Pay with LINE Pay",
-    "serviceCharge": "A {percent}% service charge is added for dining in."
+    "serviceCharge": "A {percent}% service charge is added for dining in.",
+    "paused": "The kitchen is busy, so ordering is paused until {time}. You can choose now and send your order then, or ask our staff."
   },
   "StaffCall": {
     "label": "Call staff",
@@ -658,6 +660,15 @@
     "answer": "Done",
     "answerFor": "{tables}: {kind}, done",
     "count": "{count, plural, one {# call} other {# calls}} waiting"
+  },
+  "Pause": {
+    "pause": "Pause guest orders",
+    "hint": "Guests can still browse, choose items and pay, but cannot send orders. Orders entered by staff, takeout and reservations are not affected. Ordering resumes by itself.",
+    "howLong": "For how long",
+    "minutes": "{count} min",
+    "confirm": "Pause now",
+    "paused": "Guest orders are paused until {time}",
+    "resume": "Resume now"
   },
   "DateNav": {
     "previous": "Previous day",
