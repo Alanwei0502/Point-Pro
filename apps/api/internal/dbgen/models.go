@@ -625,6 +625,8 @@ type Location struct {
 	StaffCallsEnabled    bool
 	OrderingPausedUntil  *time.Time
 	ReceiptPrinterID     *uuid.UUID
+	QrPrinterID          *uuid.UUID
+	PrintsQrOnSeating    bool
 }
 
 type LocationMenuItem struct {
@@ -779,6 +781,7 @@ type PrintJob struct {
 	CreatedAt   time.Time
 	FinishedAt  *time.Time
 	OpensDrawer bool
+	VisitID     *uuid.UUID
 }
 
 type Printer struct {

@@ -1366,6 +1366,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/visits/{visit}/order-link/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 印一張點餐 QR code
+         * @description 可以重複印，先前的仍然有效。
+         */
+        post: operations["printOrderLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/visits/{visit}/end": {
         parameters: {
             query?: never;
@@ -2562,6 +2588,13 @@ export interface components {
         CounterPrinting: {
             /**
              * Format: uuid
+             * @description 印點餐 QR code 的出單機。沒有代表不能印。
+             */
+            qrPrinterId?: string;
+            /** @description 入座時自動印一張點餐 QR code。需要 qrPrinterId。 */
+            printQrOnSeating: boolean;
+            /**
+             * Format: uuid
              * @description 印結帳明細的出單機，錢櫃也接在這一台。沒有代表不印，也沒有錢櫃。
              */
             receiptPrinterId?: string;
@@ -2945,6 +2978,8 @@ export interface components {
             status: components["schemas"]["PrinterStatus"];
         };
         DeviceInfo: {
+            /** @description 可以印點餐 QR code。 */
+            qrPrinting: boolean;
             /** @description 可以印結帳明細與開錢櫃。 */
             receiptPrinting: boolean;
             /** @description 門市的出單機目前的狀況。已經交給別台代印的不列出。 */
@@ -5614,6 +5649,31 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrderLink"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    printOrderLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                visit: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已經交給出單機 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

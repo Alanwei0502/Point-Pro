@@ -14,7 +14,7 @@ type Props = {
   counter: components["schemas"]["CounterPrinting"];
 };
 
-// 櫃台的出單機：結帳明細由哪一台印，錢櫃也接在這一台。
+// 櫃台的出單機：結帳明細（錢櫃也接在這一台）與點餐 QR code 各由哪一台印。
 export function CounterPrinting({ brand, location, printers, counter }: Props) {
   const t = useTranslations("Printers");
   const common = useTranslations("Common");
@@ -30,17 +30,36 @@ export function CounterPrinting({ brand, location, printers, counter }: Props) {
         className="flex flex-col gap-4"
       >
         <Field name="receiptPrinterId" label={t("receipt")} hint={t("receiptHint")}>
-          <NativeSelect id="receiptPrinterId" name="receiptPrinterId" defaultValue={counter.receiptPrinterId ?? ""}>
-            <NativeSelectOption value="">{t("kitchenNone")}</NativeSelectOption>
-            {printers.map((p) => (
-              <NativeSelectOption key={p.id} value={p.id}>
-                {p.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <PrinterSelect name="receiptPrinterId" printers={printers} selected={counter.receiptPrinterId} />
         </Field>
+        <Field name="qrPrinterId" label={t("qr")} hint={t("qrHint")}>
+          <PrinterSelect name="qrPrinterId" printers={printers} selected={counter.qrPrinterId} />
+        </Field>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="printQrOnSeating"
+            defaultChecked={counter.printQrOnSeating}
+            className="size-5 accent-primary"
+          />
+          {t("qrOnSeating")}
+        </label>
         <SubmitButton className="self-start">{t("counterSave")}</SubmitButton>
       </ActionForm>
     </section>
+  );
+}
+
+function PrinterSelect({ name, printers, selected }: { name: string; printers: Props["printers"]; selected?: string }) {
+  const t = useTranslations("Printers");
+  return (
+    <NativeSelect id={name} name={name} defaultValue={selected ?? ""}>
+      <NativeSelectOption value="">{t("kitchenNone")}</NativeSelectOption>
+      {printers.map((p) => (
+        <NativeSelectOption key={p.id} value={p.id}>
+          {p.name}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
   );
 }

@@ -1644,6 +1644,24 @@ paths:
                 $ref: "#/components/schemas/OrderLink"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/order-link/print:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    post:
+      operationId: printOrderLink
+      summary: 印一張點餐 QR code
+      description: 可以重複印，先前的仍然有效。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 已經交給出單機
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/visits/{visit}/end:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -3201,7 +3219,15 @@ components:
             $ref: "#/components/schemas/StationPrinter"
     CounterPrinting:
       type: object
+      required: [printQrOnSeating]
       properties:
+        qrPrinterId:
+          type: string
+          format: uuid
+          description: 印點餐 QR code 的出單機。沒有代表不能印。
+        printQrOnSeating:
+          type: boolean
+          description: 入座時自動印一張點餐 QR code。需要 qrPrinterId。
         receiptPrinterId:
           type: string
           format: uuid
@@ -3939,8 +3965,11 @@ components:
           $ref: "#/components/schemas/PrinterStatus"
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended, printers, receiptPrinting]
+      required: [name, brand, location, suspended, printers, receiptPrinting, qrPrinting]
       properties:
+        qrPrinting:
+          type: boolean
+          description: 可以印點餐 QR code。
         receiptPrinting:
           type: boolean
           description: 可以印結帳明細與開錢櫃。

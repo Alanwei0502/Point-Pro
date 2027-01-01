@@ -112,6 +112,8 @@ type Querier interface {
 	GetOrderingPause(ctx context.Context, id uuid.UUID) (GetOrderingPauseRow, error)
 	// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
 	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
+	// 印點餐 QR code 的那一台，以及入座時要不要自動印。
+	GetQRPrinter(ctx context.Context, locationID uuid.UUID) (GetQRPrinterRow, error)
 	// 印在結帳明細上的內容。時間是實際收款的時間，用門市當地的。
 	GetReceipt(ctx context.Context, arg GetReceiptParams) (GetReceiptRow, error)
 	// 印結帳明細、接著錢櫃的那一台。offline 看的是實際會印的那一台，代印時是代印的。
@@ -213,6 +215,7 @@ type Querier interface {
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
 	// 這一台接下來要印的：自己的（沒有交給別台代印時），以及由它代印的。
 	// 超過一天的不再印，久沒開機的出單機才不會一次印出好幾天前的單子。
+	// 客人離席後，點餐 QR code 已經失效，還沒印的也不再印。
 	// 錢櫃只在 1 分鐘內、第一次取走時打開：太晚開，可能沒有人在旁邊；重送時再開，會多開一次。
 	NextPrintJob(ctx context.Context, printerID uuid.UUID) (NextPrintJobRow, error)
 	NotifyBrandChanged(ctx context.Context, brandID uuid.UUID) error
@@ -251,6 +254,7 @@ type Querier interface {
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)
 	SetCashCountNote(ctx context.Context, arg SetCashCountNoteParams) (int64, error)
 	SetCashFloat(ctx context.Context, arg SetCashFloatParams) error
+	SetCounterPrinting(ctx context.Context, arg SetCounterPrintingParams) error
 	SetFloorSize(ctx context.Context, arg SetFloorSizeParams) error
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
@@ -258,7 +262,6 @@ type Querier interface {
 	SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
-	SetReceiptPrinter(ctx context.Context, arg SetReceiptPrinterParams) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error

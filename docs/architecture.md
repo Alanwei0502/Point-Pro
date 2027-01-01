@@ -266,7 +266,7 @@ erDiagram
 | `stations` | 品牌的出餐區。`menu_categories.station_id` 是分類屬於哪一區，空的是不分區 |
 | `station_printers` | 每家門市的每個出餐區由哪一台印廚房單，沒有資料就不印 |
 | `printers` | 門市的出單機。憑證只存雜湊；`substitute_id` 是代印的那一台；`polled_at` 超過 2 分鐘就是離線 |
-| `print_jobs` | 列印工作。`printer_id` 是原本要印的那一台，代印時不改。`content` 是要印的文字，不是圖片，印完就清掉；只開錢櫃的沒有 `content` |
+| `print_jobs` | 列印工作。`printer_id` 是原本要印的那一台，代印時不改。`content` 是要印的文字，不是圖片，印完就清掉；只開錢櫃的沒有 `content`。`visit_id` 只有點餐 QR code 有，離席後還沒印的就不印；`content` 裡有完整的點餐網址，所以印完一定要清掉 |
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態 |

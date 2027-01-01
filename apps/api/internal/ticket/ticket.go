@@ -17,6 +17,7 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
+	"rsc.io/qr"
 )
 
 // Size 是字的大小。
@@ -36,6 +37,8 @@ type Line struct {
 	Size  Size   `json:"size,omitempty"`
 	// Rule 是一條分隔線，其他欄位不使用。
 	Rule bool `json:"rule,omitempty"`
+	// QR 是要畫成 QR code 的內容，放在中間。其他欄位不使用。
+	QR string `json:"qr,omitempty"`
 }
 
 // Ticket 是一張單子。
@@ -47,6 +50,10 @@ const (
 	// 80mm 出單機一行的點數，出單機會照原本的大小印，不縮放。
 	width  = 576
 	margin = 8
+	// QR code 最寬的點數，大約 5 公分，放在桌上也掃得到。
+	qrWidth = 400
+	// QR code 四周要留白 4 格，相機才找得到邊界。
+	quiet = 4
 )
 
 // Noto Sans TC Medium，SIL Open Font License 1.1（NotoSansTC-LICENSE.txt）。
@@ -67,6 +74,8 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 		text, right string
 		face        font.Face
 		rule        bool
+		qr          *qr.Code
+		dot         int // QR code 一格的點數
 	}
 	faces := map[Size]font.Face{}
 	for size, pixels := range map[Size]float64{Small: 24, "": 34, Large: 60} {
@@ -79,6 +88,18 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 	for _, l := range append(t.Lines[:len(t.Lines):len(t.Lines)], Line{Rule: true}, Line{Text: "編號 " + number, Size: Small}) {
 		if l.Rule {
 			rows = append(rows, row{rule: true})
+			continue
+		}
+		if l.QR != "" {
+			code, err := qr.Encode(l.QR, qr.M)
+			if err != nil {
+				return nil, fmt.Errorf("產生 QR code 失敗：%w", err)
+			}
+			dot := qrWidth / (code.Size + 2*quiet)
+			if dot < 3 {
+				return nil, fmt.Errorf("QR code 的內容太長：%d 個字", len(l.QR))
+			}
+			rows = append(rows, row{qr: code, dot: dot})
 			continue
 		}
 		face, ok := faces[l.Size]
@@ -97,9 +118,12 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 	const ruleHeight = 24
 	height := 2 * margin
 	for _, r := range rows {
-		if r.rule {
+		switch {
+		case r.rule:
 			height += ruleHeight
-		} else {
+		case r.qr != nil:
+			height += (r.qr.Size + 2*quiet) * r.dot
+		default:
 			height += r.face.Metrics().Height.Ceil()
 		}
 	}
@@ -111,6 +135,19 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 			line := image.Rect(margin, y+ruleHeight/2-1, width-margin, y+ruleHeight/2+1)
 			draw.Draw(gray, line, image.Black, image.Point{}, draw.Src)
 			y += ruleHeight
+			continue
+		}
+		if r.qr != nil {
+			left, top := (width-r.qr.Size*r.dot)/2, y+quiet*r.dot
+			for row := range r.qr.Size {
+				for col := range r.qr.Size {
+					if r.qr.Black(col, row) {
+						at := image.Rect(0, 0, r.dot, r.dot).Add(image.Pt(left+col*r.dot, top+row*r.dot))
+						draw.Draw(gray, at, image.Black, image.Point{}, draw.Src)
+					}
+				}
+			}
+			y += (r.qr.Size + 2*quiet) * r.dot
 			continue
 		}
 		m := r.face.Metrics()

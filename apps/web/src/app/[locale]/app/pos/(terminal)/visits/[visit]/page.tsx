@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ButtonLink } from "@/components/button-link";
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -18,12 +19,12 @@ import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
 import { getTerminal } from "@/lib/pos";
 
-import { createOrderLink, endVisit } from "../../actions";
+import { createOrderLink, endVisit, printOrderLink } from "../../actions";
 
 export const generateMetadata = titled("Visit.title");
 
 export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos/visits/[visit]">) {
-  const [{ brand, location, receiptPrinting }, { visit: id }] = await Promise.all([getTerminal(), params]);
+  const [{ brand, location, receiptPrinting, qrPrinting }, { visit: id }] = await Promise.all([getTerminal(), params]);
   const api = await apiVia("operator");
   const [visit, discounts, customMethods, t, format] = await Promise.all([
     load(
@@ -91,6 +92,14 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
                   hint={t("Visit.qrHint")}
                   action={createOrderLink.bind(null, brand.slug, location.slug, id)}
                 />
+                {qrPrinting && (
+                  <ActionForm
+                    action={printOrderLink.bind(null, brand.slug, location.slug, id)}
+                    successMessage={t("Visit.qrSent")}
+                  >
+                    <SubmitButton variant="outline">{t("Visit.qrPrint")}</SubmitButton>
+                  </ActionForm>
+                )}
                 <ButtonLink href={`/pos/visits/${id}/order`} variant={next === "order" ? "default" : "outline"} size="lg">
                   {t("Visit.order")}
                 </ButtonLink>

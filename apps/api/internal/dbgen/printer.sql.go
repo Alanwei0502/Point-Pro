@@ -13,7 +13,8 @@ import (
 )
 
 const createPrintJob = `-- name: CreatePrintJob :exec
-INSERT INTO print_jobs (brand_id, printer_id, content, opens_drawer) VALUES ($1, $2, $3, $4)
+INSERT INTO print_jobs (brand_id, printer_id, content, opens_drawer, visit_id)
+VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreatePrintJobParams struct {
@@ -21,6 +22,7 @@ type CreatePrintJobParams struct {
 	PrinterID   uuid.UUID
 	Content     []byte
 	OpensDrawer bool
+	VisitID     *uuid.UUID
 }
 
 func (q *Queries) CreatePrintJob(ctx context.Context, arg CreatePrintJobParams) error {
@@ -29,6 +31,7 @@ func (q *Queries) CreatePrintJob(ctx context.Context, arg CreatePrintJobParams) 
 		arg.PrinterID,
 		arg.Content,
 		arg.OpensDrawer,
+		arg.VisitID,
 	)
 	return err
 }
@@ -72,6 +75,26 @@ func (q *Queries) FinishPrintJob(ctx context.Context, arg FinishPrintJobParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getQRPrinter = `-- name: GetQRPrinter :one
+SELECT p.id, l.prints_qr_on_seating
+FROM locations l
+JOIN printers p ON p.brand_id = l.brand_id AND p.id = l.qr_printer_id AND p.revoked_at IS NULL
+WHERE l.id = $1
+`
+
+type GetQRPrinterRow struct {
+	ID                uuid.UUID
+	PrintsQrOnSeating bool
+}
+
+// 印點餐 QR code 的那一台，以及入座時要不要自動印。
+func (q *Queries) GetQRPrinter(ctx context.Context, locationID uuid.UUID) (GetQRPrinterRow, error) {
+	row := q.db.QueryRow(ctx, getQRPrinter, locationID)
+	var i GetQRPrinterRow
+	err := row.Scan(&i.ID, &i.PrintsQrOnSeating)
+	return i, err
 }
 
 const getReceiptPrinter = `-- name: GetReceiptPrinter :one
@@ -205,6 +228,7 @@ JOIN printers p ON p.brand_id = j.brand_id AND p.id = j.printer_id
 WHERE COALESCE(p.substitute_id, p.id) = $1::uuid AND p.revoked_at IS NULL
   AND j.finished_at IS NULL AND j.created_at > now() - interval '1 day'
   AND (j.content IS NOT NULL OR j.created_at > now() - interval '1 minute')
+  AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.brand_id = j.brand_id AND v.id = j.visit_id AND v.left_at IS NOT NULL)
 ORDER BY j.id
 LIMIT 1
 `
@@ -219,6 +243,7 @@ type NextPrintJobRow struct {
 
 // 這一台接下來要印的：自己的（沒有交給別台代印時），以及由它代印的。
 // 超過一天的不再印，久沒開機的出單機才不會一次印出好幾天前的單子。
+// 客人離席後，點餐 QR code 已經失效，還沒印的也不再印。
 // 錢櫃只在 1 分鐘內、第一次取走時打開：太晚開，可能沒有人在旁邊；重送時再開，會多開一次。
 func (q *Queries) NextPrintJob(ctx context.Context, printerID uuid.UUID) (NextPrintJobRow, error) {
 	row := q.db.QueryRow(ctx, nextPrintJob, printerID)
@@ -278,17 +303,27 @@ func (q *Queries) RevokePrinter(ctx context.Context, arg RevokePrinterParams) (s
 	return name, err
 }
 
-const setReceiptPrinter = `-- name: SetReceiptPrinter :exec
-UPDATE locations SET receipt_printer_id = $1, updated_at = now() WHERE id = $2
+const setCounterPrinting = `-- name: SetCounterPrinting :exec
+UPDATE locations
+SET receipt_printer_id = $1, qr_printer_id = $2,
+    prints_qr_on_seating = $3, updated_at = now()
+WHERE id = $4
 `
 
-type SetReceiptPrinterParams struct {
-	PrinterID *uuid.UUID
-	ID        uuid.UUID
+type SetCounterPrintingParams struct {
+	ReceiptPrinterID  *uuid.UUID
+	QrPrinterID       *uuid.UUID
+	PrintsQrOnSeating bool
+	ID                uuid.UUID
 }
 
-func (q *Queries) SetReceiptPrinter(ctx context.Context, arg SetReceiptPrinterParams) error {
-	_, err := q.db.Exec(ctx, setReceiptPrinter, arg.PrinterID, arg.ID)
+func (q *Queries) SetCounterPrinting(ctx context.Context, arg SetCounterPrintingParams) error {
+	_, err := q.db.Exec(ctx, setCounterPrinting,
+		arg.ReceiptPrinterID,
+		arg.QrPrinterID,
+		arg.PrintsQrOnSeating,
+		arg.ID,
+	)
 	return err
 }
 

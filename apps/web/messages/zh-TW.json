@@ -209,6 +209,7 @@
     "station_not_found": "這個出餐區已經被刪除，請重新整理。",
     "nothing_to_print": "這張訂單的餐點沒有設定出單機，或已經全部取消。",
     "receipt_printer_missing": "還沒有設定印結帳明細的出單機。請店長在門市設定選擇。",
+    "qr_printer_missing": "還沒有選擇印點餐 QR code 的出單機。請店長在門市設定選擇。",
     "drawer_offline": "出單機沒有連線，開不了錢櫃。請用鑰匙打開。",
     "bill_voided": "這張帳單已經作廢，不能補印。",
     "printer_not_found": "這台出單機已經被移除，請重新整理。"
@@ -573,6 +574,9 @@
     "counterHint": "現金結帳時自動開錢櫃，刷卡與 LINE Pay 不開。",
     "receipt": "結帳明細與錢櫃",
     "receiptHint": "明細由這一台印，錢櫃的線也接在這一台。結帳時可以選要不要印。",
+    "qr": "點餐 QR code",
+    "qrHint": "入座後可以印給客人帶到桌上，離席後失效。",
+    "qrOnSeating": "入座時自動印一張",
     "counterSave": "儲存櫃台設定"
   },
   "Pos": {
@@ -649,6 +653,8 @@
     "qr": "點餐 QR code",
     "qrTitle": "掃描點餐",
     "qrHint": "可以給同桌的每一位掃描，離席後失效。",
+    "qrPrint": "列印 QR code",
+    "qrSent": "已送出",
     "order": "點餐",
     "orderFor": "{tables} 點餐",
     "backTo": "回到 {tables}",
