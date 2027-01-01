@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "./record";
 import {
   addItem,
@@ -134,5 +136,36 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     await sales.getByRole("link", { name: "今天" }).click();
     await expect(sales.getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
     await expect(sales.getByRole("definition").filter({ hasText: "$200" }).first()).toBeVisible();
+  });
+  await test.step("When 店長下載帳單明細，Then 作廢的標示出來，其餘加起來等於營業額", async () => {
+    const box = page.locator("#export");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      box.getByRole("button", { name: "下載 CSV" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^${brand}-main-\\d{4}-\\d\\d-01-.*\\.csv$`));
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv.startsWith("\ufeff門市,營業日,")).toBe(true);
+    const rows = csv.trim().split("\r\n").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/,內用 A1,.*,200,信用卡,.*,作廢$/);
+    expect(rows[1]).toMatch(/,內用 A1,.*,200,現金,.*,$/);
+  });
+
+  await test.step("When 選超過 92 天，Then 留在原本的頁面說明原因，選好的日期還在", async () => {
+    const box = page.locator("#export");
+    await box.getByLabel("從").fill("2026-01-01");
+    await box.getByRole("button", { name: "下載 CSV" }).click();
+    await expect(box.getByRole("alert")).toContainText("一次最多下載 92 天");
+    await expect(box.getByLabel("從")).toHaveValue("2026-01-01");
+  });
+
+  await test.step("When 改成可以下載的範圍，Then 下載成功，不再顯示錯誤", async () => {
+    const box = page.locator("#export");
+    const from = box.getByLabel("從");
+    await hydrated(from);
+    await from.fill(await box.getByLabel("到").inputValue());
+    await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "下載 CSV" }).click()]);
+    await expect(box.getByRole("alert")).toBeHidden();
   });
 });

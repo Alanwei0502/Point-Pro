@@ -101,6 +101,11 @@
     }
   },
   "Sales": {
+    "export": "Download bills",
+    "exportHint": "A CSV file with one bill per row, for Excel or your accountant. Voided bills are listed too, so leave them out when adding up.",
+    "exportFrom": "From",
+    "exportUntil": "To",
+    "exportDownload": "Download CSV",
     "title": "Sales",
     "period": "Period",
     "days": "{days, plural, =1 {Today} other {Last # days}}",
@@ -210,6 +215,8 @@
     "nothing_to_print": "No printer is set up for the dishes in this order, or they are all cancelled.",
     "receipt_printer_missing": "No receipt printer is set up. Ask a manager to choose one in the location settings.",
     "qr_printer_missing": "No printer is chosen for the ordering QR code. Ask a manager to choose one in the location settings.",
+    "date_range_invalid": "The end date cannot be before the start date.",
+    "date_range_too_long": "You can download up to 92 days at a time. Download it in parts.",
     "drawer_offline": "The printer is offline, so the drawer cannot be opened. Please use the key.",
     "bill_voided": "This bill has been voided and cannot be printed.",
     "printer_not_found": "This printer was removed. Please reload."

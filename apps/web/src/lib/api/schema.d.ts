@@ -1819,6 +1819,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/sales/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 下載一段期間的帳單明細
+         * @description CSV，一列一張帳單，舊的在前面，包含已作廢的。沒有作廢的總額和 getSales 的營業額相同。
+         *     給後台看，所以不接受門市裝置的操作憑證。
+         */
+        get: operations["exportSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/bills/{bill}/receipt": {
         parameters: {
             query?: never;
@@ -6247,6 +6273,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sales"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportSales: {
+        parameters: {
+            query: {
+                /** @description 第一天，門市當地的日期。 */
+                from: string;
+                /** @description 最後一天，包含在內。最多 92 天。 */
+                until: string;
+            };
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8，開頭有 BOM */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             default: components["responses"]["Error"];
