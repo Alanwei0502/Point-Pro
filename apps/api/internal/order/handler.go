@@ -16,6 +16,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/printer"
 )
 
 // Handler 處理訂單的 API。
@@ -86,6 +87,15 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 			return fmt.Errorf("查詢訂單失敗：%w", err)
 		}
 		res.TimeZone = l.Timezone
+		stations, err := printer.Stations(ctx, dbgen.New(tx))
+		if err != nil {
+			return err
+		}
+		printing, err := dbgen.New(tx).ListStationPrinters(ctx, l.ID)
+		if err != nil {
+			return fmt.Errorf("查詢廚房單的設定失敗：%w", err)
+		}
+		res.Stations, res.KitchenPrinting = stations, len(printing) > 0
 		for _, r := range rows {
 			res.Orders = append(res.Orders, apigen.Order{
 				Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
@@ -154,6 +164,11 @@ func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestOb
 		}
 		n, err := q.CancelItem(ctx, dbgen.CancelItemParams{ID: item.ID, Version: item.Version, Quantity: int32(req.Body.Quantity)})
 		if err := changed(n, err); err != nil {
+			return err
+		}
+		if _, err := printKitchen(ctx, tx, kitchenTicket{
+			brandID: m.BrandID, locationID: l.ID, orderID: item.OrderID, heading: "取消", item: item.ID, quantity: req.Body.Quantity,
+		}); err != nil {
 			return err
 		}
 		if err := live.Publish(ctx, q, l.ID); err != nil {

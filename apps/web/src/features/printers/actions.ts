@@ -62,3 +62,24 @@ export async function printTestPage(brand: string, location: string, printer: st
     );
   });
 }
+
+// 每個出餐區一個欄位，名稱是 station- 加上 ID；沒有分區的是 station-。沒有選的不印。
+export async function saveKitchenPrinters(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    const printers = [...form.entries()]
+      .filter(([name, value]) => name.startsWith("station-") && value !== "")
+      .map(([name, value]) => ({ stationId: name.slice("station-".length) || undefined, printerId: String(value) }));
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/kitchen-printers", {
+        params: { path: { brand, location } },
+        body: { printers },
+      }),
+    );
+  });
+}

@@ -117,7 +117,7 @@ const lockPrinterByToken = `-- name: LockPrinterByToken :one
 SELECT id, brand_id, location_id, problem,
        (COALESCE(polled_at, created_at) < now() - interval '2 minutes')::boolean AS offline
 FROM printers WHERE token_hash = $1 AND revoked_at IS NULL
-FOR UPDATE
+FOR NO KEY UPDATE
 `
 
 type LockPrinterByTokenRow struct {
@@ -142,7 +142,7 @@ func (q *Queries) LockPrinterByToken(ctx context.Context, tokenHash []byte) (Loc
 }
 
 const lockPrinters = `-- name: LockPrinters :many
-SELECT id, substitute_id FROM printers WHERE location_id = $1 AND revoked_at IS NULL ORDER BY id FOR UPDATE
+SELECT id, substitute_id FROM printers WHERE location_id = $1 AND revoked_at IS NULL ORDER BY id FOR NO KEY UPDATE
 `
 
 type LockPrintersRow struct {
@@ -150,6 +150,7 @@ type LockPrintersRow struct {
 	SubstituteID *uuid.UUID
 }
 
+// NO KEY：加入列印工作只確認出單機存在，送出訂單不用等出單機的請求結束。
 func (q *Queries) LockPrinters(ctx context.Context, locationID uuid.UUID) ([]LockPrintersRow, error) {
 	rows, err := q.db.Query(ctx, lockPrinters, locationID)
 	if err != nil {

@@ -65,8 +65,8 @@ func (h *Handler) GetMenu(ctx context.Context, req apigen.GetMenuRequestObject) 
 func (h *Handler) CreateMenuCategory(ctx context.Context, req apigen.CreateMenuCategoryRequestObject) (apigen.CreateMenuCategoryResponseObject, error) {
 	var id uuid.UUID
 	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) (err error) {
-		id, err = q.CreateMenuCategory(ctx, dbgen.CreateMenuCategoryParams{BrandID: m.BrandID, Name: req.Body.Name})
-		return err
+		id, err = q.CreateMenuCategory(ctx, dbgen.CreateMenuCategoryParams{BrandID: m.BrandID, Name: req.Body.Name, StationID: req.Body.StationId})
+		return stationError(err)
 	})
 	if err != nil {
 		return nil, err
@@ -74,16 +74,16 @@ func (h *Handler) CreateMenuCategory(ctx context.Context, req apigen.CreateMenuC
 	return apigen.CreateMenuCategory201JSONResponse{Id: id}, nil
 }
 
-// RenameMenuCategory 修改分類名稱。
-func (h *Handler) RenameMenuCategory(ctx context.Context, req apigen.RenameMenuCategoryRequestObject) (apigen.RenameMenuCategoryResponseObject, error) {
+// UpdateMenuCategory 修改分類的名稱與出餐區。
+func (h *Handler) UpdateMenuCategory(ctx context.Context, req apigen.UpdateMenuCategoryRequestObject) (apigen.UpdateMenuCategoryResponseObject, error) {
 	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
-		n, err := q.RenameMenuCategory(ctx, dbgen.RenameMenuCategoryParams{ID: req.Category, Name: req.Body.Name})
-		return mustAffect(n, err, "category not found")
+		n, err := q.UpdateMenuCategory(ctx, dbgen.UpdateMenuCategoryParams{ID: req.Category, Name: req.Body.Name, StationID: req.Body.StationId})
+		return mustAffect(n, stationError(err), "category not found")
 	})
 	if err != nil {
 		return nil, err
 	}
-	return apigen.RenameMenuCategory204Response{}, nil
+	return apigen.UpdateMenuCategory204Response{}, nil
 }
 
 // DeleteMenuCategory 刪除沒有餐點的分類。

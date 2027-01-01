@@ -10,7 +10,7 @@ export const generateMetadata = titled("Kitchen.title");
 export default async function KitchenPage() {
   const { brand, location } = await getTerminal();
   const api = await apiVia("operator");
-  const { timeZone, orders } = await load(
+  const { timeZone, orders, stations } = await load(
     api.GET("/brands/{brand}/locations/{location}/orders", {
       params: { path: { brand: brand.slug, location: location.slug } },
     }),
@@ -22,6 +22,7 @@ export default async function KitchenPage() {
       location={location.slug}
       timeZone={timeZone}
       orders={orders}
+      stations={stations}
       serverNow={new Date().getTime()}
     />
   );

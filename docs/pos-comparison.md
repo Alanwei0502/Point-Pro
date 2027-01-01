@@ -7,8 +7,8 @@
 | | [iCHEF](https://www.ichefpos.com/zh-tw) | [Ushow](https://www.ushowpos.com/) | [飲食共和國](https://www.twroct.com/) | [BearPOS](https://www.bearpos.me/bearpos/) | [Cool-Bowl](https://cool-bowl.com/) | [點點收銀](https://www.ddpos.org) | 章魚小二 |
 |---|---|---|---|---|---|---|---|
 | 主要裝置 | iPad | iPad、Android、Windows | Windows 主機、Android 手持與平板 | iPad、iPhone | 手機、平板、瀏覽器 | 平板或桌上型主機、手持機 | 瀏覽器 |
-| 出單機 | 有 | 有 | 有 | 有 | 有 | 有 | **沒有** |
-| 依出餐區分開 | 出單機 | 廚房螢幕 | 沒寫（有兩台出單機的方案） | 出單機 | 不支援 | 廚房出單機（加購） | **沒有** |
+| 出單機 | 有 | 有 | 有 | 有 | 有 | 有 | 有（Star CloudPRNT，還沒用真機測過） |
+| 依出餐區分開 | 出單機 | 廚房螢幕 | 沒寫（有兩台出單機的方案） | 出單機 | 不支援 | 廚房出單機（加購） | 出單機與廚房螢幕 |
 | 廚房螢幕 | 沒寫 | 有 | 沒寫 | 規劃中 | 有 | 沒寫 | 有 |
 | 菜單套餐 | 有 | 有 | 沒寫 | 有 | 有 | 沒寫 | **沒有** |
 | 拆帳 | 均分、依品項 | 沒寫 | 有，沒寫怎麼分 | 均分、依品項 | 依品項，發票分開 | 沒寫 | **沒有** |

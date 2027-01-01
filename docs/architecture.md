@@ -259,10 +259,12 @@ erDiagram
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `staff_calls` | 客人用手機呼叫店員。`answered_at` 是空的代表還在等，部分唯一索引讓同一桌同一種只有一筆；結帳與離席時一起填上 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
-| `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
+| `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
 | `discounts` | 店長設定的折扣，`percent` 或 `amount` 剛好填一個。套用時把內容複製到 `visits` 或 `orders` 的 `discount_*`，`removed_at` 有值代表不能再選 |
 | `custom_payment_methods` | 門市自訂的付款方式，例如街口支付。結帳時把名稱複製到 `bills.method_name`，`removed_at` 有值代表不能再選 |
+| `stations` | 品牌的出餐區。`menu_categories.station_id` 是分類屬於哪一區，空的是不分區 |
+| `station_printers` | 每家門市的每個出餐區由哪一台印廚房單，沒有資料就不印 |
 | `printers` | 門市的出單機。憑證只存雜湊；`substitute_id` 是代印的那一台；`polled_at` 超過 2 分鐘就是離線 |
 | `print_jobs` | 列印工作。`printer_id` 是原本要印的那一台，代印時不改。`content` 是要印的文字，不是圖片，印完就清掉 |
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
@@ -494,6 +496,8 @@ sequenceDiagram
 1. **POST 詢問**：每隔幾秒一次，同時回報缺紙等狀況。有工作就回它的編號。
 2. **GET 取單**：這時才把文字畫成圖片（[`ticket`](../apps/api/internal/ticket/ticket.go)），中文不受出單機的字型限制。
 3. **DELETE 回報**：印完才算完成。沒有收到回報就再給一次，所以可能重複、不會遺漏。
+
+廚房單和訂單在同一個交易寫入（[`kitchen.go`](../apps/api/internal/order/kitchen.go)）：訂單成立就一定有單子，被拒絕就不會印。
 
 內容和傳送的方式分開，斷網時才能改走店內網路（切片 19）。
 

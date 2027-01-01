@@ -12,12 +12,12 @@ SELECT * FROM options ORDER BY position, id;
 
 -- name: CreateMenuCategory :one
 -- 新的分類排在最後。
-INSERT INTO menu_categories (brand_id, name, position)
-VALUES (@brand_id, @name, (SELECT COALESCE(max(position), 0) + 1 FROM menu_categories))
+INSERT INTO menu_categories (brand_id, name, station_id, position)
+VALUES (@brand_id, @name, sqlc.narg(station_id), (SELECT COALESCE(max(position), 0) + 1 FROM menu_categories))
 RETURNING id;
 
--- name: RenameMenuCategory :execrows
-UPDATE menu_categories SET name = @name, updated_at = now() WHERE id = @id;
+-- name: UpdateMenuCategory :execrows
+UPDATE menu_categories SET name = @name, station_id = sqlc.narg(station_id), updated_at = now() WHERE id = @id;
 
 -- name: DeleteMenuCategory :execrows
 DELETE FROM menu_categories WHERE id = @id;

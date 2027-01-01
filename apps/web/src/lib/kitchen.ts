@@ -8,15 +8,23 @@ export type ServedChange = { item: string } & components["schemas"]["ServedInput
 
 // 廚房要做的訂單。上完的餐點不列；取消的留著，廚房才知道不用做。
 // 清單裡還有「上完但沒結帳」的外帶，那是櫃檯的事。
-export function tickets(orders: Order[]): Ticket[] {
+// shown 決定要看哪些品項，只看一個出餐區時用（inStation）。
+export function tickets(orders: Order[], shown: (item: Order["items"][number]) => boolean = () => true): Ticket[] {
   return orders
     .map((o) => ({
       ...o,
       lines: o.items
+        .filter(shown)
         .map((i) => ({ ...i, remaining: i.quantity - i.cancelledQuantity - i.servedQuantity }))
         .filter((i) => i.remaining > 0 || i.cancelledQuantity > 0),
     }))
     .filter((o) => o.lines.some((l) => l.remaining > 0));
+}
+
+// 品項是不是在這個出餐區做。station 是空字串代表沒有分區的；下單之後才刪除的出餐區也算在裡面。
+export function inStation(station: string, stations: { id: string }[]) {
+  return ({ stationId = "" }: { stationId?: string }) =>
+    (stations.some((s) => s.id === stationId) ? stationId : "") === station;
 }
 
 export const waitedMinutes = (createdAt: string, now: number) =>

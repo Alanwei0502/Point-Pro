@@ -157,6 +157,9 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 			return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)
 		}
 	}
+	if _, err := printKitchen(ctx, tx, kitchenTicket{brandID: p.brandID, locationID: p.locationID, orderID: id}); err != nil {
+		return uuid.Nil, err
+	}
 	return id, live.Publish(ctx, q, p.locationID)
 }
 
@@ -265,7 +268,7 @@ func withItems(ctx context.Context, tx pgx.Tx, orders []apigen.Order) error {
 	for _, r := range rows {
 		item := apigen.OrderItem{
 			Id: r.ID, Name: r.Name, UnitPrice: int(r.UnitPrice), Note: r.Note, Quantity: int(r.Quantity),
-			ServedQuantity: int(r.ServedQuantity), CancelledQuantity: int(r.CancelledQuantity), Version: int(r.Version),
+			ServedQuantity: int(r.ServedQuantity), CancelledQuantity: int(r.CancelledQuantity), Version: int(r.Version), StationId: r.StationID,
 		}
 		if err := json.Unmarshal(r.Options, &item.Options); err != nil {
 			return fmt.Errorf("訂單品項 %s 的選項不正確：%w", r.ID, err)

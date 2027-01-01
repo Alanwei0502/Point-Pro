@@ -9,6 +9,7 @@ import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Link } from "@/components/link";
 import { MenuImage } from "@/components/menu-image";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
@@ -16,7 +17,7 @@ import { twd } from "@/lib/money";
 import { moved } from "@/lib/order";
 import { titled } from "@/lib/page-title";
 
-import { createCategory, deleteCategory, deleteItem, orderMenu, renameCategory } from "./actions";
+import { createCategory, deleteCategory, deleteItem, orderMenu, updateCategory } from "./actions";
 
 export const generateMetadata = titled("Menu.title");
 
@@ -27,8 +28,9 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
     notFound();
   }
   const api = await sessionApi();
-  const [{ categories }, t, format] = await Promise.all([
+  const [{ categories }, stations, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/menu", { params: { path: { brand: slug } } })),
+    load(api.GET("/brands/{brand}/stations", { params: { path: { brand: slug } } })),
     getTranslations(),
     getFormatter(),
   ]);
@@ -41,6 +43,9 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
           <ButtonLink href={`/${slug}/menu/options`} variant="outline">
             {t("OptionPresets.title")}
           </ButtonLink>
+          <ButtonLink href={`/${slug}/menu/stations`} variant="outline">
+            {t("Stations.title")}
+          </ButtonLink>
           <FormDialog
             trigger={t("Menu.addCategory")}
             triggerProps={{ variant: "outline" }}
@@ -49,6 +54,7 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
             action={createCategory.bind(null, slug)}
           >
             <Field name="name" label={t("Menu.categoryName")} {...nameInput} />
+            <StationField stations={stations} />
           </FormDialog>
           {categories.length > 0 && (
             <ButtonLink href={`/${slug}/menu/new`}>
@@ -75,9 +81,10 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
               title={t("Menu.editCategory")}
               submit={t("Common.save")}
               subject={category.name}
-              action={renameCategory.bind(null, slug, category.id)}
+              action={updateCategory.bind(null, slug, category.id)}
             >
               <Field name="name" label={t("Menu.categoryName")} defaultValue={category.name} {...nameInput} />
+              <StationField stations={stations} value={category.stationId} />
             </FormDialog>
             <FormDialog
               trigger={t("Common.delete")}
@@ -130,6 +137,26 @@ export default async function MenuPage({ params }: PageProps<"/[locale]/app/[bra
         </section>
       ))}
     </div>
+  );
+}
+
+// 分類在哪一個出餐區做。品牌沒有分區時不顯示。
+async function StationField({ stations, value = "" }: { stations: { id: string; name: string }[]; value?: string }) {
+  const t = await getTranslations("Stations");
+  if (stations.length === 0) {
+    return null;
+  }
+  return (
+    <Field name="stationId" label={t("title")}>
+      <NativeSelect id="stationId" name="stationId" defaultValue={value}>
+        <NativeSelectOption value="">{t("none")}</NativeSelectOption>
+        {stations.map((s) => (
+          <NativeSelectOption key={s.id} value={s.id}>
+            {s.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </Field>
   );
 }
 

@@ -7,7 +7,8 @@ WHERE location_id = @location_id AND revoked_at IS NULL
 ORDER BY id;
 
 -- name: LockPrinters :many
-SELECT id, substitute_id FROM printers WHERE location_id = @location_id AND revoked_at IS NULL ORDER BY id FOR UPDATE;
+-- NO KEY：加入列印工作只確認出單機存在，送出訂單不用等出單機的請求結束。
+SELECT id, substitute_id FROM printers WHERE location_id = @location_id AND revoked_at IS NULL ORDER BY id FOR NO KEY UPDATE;
 
 -- name: CreatePrinter :exec
 INSERT INTO printers (brand_id, location_id, name, token_hash) VALUES (@brand_id, @location_id, @name, @token_hash);
@@ -26,7 +27,7 @@ UPDATE printers SET substitute_id = NULL WHERE location_id = @location_id AND su
 SELECT id, brand_id, location_id, problem,
        (COALESCE(polled_at, created_at) < now() - interval '2 minutes')::boolean AS offline
 FROM printers WHERE token_hash = @token_hash AND revoked_at IS NULL
-FOR UPDATE;
+FOR NO KEY UPDATE;
 
 -- name: RecordPoll :exec
 UPDATE printers SET polled_at = now(), problem = @problem WHERE id = @id;

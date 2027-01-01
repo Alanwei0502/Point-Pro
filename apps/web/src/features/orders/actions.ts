@@ -41,3 +41,14 @@ export async function cancelItem(
     );
   }, "/pos");
 }
+
+export async function reprintOrder(brand: string, location: string, order: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/orders/{order}/reprint", {
+        params: { path: { brand, location, order } },
+      }),
+    );
+  }, "/pos");
+}
