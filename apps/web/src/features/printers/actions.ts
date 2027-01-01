@@ -83,3 +83,20 @@ export async function saveKitchenPrinters(
     );
   });
 }
+
+export async function saveCounterPrinting(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/counter-printing", {
+        params: { path: { brand, location } },
+        body: { receiptPrinterId: text(form, "receiptPrinterId") || undefined },
+      }),
+    );
+  });
+}

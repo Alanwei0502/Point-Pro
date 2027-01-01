@@ -74,3 +74,47 @@ func TestPNG(t *testing.T) {
 		}
 	})
 }
+
+func TestRight(t *testing.T) {
+	// ink 是這一行文字在 x 範圍內印了幾點。
+	ink := func(img image.Image, from, to int) int {
+		p, n := img.(*image.Paletted), 0
+		for y := range p.Rect.Dy() {
+			for x := from; x < to; x++ {
+				if p.ColorIndexAt(x, y) == 1 {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	plain, priced := draw(t, ticket.Line{Text: "麵"}), draw(t, ticket.Line{Text: "麵", Right: "$1,234"})
+	if ink(priced, 450, 576) <= ink(plain, 450, 576) {
+		t.Error("金額要印在最右邊")
+	}
+	if priced.Bounds() != plain.Bounds() {
+		t.Error("金額要和品名在同一行")
+	}
+
+	// 品名剛好佔滿一行：有金額時要提早換行，兩個才不會疊在一起。
+	full := strings.Repeat("麵", 16)
+	alone, both := draw(t, ticket.Line{Text: full}), draw(t, ticket.Line{Text: full, Right: "$1,234"})
+	if both.Bounds().Dy() <= alone.Bounds().Dy() {
+		t.Error("品名太長時要換行，留位置給金額")
+	}
+}
+
+func TestBlank(t *testing.T) {
+	raw, err := ticket.Blank()
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := img.(*image.Paletted)
+	if p.Rect.Dx() != 576 || p.Rect.Dy() > 10 || bytes.Contains(p.Pix, []byte{1}) {
+		t.Errorf("只開錢櫃時只能是很窄的空白：%v", p.Rect)
+	}
+}

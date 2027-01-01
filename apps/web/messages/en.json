@@ -207,7 +207,11 @@
     "printer_substitute_invalid": "Choose another printer at this location that prints its own tickets.",
     "kitchen_printer_invalid": "A station or printer was deleted. Reload and try again.",
     "station_not_found": "This station was deleted. Please reload.",
-    "nothing_to_print": "No printer is set up for the dishes in this order, or they are all cancelled."
+    "nothing_to_print": "No printer is set up for the dishes in this order, or they are all cancelled.",
+    "receipt_printer_missing": "No receipt printer is set up. Ask a manager to choose one in the location settings.",
+    "drawer_offline": "The printer is offline, so the drawer cannot be opened. Please use the key.",
+    "bill_voided": "This bill has been voided and cannot be printed.",
+    "printer_not_found": "This printer was removed. Please reload."
   },
   "Members": {
     "title": "Members",
@@ -271,7 +275,8 @@
       "cash_counted": "Counted {counted} in cash at {location}, difference {difference}",
       "cash_float_set": "Set the cash float at {location} to {amount}",
       "printer_added": "Added the printer “{name}” at {location}",
-      "printer_removed": "Removed the printer “{name}” at {location}"
+      "printer_removed": "Removed the printer “{name}” at {location}",
+      "drawer_opened": "Opened the cash drawer at {location} without a checkout"
     }
   },
   "Invite": {
@@ -563,7 +568,12 @@
     "kitchenAll": "All dishes",
     "kitchenOther": "Dishes without a station",
     "kitchenNone": "Do not print",
-    "kitchenSave": "Save kitchen tickets"
+    "kitchenSave": "Save kitchen tickets",
+    "counter": "Counter",
+    "counterHint": "The cash drawer opens by itself when a bill is paid in cash, not by card or LINE Pay.",
+    "receipt": "Receipts and cash drawer",
+    "receiptHint": "This printer prints the receipts, and the cash drawer is plugged into it. Staff choose whether to print at checkout.",
+    "counterSave": "Save counter settings"
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -790,7 +800,8 @@
     "changeFrom": "{where} paid {received}",
     "changeDone": "Done",
     "free": "Nothing to collect after the discount. Checking out leaves a $0 bill.",
-    "confirmFree": "Complete checkout"
+    "confirmFree": "Complete checkout",
+    "printReceipt": "Print a receipt"
   },
   "Bills": {
     "title": "Bills",
@@ -807,7 +818,10 @@
       "card": "Refund the card on the terminal first. It is not refunded automatically.",
       "other": "The system does not refund this. Please refund the customer yourself with “{method}”."
     },
-    "serviceCharge": "Includes {amount} service charge"
+    "serviceCharge": "Includes {amount} service charge",
+    "receipt": "Print receipt",
+    "receiptOf": "Print the receipt for {subject}",
+    "receiptSent": "Sent"
   },
   "Platform": {
     "title": "All brands",
@@ -1007,6 +1021,8 @@
     "note": "Note",
     "noteHint": "Such as the reason for a difference. Managers can see it.",
     "records": "Cash count records",
-    "recordsHint": "The latest 30. Staff count from the Bills page on the counter device."
+    "recordsHint": "The latest 30. Staff count from the Bills page on the counter device.",
+    "openDrawer": "Open drawer",
+    "drawerOpened": "Sent"
   }
 }

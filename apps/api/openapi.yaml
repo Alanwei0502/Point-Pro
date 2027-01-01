@@ -1145,6 +1145,42 @@ paths:
                 $ref: "#/components/schemas/DeviceCredential"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/counter-printing:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getCounterPrinting
+      summary: 櫃台的列印設定
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 設定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterPrinting"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setCounterPrinting
+      summary: 設定櫃台的列印
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterPrinting"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/kitchen-printers:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -2064,6 +2100,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Sales"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/bills/{bill}/receipt:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/BillId"
+    post:
+      operationId: printReceipt
+      summary: 補印結帳明細
+      description: 不會打開錢櫃。作廢的帳單不能印。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/cash-drawer/open:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    post:
+      operationId: openCashDrawer
+      summary: 不結帳直接開錢櫃
+      description: 例如換零錢。每一次都記在操作紀錄。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
         default:
           $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/bills/{bill}/void:
@@ -3128,6 +3199,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StationPrinter"
+    CounterPrinting:
+      type: object
+      properties:
+        receiptPrinterId:
+          type: string
+          format: uuid
+          description: 印結帳明細的出單機，錢櫃也接在這一台。沒有代表不印，也沒有錢櫃。
     KitchenPrintersInput:
       type: object
       required: [printers]
@@ -3861,8 +3939,11 @@ components:
           $ref: "#/components/schemas/PrinterStatus"
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended, printers]
+      required: [name, brand, location, suspended, printers, receiptPrinting]
       properties:
+        receiptPrinting:
+          type: boolean
+          description: 可以印結帳明細與開錢櫃。
         printers:
           type: array
           description: 門市的出單機目前的狀況。已經交給別台代印的不列出。
@@ -4712,6 +4793,9 @@ components:
           type: string
           format: uuid
           description: method 是 other 時，選的是哪一個自訂付款方式。
+        printReceipt:
+          type: boolean
+          description: 要印結帳明細。門市沒有設定出單機時不印，仍然完成結帳。
         receivedAt:
           type: string
           description: |

@@ -112,6 +112,10 @@ type Querier interface {
 	GetOrderingPause(ctx context.Context, id uuid.UUID) (GetOrderingPauseRow, error)
 	// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
 	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
+	// 印在結帳明細上的內容。時間是實際收款的時間，用門市當地的。
+	GetReceipt(ctx context.Context, arg GetReceiptParams) (GetReceiptRow, error)
+	// 印結帳明細、接著錢櫃的那一台。offline 看的是實際會印的那一台，代印時是代印的。
+	GetReceiptPrinter(ctx context.Context, locationID uuid.UUID) (GetReceiptPrinterRow, error)
 	GetReservation(ctx context.Context, arg GetReservationParams) (GetReservationRow, error)
 	GetReservationByToken(ctx context.Context, tokenHash []byte) (GetReservationByTokenRow, error)
 	// 開始營業需要的東西是不是都有了。由目前的資料算出來，拿掉最後一張桌子時會再變成沒有。
@@ -209,6 +213,7 @@ type Querier interface {
 	NextOrderNumber(ctx context.Context, id uuid.UUID) (int32, error)
 	// 這一台接下來要印的：自己的（沒有交給別台代印時），以及由它代印的。
 	// 超過一天的不再印，久沒開機的出單機才不會一次印出好幾天前的單子。
+	// 錢櫃只在 1 分鐘內、第一次取走時打開：太晚開，可能沒有人在旁邊；重送時再開，會多開一次。
 	NextPrintJob(ctx context.Context, printerID uuid.UUID) (NextPrintJobRow, error)
 	NotifyBrandChanged(ctx context.Context, brandID uuid.UUID) error
 	// 交易 commit 之後才會送出；同一個交易裡相同的通知只會送一次。
@@ -253,6 +258,7 @@ type Querier interface {
 	SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
+	SetReceiptPrinter(ctx context.Context, arg SetReceiptPrinterParams) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error
@@ -279,7 +285,7 @@ type Querier interface {
 	UpdateStaff(ctx context.Context, arg UpdateStaffParams) error
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
 	// 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
-	VoidBill(ctx context.Context, arg VoidBillParams) (int32, error)
+	VoidBill(ctx context.Context, arg VoidBillParams) (VoidBillRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

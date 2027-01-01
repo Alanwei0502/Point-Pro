@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { discountValue } from "@/features/checkout/discount-value";
+import { CounterPrinting } from "@/features/printers/counter-printing";
 import { KitchenPrinters } from "@/features/printers/kitchen-printers";
 import { PrinterSettings } from "@/features/printers/printer-settings";
 import { load } from "@/lib/api/load";
@@ -34,7 +35,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, staffCalls, serviceCharge, discounts, paymentMethods, cash, linePay, printers, kitchen, t, format] = await Promise.all([
+  const [rules, staffCalls, serviceCharge, discounts, paymentMethods, cash, linePay, printers, kitchen, counter, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/staff-calls", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
@@ -44,6 +45,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path)),
     load(api.GET("/brands/{brand}/locations/{location}/printers", path)),
     load(api.GET("/brands/{brand}/locations/{location}/kitchen-printers", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/counter-printing", path)),
     getTranslations(),
     getFormatter(),
   ]);
@@ -242,7 +244,10 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
 
       <PrinterSettings brand={brand} location={location} printers={printers} />
       {printers.length > 0 && (
-        <KitchenPrinters brand={brand} location={location} printers={printers} kitchen={kitchen} />
+        <>
+          <KitchenPrinters brand={brand} location={location} printers={printers} kitchen={kitchen} />
+          <CounterPrinting brand={brand} location={location} printers={printers} counter={counter} />
+        </>
       )}
 
       <section className="flex flex-col gap-4">

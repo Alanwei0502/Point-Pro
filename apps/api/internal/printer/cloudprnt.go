@@ -88,6 +88,7 @@ func (h *Handler) Take(c *gin.Context) {
 		return
 	}
 	var image []byte
+	cut, drawer := "partial; feed=true", "none"
 	err := h.asPrinter(c, func(ctx context.Context, q *dbgen.Queries, p dbgen.LockPrinterByTokenRow) error {
 		job, err := next(ctx, q, p.ID)
 		if errors.Is(err, errNoJob) {
@@ -98,6 +99,20 @@ func (h *Handler) Take(c *gin.Context) {
 		}
 		// 詢問之後可能剛取消代印或換了工作。給它別的工作，回報時的編號就會對不起來。
 		if want := c.Query("token"); want != "" && want != job.ID.String() {
+			return nil
+		}
+		if job.OpenDrawer {
+			drawer = "start" // 印之前就開，不用等印完
+		}
+		if job.Content == nil {
+			cut = "none"
+			if image, err = ticket.Blank(); err != nil {
+				return err
+			}
+			// 取走就算完成，不等回報：再給一次會多開一次錢櫃。
+			if _, err := q.FinishPrintJob(ctx, dbgen.FinishPrintJobParams{ID: job.ID, PrinterID: job.PrinterID, State: dbgen.PrintJobStatePrinted}); err != nil {
+				return fmt.Errorf("完成開錢櫃的工作失敗：%w", err)
+			}
 			return nil
 		}
 		var t ticket.Ticket
@@ -120,7 +135,8 @@ func (h *Handler) Take(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	c.Header("X-Star-Cut", "partial; feed=true")
+	c.Header("X-Star-Cut", cut)
+	c.Header("X-Star-CashDrawer", drawer)
 	c.Header("X-Star-ImageDitherPattern", "none")
 	c.Data(http.StatusOK, mediaType, image)
 }
@@ -143,6 +159,9 @@ func (h *Handler) Confirm(c *gin.Context) {
 			}
 			if err != nil {
 				return err
+			}
+			if job.State != dbgen.PrintJobStateTaken {
+				return nil // 還沒取走，這次回報的是剛才開錢櫃的工作
 			}
 			id = job.ID
 		}

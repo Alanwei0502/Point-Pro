@@ -13,17 +13,23 @@ import (
 )
 
 const createPrintJob = `-- name: CreatePrintJob :exec
-INSERT INTO print_jobs (brand_id, printer_id, content) VALUES ($1, $2, $3)
+INSERT INTO print_jobs (brand_id, printer_id, content, opens_drawer) VALUES ($1, $2, $3, $4)
 `
 
 type CreatePrintJobParams struct {
-	BrandID   uuid.UUID
-	PrinterID uuid.UUID
-	Content   []byte
+	BrandID     uuid.UUID
+	PrinterID   uuid.UUID
+	Content     []byte
+	OpensDrawer bool
 }
 
 func (q *Queries) CreatePrintJob(ctx context.Context, arg CreatePrintJobParams) error {
-	_, err := q.db.Exec(ctx, createPrintJob, arg.BrandID, arg.PrinterID, arg.Content)
+	_, err := q.db.Exec(ctx, createPrintJob,
+		arg.BrandID,
+		arg.PrinterID,
+		arg.Content,
+		arg.OpensDrawer,
+	)
 	return err
 }
 
@@ -66,6 +72,27 @@ func (q *Queries) FinishPrintJob(ctx context.Context, arg FinishPrintJobParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getReceiptPrinter = `-- name: GetReceiptPrinter :one
+SELECT p.id, (COALESCE(actual.polled_at, actual.created_at) < now() - interval '2 minutes')::boolean AS offline
+FROM locations l
+JOIN printers p ON p.brand_id = l.brand_id AND p.id = l.receipt_printer_id AND p.revoked_at IS NULL
+JOIN printers actual ON actual.brand_id = p.brand_id AND actual.id = COALESCE(p.substitute_id, p.id)
+WHERE l.id = $1
+`
+
+type GetReceiptPrinterRow struct {
+	ID      uuid.UUID
+	Offline bool
+}
+
+// 印結帳明細、接著錢櫃的那一台。offline 看的是實際會印的那一台，代印時是代印的。
+func (q *Queries) GetReceiptPrinter(ctx context.Context, locationID uuid.UUID) (GetReceiptPrinterRow, error) {
+	row := q.db.QueryRow(ctx, getReceiptPrinter, locationID)
+	var i GetReceiptPrinterRow
+	err := row.Scan(&i.ID, &i.Offline)
+	return i, err
 }
 
 const listPrinters = `-- name: ListPrinters :many
@@ -172,25 +199,37 @@ func (q *Queries) LockPrinters(ctx context.Context, locationID uuid.UUID) ([]Loc
 }
 
 const nextPrintJob = `-- name: NextPrintJob :one
-SELECT j.id, j.content FROM print_jobs j
+SELECT j.id, j.printer_id, j.content, j.state, (j.opens_drawer AND j.state = 'waiting' AND j.created_at > now() - interval '1 minute')::boolean AS open_drawer
+FROM print_jobs j
 JOIN printers p ON p.brand_id = j.brand_id AND p.id = j.printer_id
 WHERE COALESCE(p.substitute_id, p.id) = $1::uuid AND p.revoked_at IS NULL
   AND j.finished_at IS NULL AND j.created_at > now() - interval '1 day'
+  AND (j.content IS NOT NULL OR j.created_at > now() - interval '1 minute')
 ORDER BY j.id
 LIMIT 1
 `
 
 type NextPrintJobRow struct {
-	ID      uuid.UUID
-	Content []byte
+	ID         uuid.UUID
+	PrinterID  uuid.UUID
+	Content    []byte
+	State      PrintJobState
+	OpenDrawer bool
 }
 
 // 這一台接下來要印的：自己的（沒有交給別台代印時），以及由它代印的。
 // 超過一天的不再印，久沒開機的出單機才不會一次印出好幾天前的單子。
+// 錢櫃只在 1 分鐘內、第一次取走時打開：太晚開，可能沒有人在旁邊；重送時再開，會多開一次。
 func (q *Queries) NextPrintJob(ctx context.Context, printerID uuid.UUID) (NextPrintJobRow, error) {
 	row := q.db.QueryRow(ctx, nextPrintJob, printerID)
 	var i NextPrintJobRow
-	err := row.Scan(&i.ID, &i.Content)
+	err := row.Scan(
+		&i.ID,
+		&i.PrinterID,
+		&i.Content,
+		&i.State,
+		&i.OpenDrawer,
+	)
 	return i, err
 }
 
@@ -237,6 +276,20 @@ func (q *Queries) RevokePrinter(ctx context.Context, arg RevokePrinterParams) (s
 	var name string
 	err := row.Scan(&name)
 	return name, err
+}
+
+const setReceiptPrinter = `-- name: SetReceiptPrinter :exec
+UPDATE locations SET receipt_printer_id = $1, updated_at = now() WHERE id = $2
+`
+
+type SetReceiptPrinterParams struct {
+	PrinterID *uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetReceiptPrinter(ctx context.Context, arg SetReceiptPrinterParams) error {
+	_, err := q.db.Exec(ctx, setReceiptPrinter, arg.PrinterID, arg.ID)
+	return err
 }
 
 const takePrintJob = `-- name: TakePrintJob :exec

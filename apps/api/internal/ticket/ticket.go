@@ -31,7 +31,9 @@ const (
 // Line 是單子上的一行，太長會自動換行。
 type Line struct {
 	Text string `json:"text,omitempty"`
-	Size Size   `json:"size,omitempty"`
+	// Right 靠右印在同一行，例如金額。Text 太長時只有第一行有。
+	Right string `json:"right,omitempty"`
+	Size  Size   `json:"size,omitempty"`
 	// Rule 是一條分隔線，其他欄位不使用。
 	Rule bool `json:"rule,omitempty"`
 }
@@ -62,9 +64,9 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 		return nil, fmt.Errorf("讀取字型失敗：%w", err)
 	}
 	type row struct {
-		text string
-		face font.Face
-		rule bool
+		text, right string
+		face        font.Face
+		rule        bool
 	}
 	faces := map[Size]font.Face{}
 	for size, pixels := range map[Size]float64{Small: 24, "": 34, Large: 60} {
@@ -83,8 +85,12 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 		if !ok {
 			return nil, fmt.Errorf("沒有 %q 這種大小", l.Size)
 		}
-		for _, text := range wrap(face, l.Text) {
-			rows = append(rows, row{text: text, face: face})
+		for i, text := range wrap(face, l.Text, width-2*margin-rightWidth(face, l.Right)) {
+			r := row{text: text, face: face}
+			if i == 0 {
+				r.right = l.Right
+			}
+			rows = append(rows, r)
 		}
 	}
 
@@ -110,9 +116,24 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 		m := r.face.Metrics()
 		pen := font.Drawer{Dst: gray, Src: image.Black, Face: r.face, Dot: fixed.P(margin, y+m.Ascent.Ceil())}
 		pen.DrawString(r.text)
+		if r.right != "" {
+			pen.Dot = fixed.P(width-margin-font.MeasureString(r.face, r.right).Ceil(), y+m.Ascent.Ceil())
+			pen.DrawString(r.right)
+		}
 		y += m.Height.Ceil()
 	}
 
+	return encode(gray)
+}
+
+// Blank 是一條很窄的空白，只要開錢櫃、不印東西時使用：出單機一定要收到圖片。
+func Blank() ([]byte, error) {
+	gray := image.NewGray(image.Rect(0, 0, width, margin))
+	draw.Draw(gray, gray.Bounds(), image.White, image.Point{}, draw.Src)
+	return encode(gray)
+}
+
+func encode(gray *image.Gray) ([]byte, error) {
 	// 出單機只有印或不印。自己先轉成黑白，邊緣才不會被它用網點模擬灰色而變模糊。
 	mono := image.NewPaletted(gray.Bounds(), color.Palette{color.White, color.Black})
 	for i, v := range gray.Pix {
@@ -127,9 +148,16 @@ func (t Ticket) PNG(number string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
+// rightWidth 是靠右的文字要留的寬度，包含和左邊的間隔。
+func rightWidth(face font.Face, text string) int {
+	if text == "" {
+		return 0
+	}
+	return font.MeasureString(face, text).Ceil() + 2*margin
+}
+
 // wrap 把超過寬度的文字切成好幾行。中文沒有空格，所以一個字一個字算。
-func wrap(face font.Face, text string) []string {
-	const limit = width - 2*margin
+func wrap(face font.Face, text string, limit int) []string {
 	var lines []string
 	line := ""
 	for _, r := range text {

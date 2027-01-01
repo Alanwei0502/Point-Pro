@@ -18,6 +18,8 @@ type Props = {
   total: number;
   // 門市自訂的付款方式，例如街口支付。
   customMethods: components["schemas"]["CustomPaymentMethod"][];
+  // 門市有印明細的出單機，可以選要不要印。
+  receipt?: boolean;
   action: ComponentProps<typeof ActionForm>["action"];
   triggerProps?: ComponentProps<typeof Button>;
 };
@@ -25,7 +27,7 @@ type Props = {
 // 店員當面收款：現金、刷卡或門市自訂的付款方式。
 // 除了現金，都是店員用別的方式收款成功後才按確認，這裡只留下紀錄。
 // 折到 0 元的不用收錢，仍然要結帳，帳單才查得到折了多少。
-export function CheckoutDialog({ where, total, customMethods, action, triggerProps }: Props) {
+export function CheckoutDialog({ where, total, customMethods, receipt, action, triggerProps }: Props) {
   const t = useTranslations("Checkout");
   const name = useTranslations("PaymentMethod");
   const format = useFormatter();
@@ -123,6 +125,12 @@ export function CheckoutDialog({ where, total, customMethods, action, triggerPro
             </>
           )}
         </>
+      )}
+      {receipt && (
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" name="printReceipt" className="size-5 accent-primary" />
+          {t("printReceipt")}
+        </label>
       )}
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input

@@ -12,7 +12,7 @@ export const generateMetadata = titled("Orders.title");
 
 // 還沒上完的訂單，先點的在前面。
 export default async function OrdersPage() {
-  const { brand, location, orderingPause } = await getTerminal();
+  const { brand, location, orderingPause, receiptPrinting } = await getTerminal();
   const api = await apiVia("operator");
   const path = { params: { path: { brand: brand.slug, location: location.slug } } };
   const [{ timeZone, orders, kitchenPrinting }, linePay, discounts, customMethods, t] = await Promise.all([
@@ -45,6 +45,7 @@ export default async function OrdersPage() {
             linePay={linePay.enabled}
             discounts={discounts}
             customMethods={customMethods}
+            receipt={receiptPrinting}
           />
         ))}
       </div>

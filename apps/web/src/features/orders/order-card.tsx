@@ -29,10 +29,12 @@ type Props = {
   discounts?: components["schemas"]["Discount"][];
   // 外帶結帳時可以選用的自訂付款方式，內用的在來客頁結帳。
   customMethods?: components["schemas"]["CustomPaymentMethod"][];
+  // 外帶結帳時可以印明細。
+  receipt?: boolean;
 };
 
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
-export function OrderCard({ brand, location, timeZone, order, reprintable, linePay, discounts = [], customMethods = [] }: Props) {
+export function OrderCard({ brand, location, timeZone, order, reprintable, linePay, discounts = [], customMethods = [], receipt }: Props) {
   const t = useTranslations("Orders");
   const pay = useTranslations("Checkout");
   const format = useFormatter();
@@ -151,6 +153,7 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
                   where={where}
                   total={charges.total}
                   customMethods={customMethods}
+                  receipt={receipt}
                   triggerProps={{ variant: "outline" }}
                   action={checkoutOrder.bind(null, brand, location, order.id)}
                 />

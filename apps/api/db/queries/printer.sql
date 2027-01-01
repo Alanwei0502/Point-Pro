@@ -33,15 +33,18 @@ FOR NO KEY UPDATE;
 UPDATE printers SET polled_at = now(), problem = @problem WHERE id = @id;
 
 -- name: CreatePrintJob :exec
-INSERT INTO print_jobs (brand_id, printer_id, content) VALUES (@brand_id, @printer_id, @content);
+INSERT INTO print_jobs (brand_id, printer_id, content, opens_drawer) VALUES (@brand_id, @printer_id, @content, @opens_drawer);
 
 -- name: NextPrintJob :one
 -- 這一台接下來要印的：自己的（沒有交給別台代印時），以及由它代印的。
 -- 超過一天的不再印，久沒開機的出單機才不會一次印出好幾天前的單子。
-SELECT j.id, j.content FROM print_jobs j
+-- 錢櫃只在 1 分鐘內、第一次取走時打開：太晚開，可能沒有人在旁邊；重送時再開，會多開一次。
+SELECT j.id, j.printer_id, j.content, j.state, (j.opens_drawer AND j.state = 'waiting' AND j.created_at > now() - interval '1 minute')::boolean AS open_drawer
+FROM print_jobs j
 JOIN printers p ON p.brand_id = j.brand_id AND p.id = j.printer_id
 WHERE COALESCE(p.substitute_id, p.id) = @printer_id::uuid AND p.revoked_at IS NULL
   AND j.finished_at IS NULL AND j.created_at > now() - interval '1 day'
+  AND (j.content IS NOT NULL OR j.created_at > now() - interval '1 minute')
 ORDER BY j.id
 LIMIT 1;
 
@@ -52,3 +55,14 @@ UPDATE print_jobs SET state = 'taken', taken_by = @printer_id::uuid WHERE id = @
 -- 代印取消後才回報的也要算數，所以也看是誰取走的。
 UPDATE print_jobs SET state = @state, content = NULL, finished_at = now()
 WHERE id = @id AND finished_at IS NULL AND (printer_id = @printer_id::uuid OR taken_by = @printer_id::uuid);
+
+-- name: GetReceiptPrinter :one
+-- 印結帳明細、接著錢櫃的那一台。offline 看的是實際會印的那一台，代印時是代印的。
+SELECT p.id, (COALESCE(actual.polled_at, actual.created_at) < now() - interval '2 minutes')::boolean AS offline
+FROM locations l
+JOIN printers p ON p.brand_id = l.brand_id AND p.id = l.receipt_printer_id AND p.revoked_at IS NULL
+JOIN printers actual ON actual.brand_id = p.brand_id AND actual.id = COALESCE(p.substitute_id, p.id)
+WHERE l.id = @location_id;
+
+-- name: SetReceiptPrinter :exec
+UPDATE locations SET receipt_printer_id = sqlc.narg(printer_id), updated_at = now() WHERE id = @id;

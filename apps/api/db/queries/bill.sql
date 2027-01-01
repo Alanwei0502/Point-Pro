@@ -37,16 +37,33 @@ LEFT JOIN line_payments p ON p.bill_id = b.id
 WHERE b.location_id = @location_id AND b.sold_at >= @from_time AND b.sold_at < @until_time
 ORDER BY b.sold_at DESC, b.id DESC;
 
+-- name: GetReceipt :one
+-- 印在結帳明細上的內容。時間是實際收款的時間，用門市當地的。
+SELECT b.visit_id, b.order_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name,
+       (b.voided_at IS NOT NULL)::boolean AS voided, br.name AS brand_name, o.number AS order_number, o.customer_name,
+       to_char(COALESCE(b.received_at, b.paid_at) AT TIME ZONE l.timezone, 'YYYY-MM-DD HH24:MI')::text AS local_time,
+       ARRAY(
+           SELECT t.name FROM table_holds h
+           JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
+           WHERE h.brand_id = b.brand_id AND h.visit_id = b.visit_id
+           ORDER BY t.name
+       )::text[] AS table_names
+FROM bills b
+JOIN locations l ON l.brand_id = b.brand_id AND l.id = b.location_id
+JOIN brands br ON br.id = b.brand_id
+LEFT JOIN orders o ON o.brand_id = b.brand_id AND o.id = b.order_id
+WHERE b.id = @id AND b.location_id = @location_id;
+
 -- name: VoidBill :one
 -- 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
 WITH voided AS (
     UPDATE bills SET voided_at = clock_timestamp()
     WHERE bills.id = @id AND bills.location_id = @location_id AND voided_at IS NULL
-    RETURNING total, order_id
+    RETURNING total, order_id, method
 ), unpaid_takeout AS (
     UPDATE orders SET unpaid_takeout = true WHERE id = (SELECT order_id FROM voided)
 )
-SELECT total FROM voided;
+SELECT total, method FROM voided;
 
 -- name: SumSalesByDay :many
 -- 每一天、每種付款方式的實收。日期用門市當地的。

@@ -23,7 +23,7 @@ import { createOrderLink, endVisit } from "../../actions";
 export const generateMetadata = titled("Visit.title");
 
 export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos/visits/[visit]">) {
-  const [{ brand, location }, { visit: id }] = await Promise.all([getTerminal(), params]);
+  const [{ brand, location, receiptPrinting }, { visit: id }] = await Promise.all([getTerminal(), params]);
   const api = await apiVia("operator");
   const [visit, discounts, customMethods, t, format] = await Promise.all([
     load(
@@ -59,6 +59,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
       key={visit.charges.total}
       total={visit.charges.total}
       customMethods={customMethods}
+      receipt={receiptPrinting}
       action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
     />
   );

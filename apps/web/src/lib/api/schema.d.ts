@@ -959,6 +959,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/counter-printing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 櫃台的列印設定 */
+        get: operations["getCounterPrinting"];
+        /** 設定櫃台的列印 */
+        put: operations["setCounterPrinting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/kitchen-printers": {
         parameters: {
             query?: never;
@@ -1770,6 +1793,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/bills/{bill}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                bill: components["parameters"]["BillId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 補印結帳明細
+         * @description 不會打開錢櫃。作廢的帳單不能印。
+         */
+        post: operations["printReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/cash-drawer/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 不結帳直接開錢櫃
+         * @description 例如換零錢。每一次都記在操作紀錄。
+         */
+        post: operations["openCashDrawer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/bills/{bill}/void": {
         parameters: {
             query?: never;
@@ -2485,6 +2559,13 @@ export interface components {
             stations: components["schemas"]["Station"][];
             printers: components["schemas"]["StationPrinter"][];
         };
+        CounterPrinting: {
+            /**
+             * Format: uuid
+             * @description 印結帳明細的出單機，錢櫃也接在這一台。沒有代表不印，也沒有錢櫃。
+             */
+            receiptPrinterId?: string;
+        };
         KitchenPrintersInput: {
             printers: components["schemas"]["StationPrinter"][];
         };
@@ -2864,6 +2945,8 @@ export interface components {
             status: components["schemas"]["PrinterStatus"];
         };
         DeviceInfo: {
+            /** @description 可以印結帳明細與開錢櫃。 */
+            receiptPrinting: boolean;
             /** @description 門市的出單機目前的狀況。已經交給別台代印的不列出。 */
             printers: components["schemas"]["PrinterAlert"][];
             orderingPause?: components["schemas"]["OrderingPause"];
@@ -3334,6 +3417,8 @@ export interface components {
              * @description method 是 other 時，選的是哪一個自訂付款方式。
              */
             customMethodId?: string;
+            /** @description 要印結帳明細。門市沒有設定出單機時不印，仍然完成結帳。 */
+            printReceipt?: boolean;
             /**
              * @description 補登時填實際收款的時間，格式是門市當地的 `YYYY-MM-DDTHH:MM`，例如斷網時先用紙本記帳。
              *     這張帳單會算在那一天的實收。不能是未來或超過 7 天前；不填就是現在。
@@ -4855,6 +4940,60 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCounterPrinting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 設定 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterPrinting"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setCounterPrinting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterPrinting"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getKitchenPrinters: {
         parameters: {
             query?: never;
@@ -6049,6 +6188,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Sales"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    printReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                bill: components["parameters"]["BillId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    openCashDrawer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

@@ -207,7 +207,11 @@
     "printer_substitute_invalid": "只能選同一家門市、自己正在印的另一台出單機。",
     "kitchen_printer_invalid": "出餐區或出單機已經被刪除，請重新整理後再設定。",
     "station_not_found": "這個出餐區已經被刪除，請重新整理。",
-    "nothing_to_print": "這張訂單的餐點沒有設定出單機，或已經全部取消。"
+    "nothing_to_print": "這張訂單的餐點沒有設定出單機，或已經全部取消。",
+    "receipt_printer_missing": "還沒有設定印結帳明細的出單機。請店長在門市設定選擇。",
+    "drawer_offline": "出單機沒有連線，開不了錢櫃。請用鑰匙打開。",
+    "bill_voided": "這張帳單已經作廢，不能補印。",
+    "printer_not_found": "這台出單機已經被移除，請重新整理。"
   },
   "Members": {
     "title": "成員",
@@ -271,7 +275,8 @@
       "cash_counted": "清點{location}的現金 {counted}，差額 {difference}",
       "cash_float_set": "把{location}的零用金設為 {amount}",
       "printer_added": "新增{location}的出單機「{name}」",
-      "printer_removed": "移除{location}的出單機「{name}」"
+      "printer_removed": "移除{location}的出單機「{name}」",
+      "drawer_opened": "在{location}打開錢櫃，沒有結帳"
     }
   },
   "Invite": {
@@ -563,7 +568,12 @@
     "kitchenAll": "全部餐點",
     "kitchenOther": "不分區的餐點",
     "kitchenNone": "不印",
-    "kitchenSave": "儲存廚房單設定"
+    "kitchenSave": "儲存廚房單設定",
+    "counter": "櫃台",
+    "counterHint": "現金結帳時自動開錢櫃，刷卡與 LINE Pay 不開。",
+    "receipt": "結帳明細與錢櫃",
+    "receiptHint": "明細由這一台印，錢櫃的線也接在這一台。結帳時可以選要不要印。",
+    "counterSave": "儲存櫃台設定"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -790,7 +800,8 @@
     "changeFrom": "{where} 收到 {received}",
     "changeDone": "知道了",
     "free": "折扣後不用收錢。結帳後會留下一筆 $0 的帳單。",
-    "confirmFree": "完成結帳"
+    "confirmFree": "完成結帳",
+    "printReceipt": "印結帳明細"
   },
   "Bills": {
     "title": "帳單",
@@ -807,7 +818,10 @@
       "card": "請先在刷卡機上退刷，系統不會自動退款。",
       "other": "系統不會退款，請自己用「{method}」退款給顧客。"
     },
-    "serviceCharge": "含服務費 {amount}"
+    "serviceCharge": "含服務費 {amount}",
+    "receipt": "補印明細",
+    "receiptOf": "補印 {subject} 的明細",
+    "receiptSent": "已送出"
   },
   "Platform": {
     "title": "所有品牌",
@@ -1007,6 +1021,8 @@
     "note": "備註",
     "noteHint": "例如差額的原因。店長在後台看得到。",
     "records": "現金清點紀錄",
-    "recordsHint": "最近 30 次。店員在門市裝置的「帳單」頁清點。"
+    "recordsHint": "最近 30 次。店員在門市裝置的「帳單」頁清點。",
+    "openDrawer": "開錢櫃",
+    "drawerOpened": "已送出"
   }
 }
