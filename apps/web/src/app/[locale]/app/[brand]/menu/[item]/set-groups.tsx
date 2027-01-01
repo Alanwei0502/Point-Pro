@@ -94,16 +94,18 @@ function Choices({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <Input
-            aria-label={t("priceDelta")}
-            type="number"
-            min={0}
-            max={1000000}
-            required
-            className="w-28"
-            value={c.priceDelta}
-            onChange={(e) => patch(c.key, { priceDelta: e.target.valueAsNumber || 0 })}
-          />
+          <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
+            {t("priceDelta")}
+            <Input
+              type="number"
+              min={0}
+              max={1000000}
+              required
+              className="w-24 text-foreground"
+              value={c.priceDelta}
+              onChange={(e) => patch(c.key, { priceDelta: e.target.valueAsNumber || 0 })}
+            />
+          </label>
           <Button
             variant="ghost"
             size="sm"

@@ -71,6 +71,7 @@ test("店長設定套餐，客人選好內容，廚房一道一道做，整份�
     const url = await seatAtA1(page);
     const guest = await (await browser.newContext({ locale: "zh-TW", viewport: { width: 390, height: 844 } })).newPage();
     await guest.goto(url);
+    await expect(guest.getByRole("heading", { name: "桌位 A1" })).toBeVisible();
     return guest;
   });
   const box = guest.getByRole("dialog");
