@@ -13,7 +13,7 @@ import type { components } from "@/lib/api/schema";
 import { dateIn, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 
-import { cancelItem, setItemServed } from "./actions";
+import { cancelItem, reprintOrder, setItemServed } from "./actions";
 import { OrderItemText } from "./order-item-text";
 
 type Props = {
@@ -21,6 +21,8 @@ type Props = {
   location: string;
   timeZone: string;
   order: components["schemas"]["Order"];
+  // 有設定廚房單的出單機，可以補印。
+  reprintable?: boolean;
   // 外帶訂單可以用 LINE Pay。內用由顧客在自己的點餐頁付款。
   linePay?: boolean;
   // 外帶訂單可以選用的折扣。內用的折扣是整組來客一起算，不在單張訂單上。
@@ -30,7 +32,7 @@ type Props = {
 };
 
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
-export function OrderCard({ brand, location, timeZone, order, linePay, discounts = [], customMethods = [] }: Props) {
+export function OrderCard({ brand, location, timeZone, order, reprintable, linePay, discounts = [], customMethods = [] }: Props) {
   const t = useTranslations("Orders");
   const pay = useTranslations("Checkout");
   const format = useFormatter();
@@ -47,6 +49,13 @@ export function OrderCard({ brand, location, timeZone, order, linePay, discounts
         <span className="ml-auto text-sm text-muted-foreground">
           {format.dateTime(new Date(order.createdAt), stampFormat(order.createdAt, today, timeZone))} · {order.placedBy ?? t("byGuest")}
         </span>
+        {reprintable && (
+          <ActionForm action={reprintOrder.bind(null, brand, location, order.id)} successMessage={t("reprinted")}>
+            <SubmitButton variant="ghost" size="sm" aria-label={t("reprintOf", { number: order.number })}>
+              {t("reprint")}
+            </SubmitButton>
+          </ActionForm>
+        )}
       </header>
       <ul className="divide-y">
         {order.items.map((item) => {

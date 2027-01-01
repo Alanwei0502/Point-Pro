@@ -241,6 +241,7 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	})
 	printer := main + "/printers/" + apitest.Want[[]apigen.Printer](t, api, http.StatusOK, as("GET", main+"/printers", nil))[0].Id.String()
 	announced("修改出單機", ok(as("PUT", printer, apigen.PrinterInput{Name: "吧台"})))
+	announced("設定廚房單", ok(as("PUT", main+"/kitchen-printers", apigen.KitchenPrintersInput{Printers: []apigen.StationPrinter{}})))
 	announced("移除出單機", ok(as("DELETE", printer, nil)))
 	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
 	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))

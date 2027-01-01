@@ -391,6 +391,80 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/stations:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: listStations
+      summary: 出餐區
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 出餐區
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Station"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createStation
+      summary: 新增出餐區（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StationInput"
+      responses:
+        "201":
+          description: 已建立
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/stations/{station}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/StationId"
+    put:
+      operationId: renameStation
+      summary: 修改出餐區名稱（管理者）
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StationInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteStation
+      summary: 刪除出餐區（管理者）
+      description: 它的分類改成不分區。
+      tags: [menu]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/menu/categories:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -420,8 +494,8 @@ paths:
       - $ref: "#/components/parameters/BrandSlug"
       - $ref: "#/components/parameters/CategoryId"
     put:
-      operationId: renameMenuCategory
-      summary: 修改分類名稱（管理者）
+      operationId: updateMenuCategory
+      summary: 修改分類（管理者）
       tags: [menu]
       security:
         - bearerAuth: []
@@ -1071,6 +1145,43 @@ paths:
                 $ref: "#/components/schemas/DeviceCredential"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/kitchen-printers:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getKitchenPrinters
+      summary: 每個出餐區的廚房單由哪一台印
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 設定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KitchenPrinters"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setKitchenPrinters
+      summary: 設定廚房單由哪一台印
+      description: 整組取代。沒有列出的出餐區不印。
+      tags: [printer]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KitchenPrintersInput"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/printers:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -1582,6 +1693,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders/{order}/reprint:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      operationId: reprintOrder
+      summary: 補印廚房單
+      description: 每個有設定出單機的出餐區各印一張，標示「補印」。
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 已加入列印工作
         default:
           $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/order-items/{item}/served:
@@ -2590,6 +2719,13 @@ components:
       schema:
         type: string
         format: uuid
+    StationId:
+      name: station
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     ItemId:
       name: item
       in: path
@@ -2932,6 +3068,10 @@ components:
       type: object
       required: [id, name, items]
       properties:
+        stationId:
+          type: string
+          format: uuid
+          description: 在哪一個出餐區做，只有後台的菜單才有。
         id:
           type: string
           format: uuid
@@ -2949,10 +3089,62 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MenuCategory"
+    Station:
+      type: object
+      description: 廚房裡做某一類餐點的地方，例如熱食、吧台。
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    StationInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+    StationPrinter:
+      type: object
+      required: [printerId]
+      properties:
+        stationId:
+          type: string
+          format: uuid
+          description: 沒有代表沒有分區的餐點。
+        printerId:
+          type: string
+          format: uuid
+    KitchenPrinters:
+      type: object
+      required: [stations, printers]
+      properties:
+        stations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Station"
+        printers:
+          type: array
+          items:
+            $ref: "#/components/schemas/StationPrinter"
+    KitchenPrintersInput:
+      type: object
+      required: [printers]
+      properties:
+        printers:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/StationPrinter"
     CategoryInput:
       type: object
       required: [name]
       properties:
+        stationId:
+          type: string
+          format: uuid
+          description: 在哪一個出餐區做。沒有代表不分區。
         name:
           $ref: "#/components/schemas/Name"
     MenuOrder:
@@ -3893,6 +4085,10 @@ components:
       type: object
       required: [id, name, options, unitPrice, note, quantity, servedQuantity, cancelledQuantity, version]
       properties:
+        stationId:
+          type: string
+          format: uuid
+          description: 下單當時的出餐區。
         id:
           type: string
           format: uuid
@@ -3953,8 +4149,15 @@ components:
           $ref: "#/components/schemas/Charges"
     PendingOrders:
       type: object
-      required: [timeZone, orders]
+      required: [timeZone, orders, stations, kitchenPrinting]
       properties:
+        stations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Station"
+        kitchenPrinting:
+          type: boolean
+          description: 有出餐區會印廚房單，可以補印。
         timeZone:
           type: string
         orders:

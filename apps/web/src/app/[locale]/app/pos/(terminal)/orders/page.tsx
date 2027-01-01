@@ -15,7 +15,7 @@ export default async function OrdersPage() {
   const { brand, location, orderingPause } = await getTerminal();
   const api = await apiVia("operator");
   const path = { params: { path: { brand: brand.slug, location: location.slug } } };
-  const [{ timeZone, orders }, linePay, discounts, customMethods, t] = await Promise.all([
+  const [{ timeZone, orders, kitchenPrinting }, linePay, discounts, customMethods, t] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/orders", path), "/pos"),
     load(api.GET("/brands/{brand}/locations/{location}/line-pay", path), "/pos"),
     load(api.GET("/brands/{brand}/locations/{location}/discounts", path), "/pos"),
@@ -41,6 +41,7 @@ export default async function OrdersPage() {
             location={location.slug}
             timeZone={timeZone}
             order={o}
+            reprintable={kitchenPrinting}
             linePay={linePay.enabled}
             discounts={discounts}
             customMethods={customMethods}

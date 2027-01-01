@@ -6,27 +6,39 @@ import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } fr
 
 import { FormError } from "@/components/forms/action-form";
 import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { ActionState } from "@/lib/action-state";
-import { arrivals, type Order, serveAll, type ServedChange, type TicketLine, tickets } from "@/lib/kitchen";
+import { arrivals, inStation, type Order, serveAll, type ServedChange, type TicketLine, tickets } from "@/lib/kitchen";
 import { replyOf } from "@/lib/reply";
 
 import { setServed } from "./actions";
 import { KitchenTicket } from "./ticket";
 import { useChime } from "./use-chime";
 import { useNow } from "./use-now";
+import { useStation } from "./use-station";
 import { useWakeLock } from "./use-wake-lock";
 
-type Props = { brand: string; location: string; timeZone: string; orders: Order[]; serverNow: number };
+const ALL = "all";
+
+type Props = { brand: string; location: string; timeZone: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
 
 // 廚房的所有訂單，先點的在前面。
-export function KitchenBoard({ brand, location, timeZone, orders, serverNow }: Props) {
+export function KitchenBoard({ brand, location, timeZone, orders, stations, serverNow }: Props) {
   const t = useTranslations("Kitchen");
   const now = useNow(serverNow);
   const chime = useChime();
   useWakeLock();
 
-  const list = useMemo(() => tickets(orders), [orders]);
+  const [station, chooseStation] = useStation(stations);
+  const list = useMemo(
+    () => tickets(orders, station === undefined ? undefined : inStation(station, stations)),
+    [orders, station, stations],
+  );
   const seen = useRef<ReadonlySet<string>>(undefined);
+  // 換一區看時，那一區原本就有的訂單不是新來的。要放在下面的提示音之前執行。
+  useEffect(() => {
+    seen.current = undefined;
+  }, [station]);
   const { ring } = chime;
   useEffect(() => {
     const next = arrivals(seen.current, list.map((o) => o.id));
@@ -67,7 +79,23 @@ export function KitchenBoard({ brand, location, timeZone, orders, serverNow }: P
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground tabular-nums">{t("summary", { orders: list.length, portions })}</p>
-        <Button variant="outline" size="lg" className="ml-auto" aria-pressed={chime.on} onClick={chime.toggle}>
+        {stations.length > 0 && (
+          <NativeSelect
+            aria-label={t("station")}
+            className="ml-auto"
+            value={station ?? ALL}
+            onChange={(event) => chooseStation(event.target.value === ALL ? undefined : event.target.value)}
+          >
+            <NativeSelectOption value={ALL}>{t("allStations")}</NativeSelectOption>
+            {stations.map((s) => (
+              <NativeSelectOption key={s.id} value={s.id}>
+                {s.name}
+              </NativeSelectOption>
+            ))}
+            <NativeSelectOption value="">{t("otherStation")}</NativeSelectOption>
+          </NativeSelect>
+        )}
+        <Button variant="outline" size="lg" className={stations.length > 0 ? undefined : "ml-auto"} aria-pressed={chime.on} onClick={chime.toggle}>
           {chime.on ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
           {t("sound")}
           <span className="text-muted-foreground">{t(chime.on ? "on" : "off")}</span>

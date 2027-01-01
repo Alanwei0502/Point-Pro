@@ -81,8 +81,12 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.
 }
 
 const createOrderItem = `-- name: CreateOrderItem :exec
-INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, station_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (
+    SELECT c.station_id FROM menu_items i
+    JOIN menu_categories c ON c.brand_id = i.brand_id AND c.id = i.category_id
+    WHERE i.id = $3
+))
 `
 
 type CreateOrderItemParams struct {
@@ -216,7 +220,7 @@ func (q *Queries) GetTakeoutOrder(ctx context.Context, arg GetTakeoutOrderParams
 }
 
 const listOrderItems = `-- name: ListOrderItems :many
-SELECT id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, cancelled_quantity, version FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id
+SELECT id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, cancelled_quantity, version, station_id FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id
 `
 
 func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]OrderItem, error) {
@@ -241,6 +245,7 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]O
 			&i.ServedQuantity,
 			&i.CancelledQuantity,
 			&i.Version,
+			&i.StationID,
 		); err != nil {
 			return nil, err
 		}

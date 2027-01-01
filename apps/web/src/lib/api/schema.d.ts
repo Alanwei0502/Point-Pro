@@ -339,6 +339,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        /** 出餐區 */
+        get: operations["listStations"];
+        put?: never;
+        /** 新增出餐區（管理者） */
+        post: operations["createStation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/stations/{station}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                station: components["parameters"]["StationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改出餐區名稱（管理者） */
+        put: operations["renameStation"];
+        post?: never;
+        /**
+         * 刪除出餐區（管理者）
+         * @description 它的分類改成不分區。
+         */
+        delete: operations["deleteStation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/menu/categories": {
         parameters: {
             query?: never;
@@ -371,8 +417,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** 修改分類名稱（管理者） */
-        put: operations["renameMenuCategory"];
+        /** 修改分類（管理者） */
+        put: operations["updateMenuCategory"];
         post?: never;
         /** 刪除沒有餐點的分類（管理者） */
         delete: operations["deleteMenuCategory"];
@@ -913,6 +959,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/kitchen-printers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 每個出餐區的廚房單由哪一台印 */
+        get: operations["getKitchenPrinters"];
+        /**
+         * 設定廚房單由哪一台印
+         * @description 整組取代。沒有列出的出餐區不印。
+         */
+        put: operations["setKitchenPrinters"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/printers": {
         parameters: {
             query?: never;
@@ -1337,6 +1409,32 @@ export interface paths {
         put?: never;
         /** 建立外帶訂單 */
         post: operations["placeTakeoutOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/orders/{order}/reprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 補印廚房單
+         * @description 每個有設定出單機的出餐區各印一張，標示「補印」。
+         */
+        post: operations["reprintOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2352,6 +2450,11 @@ export interface components {
             imageUrl?: string;
         };
         MenuCategory: {
+            /**
+             * Format: uuid
+             * @description 在哪一個出餐區做，只有後台的菜單才有。
+             */
+            stationId?: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -2360,7 +2463,37 @@ export interface components {
         Menu: {
             categories: components["schemas"]["MenuCategory"][];
         };
+        /** @description 廚房裡做某一類餐點的地方，例如熱食、吧台。 */
+        Station: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        StationInput: {
+            name: components["schemas"]["Name"];
+        };
+        StationPrinter: {
+            /**
+             * Format: uuid
+             * @description 沒有代表沒有分區的餐點。
+             */
+            stationId?: string;
+            /** Format: uuid */
+            printerId: string;
+        };
+        KitchenPrinters: {
+            stations: components["schemas"]["Station"][];
+            printers: components["schemas"]["StationPrinter"][];
+        };
+        KitchenPrintersInput: {
+            printers: components["schemas"]["StationPrinter"][];
+        };
         CategoryInput: {
+            /**
+             * Format: uuid
+             * @description 在哪一個出餐區做。沒有代表不分區。
+             */
+            stationId?: string;
             name: components["schemas"]["Name"];
         };
         MenuOrder: {
@@ -2852,6 +2985,11 @@ export interface components {
             priceDelta: number;
         };
         OrderItem: {
+            /**
+             * Format: uuid
+             * @description 下單當時的出餐區。
+             */
+            stationId?: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -2885,6 +3023,9 @@ export interface components {
             charges?: components["schemas"]["Charges"];
         };
         PendingOrders: {
+            stations: components["schemas"]["Station"][];
+            /** @description 有出餐區會印廚房單，可以補印。 */
+            kitchenPrinting: boolean;
             timeZone: string;
             orders: components["schemas"]["Order"][];
         };
@@ -3301,6 +3442,7 @@ export interface components {
         StaffId: string;
         ReservationId: string;
         CategoryId: string;
+        StationId: string;
         ItemId: string;
         PresetId: string;
         MemberId: string;
@@ -3756,6 +3898,108 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listStations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 出餐區 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Station"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StationInput"];
+            };
+        };
+        responses: {
+            /** @description 已建立 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    renameStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                station: components["parameters"]["StationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StationInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                station: components["parameters"]["StationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     createMenuCategory: {
         parameters: {
             query?: never;
@@ -3784,7 +4028,7 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
-    renameMenuCategory: {
+    updateMenuCategory: {
         parameters: {
             query?: never;
             header?: never;
@@ -4611,6 +4855,60 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getKitchenPrinters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 設定 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenPrinters"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setKitchenPrinters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitchenPrintersInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listPrinters: {
         parameters: {
             query?: never;
@@ -5289,6 +5587,31 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Created"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reprintOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已加入列印工作 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

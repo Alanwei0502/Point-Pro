@@ -204,7 +204,10 @@
     "too_many_payment_methods": "You can have at most 10. Delete one you no longer use first.",
     "count_outdated": "Someone just counted the cash, or this count was already saved. Please check the latest record first.",
     "staff_calls_disabled": "This location does not take calls from phones. Please ask our staff directly.",
-    "printer_substitute_invalid": "Choose another printer at this location that prints its own tickets."
+    "printer_substitute_invalid": "Choose another printer at this location that prints its own tickets.",
+    "kitchen_printer_invalid": "A station or printer was deleted. Reload and try again.",
+    "station_not_found": "This station was deleted. Please reload.",
+    "nothing_to_print": "No printer is set up for the dishes in this order, or they are all cancelled."
   },
   "Members": {
     "title": "Members",
@@ -320,6 +323,19 @@
     "usePreset": "Use a saved option group",
     "savePreset": "Save for reuse",
     "presetSaved": "Saved for reuse"
+  },
+  "Stations": {
+    "title": "Stations",
+    "hint": "For kitchens that cook in more than one place, such as hot food and bar. Each category belongs to one station. Tickets print separately, and the kitchen screen can show a single station.",
+    "add": "Add station",
+    "edit": "Edit station",
+    "delete": "Delete station",
+    "name": "Name",
+    "nameHint": "For example: Hot food or Bar.",
+    "none": "No station",
+    "empty": "No stations yet. Without any, all dishes are treated as one station.",
+    "noCategories": "No categories yet. Choose the station when editing a category on the menu.",
+    "deleteConfirm": "After deleting “{name}”, its categories have no station and locations stop printing tickets for it."
   },
   "OptionPresets": {
     "title": "Saved option groups",
@@ -541,7 +557,13 @@
       "paper_out": "Printer “{name}” is out of paper. Printing resumes once you load paper.",
       "cover_open": "The cover of printer “{name}” is open. Printing resumes once it is closed.",
       "error": "Printer “{name}” has a problem. Check the lights on it."
-    }
+    },
+    "kitchen": "Kitchen tickets",
+    "kitchenHint": "Printed when an order is placed and when a dish is cancelled. Each station gets its own ticket with only its dishes.",
+    "kitchenAll": "All dishes",
+    "kitchenOther": "Dishes without a station",
+    "kitchenNone": "Do not print",
+    "kitchenSave": "Save kitchen tickets"
   },
   "Pos": {
     "unboundTitle": "This device is not bound",
@@ -675,7 +697,10 @@
     "cancel": "Cancel item",
     "cancelOf": "Cancel {name}",
     "cancelQuantity": "Quantity to cancel",
-    "paid": "Paid"
+    "paid": "Paid",
+    "reprint": "Reprint",
+    "reprintOf": "Reprint the kitchen ticket for #{number}",
+    "reprinted": "Sent"
   },
   "Kitchen": {
     "title": "Kitchen",
@@ -691,7 +716,10 @@
     "serveAllOf": "Serve all for {where}",
     "servedOne": "{where}: {name} × {count} served",
     "servedAll": "{where}: all served",
-    "undo": "Undo"
+    "undo": "Undo",
+    "station": "Station",
+    "allStations": "All stations",
+    "otherStation": "No station"
   },
   "GuestOrder": {
     "table": "Table {tables}",

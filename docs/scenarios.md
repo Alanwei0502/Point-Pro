@@ -296,6 +296,28 @@
 | 兩個人同時把 A 交給 B、把 B 交給 A | 只有一個成功，才不會兩台的工作都沒有人印 | `TestSubstituteTogether` |
 | 品名太長 | 換行，不會切掉 | `TestPNG` |
 
+### 廚房單
+
+送出訂單時，每個出餐區各印一張。測試在 `order`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 沒有設定出單機 | 不印，點餐照常 | `TestKitchenTickets` |
+| 一張訂單有兩區的餐點 | 各印一張，只有自己的餐點；同一台印兩區時也是兩張 | `TestKitchenTickets`、E2E `kitchen-tickets` |
+| 手機重送、同時重送同一張訂單 | 只印一張 | `TestKitchenTickets`、`TestKitchenTicketsTogether` |
+| 同桌的人同時送出兩張訂單 | 兩張都印 | `TestKitchenTicketsTogether` |
+| 訂單被拒絕，例如有餐點售完 | 不印 | `TestKitchenTickets` |
+| 取消幾份 | 印「取消」單，只有取消的份數 | `TestKitchenTickets`、E2E `kitchen-tickets` |
+| 兩個店員同時取消，或取消被拒絕 | 只有成功的那一次會印 | `TestKitchenTicketsTogether`、`TestKitchenTicketsEdgeCases` |
+| 單子弄丟了 | 在「待出餐」補印，標示「補印」，只有沒取消的餐點；全部取消時說明沒有可以印的 | `TestKitchenTickets`、`TestKitchenTicketsEdgeCases` |
+| 換桌、併桌 | 不重印；之後補印的是現在的桌號，併桌時全部列出 | `TestKitchenTicketsEdgeCases` |
+| 下單之後，分類換到別的出餐區 | 取消單仍然印到下單時的那一區，那裡正在做 | `TestKitchenTickets` |
+| 下單之後，出餐區被刪除 | 餐點算在不分區，不會消失 | `TestKitchenTickets`、`src/lib/kitchen.test.ts` |
+| 出單機被移除或換成另一台 | 移除後不印；換成另一台時，已經送出的留在原本那一台 | `TestKitchenTickets`、`TestKitchenTicketsEdgeCases` |
+| 兩個店長同時儲存設定 | 後來的整組取代前面的 | `TestKitchenTicketsTogether` |
+| 用別家門市或別的品牌的出單機、店員改設定 | 拒絕 | `TestKitchenTickets`、`TestKitchenTicketsEdgeCases` |
+| 廚房的平板只看一區 | 只有那一區的新訂單會響；切換時原本就有的不算新訂單；重新打開仍然記得 | E2E `kitchen-tickets` |
+
 ## 開店檢查清單
 
 門市總覽列出開始營業前還缺什麼：餐點、桌子、營業時間、有 PIN 的人、綁定的裝置、錢櫃零用金。測試在 `brand`。
@@ -333,7 +355,7 @@
 | 拆帳、部分付款 | 一次付清讓「有沒有付錢」只有兩種狀態。規劃在[切片 18](roadmap.md#切片-18拆帳與套餐) |
 | 部分退款 | 作廢整張再重新結帳，結果相同 |
 | 刷卡機連線 | 各家銀行不同；店員刷完再記錄。規劃在[切片 15](roadmap.md#切片-15刷卡機連線) |
-| 廚房出單機、收據列印 | 廚房直接看「廚房」畫面。規劃在[切片 13](roadmap.md#切片-13出單機與錢櫃) |
+| 收據列印 | 規劃在[切片 13](roadmap.md#切片-13出單機與錢櫃) |
 | 電子發票 | 需要另外申請並串接加值中心。規劃在[切片 14](roadmap.md#切片-14電子發票) |
 | 店員自己輸入折扣金額、單一餐點折扣、多個折扣疊加、折扣碼、限時折扣 | 只能從店長設定的清單選一個 |
 | 營業中途放錢或拿錢的紀錄、多個錢櫃、按班別清點、連接收銀機 | 一家門市一個錢櫃；中途拿走的錢會變成差額，寫在備註 |

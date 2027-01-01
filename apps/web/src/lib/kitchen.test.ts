@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { arrivals, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
+import { arrivals, inStation, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
 
 const line = (id: string, quantity: number, served = 0, cancelled = 0): Order["items"][number] => ({
   id,
@@ -65,4 +65,13 @@ test("全部上菜後可以復原：寫回原本的份數，版本要接著剛�
     changes: [{ item: "剩兩份", version: 3, servedQuantity: 3 }],
     undo: [{ item: "剩兩份", version: 4, servedQuantity: 1 }],
   });
+});
+
+test("只看一個出餐區時，沒有那一區餐點的訂單不出現；刪除的出餐區算在不分區", () => {
+  const at = (id: string, stationId?: string) => ({ ...line(id, 1), stationId });
+  const orders = [order("o1", at("牛排", "hot"), at("紅茶", "bar")), order("o2", at("鮭魚"), at("舊的", "deleted"))];
+  const stations = [{ id: "hot" }, { id: "bar" }];
+  const names = (station: string) => tickets(orders, inStation(station, stations)).map((t) => t.lines.map((l) => l.name));
+  expect(names("hot")).toEqual([["牛排"]]);
+  expect(names("")).toEqual([["鮭魚", "舊的"]]);
 });

@@ -12,19 +12,20 @@ import (
 )
 
 const createMenuCategory = `-- name: CreateMenuCategory :one
-INSERT INTO menu_categories (brand_id, name, position)
-VALUES ($1, $2, (SELECT COALESCE(max(position), 0) + 1 FROM menu_categories))
+INSERT INTO menu_categories (brand_id, name, station_id, position)
+VALUES ($1, $2, $3, (SELECT COALESCE(max(position), 0) + 1 FROM menu_categories))
 RETURNING id
 `
 
 type CreateMenuCategoryParams struct {
-	BrandID uuid.UUID
-	Name    string
+	BrandID   uuid.UUID
+	Name      string
+	StationID *uuid.UUID
 }
 
 // 新的分類排在最後。
 func (q *Queries) CreateMenuCategory(ctx context.Context, arg CreateMenuCategoryParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, createMenuCategory, arg.BrandID, arg.Name)
+	row := q.db.QueryRow(ctx, createMenuCategory, arg.BrandID, arg.Name, arg.StationID)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -278,7 +279,7 @@ func (q *Queries) ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) (
 }
 
 const listMenuCategories = `-- name: ListMenuCategories :many
-SELECT id, brand_id, name, position, created_at, updated_at FROM menu_categories ORDER BY position, id
+SELECT id, brand_id, name, position, created_at, updated_at, station_id FROM menu_categories ORDER BY position, id
 `
 
 func (q *Queries) ListMenuCategories(ctx context.Context) ([]MenuCategory, error) {
@@ -297,6 +298,7 @@ func (q *Queries) ListMenuCategories(ctx context.Context) ([]MenuCategory, error
 			&i.Position,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.StationID,
 		); err != nil {
 			return nil, err
 		}
@@ -485,23 +487,6 @@ func (q *Queries) OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) 
 	return result.RowsAffected(), nil
 }
 
-const renameMenuCategory = `-- name: RenameMenuCategory :execrows
-UPDATE menu_categories SET name = $1, updated_at = now() WHERE id = $2
-`
-
-type RenameMenuCategoryParams struct {
-	Name string
-	ID   uuid.UUID
-}
-
-func (q *Queries) RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error) {
-	result, err := q.db.Exec(ctx, renameMenuCategory, arg.Name, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const setAvailability = `-- name: SetAvailability :execrows
 INSERT INTO location_menu_items (brand_id, location_id, menu_item_id, availability)
 SELECT i.brand_id, $1, i.id, $2 FROM menu_items i WHERE i.id = $3
@@ -518,6 +503,24 @@ type SetAvailabilityParams struct {
 // 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 func (q *Queries) SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setAvailability, arg.LocationID, arg.Availability, arg.MenuItemID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateMenuCategory = `-- name: UpdateMenuCategory :execrows
+UPDATE menu_categories SET name = $1, station_id = $2, updated_at = now() WHERE id = $3
+`
+
+type UpdateMenuCategoryParams struct {
+	Name      string
+	StationID *uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) UpdateMenuCategory(ctx context.Context, arg UpdateMenuCategoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateMenuCategory, arg.Name, arg.StationID, arg.ID)
 	if err != nil {
 		return 0, err
 	}

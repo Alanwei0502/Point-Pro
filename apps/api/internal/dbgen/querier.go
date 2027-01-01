@@ -30,6 +30,7 @@ type Querier interface {
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
 	ClearOperator(ctx context.Context, id uuid.UUID) error
+	ClearStationPrinters(ctx context.Context, locationID uuid.UUID) error
 	// 先換成不會重複的名稱，兩張桌子才能在同一次儲存裡互換桌號：唯一索引每改一列就檢查一次。
 	ClearTableNames(ctx context.Context, locationID uuid.UUID) error
 	// 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
@@ -71,6 +72,7 @@ type Querier interface {
 	CreatePrinter(ctx context.Context, arg CreatePrinterParams) error
 	CreateReservation(ctx context.Context, arg CreateReservationParams) (uuid.UUID, error)
 	CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.UUID, error)
+	CreateStation(ctx context.Context, arg CreateStationParams) (uuid.UUID, error)
 	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
 	CreateSubscriptionCustomer(ctx context.Context, arg CreateSubscriptionCustomerParams) error
 	CreateTable(ctx context.Context, arg CreateTableParams) error
@@ -83,6 +85,7 @@ type Querier interface {
 	DeleteMenuItem(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOptionGroupPreset(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
+	DeleteStation(ctx context.Context, id uuid.UUID) (int64, error)
 	EndVisit(ctx context.Context, arg EndVisitParams) error
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
@@ -95,6 +98,8 @@ type Querier interface {
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
 	GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDiscountRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)
+	// 廚房單最上面的內容。
+	GetKitchenOrder(ctx context.Context, arg GetKitchenOrderParams) (GetKitchenOrderRow, error)
 	GetLastCashCount(ctx context.Context, locationID uuid.UUID) (CashCount, error)
 	// 門市目前使用的商家帳戶。
 	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
@@ -171,6 +176,9 @@ type Querier interface {
 	// search 是空字串時列出全部；否則只列出姓名或電話符合、還在等待的。電話只比對數字，所以要先去掉其他符號。
 	ListReservations(ctx context.Context, arg ListReservationsParams) ([]ListReservationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
+	// 已經移除的出單機不算，那一區就不印。
+	ListStationPrinters(ctx context.Context, locationID uuid.UUID) ([]ListStationPrintersRow, error)
+	ListStations(ctx context.Context) ([]ListStationsRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 改過名字的餐點算同一種，用最近一次售出時的名字。
 	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
@@ -189,6 +197,7 @@ type Querier interface {
 	// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
 	LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error)
 	LockPrinterByToken(ctx context.Context, tokenHash []byte) (LockPrinterByTokenRow, error)
+	// NO KEY：加入列印工作只確認出單機存在，送出訂單不用等出單機的請求結束。
 	LockPrinters(ctx context.Context, locationID uuid.UUID) ([]LockPrintersRow, error)
 	// 修改訂位時先鎖住它，順序和取消相同（訂位、桌位佔用）；順序不同會互相等待（deadlock）。
 	LockReservation(ctx context.Context, id uuid.UUID) error
@@ -223,7 +232,7 @@ type Querier interface {
 	RemoveDiscount(ctx context.Context, arg RemoveDiscountParams) (string, error)
 	RemoveLinePayAccount(ctx context.Context, locationID uuid.UUID) (int64, error)
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
-	RenameMenuCategory(ctx context.Context, arg RenameMenuCategoryParams) (int64, error)
+	RenameStation(ctx context.Context, arg RenameStationParams) (int64, error)
 	ReplaceCashCount(ctx context.Context, id uuid.UUID) error
 	ReportPresence(ctx context.Context, arg ReportPresenceParams) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
@@ -246,6 +255,7 @@ type Querier interface {
 	SetPIN(ctx context.Context, arg SetPINParams) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
+	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error
 	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
@@ -260,6 +270,7 @@ type Querier interface {
 	UpdateBookingRules(ctx context.Context, arg UpdateBookingRulesParams) error
 	UpdateLinePaySecret(ctx context.Context, arg UpdateLinePaySecretParams) error
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
+	UpdateMenuCategory(ctx context.Context, arg UpdateMenuCategoryParams) (int64, error)
 	UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (int64, error)
 	UpdateOptionGroupPreset(ctx context.Context, arg UpdateOptionGroupPresetParams) (int64, error)
 	UpdatePrinter(ctx context.Context, arg UpdatePrinterParams) error

@@ -204,7 +204,10 @@
     "too_many_payment_methods": "最多只能有 10 個，請先刪除不用的。",
     "count_outdated": "剛剛已經有人清點過，或這次其實已經存好了。請先看最近一次的紀錄。",
     "staff_calls_disabled": "這家店目前沒有開放用手機呼叫店員，請直接找店員。",
-    "printer_substitute_invalid": "只能選同一家門市、自己正在印的另一台出單機。"
+    "printer_substitute_invalid": "只能選同一家門市、自己正在印的另一台出單機。",
+    "kitchen_printer_invalid": "出餐區或出單機已經被刪除，請重新整理後再設定。",
+    "station_not_found": "這個出餐區已經被刪除，請重新整理。",
+    "nothing_to_print": "這張訂單的餐點沒有設定出單機，或已經全部取消。"
   },
   "Members": {
     "title": "成員",
@@ -320,6 +323,19 @@
     "usePreset": "套用常用選項群組",
     "savePreset": "存為常用",
     "presetSaved": "已存為常用"
+  },
+  "Stations": {
+    "title": "出餐區",
+    "hint": "廚房分成幾個地方做菜時使用，例如熱食與吧台。每個分類屬於一區，廚房單會分開印，廚房畫面也可以只看一區。",
+    "add": "新增出餐區",
+    "edit": "編輯出餐區",
+    "delete": "刪除出餐區",
+    "name": "名稱",
+    "nameHint": "例如：熱食、吧台。",
+    "none": "不分區",
+    "empty": "還沒有出餐區。全部餐點算同一區，不用設定也可以。",
+    "noCategories": "還沒有分類。在菜單編輯分類時指定。",
+    "deleteConfirm": "刪除「{name}」後，它的分類改成不分區，門市也不再為這一區印廚房單。"
   },
   "OptionPresets": {
     "title": "常用選項群組",
@@ -541,7 +557,13 @@
       "paper_out": "「{name}」出單機缺紙。裝好紙之後會繼續印。",
       "cover_open": "「{name}」出單機的上蓋沒有關好。關好之後會繼續印。",
       "error": "「{name}」出單機有問題，請查看機器上的燈號。"
-    }
+    },
+    "kitchen": "廚房單",
+    "kitchenHint": "送出訂單時自動列印，取消餐點時也會印一張。每一區各印一張，只有自己的餐點。",
+    "kitchenAll": "全部餐點",
+    "kitchenOther": "不分區的餐點",
+    "kitchenNone": "不印",
+    "kitchenSave": "儲存廚房單設定"
   },
   "Pos": {
     "unboundTitle": "這台裝置還沒綁定",
@@ -675,7 +697,10 @@
     "cancel": "取消餐點",
     "cancelOf": "取消 {name}",
     "cancelQuantity": "取消幾份",
-    "paid": "已結帳"
+    "paid": "已結帳",
+    "reprint": "補印",
+    "reprintOf": "補印 #{number} 的廚房單",
+    "reprinted": "已送出"
   },
   "Kitchen": {
     "title": "廚房",
@@ -691,7 +716,10 @@
     "serveAllOf": "{where} 全部上菜",
     "servedOne": "{where} {name} × {count} 已上菜",
     "servedAll": "{where} 已全部上菜",
-    "undo": "復原"
+    "undo": "復原",
+    "station": "出餐區",
+    "allStations": "全部出餐區",
+    "otherStation": "不分區"
   },
   "GuestOrder": {
     "table": "桌位 {tables}",

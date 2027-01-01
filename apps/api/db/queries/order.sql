@@ -13,8 +13,12 @@ VALUES (@brand_id, @location_id, @number, @visit_id, sqlc.narg(customer_name)::t
 RETURNING id;
 
 -- name: CreateOrderItem :exec
-INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity)
-VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity);
+INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, station_id)
+VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity, (
+    SELECT c.station_id FROM menu_items i
+    JOIN menu_categories c ON c.brand_id = i.brand_id AND c.id = i.category_id
+    WHERE i.id = @menu_item_id
+));
 
 -- name: CountGuestOrdersSince :one
 -- 顧客自己送的，不含店員代點。

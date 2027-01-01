@@ -65,7 +65,7 @@ func load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
 	}
 	menu := apigen.Menu{Categories: make([]apigen.MenuCategory, 0, len(categories))}
 	for _, c := range categories {
-		menu.Categories = append(menu.Categories, apigen.MenuCategory{Id: c.ID, Name: c.Name, Items: orEmpty(itemsOf[c.ID])})
+		menu.Categories = append(menu.Categories, apigen.MenuCategory{Id: c.ID, Name: c.Name, StationId: c.StationID, Items: orEmpty(itemsOf[c.ID])})
 	}
 	return menu, nil
 }

@@ -15,13 +15,13 @@ export async function createCategory(brand: string, _: ActionState, form: FormDa
     unwrap(
       await api.POST("/brands/{brand}/menu/categories", {
         params: { path: { brand } },
-        body: { name: text(form, "name") },
+        body: { name: text(form, "name"), stationId: text(form, "stationId") || undefined },
       }),
     );
   });
 }
 
-export async function renameCategory(
+export async function updateCategory(
   brand: string,
   category: string,
   _: ActionState,
@@ -32,7 +32,7 @@ export async function renameCategory(
     unwrap(
       await api.PUT("/brands/{brand}/menu/categories/{category}", {
         params: { path: { brand, category } },
-        body: { name: text(form, "name") },
+        body: { name: text(form, "name"), stationId: text(form, "stationId") || undefined },
       }),
     );
   });
@@ -150,4 +150,28 @@ export async function createImageUpload(brand: string, contentType: string, size
       }),
     ),
   );
+}
+
+export async function saveStation(
+  brand: string,
+  station: string | null,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    const body = { name: text(form, "name") };
+    if (station) {
+      unwrap(await api.PUT("/brands/{brand}/stations/{station}", { params: { path: { brand, station } }, body }));
+    } else {
+      unwrap(await api.POST("/brands/{brand}/stations", { params: { path: { brand } }, body }));
+    }
+  });
+}
+
+export async function deleteStation(brand: string, station: string): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(await api.DELETE("/brands/{brand}/stations/{station}", { params: { path: { brand, station } } }));
+  });
 }

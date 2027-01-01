@@ -662,6 +662,7 @@ type MenuCategory struct {
 	Position  int32
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	StationID *uuid.UUID
 }
 
 type MenuItem struct {
@@ -755,6 +756,7 @@ type OrderItem struct {
 	ServedQuantity    int32
 	CancelledQuantity int32
 	Version           int32
+	StationID         *uuid.UUID
 }
 
 type PlatformBrand struct {
@@ -823,6 +825,20 @@ type StaffCall struct {
 	Kind       StaffCallKind
 	CalledAt   time.Time
 	AnsweredAt *time.Time
+}
+
+type Station struct {
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	Name      string
+	CreatedAt time.Time
+}
+
+type StationPrinter struct {
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	StationID  *uuid.UUID
+	PrinterID  uuid.UUID
 }
 
 type Subscription struct {
