@@ -1,5 +1,6 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { type APIRequestContext, type Page } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { addTable, createBrand, fill, hydrated, openEveryDay } from "./support";
 
 const MAIL_URL = process.env.E2E_MAIL_URL ?? "http://localhost:8025";

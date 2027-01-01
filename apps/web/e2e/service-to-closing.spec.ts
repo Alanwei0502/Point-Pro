@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import {
   addItem,
   addTable,
@@ -151,8 +150,10 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatch(/,內用 A1,.*,200,信用卡,.*,作廢$/);
     expect(rows[1]).toMatch(/,內用 A1,.*,200,現金,.*,$/);
+  });
 
-    // 下載後仍然在原本的頁面；選太長時說明原因，選好的日期還在。
+  await test.step("When 選超過 92 天，Then 留在原本的頁面說明原因，選好的日期還在", async () => {
+    const box = page.locator("#export");
     await box.getByLabel("從").fill("2026-01-01");
     await box.getByRole("button", { name: "下載 CSV" }).click();
     await expect(box.getByRole("alert")).toContainText("一次最多下載 92 天");

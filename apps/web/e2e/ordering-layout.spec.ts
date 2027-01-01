@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { addItem, addTable, addToCart, clockIn, createBrand, quickAdd, seatAtA1, setUpCounter } from "./support";
 
 // 餐廳實際使用的尺寸。

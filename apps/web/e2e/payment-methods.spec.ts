@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./record";
 import { addItem, clockIn, createBrand, dialog, fill, hydrated, quickAdd, setUpCounter } from "./support";
 
 test("店家自訂街口支付，結帳時可以選，對帳時分開列", async ({ page }) => {

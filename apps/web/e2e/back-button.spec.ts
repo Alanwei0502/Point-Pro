@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./record";
 import { addItem, addTable, clockIn, createBrand, quickAdd, seatAtA1, setUpCounter } from "./support";
 
 // 剛打開的頁面還會收到前一個操作的即時更新，之後按上一頁會剛好被它補上，測不出問題。

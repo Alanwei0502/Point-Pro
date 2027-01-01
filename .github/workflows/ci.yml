@@ -155,6 +155,15 @@ jobs:
       # runner 已經內建 Chrome，不用下載瀏覽器。
       - run: make test-e2e
 
+      # 每個步驟的截圖與結果，通過時也留著。
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-record
+          path: apps/web/e2e-record.html
+          retention-days: 7
+          if-no-files-found: ignore
+
       - if: failure()
         run: docker compose logs --tail 200 api web caddy
       - if: failure()

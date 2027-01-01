@@ -40,5 +40,6 @@
 ## E2E 要注意的事
 
 - 每個測試用 `createBrand` 建立自己的品牌，彼此可以同時執行。
+- `test` 從 `./record` 匯入，不要用 `@playwright/test` 的。每個 `test.step` 結束時會截下所有開著的視窗，跑完整理成 `apps/web/e2e-record.html`；CI 的放在 artifact `e2e-record`。紀錄只有步驟那麼細，所以想留下畫面的地方要自成一個步驟。
 - 頁面剛載入時，先用 `hydrated` 等 React 接手再點按鈕；`fill` 已經包含這個等待。
 - 線上訂位限制每個 IP 每小時 10 次，`guest-booking.spec.ts` 每次用掉 3 次。本機連續跑到「訂位次數太多」時，重新啟動 API 就會歸零。

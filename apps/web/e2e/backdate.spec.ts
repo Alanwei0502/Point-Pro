@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { addDays, dateIn } from "../src/lib/date";
+import { expect, test } from "./record";
 import { addItem, clockIn, createBrand, fill, quickAdd, setUpCounter } from "./support";
 
 test("斷網時先收了錢，恢復後補登，算在實際收款的那一天", async ({ page }) => {
