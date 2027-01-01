@@ -816,7 +816,7 @@ stateDiagram-v2
 | 資料庫備份 | prod 設定成備份 7 天並開啟刪除保護（[`database.tf`](../infra/modules/app/database.tf)），但**還沒有建立過，也沒有練習過還原**。QA 不備份 |
 | 隱私權政策 | 訂位頁只有一行說明用途與保存期限，還沒有完整的政策頁。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
-決定不做的功能（拆帳、電子發票、套餐等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)。
+目前不支援的功能（拆帳、電子發票、套餐等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)；給真正的餐廳使用前要補的部分，規劃在 [`roadmap.md`](./roadmap.md#給真正的餐廳使用)。
 
 ---
 
