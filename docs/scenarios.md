@@ -131,6 +131,7 @@
 | 店裡的網路斷掉一陣子 | 門市的畫面提示連線中斷，並說明停在幾點的內容；恢復後自動更新 | `src/lib/live.test.ts`、E2E `offline` |
 | Wi-Fi 還在但對外斷線，或平板休眠後醒來 | 一段時間沒收到伺服器的訊號就自己重新連線，不會默默停住 | `TestHeartbeat`、`src/lib/live.test.ts` |
 | 廚房的平板斷線，或剛打開畫面就有新訂單 | 連上後自己更新，不會漏單 | E2E `service-to-closing` |
+| 送出訂單、結帳或離席後按上一頁 | 重新讀取那一頁，看到最新的內容 | E2E `back-button` |
 | 外帶先付款、後取餐，或相反 | 付清而且給完餐才離開清單 | `TestTakeout`、`TestCheckoutTakeout`（`bill`） |
 | 外帶的客人沒來拿 | 全部取消後離開清單，不用付錢 | `TestTakeout` |
 | 外帶過了好幾天還沒結帳 | 一直留在清單並標出日期，可以收錢或取消 | `TestUnpaidTakeoutStays`、`src/lib/date.test.ts` |

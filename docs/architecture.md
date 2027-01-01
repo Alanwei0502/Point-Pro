@@ -644,6 +644,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 
 - **送出表單**：[`replyOf`](../apps/web/src/lib/reply.ts) 把沒有回應轉成表單的錯誤訊息，填到一半的內容才不會被錯誤頁蓋掉。
 - **再送一次**：帶同一個識別碼，API 才認得出是重送（4.4）。訂位表單用 [`RequestId`](../apps/web/src/lib/request-id.ts)，只在**不確定有沒有成功**時沿用，收到明確的結果就換新的。點餐的識別碼跟著購物車（[`cart.ts`](../apps/web/src/lib/cart.ts)），內容改變才換。
+- **按上一頁**：送出表單後，瀏覽器留著的頁面都會清掉，Next.js 按上一頁時找不到也不會自己讀取。骨架畫面裡的 [`RefreshMissing`](../apps/web/src/components/refresh-missing.tsx) 會在連得到時重新讀取。
 - **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到；點餐頁查詢版本時就知道了，不另外確認。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
 - **店裡斷網時不收顧客的訂單**：顧客用自己的行動網路，訂單仍然送得到，廚房卻看不到。所以門市裝置每 20 秒回報一次（[`presence.ts`](../apps/web/src/lib/presence.ts)），螢幕關掉或離開頁面之前回報「不看了」。最後一次回報是開著、又超過 60 秒沒有下一次，就回 `location_offline`。不用 SSE 的連線判斷：斷網時伺服器寫進已經失效的連線，還會成功好幾分鐘。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
