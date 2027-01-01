@@ -473,6 +473,27 @@ type Bill struct {
 	Discount      int32
 	ReceivedAt    *time.Time
 	MethodName    *string
+	ShareID       *uuid.UUID
+}
+
+type BillShare struct {
+	ID            uuid.UUID
+	BrandID       uuid.UUID
+	VisitID       uuid.UUID
+	Number        int32
+	Parts         int32
+	Discount      int32
+	ServiceCharge int32
+	Total         int32
+	CreatedAt     time.Time
+	RemovedAt     *time.Time
+}
+
+type BillShareItem struct {
+	BrandID     uuid.UUID
+	ShareID     uuid.UUID
+	OrderItemID uuid.UUID
+	Quantity    int32
 }
 
 type Brand struct {

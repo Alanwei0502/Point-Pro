@@ -46,8 +46,12 @@ func (h *Handler) CallStaff(ctx context.Context, req apigen.CallStaffRequestObje
 			return errEnded
 		}
 		if req.Body.Kind == apigen.Checkout {
-			if err := order.RequireUnpaid(ctx, q, &v.ID, nil); err != nil {
+			s, err := order.StateOf(ctx, q, &v.ID, nil)
+			if err != nil {
 				return err
+			}
+			if s.Paid { // 拆帳付了一部分時，其他人仍然要結帳
+				return s.RequireUnpaid()
 			}
 		}
 		// 店裡看不到就不能說已經通知，否則客人會一直等下去。

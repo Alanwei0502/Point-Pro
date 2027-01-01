@@ -76,6 +76,21 @@ func receipt(ctx context.Context, tx pgx.Tx, l dbgen.Location, billID uuid.UUID)
 		return nil, err
 	}
 
+	var only map[uuid.UUID]int // 依品項拆帳時，這一份的餐點；nil 是整桌的
+	if b.ShareID != nil {
+		where += fmt.Sprintf("（%d／%d）", *b.ShareNumber, *b.ShareParts)
+		items, err := dbgen.New(tx).ListBillShareItems(ctx, []uuid.UUID{*b.ShareID})
+		if err != nil {
+			return nil, fmt.Errorf("查詢拆帳的品項失敗：%w", err)
+		}
+		for _, i := range items {
+			if only == nil {
+				only = map[uuid.UUID]int{}
+			}
+			only[i.OrderItemID] = int(i.Quantity)
+		}
+	}
+
 	t := ticket.Ticket{Lines: []ticket.Line{
 		{Text: b.BrandName, Size: ticket.Large}, {Text: l.Name}, {Text: "結帳明細"}, {Rule: true},
 		{Text: where}, {Text: b.LocalTime}, {Rule: true},
@@ -83,6 +98,9 @@ func receipt(ctx context.Context, tx pgx.Tx, l dbgen.Location, billID uuid.UUID)
 	for _, o := range orders {
 		for _, i := range o.Items {
 			quantity := i.Quantity - i.CancelledQuantity
+			if only != nil {
+				quantity = only[i.Id]
+			}
 			if quantity == 0 {
 				continue
 			}
@@ -97,13 +115,19 @@ func receipt(ctx context.Context, tx pgx.Tx, l dbgen.Location, billID uuid.UUID)
 		}
 	}
 	t.Lines = append(t.Lines, ticket.Line{Rule: true})
-	if b.DiscountName != nil || b.ServiceCharge > 0 {
-		t.Lines = append(t.Lines, ticket.Line{Text: "小計", Right: dollars(order.Subtotal(orders))})
+	evenly := b.ShareID != nil && only == nil
+	switch {
+	case evenly:
+		// 上面列的是整桌的餐點，所以不列這一份分攤的折扣與服務費，免得和餐點對不起來。
+		t.Lines = append(t.Lines, ticket.Line{Text: "整桌合計", Right: dollars(int(b.TableTotal))},
+			ticket.Line{Text: fmt.Sprintf("均分 %d 份", *b.ShareParts)})
+	case b.DiscountName != nil || b.ServiceCharge > 0:
+		t.Lines = append(t.Lines, ticket.Line{Text: "小計", Right: dollars(int(b.Total - b.ServiceCharge + b.Discount))})
 	}
-	if b.DiscountName != nil {
+	if b.DiscountName != nil && !evenly {
 		t.Lines = append(t.Lines, ticket.Line{Text: *b.DiscountName, Right: "-" + dollars(int(b.Discount))})
 	}
-	if b.ServiceCharge > 0 {
+	if b.ServiceCharge > 0 && !evenly {
 		t.Lines = append(t.Lines, ticket.Line{Text: "服務費", Right: dollars(int(b.ServiceCharge))})
 	}
 	t.Lines = append(t.Lines,

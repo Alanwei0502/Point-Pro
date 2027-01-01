@@ -101,7 +101,7 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	}
 
 	if p.visitID != nil {
-		if err := RequireUnpaid(ctx, q, p.visitID, nil); err != nil {
+		if err := PrepareChange(ctx, q, p.visitID, nil); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -174,30 +174,6 @@ func RequireOnline(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) 
 		return apierr.Conflict("location_offline", "the location is offline")
 	}
 	return nil
-}
-
-// RequireUnpaid 確認還沒結帳。結帳之後金額就固定了，要改訂單得先作廢帳單。
-func RequireUnpaid(ctx context.Context, q *dbgen.Queries, visitID, orderID *uuid.UUID) error {
-	paid, err := IsPaid(ctx, q, visitID, orderID)
-	if err != nil {
-		return err
-	}
-	if paid {
-		return apierr.Conflict("already_paid", "already paid")
-	}
-	return nil
-}
-
-// IsPaid 回報是否已經結帳。LINE Pay 正在扣款時還不知道答案，會回傳錯誤，請使用者稍後再試。
-func IsPaid(ctx context.Context, q *dbgen.Queries, visitID, orderID *uuid.UUID) (bool, error) {
-	s, err := q.GetPaymentState(ctx, dbgen.GetPaymentStateParams{VisitID: visitID, OrderID: orderID})
-	if err != nil {
-		return false, fmt.Errorf("查詢帳單失敗：%w", err)
-	}
-	if s.Confirming {
-		return false, apierr.Conflict("payment_in_progress", "a LINE Pay payment is being confirmed")
-	}
-	return s.Paid, nil
 }
 
 func equal(a, b *uuid.UUID) bool {

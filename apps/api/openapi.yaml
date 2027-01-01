@@ -2014,6 +2014,78 @@ paths:
                 $ref: "#/components/schemas/Created"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/split:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+    put:
+      operationId: splitBill
+      summary: 拆帳
+      description: |
+        把整桌的應付金額分成幾份，每一份各自結帳。還沒有人付款之前可以重新拆或取消。
+        還沒有人付款時又點餐、取消品項或改折扣，會自動取消拆帳。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SplitInput"
+      responses:
+        "204":
+          description: 已拆好
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: cancelSplit
+      summary: 取消拆帳
+      description: 已經有人付款時不行，要先作廢那一份的帳單。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 已取消；本來就沒有拆帳也是
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/split/{share}/checkout:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+      - name: share
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: checkoutShare
+      summary: 結帳其中一份
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "201":
+          description: 這一份已付清
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/visits/{visit}/leave-unpaid:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -4147,8 +4219,11 @@ components:
           type: boolean
     VisitSummary:
       type: object
-      required: [id, partySize, seatedAt, guestName, pendingQuantity, total, paid, calls]
+      required: [id, partySize, seatedAt, guestName, pendingQuantity, total, paid, partlyPaid, calls]
       properties:
+        partlyPaid:
+          type: boolean
+          description: 拆帳之後付了一部分。
         calls:
           type: array
           description: 還沒處理的呼叫，先按的排前面。
@@ -4313,8 +4388,13 @@ components:
             $ref: "#/components/schemas/Order"
     Visit:
       type: object
-      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, charges, paid, canCheckout, calls]
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, charges, paid, canCheckout, calls, shares]
       properties:
+        shares:
+          type: array
+          description: 拆帳的每一份；沒有拆帳是空的。拆帳時只能一份一份結帳。
+          items:
+            $ref: "#/components/schemas/BillShare"
         calls:
           type: array
           description: 還沒處理的呼叫，先按的排前面。
@@ -4366,8 +4446,14 @@ components:
           maxLength: 200
     GuestVisit:
       type: object
-      required: [version, brand, location, ended, tables, orders, charges, paid, linePay, callsEnabled, calls]
+      required: [version, brand, location, ended, tables, orders, charges, paid, split, partlyPaid, linePay, callsEnabled, calls]
       properties:
+        split:
+          type: boolean
+          description: 店員已經拆帳，不能用手機付整桌。
+        partlyPaid:
+          type: boolean
+          description: 拆帳之後付了一部分，不能再點餐。
         orderingPause:
           $ref: "#/components/schemas/OrderingPause"
         callsEnabled:
@@ -4514,6 +4600,8 @@ components:
           type: string
           format: uuid
           description: 內用的來客；外帶沒有。
+        share:
+          $ref: "#/components/schemas/SharePosition"
         total:
           type: integer
         serviceCharge:
@@ -4844,6 +4932,72 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+    SplitInput:
+      type: object
+      description: "`parts` 與 `shares` 剛好填一個。"
+      required: [expectedTotal]
+      properties:
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的整桌總額。和目前的金額不同時會拒絕。
+        parts:
+          type: integer
+          minimum: 2
+          maximum: 20
+          description: 均分成幾份。除不盡的元數放在第一份。
+        shares:
+          type: array
+          minItems: 2
+          maxItems: 20
+          description: 依品項拆，每一份包含哪些餐點。沒有取消的餐點要剛好分完。
+          items:
+            type: array
+            minItems: 1
+            maxItems: 500
+            items:
+              $ref: "#/components/schemas/ShareItem"
+    ShareItem:
+      type: object
+      required: [itemId, quantity]
+      properties:
+        itemId:
+          type: string
+          format: uuid
+          description: 訂單品項。
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000
+    SharePosition:
+      type: object
+      description: 拆帳的第幾份、總共幾份；沒有拆帳的帳單沒有。
+      required: [number, parts]
+      properties:
+        number:
+          type: integer
+        parts:
+          type: integer
+    BillShare:
+      type: object
+      description: 拆帳的一份。
+      required: [id, number, total, paid, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          description: 第幾份，從 1 開始。
+        total:
+          type: integer
+          description: 這一份的應付金額，已經包含分攤的折扣與服務費。
+        paid:
+          type: boolean
+        items:
+          type: array
+          description: 依品項拆時的內容；均分的是空的。
+          items:
+            $ref: "#/components/schemas/ShareItem"
     CheckoutInput:
       type: object
       required: [expectedTotal, method]

@@ -109,7 +109,7 @@ func (h *Handler) setDiscount(ctx context.Context, brand, location string, disco
 		if err != nil {
 			return err
 		}
-		if err := order.RequireUnpaid(ctx, q, s.visitID, s.orderID); err != nil {
+		if err := order.PrepareChange(ctx, q, s.visitID, s.orderID); err != nil {
 			return err
 		}
 

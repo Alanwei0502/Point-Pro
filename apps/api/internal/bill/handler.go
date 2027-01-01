@@ -56,6 +56,7 @@ func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderReq
 // subject 是結帳的對象，visitID 與 orderID 剛好有一個。
 type subject struct {
 	visitID, orderID *uuid.UUID
+	shareID          *uuid.UUID // 拆帳時是哪一份，只有內用才有
 	// afterLeaving 讓店員在作廢帳單之後，替已經離席的客人重新結帳，例如打烊對帳時才發現付款方式記錯。
 	// 顧客自己付款時是 false：離席後 QR code 就失效了。
 	afterLeaving bool
@@ -77,7 +78,7 @@ func (h *Handler) checkout(ctx context.Context, brand, location string, in apige
 			return err
 		}
 		id, err = createBill(ctx, q, dbgen.CreateBillParams{
-			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID,
+			BrandID: m.BrandID, LocationID: l.ID, VisitID: s.visitID, OrderID: s.orderID, ShareID: s.shareID,
 			Method: dbgen.PaymentMethod(in.Method), MethodName: name, Cashier: &m.DisplayName,
 			ReceivedAt: received,
 		}, c)
@@ -190,6 +191,9 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 			}
 			if r.DiscountName != nil {
 				b.Discount = &apigen.AppliedDiscount{Name: *r.DiscountName, Amount: int(r.Discount)}
+			}
+			if r.ShareNumber != nil {
+				b.Share = &apigen.SharePosition{Number: int(*r.ShareNumber), Parts: int(*r.ShareParts)}
 			}
 			if r.OrderNumber != nil {
 				n := int(*r.OrderNumber)

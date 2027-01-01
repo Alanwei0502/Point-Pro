@@ -73,6 +73,9 @@ func (h *Handler) ExportSales(ctx context.Context, req apigen.ExportSalesRequest
 func exportRow(location string, zone *time.Location, b dbgen.ListBillsRow) []string {
 	// 前面加上內用或外帶。只寫桌號的話，試算表會把 1-2 變成 1 月 2 日。
 	where := "內用 " + strings.Join(b.TableNames, "、")
+	if b.ShareNumber != nil {
+		where += fmt.Sprintf("（%d／%d）", *b.ShareNumber, *b.ShareParts)
+	}
 	if b.OrderNumber != nil {
 		where = fmt.Sprintf("外帶 #%d", *b.OrderNumber)
 	}

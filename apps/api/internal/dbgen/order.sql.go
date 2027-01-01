@@ -259,9 +259,9 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderIds []uuid.UUID) ([]O
 
 const listPendingOrders = `-- name: ListPendingOrders :many
 SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o.discount_name, o.discount_percent, o.discount_amount,
-       EXISTS (
-           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND (b.order_id = o.id OR b.visit_id = o.visit_id)
-       ) AS paid,
+       (visit_paid(o.brand_id, o.visit_id) OR EXISTS (
+           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND b.order_id = o.id
+       ))::boolean AS paid,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -332,9 +332,7 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 
 const listVisitOrders = `-- name: ListVisitOrders :many
 SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at,
-       EXISTS (
-           SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.visit_id = o.visit_id AND b.voided_at IS NULL
-       ) AS paid
+       visit_paid(o.brand_id, o.visit_id)::boolean AS paid
 FROM orders o WHERE o.visit_id = $1::uuid ORDER BY o.id
 `
 

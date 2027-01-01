@@ -14,6 +14,7 @@ import (
 type Querier interface {
 	// 檢查與標記在同一個 UPDATE 完成，兩個人同時使用同一個連結時只有一個會成功。
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
+	AddBillShareItem(ctx context.Context, arg AddBillShareItemParams) error
 	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
 	// 結帳或離席之後，客人要的事都已經有人處理了。
@@ -48,6 +49,7 @@ type Querier interface {
 	// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
 	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
+	CreateBillShare(ctx context.Context, arg CreateBillShareParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
 	CreateCashCount(ctx context.Context, arg CreateCashCountParams) (uuid.UUID, error)
 	CreateCustomPaymentMethod(ctx context.Context, arg CreateCustomPaymentMethodParams) (uuid.UUID, error)
@@ -110,7 +112,8 @@ type Querier interface {
 	GetOrderItem(ctx context.Context, arg GetOrderItemParams) (GetOrderItemRow, error)
 	// 沒有暫停或時間已經過了就查不到。local_time 是門市當地的時間，顧客的手機可能在別的時區。
 	GetOrderingPause(ctx context.Context, id uuid.UUID) (GetOrderingPauseRow, error)
-	// paid：有有效的帳單。confirming：LINE Pay 正在扣款，結果還不知道。
+	// charged：有有效的帳單。open_shares：拆帳還沒付的份數。
+	// 兩個都有就是付了一部分，只有 charged 就是付清。confirming：LINE Pay 正在扣款，結果還不知道。
 	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
 	// 印點餐 QR code 的那一台，以及入座時要不要自動印。
 	GetQRPrinter(ctx context.Context, locationID uuid.UUID) (GetQRPrinterRow, error)
@@ -135,12 +138,16 @@ type Querier interface {
 	// 只看最近回報的那一台：它的畫面開著，卻超過 60 秒沒有下一次回報。
 	// 裝置每 20 秒回報一次（網頁的 src/lib/presence.ts），漏掉三次才算。從來沒有回報過的門市不算離線。
 	IsLocationOffline(ctx context.Context, locationID uuid.UUID) (bool, error)
+	// charged：收過錢而且沒有作廢。charged 但沒有 paid，就是拆帳付了一部分。
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
 	// 某個成員被指派的門市。
 	ListAssignedLocations(ctx context.Context, memberID uuid.UUID) ([]Location, error)
 	ListAuditLogs(ctx context.Context, maxRows int32) ([]AuditLog, error)
 	// 恢復供應時資料還在，只是改成 available，所以要排除。
 	ListAvailability(ctx context.Context, locationID uuid.UUID) ([]ListAvailabilityRow, error)
+	ListBillShareItems(ctx context.Context, shareIds []uuid.UUID) ([]ListBillShareItemsRow, error)
+	// 目前的拆法。
+	ListBillShares(ctx context.Context, visitID uuid.UUID) ([]ListBillSharesRow, error)
 	ListBills(ctx context.Context, arg ListBillsParams) ([]ListBillsRow, error)
 	ListCashCounts(ctx context.Context, locationID uuid.UUID) ([]CashCount, error)
 	ListCustomPaymentMethods(ctx context.Context, locationID uuid.UUID) ([]ListCustomPaymentMethodsRow, error)
@@ -187,6 +194,7 @@ type Querier interface {
 	ListStations(ctx context.Context) ([]ListStationsRow, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 改過名字的餐點算同一種，用最近一次售出時的名字。
+	// 拆帳的一桌有好幾張帳單，只在最早的那一張算一次。
 	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
 	ListVisitCalls(ctx context.Context, visitID uuid.UUID) ([]ListVisitCallsRow, error)
 	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
@@ -236,6 +244,8 @@ type Querier interface {
 	ReleaseSubstitute(ctx context.Context, arg ReleaseSubstituteParams) error
 	// 提早離開時把佔用時間縮短到現在，桌位才能給別人用；紀錄留著，之後看得出坐過哪一桌。
 	ReleaseVisitTables(ctx context.Context, arg ReleaseVisitTablesParams) error
+	// 要先確認沒有收過錢。
+	RemoveBillShares(ctx context.Context, visitID uuid.UUID) error
 	RemoveCustomPaymentMethod(ctx context.Context, arg RemoveCustomPaymentMethodParams) (string, error)
 	RemoveDiscount(ctx context.Context, arg RemoveDiscountParams) (string, error)
 	RemoveLinePayAccount(ctx context.Context, locationID uuid.UUID) (int64, error)

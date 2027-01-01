@@ -340,26 +340,44 @@ func setStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, status dbgen.LinePa
 
 // payable 確認可以收 expectedTotal 這個金額。會鎖住門市，commit 之前金額不會變。
 func payable(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject, expectedTotal int) (apigen.Charges, error) {
+	c, state, err := lockCharge(ctx, tx, locationID, s, expectedTotal)
+	if err == nil && state.Split && s.shareID == nil {
+		return c, apierr.Conflict("bill_split", "the bill is split and must be paid share by share")
+	}
+	return c, err
+}
+
+// lockCharge 鎖住門市，算出應付金額，並確認還沒收過錢、金額和 expectedTotal 相同。
+// 結帳其中一份時，s.shareID 是那一份，只確認它還沒付。
+func lockCharge(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject, expectedTotal int) (c apigen.Charges, state order.PaymentState, err error) {
 	q := dbgen.New(tx)
 	// 點餐、取消品項、離席也都先鎖門市。
 	if err := q.LockLocation(ctx, locationID); err != nil {
-		return apigen.Charges{}, fmt.Errorf("鎖定門市失敗：%w", err)
+		return c, state, fmt.Errorf("鎖定門市失敗：%w", err)
 	}
-	c, err := charge(ctx, tx, locationID, s)
+	c, err = charge(ctx, tx, locationID, s)
 	if err != nil {
-		return c, err
+		return c, state, err
 	}
-	if err := order.RequireUnpaid(ctx, q, s.visitID, s.orderID); err != nil {
-		return c, err
+	state, err = order.StateOf(ctx, q, s.visitID, s.orderID)
+	if err != nil {
+		return c, state, err
+	}
+	if s.shareID != nil {
+		c, err = shareCharge(ctx, q, *s.visitID, *s.shareID, c)
+	} else {
+		err = state.RequireUnpaid()
 	}
 	switch {
+	case err != nil:
+		return c, state, err
 	case c.Subtotal == 0:
-		return c, errNothingToPay
+		return c, state, errNothingToPay
 	case c.Total != expectedTotal:
 		// 按下結帳之前顧客又加點了，要先看到新的金額再付錢。
-		return c, apierr.Conflict("total_changed", "the total has changed")
+		return c, state, apierr.Conflict("total_changed", "the total has changed")
 	}
-	return c, nil
+	return c, state, nil
 }
 
 var errNothingToPay = apierr.Conflict("nothing_to_pay", "there is nothing to pay")
