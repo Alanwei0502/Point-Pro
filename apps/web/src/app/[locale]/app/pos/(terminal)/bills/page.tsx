@@ -9,6 +9,7 @@ import { voidBill } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
+import { methodSubtotals } from "@/lib/bills";
 import { calendarDate, dayFormat, parseDate, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
@@ -33,13 +34,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
 
   const stamp = (at: string) => format.dateTime(new Date(at), stampFormat(at, day.date, day.timeZone));
 
-  // 順序固定，每天對帳時看同一個位置。
-  const subtotals = (["cash", "card", "line_pay"] as const)
-    .map((method) => ({
-      method,
-      total: day.bills.reduce((sum, b) => (b.method === method && !b.voidedAt ? sum + b.total : sum), 0),
-    }))
-    .filter((s) => s.total > 0);
+  const subtotals = methodSubtotals(day.bills);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -56,7 +51,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
           <p className="text-lg font-semibold">{t("Bills.total", { total: format.number(day.total, twd) })}</p>
           {subtotals.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {subtotals.map((s) => `${t(`PaymentMethod.${s.method}`)} ${format.number(s.total, twd)}`).join(" · ")}
+              {subtotals.map((s) => `${s.methodName ?? t(`PaymentMethod.${s.method}`)} ${format.number(s.total, twd)}`).join(" · ")}
             </p>
           )}
         </div>
@@ -85,7 +80,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                     {[
                       stamp(b.receivedAt ?? b.paidAt),
                       b.receivedAt && t("Bills.backdated", { time: stamp(b.paidAt) }),
-                      t(`PaymentMethod.${b.method}`),
+                      b.methodName ?? t(`PaymentMethod.${b.method}`),
                       b.cashier,
                       b.discount && `${b.discount.name} ${format.number(-b.discount.amount, twd)}`,
                       b.serviceCharge > 0 && t("Bills.serviceCharge", { amount: format.number(b.serviceCharge, twd) }),
@@ -111,7 +106,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                   >
                     <p className="text-sm">
                       {t("Bills.voidConfirm", { subject, total: format.number(b.total, twd) })}{" "}
-                      {t(`Bills.refund.${b.method}`)}
+                      {t(`Bills.refund.${b.method}`, { method: b.methodName ?? "" })}
                     </p>
                     <ApprovalFields />
                   </FormDialog>

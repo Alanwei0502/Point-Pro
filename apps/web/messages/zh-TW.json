@@ -174,6 +174,9 @@
     "table_unavailable": "「{subject}」在這段時間已經有人訂了，請選別張桌子。",
     "tables_too_small": "選的桌子坐不下這麼多人，請再選一張。",
     "discount_kind": "請填「打掉百分之幾」或「折多少元」其中一個。",
+    "payment_method_not_found": "這個付款方式已經不能用了，請重新整理後再選一次。",
+    "payment_method_taken": "已經有「{subject}」了。",
+    "too_many_payment_methods": "最多只能有 10 個，請先刪除不用的。",
     "count_outdated": "剛剛已經有人清點過，或這次其實已經存好了。請先看最近一次的紀錄。"
   },
   "Members": {
@@ -234,6 +237,8 @@
       "discount_removed": "刪除{location}的折扣「{name}」",
       "discount_applied": "在{location}替 {subject} 套用折扣「{name}」",
       "discount_cancelled": "在{location}取消 {subject} 的折扣「{name}」",
+      "payment_method_added": "在{location}新增付款方式「{name}」",
+      "payment_method_removed": "刪除{location}的付款方式「{name}」",
       "cash_counted": "清點{location}的現金 {counted}，差額 {difference}",
       "cash_float_set": "把{location}的零用金設為 {amount}"
     }
@@ -460,6 +465,13 @@
     "discountAmountValue": "折多少元",
     "discountRemove": "刪除",
     "discountRemoveConfirm": "之後不能再選「{name}」。已經套用的客人不受影響。",
+    "paymentMethods": "其他付款方式",
+    "paymentMethodsHint": "除了現金、信用卡與 LINE Pay，店裡還收什麼，例如街口支付、轉帳、禮券。只留下紀錄，不會扣款，也不算進現金清點。最多 10 個。",
+    "paymentMethodAdd": "新增付款方式",
+    "paymentMethodName": "名稱",
+    "paymentMethodNameHint": "結帳、帳單與營業額都會顯示這個名稱。",
+    "paymentMethodRemove": "刪除",
+    "paymentMethodRemoveConfirm": "結帳時不能再選「{name}」。以前的帳單不受影響。",
     "cashFloat": "錢櫃零用金",
     "cashFloatHint": "每次清點後留在錢櫃、用來找零的金額，其餘取出。修改後從下一次清點完開始照新的金額留。",
     "cashFloatAmount": "留多少元",
@@ -633,7 +645,8 @@
   "PaymentMethod": {
     "cash": "現金",
     "line_pay": "LINE Pay",
-    "card": "信用卡"
+    "card": "信用卡",
+    "other": "其他"
   },
   "Checkout": {
     "checkout": "結帳",
@@ -641,6 +654,7 @@
     "cash": "現金結帳",
     "card": "刷卡結帳",
     "cardHint": "請先在刷卡機輸入 {total} 收款，成功後再按確認。這裡只記錄付款方式，不會連到刷卡機。",
+    "otherHint": "請先確認已經收到 {total}，再按確認。這裡只記錄付款方式，不會扣款。",
     "received": "收到的金額",
     "receivedHint": "用來計算找零，可以不填。",
     "backdate": "補登：錢在之前就收了",
@@ -669,7 +683,8 @@
     "refund": {
       "cash": "請先把錢退還給客人。",
       "line_pay": "款項會自動退回客人的 LINE Pay。",
-      "card": "請先在刷卡機上退刷，系統不會自動退款。"
+      "card": "請先在刷卡機上退刷，系統不會自動退款。",
+      "other": "系統不會退款，請自己用「{method}」退款給顧客。"
     },
     "serviceCharge": "含服務費 {amount}"
   },

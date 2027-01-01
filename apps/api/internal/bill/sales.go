@@ -3,6 +3,8 @@ package bill
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,7 +15,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 )
 
-// salesMethods 是付款方式的順序，和「帳單」頁相同。
+// salesMethods 是付款方式的順序，和「帳單」頁相同；自訂的排在後面，依名稱排序。
 var salesMethods = []dbgen.PaymentMethod{dbgen.PaymentMethodCash, dbgen.PaymentMethodCard, dbgen.PaymentMethodLinePay}
 
 // GetSales 統計門市最近的營業額與熱銷餐點，給店長與管理者在後台看。
@@ -52,7 +54,7 @@ func sales(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time.Tim
 	if err != nil {
 		return res, fmt.Errorf("統計營業額失敗：%w", err)
 	}
-	byMethod := make(map[dbgen.PaymentMethod]int)
+	byMethod, byName := make(map[dbgen.PaymentMethod]int), make(map[string]int)
 	for _, r := range rows {
 		day := &res.Days[index[r.Day.Time.Format(time.DateOnly)]]
 		day.Total += int(r.Total)
@@ -61,11 +63,21 @@ func sales(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time.Tim
 		res.ServiceCharge += int(r.ServiceCharge)
 		res.Discount += int(r.Discount)
 		res.BillCount += int(r.BillCount)
-		byMethod[r.Method] += int(r.Total)
+		if r.MethodName != nil {
+			byName[*r.MethodName] += int(r.Total)
+		} else {
+			byMethod[r.Method] += int(r.Total)
+		}
 	}
 	for _, method := range salesMethods {
 		if total := byMethod[method]; total > 0 {
 			res.Methods = append(res.Methods, apigen.SalesMethod{Method: apigen.PaymentMethod(method), Total: total})
+		}
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(byName)) {
+		if byName[name] > 0 {
+			res.Methods = append(res.Methods, apigen.SalesMethod{Method: apigen.PaymentMethodOther, MethodName: &name, Total: byName[name]})
 		}
 	}
 

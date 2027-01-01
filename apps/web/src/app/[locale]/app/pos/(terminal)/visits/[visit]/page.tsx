@@ -24,7 +24,7 @@ export const generateMetadata = titled("Visit.title");
 export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos/visits/[visit]">) {
   const [{ brand, location }, { visit: id }] = await Promise.all([getTerminal(), params]);
   const api = await apiVia("operator");
-  const [visit, discounts, t, format] = await Promise.all([
+  const [visit, discounts, customMethods, t, format] = await Promise.all([
     load(
       api.GET("/brands/{brand}/locations/{location}/visits/{visit}", {
         params: { path: { brand: brand.slug, location: location.slug, visit: id } },
@@ -33,6 +33,12 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
     ),
     load(
       api.GET("/brands/{brand}/locations/{location}/discounts", {
+        params: { path: { brand: brand.slug, location: location.slug } },
+      }),
+      "/pos",
+    ),
+    load(
+      api.GET("/brands/{brand}/locations/{location}/payment-methods", {
         params: { path: { brand: brand.slug, location: location.slug } },
       }),
       "/pos",
@@ -51,6 +57,7 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
       triggerProps={{ size: "lg" }}
       key={visit.charges.total}
       total={visit.charges.total}
+      customMethods={customMethods}
       action={checkoutVisit.bind(null, brand.slug, location.slug, id)}
     />
   );

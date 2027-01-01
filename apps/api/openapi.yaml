@@ -1794,6 +1794,73 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/payment-methods:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listPaymentMethods
+      summary: 門市自訂的付款方式
+      description: 不包含現金、信用卡與 LINE Pay。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 先建立的在前面
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomPaymentMethod"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createPaymentMethod
+      summary: 新增自訂的付款方式
+      description: 只留下紀錄，不會扣款。同一家門市不能重複，最多 10 個。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomPaymentMethodInput"
+      responses:
+        "201":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/payment-methods/{method}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - name: method
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: removePaymentMethod
+      summary: 刪除自訂的付款方式
+      description: 以前的帳單不受影響。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/discounts:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -3709,7 +3776,8 @@ components:
           maximum: 99
     PaymentMethod:
       type: string
-      enum: [cash, line_pay, card]
+      enum: [cash, line_pay, card, other]
+      description: other 是門市自訂的付款方式，名稱另外提供。
     Bill:
       type: object
       required: [id, total, serviceCharge, method, paidAt, tables, refunding]
@@ -3730,6 +3798,9 @@ components:
           $ref: "#/components/schemas/AppliedDiscount"
         method:
           $ref: "#/components/schemas/PaymentMethod"
+        methodName:
+          type: string
+          description: 自訂付款方式當時的名稱；method 是 other 才有。
         cashier:
           type: string
           description: 收款的成員；顧客自己用手機付款時沒有。
@@ -3822,6 +3893,9 @@ components:
       properties:
         method:
           $ref: "#/components/schemas/PaymentMethod"
+        methodName:
+          type: string
+          description: 自訂付款方式當時的名稱；method 是 other 才有。
         total:
           type: integer
     SalesItem:
@@ -3857,6 +3931,21 @@ components:
       properties:
         suspended:
           type: boolean
+    CustomPaymentMethodInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+    CustomPaymentMethod:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
     DiscountInput:
       type: object
       description: percent 與 amount 剛好填一個。
@@ -4039,8 +4128,12 @@ components:
           description: 畫面上顯示的總額。和目前的金額不同時會拒絕。
         method:
           type: string
-          enum: [cash, card]
-          description: 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+          enum: [cash, card, other]
+          description: 店員當面收款的方式。card 與 other 是店員已經用別的方式收款，這裡只留下紀錄，不會扣款。
+        customMethodId:
+          type: string
+          format: uuid
+          description: method 是 other 時，選的是哪一個自訂付款方式。
         receivedAt:
           type: string
           description: |

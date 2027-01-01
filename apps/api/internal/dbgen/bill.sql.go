@@ -17,8 +17,8 @@ const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = $4
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, paid_at, received_at, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp(), $11::timestamptz, COALESCE($11::timestamptz, (
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, clock_timestamp(), $12::timestamptz, COALESCE($12::timestamptz, (
     SELECT b.sold_at FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
     ORDER BY b.paid_at DESC LIMIT 1
@@ -36,6 +36,7 @@ type CreateBillParams struct {
 	Discount      int32
 	ServiceCharge int32
 	Method        PaymentMethod
+	MethodName    *string
 	Cashier       *string
 	ReceivedAt    *time.Time
 }
@@ -53,6 +54,7 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UU
 		arg.Discount,
 		arg.ServiceCharge,
 		arg.Method,
+		arg.MethodName,
 		arg.Cashier,
 		arg.ReceivedAt,
 	)
@@ -94,6 +96,24 @@ func (q *Queries) CreateCashCount(ctx context.Context, arg CreateCashCountParams
 	return id, err
 }
 
+const createCustomPaymentMethod = `-- name: CreateCustomPaymentMethod :one
+INSERT INTO custom_payment_methods (brand_id, location_id, name) VALUES ($1, $2, $3)
+RETURNING id
+`
+
+type CreateCustomPaymentMethodParams struct {
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Name       string
+}
+
+func (q *Queries) CreateCustomPaymentMethod(ctx context.Context, arg CreateCustomPaymentMethodParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createCustomPaymentMethod, arg.BrandID, arg.LocationID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createDiscount = `-- name: CreateDiscount :one
 INSERT INTO discounts (brand_id, location_id, name, percent, amount)
 VALUES ($1, $2, $3, $4, $5)
@@ -119,6 +139,22 @@ func (q *Queries) CreateDiscount(ctx context.Context, arg CreateDiscountParams) 
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const getCustomPaymentMethod = `-- name: GetCustomPaymentMethod :one
+SELECT name FROM custom_payment_methods WHERE id = $1 AND location_id = $2 AND removed_at IS NULL
+`
+
+type GetCustomPaymentMethodParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) GetCustomPaymentMethod(ctx context.Context, arg GetCustomPaymentMethodParams) (string, error) {
+	row := q.db.QueryRow(ctx, getCustomPaymentMethod, arg.ID, arg.LocationID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
 }
 
 const getDiscount = `-- name: GetDiscount :one
@@ -196,7 +232,7 @@ func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams
 }
 
 const listBills = `-- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.cashier, b.paid_at, b.received_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -225,6 +261,7 @@ type ListBillsRow struct {
 	Discount      int32
 	ServiceCharge int32
 	Method        PaymentMethod
+	MethodName    *string
 	Cashier       *string
 	PaidAt        time.Time
 	ReceivedAt    *time.Time
@@ -252,6 +289,7 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.Discount,
 			&i.ServiceCharge,
 			&i.Method,
+			&i.MethodName,
 			&i.Cashier,
 			&i.PaidAt,
 			&i.ReceivedAt,
@@ -298,6 +336,35 @@ func (q *Queries) ListCashCounts(ctx context.Context, locationID uuid.UUID) ([]C
 			&i.CountedAt,
 			&i.ReplacedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCustomPaymentMethods = `-- name: ListCustomPaymentMethods :many
+SELECT id, name FROM custom_payment_methods WHERE location_id = $1 AND removed_at IS NULL ORDER BY id
+`
+
+type ListCustomPaymentMethodsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListCustomPaymentMethods(ctx context.Context, locationID uuid.UUID) ([]ListCustomPaymentMethodsRow, error) {
+	rows, err := q.db.Query(ctx, listCustomPaymentMethods, locationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCustomPaymentMethodsRow
+	for rows.Next() {
+		var i ListCustomPaymentMethodsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -388,6 +455,23 @@ func (q *Queries) ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeCustomPaymentMethod = `-- name: RemoveCustomPaymentMethod :one
+UPDATE custom_payment_methods SET removed_at = now() WHERE id = $1 AND location_id = $2 AND removed_at IS NULL
+RETURNING name
+`
+
+type RemoveCustomPaymentMethodParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) RemoveCustomPaymentMethod(ctx context.Context, arg RemoveCustomPaymentMethodParams) (string, error) {
+	row := q.db.QueryRow(ctx, removeCustomPaymentMethod, arg.ID, arg.LocationID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
 }
 
 const removeDiscount = `-- name: RemoveDiscount :one
@@ -544,11 +628,11 @@ func (q *Queries) SumSales(ctx context.Context, arg SumSalesParams) (int64, erro
 }
 
 const sumSalesByDay = `-- name: SumSalesByDay :many
-SELECT (sold_at AT TIME ZONE $1::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total,
+SELECT (sold_at AT TIME ZONE $1::text)::date AS day, method, method_name, count(*) AS bill_count, sum(total)::bigint AS total,
        sum(service_charge)::bigint AS service_charge, sum(discount)::bigint AS discount
 FROM bills
 WHERE location_id = $2 AND voided_at IS NULL AND sold_at >= $3 AND sold_at < $4
-GROUP BY day, method
+GROUP BY day, method, method_name
 `
 
 type SumSalesByDayParams struct {
@@ -561,6 +645,7 @@ type SumSalesByDayParams struct {
 type SumSalesByDayRow struct {
 	Day           pgtype.Date
 	Method        PaymentMethod
+	MethodName    *string
 	BillCount     int64
 	Total         int64
 	ServiceCharge int64
@@ -585,6 +670,7 @@ func (q *Queries) SumSalesByDay(ctx context.Context, arg SumSalesByDayParams) ([
 		if err := rows.Scan(
 			&i.Day,
 			&i.Method,
+			&i.MethodName,
 			&i.BillCount,
 			&i.Total,
 			&i.ServiceCharge,

@@ -16,20 +16,26 @@ import { useShowChange } from "./change-notice";
 type Props = {
   where: string; // 哪一桌或哪位外帶的客人
   total: number;
+  // 門市自訂的付款方式，例如街口支付。
+  customMethods: components["schemas"]["CustomPaymentMethod"][];
   action: ComponentProps<typeof ActionForm>["action"];
   triggerProps?: ComponentProps<typeof Button>;
 };
 
-const methods: components["schemas"]["CheckoutInput"]["method"][] = ["cash", "card"];
-
-// 店員當面收款：現金或刷卡。
-// 刷卡機沒有連線，店員在刷卡機上收款成功後才按確認，這裡只留下紀錄。
+// 店員當面收款：現金、刷卡或門市自訂的付款方式。
+// 除了現金，都是店員用別的方式收款成功後才按確認，這裡只留下紀錄。
 // 折到 0 元的不用收錢，仍然要結帳，帳單才查得到折了多少。
-export function CheckoutDialog({ where, total, action, triggerProps }: Props) {
+export function CheckoutDialog({ where, total, customMethods, action, triggerProps }: Props) {
   const t = useTranslations("Checkout");
   const name = useTranslations("PaymentMethod");
   const format = useFormatter();
-  const [method, setMethod] = useState(methods[0]);
+  const methods = [
+    { value: "cash", name: name("cash") },
+    { value: "card", name: name("card") },
+    ...customMethods.map((m) => ({ value: m.id, name: m.name })),
+  ];
+  const [method, setMethod] = useState("cash");
+  const title = method === "cash" || method === "card" ? t(method) : t("checkout");
   // 收到的現金只用來算找零，不會存起來。
   const [received, setReceived] = useState("");
   const change = Number(received) - total;
@@ -41,7 +47,7 @@ export function CheckoutDialog({ where, total, action, triggerProps }: Props) {
       trigger={t("checkout")}
       triggerProps={triggerProps}
       submitProps={{ size: "lg", className: "text-base" }}
-      title={total === 0 ? t("checkout") : t(method)}
+      title={total === 0 ? t("checkout") : title}
       submit={total === 0 ? t("confirmFree") : t("confirm", { total: format.number(total, twd) })}
       action={async (previous, form) => {
         const result = await action(previous, form);
@@ -66,24 +72,24 @@ export function CheckoutDialog({ where, total, action, triggerProps }: Props) {
             <div className="grid grid-cols-2 gap-2">
               {methods.map((m) => (
                 <label
-                  key={m}
-                  className="flex min-h-11 items-center justify-center rounded-lg border text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  key={m.value}
+                  className="flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 text-center text-sm break-words has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                 >
                   <input
                     type="radio"
                     name="method"
-                    value={m}
-                    checked={method === m}
-                    onChange={() => setMethod(m)}
+                    value={m.value}
+                    checked={method === m.value}
+                    onChange={() => setMethod(m.value)}
                     className="sr-only"
                   />
-                  {name(m)}
+                  {m.name}
                 </label>
               ))}
             </div>
           </fieldset>
-          {method === "card" ? (
-            <p className="text-sm">{t("cardHint", { total: format.number(total, twd) })}</p>
+          {method !== "cash" ? (
+            <p className="text-sm">{t(method === "card" ? "cardHint" : "otherHint", { total: format.number(total, twd) })}</p>
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2">

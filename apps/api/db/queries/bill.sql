@@ -14,8 +14,8 @@ SELECT EXISTS (
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = @order_id
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, cashier, paid_at, received_at, sold_at)
-VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @discount_name, @discount, @service_charge, @method, @cashier, clock_timestamp(), sqlc.narg(received_at)::timestamptz, COALESCE(sqlc.narg(received_at)::timestamptz, (
+INSERT INTO bills (brand_id, location_id, visit_id, order_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
+VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @discount_name, @discount, @service_charge, @method, @method_name, @cashier, clock_timestamp(), sqlc.narg(received_at)::timestamptz, COALESCE(sqlc.narg(received_at)::timestamptz, (
     SELECT b.sold_at FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = @visit_id OR b.order_id = @order_id)
     ORDER BY b.paid_at DESC LIMIT 1
@@ -23,7 +23,7 @@ VALUES (@brand_id, @location_id, @visit_id, @order_id, @total, @discount_name, @
 RETURNING id;
 
 -- name: ListBills :many
-SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.cashier, b.paid_at, b.received_at, b.voided_at,
+SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.voided_at,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -50,11 +50,11 @@ SELECT total FROM voided;
 
 -- name: SumSalesByDay :many
 -- 每一天、每種付款方式的實收。日期用門市當地的。
-SELECT (sold_at AT TIME ZONE @time_zone::text)::date AS day, method, count(*) AS bill_count, sum(total)::bigint AS total,
+SELECT (sold_at AT TIME ZONE @time_zone::text)::date AS day, method, method_name, count(*) AS bill_count, sum(total)::bigint AS total,
        sum(service_charge)::bigint AS service_charge, sum(discount)::bigint AS discount
 FROM bills
 WHERE location_id = @location_id AND voided_at IS NULL AND sold_at >= @from_time AND sold_at < @until_time
-GROUP BY day, method;
+GROUP BY day, method, method_name;
 
 -- name: SumSales :one
 SELECT COALESCE(sum(total), 0)::bigint FROM bills
@@ -96,6 +96,20 @@ UPDATE visits SET discount_name = @name, discount_percent = @percent, discount_a
 
 -- name: SetOrderDiscount :exec
 UPDATE orders SET discount_name = @name, discount_percent = @percent, discount_amount = @amount WHERE id = @id;
+
+-- name: ListCustomPaymentMethods :many
+SELECT id, name FROM custom_payment_methods WHERE location_id = @location_id AND removed_at IS NULL ORDER BY id;
+
+-- name: GetCustomPaymentMethod :one
+SELECT name FROM custom_payment_methods WHERE id = @id AND location_id = @location_id AND removed_at IS NULL;
+
+-- name: CreateCustomPaymentMethod :one
+INSERT INTO custom_payment_methods (brand_id, location_id, name) VALUES (@brand_id, @location_id, @name)
+RETURNING id;
+
+-- name: RemoveCustomPaymentMethod :one
+UPDATE custom_payment_methods SET removed_at = now() WHERE id = @id AND location_id = @location_id AND removed_at IS NULL
+RETURNING name;
 
 -- name: SetCashFloat :exec
 UPDATE locations SET cash_float = @amount, updated_at = now() WHERE id = @id;

@@ -91,6 +91,34 @@ export async function removeDiscount(brand: string, location: string, discount: 
   });
 }
 
+export async function addPaymentMethod(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/payment-methods", {
+        params: { path: { brand, location } },
+        body: { name: text(form, "name") },
+      }),
+    );
+  });
+}
+
+export async function removePaymentMethod(brand: string, location: string, method: string): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/locations/{location}/payment-methods/{method}", {
+        params: { path: { brand, location, method } },
+      }),
+    );
+  });
+}
+
 export async function saveLinePay(
   brand: string,
   location: string,

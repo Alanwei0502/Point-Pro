@@ -8,9 +8,15 @@ import { unwrap } from "@/lib/api/result";
 import type { components } from "@/lib/api/schema";
 import { apiVia } from "@/lib/auth/via";
 
+// 自訂的付款方式用 id 當選項的值，其他的用名稱。
+function paymentMethod(form: FormData): Pick<components["schemas"]["CheckoutInput"], "method" | "customMethodId"> {
+  const method = text(form, "method");
+  return method === "cash" || method === "card" ? { method } : { method: "other", customMethodId: method };
+}
+
 const payment = (form: FormData) => ({
   expectedTotal: Number(text(form, "total")),
-  method: text(form, "method") as components["schemas"]["CheckoutInput"]["method"],
+  ...paymentMethod(form),
   // 沒有勾選補登時沒有這一欄。
   receivedAt: text(form, "receivedAt") || undefined,
 });
