@@ -39,7 +39,7 @@ type Querier interface {
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
-	// 重新結帳時，金額算在第一次結帳的那一天。
+	// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
 	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error

@@ -11,6 +11,8 @@ import { apiVia } from "@/lib/auth/via";
 const payment = (form: FormData) => ({
   expectedTotal: Number(text(form, "total")),
   method: text(form, "method") as components["schemas"]["CheckoutInput"]["method"],
+  // 沒有勾選補登時沒有這一欄。
+  receivedAt: text(form, "receivedAt") || undefined,
 });
 const approval = (form: FormData) => ({ employeeNumber: text(form, "employeeNumber"), pin: text(form, "pin") });
 

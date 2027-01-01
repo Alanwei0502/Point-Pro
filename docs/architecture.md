@@ -259,7 +259,7 @@ erDiagram
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
-| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是真正結帳的時間，`sold_at` 決定算在哪一天的實收；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣 |
+| `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣 |
 | `discounts` | 店長設定的折扣，`percent` 或 `amount` 剛好填一個。套用時把內容複製到 `visits` 或 `orders` 的 `discount_*`，`removed_at` 有值代表不能再選 |
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
@@ -725,7 +725,9 @@ stateDiagram-v2
 2. **離席**：`end()`（[`visit/handler.go`](../apps/api/internal/visit/handler.go)）填上 `left_at`，把 `table_holds` 縮短到現在，桌子就空出來，點餐連結也失效。還有錢沒付時會被拒絕，只能由主管核准「未付款離開」。
 3. **作廢**：主管核准後填上 `voided_at`，之後可以重新結帳，客人已經離開也可以。用 LINE Pay 付的會自動退款。
 
-作廢後改天才重新結帳時，`sold_at` 沿用第一張帳單的時間，所以金額算在原本那一天；`paid_at` 仍然是真正收錢的時間。作廢是從那一天扣掉的，補回來也要在同一天，兩天的對帳才不會一多一少。
+作廢後改天才重新結帳時，`sold_at` 沿用最近作廢的那一張，所以金額算在原本那一天；`paid_at` 仍然是在系統上結帳的時間。作廢是從那一天扣掉的，補回來也要在同一天，兩天的對帳才不會一多一少。
+
+斷網時先用紙本記帳、恢復後**補登**的，店員會填實際收款的時間（`received_at`，最多七天前），`sold_at` 跟著它。現金清點看的是 `paid_at`，所以補登的現金算在下一次清點，不會落在已經清點過的時段而漏掉。
 
 ### 6.5 後台登入
 

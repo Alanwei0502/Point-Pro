@@ -3739,7 +3739,11 @@ components:
         paidAt:
           type: string
           format: date-time
-          description: 真正結帳的時間。作廢後改天才重新結帳時，會晚於帳單所在的日期。
+          description: 在系統上結帳的時間。作廢後改天才重新結帳，或是補登時，會晚於帳單所在的日期。
+        receivedAt:
+          type: string
+          format: date-time
+          description: 補登時填的實際收款時間；不是補登的沒有。
         tables:
           type: array
           items:
@@ -4037,6 +4041,11 @@ components:
           type: string
           enum: [cash, card]
           description: 店員當面收款的方式。card 是店員已經在刷卡機上收款，這裡只留下紀錄，不會扣款。
+        receivedAt:
+          type: string
+          description: |
+            補登時填實際收款的時間，格式是門市當地的 `YYYY-MM-DDTHH:MM`，例如斷網時先用紙本記帳。
+            這張帳單會算在那一天的實收。不能是未來或超過 7 天前；不填就是現在。
     ExpectedTotalInput:
       type: object
       required: [expectedTotal]

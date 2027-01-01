@@ -31,6 +31,8 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
     getFormatter(),
   ]);
 
+  const stamp = (at: string) => format.dateTime(new Date(at), stampFormat(at, day.date, day.timeZone));
+
   // 順序固定，每天對帳時看同一個位置。
   const subtotals = (["cash", "card", "line_pay"] as const)
     .map((method) => ({
@@ -81,7 +83,8 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {[
-                      format.dateTime(new Date(b.paidAt), stampFormat(b.paidAt, day.date, day.timeZone)),
+                      stamp(b.receivedAt ?? b.paidAt),
+                      b.receivedAt && t("Bills.backdated", { time: stamp(b.paidAt) }),
                       t(`PaymentMethod.${b.method}`),
                       b.cashier,
                       b.discount && `${b.discount.name} ${format.number(-b.discount.amount, twd)}`,
