@@ -3,6 +3,7 @@ package live_test
 import (
 	"bufio"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -230,6 +231,9 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	}
 	announced("上菜", ok(item("served", "PUT", func(v int) any { return apigen.ServedInput{Version: v, ServedQuantity: 1} })))
 	announced("取消品項", ok(item("cancel", "POST", func(v int) any { return apigen.CancelInput{Version: v, Quantity: 1} })))
+	guest := strings.TrimPrefix(apitest.Want[apigen.OrderLink](t, api, http.StatusCreated, as("POST", path+"/order-link", nil)).Url, "http://sushi-go.pointpro.test/o/")
+	announced("客人呼叫店員", ok(apitest.Request{Method: "POST", Path: "/visits/call", Body: apigen.StaffCallInput{Token: guest, Kind: apigen.Help}}))
+	announced("處理客人的呼叫", ok(as("DELETE", path+"/calls/help", nil)))
 	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
 	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))
 	announced("未付款離開", ok(as("POST", path+"/leave-unpaid", pin)))

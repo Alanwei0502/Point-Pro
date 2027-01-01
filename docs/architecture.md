@@ -257,6 +257,7 @@ erDiagram
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
+| `staff_calls` | 客人用手機呼叫店員。`answered_at` 是空的代表還在等，部分唯一索引讓同一桌同一種只有一筆；結帳與離席時一起填上 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
 | `order_items` | 品項。`name`、`options`、`unit_price` 是**下單當下的快照**；`version` 用於樂觀鎖 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
@@ -274,7 +275,8 @@ erDiagram
 |---|---|
 | `reservations.status` | `confirmed` 等待中、`seated` 已入座、`cancelled` 已取消、`no_show` 未到 |
 | `line_payments.status` | `pending`、`confirming`、`paid`、`failed`、`refunding`、`refunded`（轉換見 6.3） |
-| `bills.method` | `cash`、`card`、`line_pay` |
+| `bills.method` | `cash`、`card`、`line_pay`、`other`（自訂付款方式） |
+| `staff_calls.kind` | `help` 需要服務、`checkout` 要結帳 |
 | `location_menu_items.availability` | `available` 供應中、`sold_out` 售完、`hidden` 不供應 |
 | `members.role` | `admin` 管理者、`manager` 店長、`staff` 店員 |
 | `subscriptions.plan` | `free`、`pro` |

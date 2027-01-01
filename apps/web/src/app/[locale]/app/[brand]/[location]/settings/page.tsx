@@ -3,6 +3,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { discountValue } from "@/features/checkout/discount-value";
 import { load } from "@/lib/api/load";
@@ -19,6 +21,7 @@ import {
   saveLinePay,
   saveRules,
   saveServiceCharge,
+  saveStaffCalls,
 } from "./actions";
 import { DiscountFields } from "./discount-fields";
 import { HoursField } from "./hours-field";
@@ -29,8 +32,9 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, serviceCharge, discounts, paymentMethods, cash, linePay, t, format] = await Promise.all([
+  const [rules, staffCalls, serviceCharge, discounts, paymentMethods, cash, linePay, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/staff-calls", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
     load(api.GET("/brands/{brand}/locations/{location}/discounts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/payment-methods", path)),
@@ -82,6 +86,24 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
             required
           />
           <SubmitButton className="self-start">{t("Common.save")}</SubmitButton>
+        </ActionForm>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.staffCalls")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.staffCallsHint")}</p>
+        </div>
+        <ActionForm
+          action={saveStaffCalls.bind(null, brand, location)}
+          successMessage={t("Common.saved")}
+          className="flex flex-col gap-4"
+        >
+          <Label>
+            <Checkbox name="enabled" defaultChecked={staffCalls.enabled} />
+            {t("Settings.staffCallsEnabled")}
+          </Label>
+          <SubmitButton className="self-start">{t("Settings.staffCallsSave")}</SubmitButton>
         </ActionForm>
       </section>
 

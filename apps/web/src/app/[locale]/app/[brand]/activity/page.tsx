@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { activityValues } from "@/lib/activity";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
@@ -38,17 +39,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/app/
     const text = (value: string | undefined, role: boolean) =>
       (role && value ? roleNames[value] : value) || t("Members.noLocations");
     return t(key, {
-      member: detail.member ?? "",
-      device: detail.device ?? "",
-      location: detail.location ?? "",
-      item: detail.item ?? "",
-      quantity: detail.quantity ?? "",
-      order: detail.order ?? "",
-      subject: detail.subject ?? "",
-      approver: detail.approver ?? "",
-      channel: detail.channel ?? "",
-      receivedAt: detail.receivedAt ?? "",
-      total: format.number(Number(detail.total ?? 0), twd),
+      ...activityValues(detail, (amount) => format.number(amount, twd)),
       role: text(detail.role, true),
       from: text(detail.from, isRole),
       to: text(detail.to, isRole),

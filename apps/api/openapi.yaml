@@ -1576,6 +1576,83 @@ paths:
                 $ref: "#/components/schemas/Created"
         default:
           $ref: "#/components/responses/Error"
+  /visits/call:
+    post:
+      operationId: callStaff
+      summary: 顧客呼叫店員
+      description: 同一桌同一種還沒處理時，重複呼叫也算成功，不會多一筆。
+      tags: [shop]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffCallInput"
+      responses:
+        "204":
+          description: 已經通知店員
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/visits/{visit}/calls/{kind}:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/VisitId"
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/StaffCallKind"
+    delete:
+      operationId: answerStaffCall
+      summary: 標記呼叫已經處理
+      description: 已經被別人處理過也算成功。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/staff-calls:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getStaffCallSetting
+      summary: 查看客人能不能用手機呼叫店員
+      tags: [visit]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffCallSetting"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setStaffCallSetting
+      summary: 設定客人能不能用手機呼叫店員
+      description: 關閉之前已經呼叫的仍然留在「現場」，等店員處理。
+      tags: [visit]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffCallSetting"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/visits/{visit}/checkout:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -3451,10 +3528,43 @@ components:
           type: string
           format: date-time
           description: 現在或接下來的訂位開始時間。
+    StaffCallKind:
+      type: string
+      enum: [help, checkout]
+      description: help 是需要服務，checkout 是要結帳。
+    StaffCall:
+      type: object
+      required: [kind, calledAt]
+      properties:
+        kind:
+          $ref: "#/components/schemas/StaffCallKind"
+        calledAt:
+          type: string
+          format: date-time
+    StaffCallInput:
+      type: object
+      required: [token, kind]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        kind:
+          $ref: "#/components/schemas/StaffCallKind"
+    StaffCallSetting:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     VisitSummary:
       type: object
-      required: [id, partySize, seatedAt, guestName, pendingQuantity, total, paid]
+      required: [id, partySize, seatedAt, guestName, pendingQuantity, total, paid, calls]
       properties:
+        calls:
+          type: array
+          description: 還沒處理的呼叫，先按的排前面。
+          items:
+            $ref: "#/components/schemas/StaffCall"
         paid:
           type: boolean
           description: 已經結帳。結帳後不能再點餐或取消品項。
@@ -3603,8 +3713,13 @@ components:
             $ref: "#/components/schemas/Order"
     Visit:
       type: object
-      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, charges, paid, canCheckout]
+      required: [id, timeZone, partySize, seatedAt, guestName, tables, orders, charges, paid, canCheckout, calls]
       properties:
+        calls:
+          type: array
+          description: 還沒處理的呼叫，先按的排前面。
+          items:
+            $ref: "#/components/schemas/StaffCall"
         canCheckout:
           type: boolean
           description: 還有金額要收。離席之後通常不能再結帳，作廢過帳單的例外。
@@ -3651,8 +3766,16 @@ components:
           maxLength: 200
     GuestVisit:
       type: object
-      required: [version, brand, location, ended, tables, orders, charges, paid, linePay]
+      required: [version, brand, location, ended, tables, orders, charges, paid, linePay, callsEnabled, calls]
       properties:
+        callsEnabled:
+          type: boolean
+          description: 可以呼叫店員。
+        calls:
+          type: array
+          description: 已經通知店員、還沒處理的呼叫。
+          items:
+            $ref: "#/components/schemas/StaffCallKind"
         version:
           type: string
           description: 代表點餐頁目前的內容，包含門市的菜單。和上次相同就不用重新讀取頁面。

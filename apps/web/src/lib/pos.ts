@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { api } from "./api/client";
+import { load } from "./api/load";
 import { ApiError, unwrap } from "./api/result";
 import { DEVICE_COOKIE, OPERATOR_COOKIE, RECENT_COOKIE } from "./auth/cookies";
+import { apiVia } from "./auth/via";
 import { parseOperators } from "./recent-operators";
 
 // 這台瀏覽器綁定的門市；沒有綁定或已經被撤銷時是 undefined。
@@ -32,6 +34,17 @@ export async function getTerminal() {
   }
   return { brand: device.brand, location: device.location, suspended: device.suspended, operator };
 }
+
+// 現場的桌位與客人。頁首的呼叫人數與「現場」頁都要用，同一次產生畫面只讀取一次。
+export const getFloor = cache(async () => {
+  const [{ brand, location }, api] = await Promise.all([getTerminal(), apiVia("operator")]);
+  return load(
+    api.GET("/brands/{brand}/locations/{location}/floor", {
+      params: { path: { brand: brand.slug, location: location.slug } },
+    }),
+    "/pos",
+  );
+});
 
 async function valid<T>(request: Promise<Parameters<typeof unwrap<T>>[0]>): Promise<T | undefined> {
   try {

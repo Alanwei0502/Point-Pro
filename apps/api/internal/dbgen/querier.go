@@ -16,10 +16,15 @@ type Querier interface {
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
 	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
+	// 結帳或離席之後，客人要的事都已經有人處理了。
+	AnswerAllCalls(ctx context.Context, visitID uuid.UUID) error
+	AnswerCall(ctx context.Context, arg AnswerCallParams) error
 	ArchiveTable(ctx context.Context, arg ArchiveTableParams) error
 	AssignInvitationLocations(ctx context.Context, arg AssignInvitationLocationsParams) (int64, error)
 	AssignMemberLocation(ctx context.Context, arg AssignMemberLocationParams) error
 	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
+	// 已經在等同一種時什麼都不做，才會從第一次按的時間開始算等了多久。
+	CallStaff(ctx context.Context, arg CallStaffParams) error
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
@@ -159,8 +164,11 @@ type Querier interface {
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 改過名字的餐點算同一種，用最近一次售出時的名字。
 	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
+	ListVisitCalls(ctx context.Context, visitID uuid.UUID) ([]ListVisitCallsRow, error)
 	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
 	ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error)
+	// 門市裡還在用餐的客人，還沒處理的呼叫。
+	ListWaitingCalls(ctx context.Context, locationID uuid.UUID) ([]ListWaitingCallsRow, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。新增門市檢查數量上限時也一樣。
 	LockBrand(ctx context.Context, id uuid.UUID) error
@@ -216,6 +224,7 @@ type Querier interface {
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
+	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)

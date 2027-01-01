@@ -50,9 +50,9 @@
 
 | 做法 | 誰在用 | 我們 |
 |---|---|---|
-| 自訂只記錄的付款方式（街口、轉帳），報表分開列 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow)、[Cool-Bowl](https://cool-bowl.com/pos/cashier)；點點收銀的教學也有[增加支付方式](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8) | **缺**。現在只能記成現金或信用卡，對帳會錯 → [S12-9](https://github.com/Alanwei0502/takotable/issues/194) |
+| 自訂只記錄的付款方式（街口、轉帳），報表分開列 | [iCHEF](https://www.ichefpos.com/zh-tw/interface-flow)、[Cool-Bowl](https://cool-bowl.com/pos/cashier)；點點收銀的教學也有[增加支付方式](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8) | **已補上**（[S12-9](https://github.com/Alanwei0502/takotable/issues/194)）：店長自訂名稱，帳單與營業額各自分開列 |
 | 營業中從錢櫃拿錢買菜，記下收入與支出 | [飲食共和國](https://www.twroct.com/applications)、[點點收銀](https://www.ddpos.org/pos%E6%95%99%E5%AD%B8)（加值功能） | **缺**。現在會變成清點時的差額，只能寫備註。試營運時看多常發生再決定 |
-| 客人按鈴叫店員 | 弘昌賣[實體服務鈴](https://www.futureoa.com.tw/product-1035.html) | **缺**，而且我們主打桌邊服務。客人的頁面只寫「請找店員」→ [S12-12](https://github.com/Alanwei0502/takotable/issues/199) |
+| 客人按鈴叫店員 | 弘昌賣[實體服務鈴](https://www.futureoa.com.tw/product-1035.html) | **已補上**（[S12-12](https://github.com/Alanwei0502/takotable/issues/199)）：客人在點餐頁按「需要服務」或「要結帳」，門市裝置看得到是哪一桌、等了多久 |
 | 忙不過來時暫停顧客點餐 | [Cool-Bowl](https://cool-bowl.com/pos/online-ordering) | **缺** → [S12-10](https://github.com/Alanwei0502/takotable/issues/195) |
 | 開店前的準備 | iCHEF [派人到店設定](https://www.ichefpos.com/zh-tw/service-support-community)；Cool-Bowl 給 [30 天準備期](https://cool-bowl.com/pos/faq) | **缺**引導 → [S12-11](https://github.com/Alanwei0502/takotable/issues/196) |
 | 用預先訂餐代替訂金，沒來可以外帶 | [iCHEF](https://www.ichefpos.com/zh-tw/online-reservation-management) | 寫進[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |

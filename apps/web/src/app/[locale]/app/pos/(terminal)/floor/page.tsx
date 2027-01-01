@@ -6,30 +6,25 @@ import { Fixtures, FloorMap, tableClass, visitColors } from "@/components/floor-
 import { Link } from "@/components/link";
 import { RefreshEvery } from "@/components/refresh-every";
 import { Badge } from "@/components/ui/badge";
-import { load } from "@/lib/api/load";
-import { apiVia } from "@/lib/auth/via";
+import { WaitingCalls } from "@/features/calls/waiting-calls";
+import { waitingCalls } from "@/lib/calls";
 import { clockFormat } from "@/lib/date";
 import { visitState } from "@/lib/floor";
 import { position } from "@/lib/floor-plan";
 import { waitedMinutes } from "@/lib/kitchen";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
-import { getTerminal } from "@/lib/pos";
+import { getFloor, getTerminal } from "@/lib/pos";
 
 export const generateMetadata = titled("Pos.floor");
 
 // 門市現場：哪些桌子有人、哪些來客還在等餐。
 export default async function FloorPage() {
   const { brand, location } = await getTerminal();
-  const api = await apiVia("operator");
-  const [floor, t, format] = await Promise.all([
-    load(
-      api.GET("/brands/{brand}/locations/{location}/floor", {
-        params: { path: { brand: brand.slug, location: location.slug } },
-      }),
-      "/pos",
-    ),
+  const [floor, t, tCall, format] = await Promise.all([
+    getFloor(),
     getTranslations("Floor"),
+    getTranslations("StaffCall"),
     getFormatter(),
   ]);
   const clock = (iso: string) => format.dateTime(new Date(iso), { ...clockFormat, timeZone: floor.timeZone });
@@ -55,6 +50,7 @@ export default async function FloorPage() {
             {t("seat")}
           </ButtonLink>
         </div>
+        <WaitingCalls brand={brand.slug} location={location.slug} calls={waitingCalls(floor)} now={now} />
         {floor.tables.length === 0 ? (
           <p className="text-muted-foreground">{t("noTables")}</p>
         ) : (
@@ -72,6 +68,8 @@ export default async function FloorPage() {
                       className={cn(
                         tableClass(table.placement),
                         "outline-none focus-visible:ring-3 focus-visible:ring-ring",
+                        // 在座位圖上一眼就找得到是哪一桌在叫人。
+                        visit && visit.calls.length > 0 && "ring-4 ring-destructive",
                         visit
                           ? visitColors[visitState(visit)]
                           : "border-dashed border-field bg-background hover:bg-muted",
@@ -81,7 +79,11 @@ export default async function FloorPage() {
                       <span className="sr-only">{t(visit ? "legendOccupied" : "legendFree")}</span>
                       {visit ? (
                         <>
-                          <span className="text-xs font-medium">{stateText(visit)}</span>
+                          <span className="text-xs font-medium">
+                            {visit.calls.length > 0
+                              ? visit.calls.map((c) => tCall(`kind.${c.kind}`)).join("、")
+                              : stateText(visit)}
+                          </span>
                           <span className="text-xs">
                             {t("peopleFor", {
                               count: visit.partySize,

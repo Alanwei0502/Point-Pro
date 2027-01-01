@@ -344,7 +344,7 @@
 | [S12-9](https://github.com/Alanwei0502/takotable/issues/194) | 自訂付款方式（只記錄，已完成） |
 | [S12-10](https://github.com/Alanwei0502/takotable/issues/195) | 廚房忙不過來時暫停顧客點餐 |
 | [S12-11](https://github.com/Alanwei0502/takotable/issues/196) | 開店前的設定檢查清單 |
-| [S12-12](https://github.com/Alanwei0502/takotable/issues/199) | 客人用手機呼叫店員或要求結帳 |
+| [S12-12](https://github.com/Alanwei0502/takotable/issues/199) | 客人用手機呼叫店員或要求結帳（已完成） |
 
 - **S12-9 到 S12-12** 是[研究其他 POS 的流程](pos-comparison.md#流程值得學的做法)之後加的，不擋試營運。S12-9 先做：第一家店只要有收街口或轉帳就會用到，沒有的話對帳會錯。
 - **免用發票的條件**：每月銷售額未達 20 萬元的小店；大眾化飲食店經核准後，[即使超過也能免用到 2028 年底](https://udn.com/news/story/7243/9387561)，但[單季實際銷售額達 240 萬元等情況會停止適用](https://wantrich.chinatimes.com/news/20260319900769-420501)。由店家自己向國稅局確認。

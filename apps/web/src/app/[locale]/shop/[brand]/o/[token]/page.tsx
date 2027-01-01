@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { RefreshEvery } from "@/components/refresh-every";
+import { CallButtons } from "@/features/calls/call-buttons";
 import { Charges } from "@/features/checkout/charges";
 import { Ordering } from "@/features/ordering/ordering";
 import { OrderItemText } from "@/features/orders/order-item-text";
@@ -43,6 +44,9 @@ export default async function GuestOrderPage({ params }: PageProps<"/[locale]/sh
         <p className="text-muted-foreground">{t("endedHint")}</p>
       ) : (
         <>
+          {visit.callsEnabled && (
+            <CallButtons token={token} kinds={visit.paid ? ["help"] : ["help", "checkout"]} waiting={visit.calls} />
+          )}
           {visit.orders.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-xl font-semibold">{t("ordered")}</h2>

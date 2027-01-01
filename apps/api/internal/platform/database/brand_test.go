@@ -51,6 +51,7 @@ var businessTables = map[string]string{
 	"visit_tokens":           "brand_id",
 	"orders":                 "brand_id",
 	"order_items":            "brand_id",
+	"staff_calls":            "brand_id",
 	"bills":                  "brand_id",
 	"discounts":              "brand_id",
 	"custom_payment_methods": "brand_id",
@@ -343,6 +344,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	batch.Queue("INSERT INTO orders (id, brand_id, location_id, number, visit_id, request_id) VALUES ($1, $2, $3, 1, $4, $1)", orderID, b.id, b.locationID, visitID)
 	batch.Queue("INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, quantity) VALUES ($1, $2, $2, 'x', '[]', 1, 1)", b.id, orderID)
 	batch.Queue("INSERT INTO bills (brand_id, location_id, visit_id, total, method, cashier) VALUES ($1, $2, $3, 1, 'cash', 'x')", b.id, b.locationID, visitID)
+	batch.Queue("INSERT INTO staff_calls (brand_id, visit_id, kind) VALUES ($1, $2, 'help')", b.id, visitID)
 	batch.Queue("INSERT INTO discounts (brand_id, location_id, name, percent) VALUES ($1, $2, 'x', 10)", b.id, b.locationID)
 	batch.Queue("INSERT INTO custom_payment_methods (brand_id, location_id, name) VALUES ($1, $2, 'x')", b.id, b.locationID)
 	batch.Queue("INSERT INTO cash_counts (brand_id, location_id, since, opening, received, counted, closing, counted_by) VALUES ($1, $2, now(), 0, 1, 1, 0, 'x')", b.id, b.locationID)

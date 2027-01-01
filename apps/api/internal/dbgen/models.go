@@ -275,6 +275,48 @@ func (ns NullReservationStatus) Value() (driver.Value, error) {
 	return string(ns.ReservationStatus), nil
 }
 
+type StaffCallKind string
+
+const (
+	StaffCallKindHelp     StaffCallKind = "help"
+	StaffCallKindCheckout StaffCallKind = "checkout"
+)
+
+func (e *StaffCallKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = StaffCallKind(s)
+	case string:
+		*e = StaffCallKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for StaffCallKind: %T", src)
+	}
+	return nil
+}
+
+type NullStaffCallKind struct {
+	StaffCallKind StaffCallKind
+	Valid         bool // Valid is true if StaffCallKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullStaffCallKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.StaffCallKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.StaffCallKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullStaffCallKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.StaffCallKind), nil
+}
+
 type TableShape string
 
 const (
@@ -493,6 +535,7 @@ type Location struct {
 	FloorRows            int32
 	ServiceChargePercent int32
 	CashFloat            int32
+	StaffCallsEnabled    bool
 }
 
 type LocationMenuItem struct {
@@ -659,6 +702,15 @@ type Reservation struct {
 	UpdatedAt     time.Time
 	AnonymizedAt  *time.Time
 	GuestPhoneKey string
+}
+
+type StaffCall struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	VisitID    uuid.UUID
+	Kind       StaffCallKind
+	CalledAt   time.Time
+	AnsweredAt *time.Time
 }
 
 type Subscription struct {

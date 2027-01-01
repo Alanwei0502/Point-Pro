@@ -81,10 +81,37 @@ WHERE visit_id = @visit_id::uuid;
 INSERT INTO visit_tokens (token_hash, brand_id, visit_id) VALUES (@token_hash, @brand_id, @visit_id);
 
 -- name: GetVisitByToken :one
-SELECT v.id, v.location_id, v.left_at, l.slug AS location_slug, l.name AS location_name,
+SELECT v.id, v.location_id, v.left_at, l.staff_calls_enabled, l.slug AS location_slug, l.name AS location_name,
        b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended
 FROM visit_tokens k
 JOIN visits v ON v.brand_id = k.brand_id AND v.id = k.visit_id
 JOIN locations l ON l.brand_id = v.brand_id AND l.id = v.location_id
 JOIN brands b ON b.id = v.brand_id
 WHERE k.token_hash = @token_hash;
+
+-- name: CallStaff :exec
+-- 已經在等同一種時什麼都不做，才會從第一次按的時間開始算等了多久。
+INSERT INTO staff_calls (brand_id, visit_id, kind) VALUES (@brand_id, @visit_id, @kind)
+ON CONFLICT (brand_id, visit_id, kind) WHERE answered_at IS NULL DO NOTHING;
+
+-- name: ListWaitingCalls :many
+-- 門市裡還在用餐的客人，還沒處理的呼叫。
+SELECT c.visit_id, c.kind, c.called_at FROM staff_calls c
+JOIN visits v ON v.brand_id = c.brand_id AND v.id = c.visit_id
+WHERE v.location_id = @location_id AND v.left_at IS NULL AND c.answered_at IS NULL
+ORDER BY c.called_at, c.id;
+
+-- name: ListVisitCalls :many
+SELECT kind, called_at FROM staff_calls
+WHERE visit_id = @visit_id AND answered_at IS NULL
+ORDER BY called_at, id;
+
+-- name: AnswerCall :exec
+UPDATE staff_calls SET answered_at = now() WHERE visit_id = @visit_id AND kind = @kind AND answered_at IS NULL;
+
+-- name: AnswerAllCalls :exec
+-- 結帳或離席之後，客人要的事都已經有人處理了。
+UPDATE staff_calls SET answered_at = now() WHERE visit_id = @visit_id AND answered_at IS NULL;
+
+-- name: SetStaffCalls :exec
+UPDATE locations SET staff_calls_enabled = @enabled, updated_at = now() WHERE id = @id;

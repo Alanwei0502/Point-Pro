@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/button-link";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { QrDialog } from "@/components/qr-dialog";
 import { Badge } from "@/components/ui/badge";
+import { WaitingCalls } from "@/features/calls/waiting-calls";
 import { checkoutVisit, leaveUnpaid, setVisitDiscount } from "@/features/checkout/actions";
 import { ApprovalFields } from "@/features/checkout/approval-fields";
 import { Charges } from "@/features/checkout/charges";
@@ -113,6 +114,12 @@ export default async function VisitPage({ params }: PageProps<"/[locale]/app/pos
         )}
       </div>
 
+      <WaitingCalls
+        brand={brand.slug}
+        location={location.slug}
+        calls={visit.calls.map((c) => ({ ...c, visitId: id, tables: visit.tables }))}
+        now={new Date().getTime()}
+      />
       {visit.orders.length === 0 && <p className="text-muted-foreground">{t("Visit.noOrders")}</p>}
       {visit.orders.map((o) => (
         <OrderCard key={o.id} brand={brand.slug} location={location.slug} timeZone={visit.timeZone} order={o} />
