@@ -339,7 +339,7 @@
 | [S12-3](https://github.com/Alanwei0502/takotable/issues/164) | 正式環境上線與備份還原演練（要先完成 S0-8、S0-9） |
 | [S12-4](https://github.com/Alanwei0502/takotable/issues/165) | 隱私權政策、服務條款與店家合約 |
 | [S12-5](https://github.com/Alanwei0502/takotable/issues/166) | 找第一家店並試營運（要先完成切片 13） |
-| [S12-6](https://github.com/Alanwei0502/takotable/issues/184) | 備援網路與斷網時的應變流程 |
+| [S12-6](https://github.com/Alanwei0502/takotable/issues/184) | 備援網路與斷網時的應變流程（[流程](outage.md)已寫好，還沒在店裡實測） |
 | [S12-7](https://github.com/Alanwei0502/takotable/issues/189) | 店家離線時擋下客人送單（已完成） |
 | [S12-8](https://github.com/Alanwei0502/takotable/issues/190) | 補登帳單可以填實際收款時間（已完成） |
 | [S12-9](https://github.com/Alanwei0502/takotable/issues/194) | 自訂付款方式（只記錄，已完成） |
@@ -464,7 +464,7 @@
 
 我們是純網頁，斷網時完全不能用，這是和 iCHEF、Cool-Bowl 相比**最大的弱點**。分三層處理，前兩層在試營運之前就要有：
 
-1. **備援網路**（S12-6）：有 4G／5G 備援的路由器，不用改程式就能處理大部分的情況。
+1. **備援網路**（S12-6，[應變流程](outage.md)）：有 4G／5G 備援的路由器，不用改程式就能處理大部分的情況。
 2. **斷網時不要出錯**，不需要離線模式：
    - **店家離線時擋下客人送單**（[S12-7](https://github.com/Alanwei0502/takotable/issues/189)，已完成）。客人的手機用自己的行動網路，店裡斷網時仍然送得出去，客人以為點好了，廚房卻看不到。
    - **補登可以填實際收款的時間**（[S12-8](https://github.com/Alanwei0502/takotable/issues/190)，已完成），隔天才補登也會算在正確的那一天。
