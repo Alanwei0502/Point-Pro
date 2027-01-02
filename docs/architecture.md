@@ -339,6 +339,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
 | `anonymize_reservations()`、`anonymize_orders()`、`anonymize_order_notes()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、餐點備註與沒有印出來的單子、線上外帶的稱呼、電話、內容與取消原因（包含操作紀錄裡的原因） |
+| `erase_cancel_reasons()` | 依顧客的要求刪除個資後，清空操作紀錄裡的取消原因。只限目前的品牌；用函式是因為 API 不能修改操作紀錄 |
 | `close_stale_waitlist()` | 結束超過 12 小時還沒處理的候位，並清除稱呼與電話 |
 | `claim_login_removals()`、`finish_login_removal()` | 取出到期、不屬於任何品牌的登入帳號，以及回報刪除了 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
