@@ -23,7 +23,7 @@ import (
 )
 
 // Service 是這個程式在監控畫面上的名稱。
-const Service = "point-pro-api"
+const Service = "takotable-api"
 
 // Setup 設定全域的 TracerProvider 與 MeterProvider。exportTraces、exportMetrics 為 false 時不送出該種資料。
 // 程式結束前要呼叫 shutdown，送完還在緩衝區的資料。

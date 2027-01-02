@@ -13,12 +13,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/ticket"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/live"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/takotable/apps/api/internal/ticket"
 )
 
 // Star CloudPRNT 的三個請求，都打同一個網址：POST 詢問、GET 取走工作、DELETE 回報結果。

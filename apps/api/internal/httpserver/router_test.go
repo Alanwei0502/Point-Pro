@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
 )
 
 // 透過完整的 router 打 /healthz，確認路由、產生的程式碼與 handler 接得起來。

@@ -13,8 +13,8 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/db"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/db"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
 )
 
 // image 要和 docker-compose.yml、正式環境的 RDS 用同一個主要版本。
@@ -27,7 +27,7 @@ const appPassword = "test"
 type DB struct {
 	// Admin 是資料表擁有者（也是 superuser），不受 RLS 限制，用來準備測試資料。
 	Admin *pgxpool.Pool
-	// App 以 API 實際使用的 pointpro_app 角色連線，受 RLS 限制。要驗證的行為都用這個執行。
+	// App 以 API 實際使用的 takotable_app 角色連線，受 RLS 限制。要驗證的行為都用這個執行。
 	App *pgxpool.Pool
 	// Migrations 可以套用或回復 migration。
 	Migrations *goose.Provider
@@ -63,8 +63,8 @@ func New(t *testing.T) *DB {
 	admin := newPool(t, dsn, nil)
 	// migration 建立的角色不能登入，這裡只為測試開啟。
 	// 真的用這個角色登入，而不是 SET ROLE：後者可以 RESET ROLE 變回 superuser，和正式環境不同。
-	if _, err := admin.Exec(ctx, "ALTER ROLE pointpro_app LOGIN PASSWORD '"+appPassword+"'"); err != nil {
-		t.Fatalf("開啟 pointpro_app 登入失敗：%v", err)
+	if _, err := admin.Exec(ctx, "ALTER ROLE takotable_app LOGIN PASSWORD '"+appPassword+"'"); err != nil {
+		t.Fatalf("開啟 takotable_app 登入失敗：%v", err)
 	}
 	db := &DB{Admin: admin, Migrations: migrations, dsn: dsn}
 	// 只留一條連線：每次查詢都重複使用同一條，才測得到「上一個請求的品牌有沒有殘留」。
@@ -76,7 +76,7 @@ func New(t *testing.T) *DB {
 func (db *DB) AppPool(t *testing.T, maxConns int32) *pgxpool.Pool {
 	t.Helper()
 	return newPool(t, db.dsn, func(cfg *pgxpool.Config) {
-		cfg.ConnConfig.User = "pointpro_app"
+		cfg.ConnConfig.User = "takotable_app"
 		cfg.ConnConfig.Password = appPassword
 		cfg.MaxConns = maxConns
 	})

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devidp"
 )
 
 func main() {

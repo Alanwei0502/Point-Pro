@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
 )
 
 // 送出後沒有收到回應，再送一次。情境見 https://github.com/Alanwei0502/takotable/issues/98。

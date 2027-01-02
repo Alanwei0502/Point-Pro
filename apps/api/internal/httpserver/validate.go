@@ -12,9 +12,9 @@ import (
 	"github.com/getkin/kin-openapi/routers/gorillamux"
 	"github.com/gin-gonic/gin"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/auth"
 )
 
 // maxBodyBytes 是請求內容的上限。圖片直接上傳到 S3，不經過 API，所以 1 MB 很足夠。

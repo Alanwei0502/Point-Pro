@@ -20,9 +20,9 @@ CREATE TABLE set_groups (
 CREATE INDEX set_groups_by_item ON set_groups (brand_id, menu_item_id);
 
 ALTER TABLE set_groups ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON set_groups TO pointpro_app
+CREATE POLICY brand_isolation ON set_groups TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON set_groups TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON set_groups TO takotable_app;
 
 -- 分組裡可以選的餐點，以及選它要加多少錢。
 CREATE TABLE set_choices (
@@ -42,9 +42,9 @@ CREATE TABLE set_choices (
 CREATE INDEX set_choices_by_item ON set_choices (brand_id, menu_item_id);
 
 ALTER TABLE set_choices ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON set_choices TO pointpro_app
+CREATE POLICY brand_isolation ON set_choices TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON set_choices TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON set_choices TO takotable_app;
 
 -- 套餐在訂單裡是一列（is_set，金額都算在這裡），裡面的每一道各是一列（set_item_id 指向套餐，單價是 0）。
 -- 每一道自己上菜；套餐的 served_quantity 是已經整份上完的份數，也就是每一道的最小值。

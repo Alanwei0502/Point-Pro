@@ -1,6 +1,6 @@
 # 告警規則。正式環境用 CloudWatch 監看同樣的情況（infra/modules/app/monitoring.tf）。
 groups:
-  - name: point-pro
+  - name: takotable
     rules:
       - alert: HighErrorRate
         expr: |
@@ -18,7 +18,7 @@ groups:
           summary: 95% 的請求應該在 1 秒內完成（不含要等 LINE Pay 的 API）
 
       - alert: LinePaymentsStuck
-        expr: max(pointpro_line_pay_unsettled) > 0
+        expr: max(takotable_line_pay_unsettled) > 0
         for: 5m
         annotations:
           summary: 有 LINE Pay 付款或退款超過五分鐘還沒有結果

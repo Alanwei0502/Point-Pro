@@ -7,10 +7,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/token"
 )
 
 // Operator 由操作憑證找出門市裝置上目前操作的人。

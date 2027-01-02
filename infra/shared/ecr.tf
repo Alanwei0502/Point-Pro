@@ -1,10 +1,10 @@
-# 存放映像檔的 ECR repository：point-pro/api、point-pro/web，以及只在 QA 使用的 point-pro/seed（示範資料）。
+# 存放映像檔的 ECR repository：takotable/api、takotable/web，以及只在 QA 使用的 takotable/seed（示範資料）。
 # 兩個環境共用：在 QA 測過的和 prod 上線的是同一個映像檔，不重新建置。
 
 resource "aws_ecr_repository" "app" {
   for_each = toset(["api", "web", "seed"])
 
-  name = "point-pro/${each.key}"
+  name = "takotable/${each.key}"
 
   # 標籤不能覆蓋：映像檔用 git commit 當標籤，同一個標籤永遠是同一份內容，回滾才可靠。
   image_tag_mutability = "IMMUTABLE"

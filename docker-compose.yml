@@ -21,16 +21,16 @@
 # 對外的 port 都只綁 127.0.0.1：資料庫密碼寫在這份檔案裡，不能讓同一個區網的人連進來。
 #
 # 正式環境不用這份檔案，映像檔來自各自的 Dockerfile（見 ADR-0007）。
-name: point-pro
+name: takotable
 
 services:
   db:
     # 跟正式環境 RDS 用同一個主要版本。
     image: postgres:18-alpine
     environment:
-      POSTGRES_USER: pointpro
-      POSTGRES_PASSWORD: pointpro # 只用在本機
-      POSTGRES_DB: pointpro
+      POSTGRES_USER: takotable
+      POSTGRES_PASSWORD: takotable # 只用在本機
+      POSTGRES_DB: takotable
     ports:
       # 開給本機的 psql / GUI 工具直接連。
       - "127.0.0.1:5432:5432"
@@ -38,7 +38,7 @@ services:
       # PostgreSQL 18 的映像檔把資料放在 /var/lib/postgresql/<版本>/，要掛上一層。
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pointpro -d pointpro"]
+      test: ["CMD-SHELL", "pg_isready -U takotable -d takotable"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -70,16 +70,16 @@ services:
       PORT: "8080"
       HOME: /home/dev
       GOCACHE: /home/dev/.cache/go-build
-      # API 用權限較小的 pointpro_app，RLS 才會生效；make migrate 用資料表擁有者，
-      # 並在套用完之後把 pointpro_app 的密碼設成 APP_DATABASE_PASSWORD。
-      DATABASE_URL: postgres://pointpro_app:pointpro_app@db:5432/pointpro?sslmode=disable
-      MIGRATE_DATABASE_URL: postgres://pointpro:pointpro@db:5432/pointpro?sslmode=disable
-      APP_DATABASE_PASSWORD: pointpro_app
+      # API 用權限較小的 takotable_app，RLS 才會生效；make migrate 用資料表擁有者，
+      # 並在套用完之後把 takotable_app 的密碼設成 APP_DATABASE_PASSWORD。
+      DATABASE_URL: postgres://takotable_app:takotable_app@db:5432/takotable?sslmode=disable
+      MIGRATE_DATABASE_URL: postgres://takotable:takotable@db:5432/takotable?sslmode=disable
+      APP_DATABASE_PASSWORD: takotable_app
       OIDC_ISSUER: http://idp:8090
-      OIDC_CLIENT_ID: point-pro
+      OIDC_CLIENT_ID: takotable
       # 圖片由瀏覽器直接上傳到 s3 服務，所以網址用瀏覽器連得到的 localhost。
-      IMAGE_BUCKET: point-pro-images
-      IMAGE_BASE_URL: http://localhost:9090/point-pro-images
+      IMAGE_BUCKET: takotable-images
+      IMAGE_BASE_URL: http://localhost:9090/takotable-images
       S3_ENDPOINT: http://localhost:9090
       # API 自己連線（刪除舊圖片）時用容器網路裡的位址。
       S3_INTERNAL_ENDPOINT: http://s3:9090
@@ -88,7 +88,7 @@ services:
       AWS_SECRET_ACCESS_KEY: local-only
       # 有設定 SMTP_ADDR 就不會用到 Amazon SES。
       SMTP_ADDR: mail:1025
-      MAIL_FROM: no-reply@pointpro.localhost
+      MAIL_FROM: no-reply@takotable.localhost
       SITE_URL: http://localhost
       LINE_PAY_URL: http://linepay:8091
       # make observe 才會設定，平常不送出 trace 與指標。
@@ -122,7 +122,7 @@ services:
     # 映像檔預設用一般使用者執行，寫不進剛建立的 volume（擁有者是 root）。
     user: "0:0"
     environment:
-      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: point-pro-images
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: takotable-images
       COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
       COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
     ports:
@@ -248,7 +248,7 @@ services:
       # web 與 api 在容器網路裡連 OIDC_ISSUER，瀏覽器則連 PUBLIC_URL。
       OIDC_ISSUER: http://idp:8090
       PUBLIC_URL: http://localhost:8090
-      OIDC_CLIENT_ID: point-pro
+      OIDC_CLIENT_ID: takotable
       OIDC_CLIENT_SECRET: local-only
       REDIRECT_URIS: http://app.localhost/auth/callback
       LOGOUT_URIS: http://app.localhost/
@@ -291,7 +291,7 @@ services:
       ROOT_DOMAIN: localhost
       APP_URL: http://app.localhost
       OIDC_ISSUER: http://idp:8090
-      OIDC_CLIENT_ID: point-pro
+      OIDC_CLIENT_ID: takotable
       OIDC_CLIENT_SECRET: local-only
       IMAGE_ORIGIN: http://localhost:9090
       UPLOAD_ORIGIN: http://localhost:9090

@@ -13,9 +13,9 @@ WHERE o.visit_id IS NULL AND NOT EXISTS (
 
 CREATE INDEX orders_unpaid_takeout ON orders (brand_id, location_id) WHERE unpaid_takeout;
 
-GRANT UPDATE (unpaid_takeout) ON orders TO pointpro_app;
+GRANT UPDATE (unpaid_takeout) ON orders TO takotable_app;
 
 -- +goose Down
 
-REVOKE UPDATE (unpaid_takeout) ON orders FROM pointpro_app;
+REVOKE UPDATE (unpaid_takeout) ON orders FROM takotable_app;
 ALTER TABLE orders DROP COLUMN unpaid_takeout;

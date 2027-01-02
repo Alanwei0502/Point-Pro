@@ -34,12 +34,12 @@ CREATE TABLE station_printers (
 );
 
 ALTER TABLE stations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON stations TO pointpro_app USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (name), DELETE ON stations TO pointpro_app;
+CREATE POLICY brand_isolation ON stations TO takotable_app USING (brand_id = current_brand_id());
+GRANT SELECT, INSERT, UPDATE (name), DELETE ON stations TO takotable_app;
 
 ALTER TABLE station_printers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON station_printers TO pointpro_app USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, DELETE ON station_printers TO pointpro_app;
+CREATE POLICY brand_isolation ON station_printers TO takotable_app USING (brand_id = current_brand_id());
+GRANT SELECT, INSERT, DELETE ON station_printers TO takotable_app;
 
 -- +goose Down
 

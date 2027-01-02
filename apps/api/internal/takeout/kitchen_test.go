@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/takeout"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/takeout"
 )
 
 // 情境見 https://github.com/Alanwei0502/takotable/issues/221。

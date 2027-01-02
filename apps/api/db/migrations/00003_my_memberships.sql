@@ -18,7 +18,7 @@ JOIN brands b ON b.id = m.brand_id
 -- 沒有設定時是 NULL 或空字串，兩者都不會等於任何 cognito_sub（資料表不允許空字串）。
 WHERE m.cognito_sub = current_setting('app.user_sub', true);
 
-GRANT SELECT ON my_memberships TO pointpro_app;
+GRANT SELECT ON my_memberships TO takotable_app;
 
 -- 用登入的人反查成員資料。既有的 UNIQUE (brand_id, cognito_sub) 以 brand_id 開頭，幫不上忙。
 CREATE INDEX members_by_cognito_sub ON members (cognito_sub) WHERE cognito_sub IS NOT NULL;

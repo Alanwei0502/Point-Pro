@@ -2,7 +2,7 @@
 
 提供給多個餐飲品牌使用的訂位與點餐 SaaS：顧客線上訂位、入座後掃碼點餐，各門市的成員在後台接單、管理訂位與菜單並結帳。
 
-以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來。原名 Point Pro，程式碼、資料庫與 AWS 資源的代號仍沿用 `point-pro`。**[看產品首頁與操作示範](https://alanwei0502.github.io/takotable/)**。進度見 [Roadmap issue](https://github.com/Alanwei0502/takotable/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
+以 **Go + Next.js + PostgreSQL** 開發、部署在 AWS，由舊版（Express + Vite）整個重寫而來。**[看產品首頁與操作示範](https://alanwei0502.github.io/takotable/)**。進度見 [Roadmap issue](https://github.com/Alanwei0502/takotable/issues/8) 與 [`docs/roadmap.md`](docs/roadmap.md)。
 
 ## 目錄
 
@@ -28,7 +28,7 @@ make help
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
 | `make preview` | 網站改用正式版本，速度和正式環境相同。`make dev` 因為每一頁都要當場編譯，會慢很多；改程式後要重新執行，回到開發模式用 `make dev` |
 | `make showcase` | 把產品首頁輸出成靜態檔；`main` 的網站有變動時，GitHub Actions 會用它發布到 GitHub Pages。登入按鈕預設到「即將開放」頁，設定 repository variable `SHOWCASE_APP_URL` 才會連到後台（見 [infra/README.md](infra/README.md)） |
-| `make seed` | 在本機建立示範品牌「港都熱炒」：菜單與照片、桌位與座位圖、一週的訂位、帳號 |
+| `make seed` | 在本機建立示範品牌「ABC熱炒」：菜單與照片、桌位與座位圖、一週的訂位、帳號 |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make observe` | 額外啟動 Grafana（系統健康的儀表板，http://localhost:3001）、Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |
 | `make test` | 執行所有測試（Go 與 Web） |
@@ -46,7 +46,7 @@ make help
 ```
 瀏覽器 → http://localhost（Caddy）─┬─ /api/* → Go API（air 熱重載）
                                    └─ 其他   → Next.js（next dev 熱更新）
-make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 連，帳號、密碼、資料庫都是 pointpro）
+make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 連，帳號、密碼、資料庫都是 takotable）
        → http://localhost:8090 本機的登入服務（代替 Cognito，輸入任何 email 就能登入）
        → http://localhost:8091 模擬的 LINE Pay、http://localhost:8092 模擬的 Stripe（都不會真的付款）
        → http://localhost:9090 本機的模擬 S3（存放餐點圖片）
@@ -59,9 +59,9 @@ make migrate（在 api 容器裡）→ PostgreSQL 18（本機用 localhost:5432 
 make seed
 ```
 
-1. 開 http://app.localhost，按「以港都熱炒的管理者登入」，可以看菜單、訂位與各種設定。
+1. 開 http://app.localhost，按「以ABC熱炒的管理者登入」，可以看菜單、訂位與各種設定。
 2. 現場操作（入座、點餐、出餐、結帳）在門市裝置上：到「中山旗艦店 → 店員與裝置」按「綁定這台裝置」，再開 http://app.localhost/pos，用 `make seed` 最後印出的員工編號與 PIN 登入。
-3. 顧客頁面是 http://gangdu.localhost/zhongshan/menu 與 http://gangdu.localhost/zhongshan/book 。
+3. 顧客頁面是 http://abc.localhost/zhongshan/menu 與 http://abc.localhost/zhongshan/book 。
 
 重複執行 `make seed` 不會覆蓋改過的資料，只會補上缺少的照片，並在接下來一週都沒有訂位時補上訂位。照片從 imgur 下載，需要網路。
 

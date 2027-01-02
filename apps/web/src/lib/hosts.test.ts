@@ -4,16 +4,16 @@ import { internalPath, siteOf } from "./hosts";
 
 describe("siteOf", () => {
   it.each([
-    ["pointpro.test", { kind: "marketing" }],
-    ["www.pointpro.test", { kind: "marketing" }],
-    ["app.pointpro.test", { kind: "app" }],
-    ["APP.pointpro.test:3000", { kind: "app" }],
-    ["sushi-go.pointpro.test", { kind: "shop", brand: "sushi-go" }],
+    ["takotable.test", { kind: "marketing" }],
+    ["www.takotable.test", { kind: "marketing" }],
+    ["app.takotable.test", { kind: "app" }],
+    ["APP.takotable.test:3000", { kind: "app" }],
+    ["sushi-go.takotable.test", { kind: "shop", brand: "sushi-go" }],
     // 不認識的網域（例如直接用 IP 連進來）顯示產品首頁，不會當成某個品牌。
     ["127.0.0.1:3000", { kind: "marketing" }],
-    ["evilpointpro.test", { kind: "marketing" }],
+    ["eviltakotable.test", { kind: "marketing" }],
   ])("%s", (host, site) => {
-    expect(siteOf(host, "pointpro.test")).toEqual(site);
+    expect(siteOf(host, "takotable.test")).toEqual(site);
   });
 });
 

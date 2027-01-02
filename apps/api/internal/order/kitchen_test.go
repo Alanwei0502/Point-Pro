@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devprinter"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devprinter"
 )
 
 // kitchenFixture 有兩個出餐區：熱食的牛排、吧台的紅茶，以及沒有分區的鮭魚。

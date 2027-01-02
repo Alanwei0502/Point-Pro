@@ -12,12 +12,12 @@ terraform {
 provider "aws" {
   region = var.region
 
-  # 只允許對 Point Pro 的帳號執行，避免把資源建到別的帳號。
+  # 只允許對 Takotable 的帳號執行，避免把資源建到別的帳號。
   allowed_account_ids = [var.account_id]
 
   default_tags {
     tags = {
-      Project   = "point-pro"
+      Project   = "takotable"
       Stack     = "shared"
       ManagedBy = "terraform"
     }

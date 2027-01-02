@@ -3,7 +3,7 @@ package database_test
 import (
 	"testing"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
 )
 
 func TestQueryName(t *testing.T) {

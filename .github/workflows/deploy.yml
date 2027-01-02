@@ -28,7 +28,7 @@ permissions:
 
 env:
   AWS_REGION: ap-east-2
-  BUILD_ROLE: arn:aws:iam::662904412248:role/point-pro-github-actions-build
+  BUILD_ROLE: arn:aws:iam::662904412248:role/takotable-github-actions-build
   REGISTRY: 662904412248.dkr.ecr.ap-east-2.amazonaws.com
   COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
 
@@ -57,7 +57,7 @@ jobs:
         run: |
           for environment in qa prod; do
             id=$(aws ec2 describe-instances \
-              --filters "Name=tag:Name,Values=point-pro-$environment-app" Name=instance-state-name,Values=running \
+              --filters "Name=tag:Name,Values=takotable-$environment-app" Name=instance-state-name,Values=running \
               --query 'Reservations[].Instances[].InstanceId' --output text)
             echo "$environment=$id" >> "$GITHUB_OUTPUT"
             [[ -n $id ]] || echo "::notice::$environment 沒有在執行，略過"
@@ -90,7 +90,7 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
         run: |
-          if aws ecr describe-images --repository-name "point-pro/$IMAGE" --image-ids "imageTag=$COMMIT" > /dev/null 2>&1; then
+          if aws ecr describe-images --repository-name "takotable/$IMAGE" --image-ids "imageTag=$COMMIT" > /dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -108,7 +108,7 @@ jobs:
           platforms: linux/arm64
           push: true
           provenance: false # 只推映像檔本身，ECR 的保留規則才會算對數量
-          tags: ${{ env.REGISTRY }}/point-pro/${{ matrix.image }}:${{ env.COMMIT }}
+          tags: ${{ env.REGISTRY }}/takotable/${{ matrix.image }}:${{ env.COMMIT }}
           build-args: VERSION=${{ env.COMMIT }}
           cache-from: type=gha,scope=image-${{ matrix.image }}
 

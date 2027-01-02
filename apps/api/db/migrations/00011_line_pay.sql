@@ -25,9 +25,9 @@ CREATE TABLE line_pay_accounts (
 CREATE UNIQUE INDEX line_pay_accounts_live ON line_pay_accounts (brand_id, location_id) WHERE removed_at IS NULL;
 
 ALTER TABLE line_pay_accounts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON line_pay_accounts TO pointpro_app
+CREATE POLICY brand_isolation ON line_pay_accounts TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (channel_secret, removed_at) ON line_pay_accounts TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (channel_secret, removed_at) ON line_pay_accounts TO takotable_app;
 
 -- pending：等顧客在 LINE Pay 授權，還沒扣款。
 -- confirming：正在請 LINE Pay 扣款，結果還不知道；這段期間不能改訂單，也不能用其他方式結帳。
@@ -69,9 +69,9 @@ CREATE UNIQUE INDEX line_payments_by_bill ON line_payments (bill_id);
 CREATE INDEX line_payments_unsettled ON line_payments (updated_at) WHERE status IN ('confirming', 'refunding');
 
 ALTER TABLE line_payments ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON line_payments TO pointpro_app
+CREATE POLICY brand_isolation ON line_payments TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (status, bill_id, updated_at) ON line_payments TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (status, bill_id, updated_at) ON line_payments TO takotable_app;
 
 -- 找出所有品牌中結果還不確定的付款與退款。只回傳 ID，處理時仍然要進入該品牌（RLS）。
 -- 停用的品牌不能寫入，等重新啟用後再處理。

@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devidp"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/auth"
 )
 
-const clientID = "point-pro"
+const clientID = "takotable"
 
 func newIDP(t *testing.T, clientID string) (*devidp.Server, string) {
 	t.Helper()

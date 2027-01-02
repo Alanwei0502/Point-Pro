@@ -2,7 +2,7 @@
   "uid": "health",
   "title": "系統健康",
   "tags": [
-    "point-pro"
+    "takotable"
   ],
   "timezone": "browser",
   "schemaVersion": 41,
@@ -227,7 +227,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(pointpro_line_pay_unsettled)",
+          "expr": "max(takotable_line_pay_unsettled)",
           "legendFormat": "",
           "instant": true,
           "range": false

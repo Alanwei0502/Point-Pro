@@ -7,13 +7,13 @@ cd "$(dirname "$0")"
 region=$2
 export ENVIRONMENT=$1 REGISTRY=$3 IMAGE_TAG=$4
 
-# 讀出 /point-pro/<環境>/<名稱>/ 底下的所有設定，寫成 <名稱>.env（只有 root 能讀）。
+# 讀出 /takotable/<環境>/<名稱>/ 底下的所有設定，寫成 <名稱>.env（只有 root 能讀）。
 umask 077
 for name in api web migrate; do
-  aws ssm get-parameters-by-path --region "$region" --path "/point-pro/$ENVIRONMENT/$name" --with-decryption \
+  aws ssm get-parameters-by-path --region "$region" --path "/takotable/$ENVIRONMENT/$name" --with-decryption \
     --query 'Parameters[].[Name, Value]' --output text |
     sed -E 's|^.*/([A-Z0-9_]+)\t|\1=|' > "$name.env"
-  [[ -s $name.env ]] || { echo "✗ SSM 沒有 /point-pro/$ENVIRONMENT/$name 的設定" >&2; exit 1; }
+  [[ -s $name.env ]] || { echo "✗ SSM 沒有 /takotable/$ENVIRONMENT/$name 的設定" >&2; exit 1; }
 done
 
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$REGISTRY"
@@ -21,7 +21,7 @@ docker compose pull --quiet
 
 # 先更新資料庫再換程式：migration 只做新增之類舊程式也能接受的改動，切換的幾秒內才不會出錯。
 echo "→ 套用 migration"
-docker run --rm --env-file migrate.env --entrypoint /migrate "$REGISTRY/point-pro/api:$IMAGE_TAG" up
+docker run --rm --env-file migrate.env --entrypoint /migrate "$REGISTRY/takotable/api:$IMAGE_TAG" up
 
 echo "→ 啟動 $IMAGE_TAG"
 docker compose up --detach --remove-orphans

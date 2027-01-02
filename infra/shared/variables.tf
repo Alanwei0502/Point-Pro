@@ -1,5 +1,5 @@
 variable "account_id" {
-  description = "Point Pro 使用的 AWS 帳號 ID。provider 只允許對這個帳號執行。"
+  description = "Takotable 使用的 AWS 帳號 ID。provider 只允許對這個帳號執行。"
   type        = string
   default     = "662904412248"
 }
@@ -11,7 +11,7 @@ variable "region" {
 }
 
 variable "domain" {
-  description = "Point Pro 的主網域，例如 pointpro.example。要先在 Route 53 註冊，註冊時會自動建立 hosted zone。"
+  description = "Takotable 的主網域，例如 takotable.example。要先在 Route 53 註冊，註冊時會自動建立 hosted zone。"
   type        = string
 
   validation {

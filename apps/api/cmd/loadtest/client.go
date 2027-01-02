@@ -184,7 +184,7 @@ func (c *client) send(req *http.Request, k kind, want string) (status int, body 
 
 // signIn 走一次本機登入服務的流程，取得 access token。
 func (c *client) signIn(ctx context.Context, idp, email string) (string, error) {
-	const clientID, clientSecret, callback = "point-pro", "local-only", "http://app.localhost/auth/callback"
+	const clientID, clientSecret, callback = "takotable", "local-only", "http://app.localhost/auth/callback"
 	verifier := rand.Text() + rand.Text()
 	sum := sha256.Sum256([]byte(verifier))
 	noRedirect := &http.Client{Timeout: requestTimeout, CheckRedirect: c.http.CheckRedirect}

@@ -7,7 +7,7 @@ export const LOCALE_MAX_AGE = 60 * 60 * 24 * 365;
 export const routing = defineRouting({
   locales: ["zh-TW", "en"],
   defaultLocale: "zh-TW",
-  // 網址不帶語系（維持 app.pointpro.xxx/{brand}/... 的規劃），
+  // 網址不帶語系（維持 app.takotable.xxx/{brand}/... 的規劃），
   // 語系存在 cookie；第一次造訪時依瀏覽器的 Accept-Language 決定。
   // proxy.ts 會在內部把請求改寫到 app/[locale]/...，使用者看不到。
   localePrefix: "never",

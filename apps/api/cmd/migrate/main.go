@@ -25,7 +25,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // 註冊 database/sql 的 "pgx" driver
 	"github.com/pressly/goose/v3"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/db"
+	"github.com/Alanwei0502/takotable/apps/api/db"
 )
 
 // sourceDir 是 create 寫入新 migration 檔的位置，相對於 apps/api。
@@ -57,8 +57,8 @@ const usage = `用法：migrate <指令> [參數]
   version         印出資料庫目前的版本
   create <名稱>   在 db/migrations 建立新的 SQL migration 檔（不需要資料庫）
 
-除了 create 以外都要設定 MIGRATE_DATABASE_URL（資料表擁有者的帳號，不是 API 用的 pointpro_app）。
-有設定 APP_DATABASE_PASSWORD 時，up 完成後會讓 pointpro_app 可以用這個密碼登入。
+除了 create 以外都要設定 MIGRATE_DATABASE_URL（資料表擁有者的帳號，不是 API 用的 takotable_app）。
+有設定 APP_DATABASE_PASSWORD 時，up 完成後會讓 takotable_app 可以用這個密碼登入。
 make migrate 會在 api 容器裡執行，那裡已經設定好指向本機開發資料庫的值。`
 
 func main() {
@@ -119,18 +119,18 @@ func run(args []string) error {
 	return nil
 }
 
-// allowAppLogin 讓 API 使用的 pointpro_app 角色可以用密碼登入。
+// allowAppLogin 讓 API 使用的 takotable_app 角色可以用密碼登入。
 // 密碼不能寫在公開的 migration 裡，所以在套用完之後才設定；重複執行只是把密碼設成一樣的值。
 func allowAppLogin(ctx context.Context, sqlDB *sql.DB, password string) error {
 	// ALTER ROLE 不接受參數，先請 PostgreSQL 用 %L 把密碼加上引號與跳脫，再執行組好的指令。
 	var statement string
 	err := sqlDB.QueryRowContext(ctx,
-		"SELECT format('ALTER ROLE pointpro_app LOGIN PASSWORD %L', $1::text)", password).Scan(&statement)
+		"SELECT format('ALTER ROLE takotable_app LOGIN PASSWORD %L', $1::text)", password).Scan(&statement)
 	if err != nil {
-		return fmt.Errorf("準備 pointpro_app 的登入設定失敗：%w", err)
+		return fmt.Errorf("準備 takotable_app 的登入設定失敗：%w", err)
 	}
 	if _, err := sqlDB.ExecContext(ctx, statement); err != nil {
-		return fmt.Errorf("設定 pointpro_app 的登入密碼失敗：%w", err)
+		return fmt.Errorf("設定 takotable_app 的登入密碼失敗：%w", err)
 	}
 	return nil
 }

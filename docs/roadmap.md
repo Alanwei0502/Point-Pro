@@ -1,6 +1,6 @@
 # 章魚小二重寫 Roadmap
 
-把章魚小二（原名 Point Pro）從 Express + Vite 重寫成 **Go + Next.js + PostgreSQL、部署在 AWS 的多品牌 SaaS**。名詞以 [`GLOSSARY.md`](../GLOSSARY.md) 為準，架構決策見 [`docs/adr/`](./adr/)。
+把章魚小二從 Express + Vite 重寫成 **Go + Next.js + PostgreSQL、部署在 AWS 的多品牌 SaaS**。名詞以 [`GLOSSARY.md`](../GLOSSARY.md) 為準，架構決策見 [`docs/adr/`](./adr/)。
 
 **目前進度**（2026-12）：切片 1 到 11 都完成，在本機可以完整操作。切片 0 剩下把正式環境建立在 AWS 上，要先買網域。想了解做出來的系統，讀[架構導覽](./architecture.md)。
 
@@ -12,7 +12,7 @@
 - **先做業務功能，部署延後**（2026-12 調整）：先依序完成切片 1 到 6，有從訂位到結帳的完整流程可以展示時，再回來做切片 0 剩下的 S0-8（網域、CloudFront）與 S0-9（自動部署）。在那之前不買網域，正式環境需要時才用 Terraform 建立、驗證完就拆掉（見 [ADR-0007 的 2026-12 修訂](./adr/0007-ec2-compose-and-rds-deployment.md)）。代價是只有在正式環境才會出現的問題會比較晚發現。
 - **切片開工前先質問**：每個切片開始時做一輪簡短的質問，把這個切片的細節定下來，寫回 GLOSSARY 與 ADR，再開始寫程式。下方各切片列的「開工時要決定」就是這一輪的起點。
 - **一個切片一個（或數個）PR**，`main` 受分支保護，CI 綠燈才能合併。
-- **舊程式碼**（`point-pro-be/`、`point-pro-fe/`）在切片 8 完成後已經刪除，需要時從 git 歷史查看。舊版的電子報訂閱沒有移到新版。
+- **舊程式碼**（舊版的前後端兩個目錄）在切片 8 完成後已經刪除，需要時從 git 歷史查看。舊版的電子報訂閱沒有移到新版。
 
 ## 每個切片都要符合（共通的完成定義）
 
@@ -72,7 +72,7 @@
 
 **目前狀態**（2026-12）：程式、Terraform 與部署流程都寫好了，正式環境的 compose 也在本機用全新的資料庫跑過。**還沒有在 AWS 上套用**，要先買網域（步驟見 [`infra/README.md`](../infra/README.md#第一次上線)）。
 
-**完成的定義**：QA 建立後，push 到 `main` 時 `https://app.qa.pointpro.xxx` 自動更新，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
+**完成的定義**：QA 建立後，push 到 `main` 時 `https://app.qa.takotable.xxx` 自動更新，並可切換中英文；`make infra-down` 之後不再有按小時計費的資源。
 
 ## 切片 1：註冊、品牌與門市、成員
 
@@ -81,7 +81,7 @@
 - Cognito user pool（Terraform）、Next.js BFF 登入流程、Go 驗證 JWT
 - 品牌、門市、成員資料模型；RLS；管理者、店長兩種後台角色與門市指派
 - 管理者強制 TOTP MFA
-- 後台網址 `app.pointpro.xxx/{brand}/{location}/...` 與門市切換
+- 後台網址 `app.takotable.xxx/{brand}/{location}/...` 與門市切換
 - 稽核紀錄基礎（先記錄成員角色變更）
 - 平台管理者：品牌列表、停用品牌（顧客頁暫停、後台唯讀）
 
@@ -110,7 +110,7 @@
 - 分類、餐點、選項群組（最少與最多可選數）、選項
 - 圖片以 S3 presigned URL 直接上傳，經 CloudFront 提供
 - 門市供應狀態（供應中、售完、不供應）
-- 顧客菜單頁 `{brand}.pointpro.xxx/{location}/menu`（Next.js 子網域 middleware）
+- 顧客菜單頁 `{brand}.takotable.xxx/{location}/menu`（Next.js 子網域 middleware）
 
 **開工時的決定**（2026-12）：
 
@@ -246,7 +246,7 @@
 - `payment` port 介面 + LINE Pay adapter（sandbox）
 - 門市的 LINE Pay 憑證加密存放（金鑰在 SSM）
 - 付款確認的冪等性與失敗處理
-- **完成後**：新版功能已涵蓋舊系統，刪除 `point-pro-be/`、`point-pro-fe/`（已完成）
+- **完成後**：新版功能已涵蓋舊系統，刪除舊版的前後端兩個目錄（已完成）
 
 **開工時的決定**（2026-12）：
 
@@ -273,7 +273,7 @@
 
 ## 切片 10：產品首頁
 
-- `pointpro.xxx` 產品介紹頁（靜態產生、SEO、中英文）
+- `takotable.xxx` 產品介紹頁（靜態產生、SEO、中英文）
 
 **開工時的決定**（2026-12）：
 

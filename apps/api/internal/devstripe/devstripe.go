@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/stripe"
 )
 
 // 本機測試用的設定值。
