@@ -49,6 +49,9 @@ export default async function BrandLayout({ children, params }: LayoutProps<"/[l
               <NavLink href={`/${slug}/guest-data`} segment="guest-data">
                 {t("Nav.guestData")}
               </NavLink>
+              <NavLink href={`/${slug}/export`} segment="export">
+                {t("Nav.export")}
+              </NavLink>
             </>
           )}
           {brand.locations.length > 0 && <span aria-hidden className="my-1.5 border-l" />}

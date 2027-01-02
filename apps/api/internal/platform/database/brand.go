@@ -60,6 +60,28 @@ func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx
 	return err
 }
 
+func InBrandSnapshot(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx.Tx) error) error {
+	if brandID == uuid.Nil {
+		return errors.New("沒有指定品牌")
+	}
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"); err != nil {
+			return fmt.Errorf("固定讀取的時間點失敗：%w", err)
+		}
+		if _, err := tx.Exec(ctx, "SELECT enter_brand($1)", brandID); err != nil {
+			return fmt.Errorf("設定目前的品牌失敗：%w", err)
+		}
+		return fn(tx)
+	})
+}
+
+func InBrandEvenIfSuspended(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx.Tx) error) error {
+	if brandID == uuid.Nil {
+		return errors.New("沒有指定品牌")
+	}
+	return withSetting(ctx, db, "app.brand_id", brandID.String(), fn)
+}
+
 // AsUser 開一個交易執行 fn，交易裡可以用 my_memberships 查詢 sub 這個人屬於哪些品牌。
 // 這時還沒有選定品牌，所以看不到任何業務資料。
 func AsUser(ctx context.Context, db Beginner, sub string, fn func(tx pgx.Tx) error) error {

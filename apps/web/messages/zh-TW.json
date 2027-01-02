@@ -60,6 +60,7 @@
     "members": "成員",
     "activity": "操作紀錄",
     "guestData": "顧客資料",
+    "export": "匯出資料",
     "menu": "菜單",
     "plan": "方案"
   },
@@ -144,6 +145,7 @@
   },
   "Errors": {
     "guest_active": "還有進行中的訂位或線上外帶，要先取消或完成才能刪除。",
+    "export_in_progress": "這個品牌正在下載另一份資料，請等它完成再試一次。",
     "takeout_cancelled": "這張線上外帶已經取消，款項會退回顧客的 LINE Pay，不能再收款或修改。",
     "takeout_started": "已經上了一部分，不能直接取消。要退款請店長作廢帳單。",
     "takeout_cancelled_whole": "線上外帶已經付清，不能只取消其中一道，請取消整張訂單。",
@@ -297,6 +299,14 @@
     "eraseConfirm": "會清空這 {count} 筆的姓名、聯絡方式與備註，無法復原。訂單、帳單與營業額會保留。",
     "erased": "已刪除 {count} 筆資料。"
   },
+  "Export": {
+    "title": "匯出資料",
+    "hint": "下載整個品牌的資料，包含所有門市：帳單、訂單、線上付款、現金清點、訂位、線上外帶、候位、菜單、門市設定、成員與操作紀錄。",
+    "format": "一個 ZIP 檔，解壓縮後是可以用 Excel 開啟的 CSV，另外附一份說明。資料多的時候要等幾分鐘，請不要關閉這一頁。",
+    "privacy": "檔案裡有顧客的姓名與電話，請妥善保管，用完就刪除。每次下載都會寫進操作紀錄。",
+    "excluded": "不包含 PIN、裝置憑證、LINE Pay 密鑰與菜單的圖片檔。",
+    "download": "下載全部資料"
+  },
   "Activity": {
     "title": "操作紀錄",
     "empty": "還沒有紀錄。",
@@ -346,6 +356,7 @@
       "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
       "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}",
       "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆",
+      "brand_exported": "下載整個品牌的資料",
       "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位",
       "offline_register_set": "把{location}的離線收銀機設為「{device}」",
       "offline_register_unset": "取消{location}的離線收銀機",

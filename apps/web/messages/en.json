@@ -60,6 +60,7 @@
     "members": "Members",
     "activity": "Activity",
     "guestData": "Guest data",
+    "export": "Export",
     "menu": "Menu",
     "plan": "Plan"
   },
@@ -144,6 +145,7 @@
   },
   "Errors": {
     "guest_active": "There is still an active reservation or online takeout. Cancel or finish it first.",
+    "export_in_progress": "Another export of this brand is still downloading. Wait for it to finish, then try again.",
     "takeout_cancelled": "This online takeout was cancelled and is being refunded to the guest's LINE Pay. It can no longer be paid or changed.",
     "takeout_started": "Some items have been served, so this order cannot be cancelled. To refund it, ask a manager to void the bill.",
     "takeout_cancelled_whole": "This online takeout is already paid. Cancel the whole order instead of a single item.",
@@ -297,6 +299,14 @@
     "eraseConfirm": "This clears the name, contact details and notes on {count, plural, one {# record} other {# records}} and can’t be undone. Orders, bills and sales are kept.",
     "erased": "{count, plural, one {# record} other {# records}} deleted."
   },
+  "Export": {
+    "title": "Export data",
+    "hint": "Download everything for this brand at every location: bills, orders, online payments, cash counts, reservations, online takeout, the waitlist, the menu, location settings, members and the activity log.",
+    "format": "One ZIP file with CSV files you can open in Excel, plus a short guide. The files are in Chinese. Large brands may take a few minutes, so keep this page open.",
+    "privacy": "The files contain guests’ names and phone numbers. Store them safely and delete them when you’re done. Every download is recorded in the activity log.",
+    "excluded": "PINs, device credentials, LINE Pay secrets and menu image files are not included.",
+    "download": "Download all data"
+  },
   "Activity": {
     "title": "Activity",
     "empty": "Nothing here yet.",
@@ -346,6 +356,7 @@
       "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
       "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}",
       "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts",
+      "brand_exported": "Downloaded all of the brand’s data",
       "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}",
       "offline_register_set": "Set “{device}” as the offline register of {location}",
       "offline_register_unset": "Removed the offline register of {location}",

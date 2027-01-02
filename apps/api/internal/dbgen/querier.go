@@ -146,6 +146,7 @@ type Querier interface {
 	GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error)
 	GetDiscount(ctx context.Context, arg GetDiscountParams) (GetDiscountRow, error)
 	GetEmployeeNumber(ctx context.Context, id uuid.UUID) (*string, error)
+	GetExportPeriod(ctx context.Context) (GetExportPeriodRow, error)
 	// 廚房單最上面的內容。
 	GetKitchenOrder(ctx context.Context, arg GetKitchenOrderParams) (GetKitchenOrderRow, error)
 	GetLastCashCount(ctx context.Context, locationID uuid.UUID) (CashCount, error)
@@ -215,6 +216,15 @@ type Querier interface {
 	ListCustomPaymentMethods(ctx context.Context, locationID uuid.UUID) ([]ListCustomPaymentMethodsRow, error)
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
 	ListDiscounts(ctx context.Context, locationID uuid.UUID) ([]ListDiscountsRow, error)
+	ListExportAuditLogs(ctx context.Context, arg ListExportAuditLogsParams) ([]ListExportAuditLogsRow, error)
+	ListExportCashCounts(ctx context.Context) ([]CashCount, error)
+	ListExportLinePayments(ctx context.Context) ([]ListExportLinePaymentsRow, error)
+	ListExportMembers(ctx context.Context) ([]ListExportMembersRow, error)
+	ListExportOrderItems(ctx context.Context, arg ListExportOrderItemsParams) ([]ListExportOrderItemsRow, error)
+	ListExportReservations(ctx context.Context) ([]ListExportReservationsRow, error)
+	ListExportSettings(ctx context.Context) ([]ListExportSettingsRow, error)
+	ListExportTakeouts(ctx context.Context) ([]ListExportTakeoutsRow, error)
+	ListExportWaitlist(ctx context.Context) ([]ListExportWaitlistRow, error)
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
 	// active：還沒結束的訂位，或入座後還沒離席。
 	ListGuestReservations(ctx context.Context, arg ListGuestReservationsParams) ([]ListGuestReservationsRow, error)

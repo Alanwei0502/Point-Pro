@@ -20,8 +20,8 @@ type Images interface {
 	Delete(ctx context.Context, key string) error
 }
 
-// load 讀取整份菜單。每張表各查一次再組合，不會隨餐點數量增加查詢次數（N+1）。
-func load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
+// Load 讀取整份菜單。每張表各查一次再組合，不會隨餐點數量增加查詢次數（N+1）。
+func Load(ctx context.Context, tx pgx.Tx, images Images) (apigen.Menu, error) {
 	q := dbgen.New(tx)
 	categories, err := q.ListMenuCategories(ctx)
 	if err != nil {
@@ -83,7 +83,7 @@ type ShopMenu struct {
 
 // OfLocation 讀取顧客看到的門市菜單：不供應的餐點與空的分類都不出現，售完的另外標示。
 func OfLocation(ctx context.Context, tx pgx.Tx, images Images, locationID uuid.UUID) (ShopMenu, error) {
-	menu, err := load(ctx, tx, images)
+	menu, err := Load(ctx, tx, images)
 	if err != nil {
 		return ShopMenu{}, err
 	}

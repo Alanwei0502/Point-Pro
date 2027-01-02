@@ -313,6 +313,33 @@ paths:
                   $ref: "#/components/schemas/AuditLog"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/export:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    get:
+      operationId: exportBrand
+      summary: 下載整個品牌的資料（管理者）
+      description: |
+        一個 ZIP，裡面是每一類資料的 CSV 與一份說明，包含所有門市。所有檔案是同一個時間點的資料。
+
+        - 裡面有顧客的電話，所以只有管理者可以下載，也不接受門市裝置的操作憑證。品牌停用時也可以。
+        - 不包含 PIN、裝置憑證、LINE Pay 密鑰與顧客的連結。圖片只附網址。
+        - 每次下載都寫進操作紀錄。
+        - 同一個品牌一次只能下載一份（`export_in_progress`）。
+        - 邊產生邊送出。中途失敗時連線會中斷，不會正常結束。
+      tags: [export]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: ZIP
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/guest-data/search:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"

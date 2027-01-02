@@ -615,6 +615,24 @@
 | 電話只填符號 | 拒絕，不然會和所有清除過的資料相同 | `TestGuestDataAccess` |
 | 品牌被停用 | 可以查詢，不能刪除 | `TestGuestDataAccess` |
 
+## 匯出整個品牌的資料
+
+程式在 `export`，測試在 `takeout`（`export_brand_test.go`），因為要先準備好付清的線上外帶。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 店家想帶走全部資料 | 管理者下載一個 ZIP：每一類資料一個 CSV，包含所有門市，另外附一份說明 | `TestExportBrand`、E2E `export` |
+| 想知道這張帳單點了什麼、怎麼付的 | 帳單、訂單、線上付款與外帶用「對照編號」連起來 | `TestExportBrand` |
+| 顧客的個資已經清除 | 檔案裡是空白 | `TestExportBrand` |
+| 電話的第一個 0、19 位數的交易編號、`1-2` 桌 | 當成文字，試算表不會改掉 | `TestText`（`platform/sheet`）、`TestExportBrand` |
+| 下載途中有人改資料 | 所有檔案都是開始下載時的資料 | `TestExportWhileDownloading` |
+| 同一個品牌同時下載兩份 | 第二份拒絕，等前一份完成；別的品牌不受影響 | `TestExportWhileDownloading` |
+| 產生到一半失敗 | 中斷連線，瀏覽器顯示下載失敗，不會留下看起來完成的檔案 | `TestExportWhileDownloading` |
+| 店長、其他品牌的人或沒有登入 | 拒絕，也不留紀錄 | `TestExportAccess` |
+| 品牌被停用 | 仍然可以下載，也會寫進操作紀錄 | `TestExportAccess` |
+| 剛開店，還沒有資料 | 每個檔案都在，只有標題 | `TestExportEmptyBrand` |
+| 以後新增資料表，忘了決定要不要匯出 | 測試失敗 | `TestEveryTableIsExportedOrExcused` |
+
 ## 品牌與訂閱
 
 | 情境 | 系統怎麼做 | 測試 |

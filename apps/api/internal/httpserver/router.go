@@ -17,6 +17,7 @@ import (
 	"github.com/Alanwei0502/takotable/apps/api/internal/bill"
 	"github.com/Alanwei0502/takotable/apps/api/internal/brand"
 	"github.com/Alanwei0502/takotable/apps/api/internal/device"
+	"github.com/Alanwei0502/takotable/apps/api/internal/export"
 	"github.com/Alanwei0502/takotable/apps/api/internal/health"
 	"github.com/Alanwei0502/takotable/apps/api/internal/live"
 	"github.com/Alanwei0502/takotable/apps/api/internal/member"
@@ -58,6 +59,7 @@ type (
 	liveHandler         = live.Handler
 	subscriptionHandler = subscription.Handler
 	printerHandler      = printer.Handler
+	exportHandler       = export.Handler
 )
 
 // handlers 把每個領域的 handler 嵌入（embed）進來，
@@ -82,6 +84,7 @@ type handlers struct {
 	*liveHandler
 	*subscriptionHandler
 	*printerHandler
+	*exportHandler
 }
 
 // 編譯期檢查：如果 openapi.yaml 新增了 API 但還沒實作，這一行會編譯失敗。
@@ -145,6 +148,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		liveHandler:         live.NewHandler(deps.DB, deps.Live),
 		subscriptionHandler: subscription.NewHandler(deps.DB, deps.Stripe, deps.SiteURL, deps.Logger),
 		printerHandler:      printer.NewHandler(deps.DB, deps.SiteURL, deps.Logger),
+		exportHandler:       export.NewHandler(deps.DB, deps.Images, deps.Logger),
 	}
 	writeError := func(c *gin.Context, err error) { apierr.Write(c, deps.Logger, err) }
 	strict := apigen.NewStrictHandlerWithOptions(h, []apigen.StrictMiddlewareFunc{ownContext}, apigen.StrictGinServerOptions{

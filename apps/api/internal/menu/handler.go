@@ -54,7 +54,7 @@ func (h *Handler) changeMenu(ctx context.Context, brandSlug string, fn func(tx p
 func (h *Handler) GetMenu(ctx context.Context, req apigen.GetMenuRequestObject) (apigen.GetMenuResponseObject, error) {
 	var menu apigen.Menu
 	err := access.InBrand(ctx, h.db, req.Brand, func(tx pgx.Tx, _ access.Member) (err error) {
-		menu, err = load(ctx, tx, h.images)
+		menu, err = Load(ctx, tx, h.images)
 		return err
 	})
 	if err != nil {
