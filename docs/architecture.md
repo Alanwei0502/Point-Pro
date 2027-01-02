@@ -876,7 +876,7 @@ stateDiagram-v2
 | 用真的手機掃 QR code | 沒有測過 |
 | 正式主機的效能 | 沒有測過，目前的數字來自 GitHub 的測試機器（7.4） |
 | 資料庫備份 | prod 設定成備份 7 天並開啟刪除保護（[`database.tf`](../infra/modules/app/database.tf)），但**還沒有建立過，也沒有練習過還原**。QA 不備份 |
-| 隱私權政策 | 訂位頁與線上外帶頁只有簡短說明用途、保存期限與提早刪除要找店家，還沒有完整的政策頁。顧客要求查詢或刪除時，管理者在「顧客資料」用電話處理（`internal/reservation/guest_data.go`）。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
+| 隱私權政策 | 訂位頁與線上外帶頁只有簡短說明用途、保存期限與提早刪除要找店家，還沒有完整的政策頁，只有[初稿](legal/privacy.md)。顧客要求查詢或刪除時，管理者在「顧客資料」用電話處理（`internal/reservation/guest_data.go`）。系統會收顧客的姓名、電話與 email，正式營運前要補上 |
 
 目前不支援的功能（電子發票、刷卡機連線等）與原因在 [`scenarios.md`](./scenarios.md#不支援的情境)；給真正的餐廳使用前要補的部分，規劃在 [`roadmap.md`](./roadmap.md#給真正的餐廳使用)。
 
