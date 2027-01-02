@@ -29,17 +29,19 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{t(reservation ? "seatReservation" : "seat")}</h1>
-      <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-col gap-3">
-        <PartySize initial={Number(search.party) || 2} />
-        <TablePicker floor={floor} chosen={chosen} />
-        {/* 座位圖比畫面高時（例如直拿的手機），按鈕仍然看得到。 */}
-        <div className="sticky bottom-0 -mx-4 bg-background px-4 py-3">
-          <SubmitButton size="lg" className="w-full text-base">
-            {t("seat")}
-          </SubmitButton>
+    <div data-fill="lg" className="flex flex-1 flex-col lg:min-h-0">
+      <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-1 flex-col gap-2 lg:min-h-0">
+        {/* 手機上座位圖比畫面高，按鈕固定在下方；平板以上和人數排在同一列。 */}
+        <div className="contents md:flex md:items-center md:gap-6">
+          <h1 className="text-2xl font-bold">{t(reservation ? "seatReservation" : "seat")}</h1>
+          <PartySize initial={Number(search.party) || 2} />
+          <div className="sticky bottom-0 order-last -mx-2 bg-background p-2 md:static md:order-none md:m-0 md:ml-auto md:p-0">
+            <SubmitButton size="lg" className="w-full text-2xl font-semibold md:w-56">
+              {t("seat")}
+            </SubmitButton>
+          </div>
         </div>
+        <TablePicker floor={floor} chosen={chosen} />
       </ActionForm>
     </div>
   );

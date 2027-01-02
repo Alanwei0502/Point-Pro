@@ -11,6 +11,7 @@ import {
   fill,
   hydrated,
   seatAtA1,
+  setAvailability,
   setUpCounter,
 } from "./support";
 
@@ -31,15 +32,11 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
 
   await test.step("When 店員標記售完，Then 顧客不能點；恢復供應後可以點", async () => {
     await page.goto("/pos/menu");
-    const availability = page.getByLabel("「牛肉麵」的供應狀態");
-    await hydrated(availability);
-    await availability.selectOption("售完");
-    await expect(availability).toHaveAttribute("aria-busy", "false");
+    await setAvailability(page, "牛肉麵", "售完");
     await guest.goto(orderUrl);
     await expect(guest.getByRole("button", { name: /牛肉麵.*售完/ })).toBeDisabled();
 
-    await availability.selectOption("供應中");
-    await expect(availability).toHaveAttribute("aria-busy", "false");
+    await setAvailability(page, "牛肉麵", "供應中");
     await guest.reload();
     await addToCart(guest, "牛肉麵");
   });

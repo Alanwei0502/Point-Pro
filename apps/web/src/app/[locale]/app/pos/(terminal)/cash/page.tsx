@@ -34,24 +34,24 @@ export default async function CashPage() {
       triggerProps={triggerProps}
       title={label}
       submit={t("Cash.submit")}
-      submitProps={{ size: "lg", className: "text-base" }}
+      submitProps={{ size: "lg", className: "h-16 text-2xl font-semibold" }}
       action={countCash.bind(null, brand.slug, location.slug, { id: latest, replace })}
-      className="sm:max-w-xl"
+      className="pos:sm:max-w-2xl"
     >
       <CashFields />
     </FormDialog>
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Cash.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("Cash.hint")}</p>
+          <h1 className="text-2xl font-bold">{t("Cash.title")}</h1>
+          <p className="text-lg/6 text-muted-foreground">{t("Cash.hint")}</p>
         </div>
         <div className="flex items-start gap-2">
           {receiptPrinting && <DrawerButton brand={brand.slug} location={location.slug} />}
-          {countDialog(t("Cash.count"), false, { size: "lg" })}
+          {countDialog(t("Cash.count"), false, { size: "lg", className: "px-6 text-2xl font-semibold" })}
         </div>
       </div>
       <CashCountList

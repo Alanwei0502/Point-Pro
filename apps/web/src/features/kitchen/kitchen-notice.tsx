@@ -15,13 +15,13 @@ export function KitchenNotice({ brand, location, screens }: Props) {
     return null;
   }
   return (
-    <div className="w-full px-4 pt-4">
+    <div className="w-full px-2 pt-2">
       <ul role="status" className="divide-y divide-red-400 rounded-lg bg-red-700 px-3 text-white">
         {missing.map((s) => (
-          <li key={s.deviceId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
-            <p className="min-w-0 flex-1 basis-64 font-medium">{t("missing", { name: s.name })}</p>
+          <li key={s.deviceId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-1.5">
+            <p className="min-w-0 flex-1 basis-64 text-lg font-semibold">{t("missing", { name: s.name })}</p>
             <ActionForm action={dismissScreen.bind(null, brand, location, s.deviceId)}>
-              <SubmitButton variant="outline" size="lg" className="text-foreground" aria-label={t("dismissOf", { name: s.name })}>
+              <SubmitButton variant="outline" className="text-foreground" aria-label={t("dismissOf", { name: s.name })}>
                 {t("dismiss")}
               </SubmitButton>
             </ActionForm>

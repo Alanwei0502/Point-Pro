@@ -40,7 +40,7 @@ export function ItemForm({
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-5 pos:gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         const note = String(new FormData(event.currentTarget).get("note") ?? "").trim();
@@ -68,10 +68,10 @@ export function ItemForm({
       )}
       <Field name="note" label={t("note")} defaultValue={line?.note} maxLength={100} autoComplete="off" />
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">{t("quantity")}</span>
+        <span className="text-sm font-medium pos:text-lg">{t("quantity")}</span>
         <Quantity value={quantity} min={1} label={item.name} onChange={setQuantity} />
       </div>
-      <Button type="submit" size="lg" disabled={!isComplete(item, chosen, items, soldOut)}>
+      <Button type="submit" size="lg" className="pos:h-16 pos:text-2xl pos:font-semibold" disabled={!isComplete(item, chosen, items, soldOut)}>
         {t(line ? "saveLine" : "add", { total: format.number(price * quantity, twd) })}
       </Button>
     </form>
@@ -98,7 +98,7 @@ function initialSlots(item: MenuItem, items: Items, soldOut: Set<string>, picks:
 }
 
 const choiceClass =
-  "flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm hover:bg-muted has-checked:border-primary has-checked:bg-muted has-disabled:opacity-50 has-disabled:hover:bg-transparent";
+  "flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm hover:bg-muted has-checked:border-primary has-checked:bg-muted pos:min-h-14 pos:text-xl/6 pos:font-medium has-disabled:opacity-50 has-disabled:hover:bg-transparent";
 
 // 套餐裡的一格：先選餐點，再選這道餐點自己的選項。
 function SetSlot({
@@ -127,10 +127,10 @@ function SetSlot({
   return (
     <div className="flex flex-col gap-3">
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">
+        <legend className="mb-2 text-sm font-medium pos:mb-1 pos:text-lg">
           {title} <span className="font-normal text-muted-foreground">{t("chooseOne")}</span>
         </legend>
-        <div className={cn("grid gap-2", compact && "grid-cols-2")}>
+        <div className={cn("grid gap-2", compact && "grid-cols-2 sm:grid-cols-3")}>
           {group.choices.map((c) => (
             <label key={c.id} className={choiceClass}>
               <input
@@ -139,7 +139,7 @@ function SetSlot({
                 checked={pick?.choiceId === c.id}
                 disabled={soldOut.has(c.itemId)}
                 onChange={() => onChange({ choiceId: c.id, optionIds: [] })}
-                className="size-4 accent-primary"
+                className="size-4 shrink-0 accent-primary pos:size-6"
               />
               <span className="mr-auto">{items.get(c.itemId)?.name}</span>
               {soldOut.has(c.itemId) && <Badge variant="secondary">{shop("soldOut")}</Badge>}
@@ -187,7 +187,7 @@ function OptionFields({
     const full = g.maxSelect > 1 && g.options.filter((o) => optionIds.includes(o.id)).length >= g.maxSelect;
     return (
       <fieldset key={g.id}>
-        <legend className="mb-2 text-sm font-medium">
+        <legend className="mb-2 text-sm font-medium pos:mb-1 pos:text-lg">
           {of ? t("optionOf", { item: of, group: g.name }) : g.name}{" "}
           <span className="font-normal text-muted-foreground">
             {single ? t("chooseOne") : t("chooseRange", { min: g.minSelect, max: g.maxSelect })}
@@ -202,7 +202,7 @@ function OptionFields({
                 checked={optionIds.includes(o.id)}
                 disabled={full && !optionIds.includes(o.id)}
                 onChange={() => onChange(toggleOption(g, optionIds, o.id))}
-                className="size-4 accent-primary"
+                className="size-4 shrink-0 accent-primary pos:size-6"
               />
               <span className="mr-auto">{o.name}</span>
               {o.priceDelta > 0 && <span className="text-muted-foreground">+{format.number(o.priceDelta, twd)}</span>}

@@ -28,19 +28,19 @@ export default async function VisitOrderPage({ params }: PageProps<"/[locale]/ap
   const tables = visit.tables.join("、");
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <ButtonLink href={`/pos/visits/${id}`} variant="ghost" size="icon" aria-label={t("backTo", { tables })}>
-          <ArrowLeft aria-hidden />
-        </ButtonLink>
-        <h1 className="text-xl font-semibold tracking-tight">{t("orderFor", { tables })}</h1>
-      </div>
-      <Ordering
-        staff
-        cartTitle={tables}
-        menu={menu}
-        action={placeVisitOrder.bind(null, brand.slug, location.slug, id)}
-      />
-    </div>
+    <Ordering
+      staff
+      heading={
+        <>
+          <ButtonLink href={`/pos/visits/${id}`} variant="outline" size="icon" aria-label={t("backTo", { tables })}>
+            <ArrowLeft aria-hidden />
+          </ButtonLink>
+          <h1 className="min-w-0 truncate text-2xl font-bold">{t("orderFor", { tables })}</h1>
+        </>
+      }
+      cartTitle={tables}
+      menu={menu}
+      action={placeVisitOrder.bind(null, brand.slug, location.slug, id)}
+    />
   );
 }

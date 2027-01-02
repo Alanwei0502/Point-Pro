@@ -101,7 +101,7 @@ export function ActionForm({ action, onSuccess, resetOnSuccess, successMessage, 
         <FormError code={state.error} subject={state.subject} />
         {successMessage && (
           // 外層一直都在，內容改變時螢幕閱讀器才會唸出來。
-          <p role="status" className={succeeded ? "text-sm" : "sr-only"}>
+          <p role="status" className={succeeded ? "text-sm pos:text-base" : "sr-only"}>
             {succeeded && successMessage}
           </p>
         )}

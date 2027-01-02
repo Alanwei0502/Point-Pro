@@ -29,9 +29,9 @@ export function QrDialog({ trigger, title, hint, action }: Props) {
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
           {url && <QrCode value={url} label={title} />}
-          <p className="text-center text-sm text-muted-foreground">{hint}</p>
+          <p className="text-center text-sm text-muted-foreground pos:text-lg">{hint}</p>
           {url && (
-            <a href={url} target="_blank" rel="noreferrer" className="text-center text-sm underline underline-offset-4">
+            <a href={url} target="_blank" rel="noreferrer" className="text-center text-sm underline pos:text-base underline-offset-4">
               {t("openLink")}
             </a>
           )}

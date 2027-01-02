@@ -12,8 +12,8 @@ export function PrinterNotice({ printers }: { printers: Alert[] }) {
     return null;
   }
   return (
-    <div className="w-full px-4 pt-4">
-      <ul role="status" className="rounded-lg border border-amber-400 bg-amber-300 px-3 py-2 text-sm font-medium text-black">
+    <div className="w-full px-2 pt-2">
+      <ul role="status" className="rounded-lg border border-amber-400 bg-amber-300 px-3 py-1.5 text-lg font-semibold text-black">
         {troubled.map((p) => (
           <li key={p.name}>{t(`alert.${p.status}`, { name: p.name })}</li>
         ))}

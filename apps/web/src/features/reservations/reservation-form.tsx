@@ -47,14 +47,14 @@ export function ReservationForm({
       }
       onSuccess={(state) => state.data && onDone(state.data.id)}
       withRequestId
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 pos:gap-3"
     >
       <input type="hidden" name="startsAt" value={when?.startsAt ?? ""} />
       {picked.map((table) => (
         <input key={table.id} type="hidden" name="table" value={table.id} />
       ))}
-      <div role="status" className="rounded-md bg-muted p-3 text-sm">
-        <p className="font-medium tabular-nums">{when?.label ?? t("Reservations.pickTime")}</p>
+      <div role="status" className="rounded-md bg-muted p-3 text-sm pos:py-2 pos:text-lg">
+        <p className="font-medium tabular-nums pos:text-xl pos:font-semibold">{when?.label ?? t("Reservations.pickTime")}</p>
         {when && (
           <p className={noRoom || missing > 0 ? "text-destructive" : "text-muted-foreground"}>
             {noRoom

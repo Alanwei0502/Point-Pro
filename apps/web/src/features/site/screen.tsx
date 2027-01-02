@@ -6,9 +6,7 @@ import { createContext, type ReactNode, use } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { OrderItemText } from "@/features/orders/order-item-text";
-import { headerColors } from "@/features/kitchen/ticket";
-import { urgency } from "@/lib/kitchen";
+import { headerColors, urgency } from "@/lib/kitchen";
 import { twd } from "@/lib/money";
 
 import { type Dish, type Line, prices, type Ticket } from "./timeline";
@@ -46,10 +44,10 @@ export function DemoButton({
   return (
     <Tap
       id={id}
-      // 觸控裝置上的按鈕會變高，示範的畫面是等比縮放的，不能跟著變。
+      // 觸控裝置上的按鈕會變大，示範的畫面是等比縮放的，不能跟著變。
       className={cn(
         buttonVariants({ variant, size }),
-        size === "sm" ? "text-xs pointer-coarse:h-7" : size === "lg" ? "pointer-coarse:h-9" : "pointer-coarse:h-8",
+        size === "sm" ? "h-7 px-2.5 text-xs" : size === "lg" ? "h-11 px-2.5 text-lg font-semibold" : "h-9 px-2.5 text-base",
         className,
       )}
     >
@@ -71,7 +69,7 @@ const tabs = [
 export function TerminalHeader({ active }: { active: "Pos.floor" | "Pos.orders" | "Pos.kitchen" | undefined }) {
   const t = useTranslations();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2 whitespace-nowrap">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-2 py-1.5 whitespace-nowrap">
       <div className="flex min-w-0 items-baseline gap-2">
         <p className="truncate text-base font-semibold">{t("Site.demo.place")}</p>
         <p className="text-sm text-muted-foreground">{t("Site.demo.staff")}</p>
@@ -85,8 +83,8 @@ export function TerminalHeader({ active }: { active: "Pos.floor" | "Pos.orders" 
             key={tab}
             id={tab === "Pos.floor" ? "floor" : tab === "Pos.orders" ? "orders" : undefined}
             className={cn(
-              "rounded-md px-2.5 py-1.5 text-sm",
-              tab === active ? "bg-muted font-medium" : "text-muted-foreground",
+              "rounded-md px-3 py-1.5 text-base",
+              tab === active ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground",
             )}
           >
             {t(tab)}
@@ -120,7 +118,7 @@ export function KitchenCard({
         <span className="text-lg font-bold tabular-nums">
           {waited === 0 ? t("Kitchen.justNow") : t("Kitchen.waited", { minutes: waited })}
         </span>
-        <DemoButton className="h-12 w-14 px-1 text-center text-base leading-tight whitespace-normal pointer-coarse:h-12">
+        <DemoButton className="h-12 w-14 px-1 text-center text-base leading-tight whitespace-normal">
           {t("Kitchen.serveAll")}
         </DemoButton>
       </div>
@@ -151,72 +149,88 @@ export function KitchenCard({
   );
 }
 
-// 一張訂單，和 OrderCard 長得一樣。
+// 一張訂單，和 OrderCard 長得一樣。來客頁是同一桌的訂單，標題是單號，也不寫等了多久。
 export function TicketCard({
   ticket,
   className,
   tappable,
   justServed,
+  waited,
 }: {
   ticket: Ticket;
   className?: string;
   tappable?: boolean;
   justServed?: Dish;
+  waited?: number;
 }) {
-  const t = useTranslations("Orders");
+  const t = useTranslations();
+  const number = `#${ticket.number}`;
   return (
-    <div className={cn("rounded-lg border bg-background", className)}>
-      <div className="flex items-baseline gap-3 border-b px-3 py-2.5 whitespace-nowrap">
-        <span className="text-lg font-semibold">#{ticket.number}</span>
-        <span className="text-base font-medium">{ticket.table}</span>
-        <span className="ml-auto text-sm text-muted-foreground">
-          {ticket.at} · {t("byGuest")}
-        </span>
+    <div className={cn("overflow-hidden rounded-xl border-2 bg-background", className)}>
+      <div className={cn("flex items-center gap-2 px-3 py-1 whitespace-nowrap", headerColors[urgency(waited ?? 0)])}>
+        <div className="mr-auto">
+          <p className="text-2xl leading-tight font-bold">{waited === undefined ? number : ticket.table}</p>
+          <p className="text-sm leading-tight font-medium">
+            {waited !== undefined && `${number} · `}
+            {ticket.at} · {t("Orders.byGuest")}
+          </p>
+        </div>
+        {waited !== undefined && (
+          <span className="text-lg font-bold tabular-nums">
+            {waited === 0 ? t("Kitchen.justNow") : t("Kitchen.waited", { minutes: waited })}
+          </span>
+        )}
       </div>
       <div className="divide-y">
         {ticket.lines.map((line) => (
-          <TicketLine key={line.dish} line={line} tappable={tappable} justServed={line.dish === justServed} />
+          <TicketLine
+            key={line.dish}
+            line={line}
+            priced={waited === undefined}
+            tappable={tappable}
+            justServed={line.dish === justServed}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-function TicketLine({ line, tappable, justServed }: { line: Line; tappable?: boolean; justServed: boolean }) {
+function TicketLine({
+  line,
+  priced,
+  tappable,
+  justServed,
+}: {
+  line: Line;
+  priced: boolean;
+  tappable?: boolean;
+  justServed: boolean;
+}) {
   const t = useTranslations();
+  const money = useMoney();
   const left = line.quantity - line.served;
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 px-3 py-2 text-base", justServed && "demo-served")}>
-      <OrderItemText
-        item={{
-          id: line.dish,
-          name: t(`Site.demo.items.${line.dish}`),
-          options: [],
-          note: line.mild ? t("Site.demo.mild") : "",
-          unitPrice: prices[line.dish],
-          quantity: line.quantity,
-          servedQuantity: line.served,
-          cancelledQuantity: 0,
-          version: 0,
-          parts: [],
-        }}
-      />
-      <span className="flex w-full items-center gap-1">
-        {left > 0 && (
-          <DemoButton variant="ghost" size="sm" className="text-muted-foreground">
-            {t("Orders.cancel")}
-          </DemoButton>
+    <div className={cn("flex items-center gap-2 py-1 pr-1 pl-3 whitespace-nowrap", justServed && "demo-served")}>
+      <span className={cn("w-5 text-2xl font-bold tabular-nums", left === 0 && "text-muted-foreground")}>{line.quantity}</span>
+      <span className={cn("mr-auto text-base leading-tight font-semibold", left === 0 && "text-muted-foreground")}>
+        {t(`Site.demo.items.${line.dish}`)}
+        {line.mild && (
+          <span className={cn("block text-sm", left > 0 && "text-red-700 dark:text-red-400")}>{t("Site.demo.mild")}</span>
         )}
-        {line.served > 0 && (
-          <DemoButton variant="ghost" size="sm">
-            {t("Orders.undo")}
-          </DemoButton>
-        )}
-        <span className="ml-auto flex gap-2">
-          {left > 1 && <DemoButton variant="outline">{t("Orders.serveOne")}</DemoButton>}
-          {left > 0 && <DemoButton id={tappable ? `serve-${line.dish}` : undefined}>{t("Orders.serve")}</DemoButton>}
-        </span>
       </span>
+      {line.served > 0 && (
+        <Badge variant={left === 0 ? "secondary" : "default"}>
+          {t("Orders.served", { served: line.served, ordered: line.quantity })}
+        </Badge>
+      )}
+      {priced && <span className="text-base tabular-nums">{money(line.quantity * prices[line.dish])}</span>}
+      {left > 1 && <DemoButton variant="outline">{t("Orders.serveOne")}</DemoButton>}
+      {left > 0 && (
+        <DemoButton id={tappable ? `serve-${line.dish}` : undefined} className="w-14 font-semibold">
+          {t("Orders.serve")}
+        </DemoButton>
+      )}
     </div>
   );
 }

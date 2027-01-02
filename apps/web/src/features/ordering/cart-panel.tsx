@@ -51,9 +51,10 @@ export function CartPanel({
     <section
       aria-label={t("cart")}
       className={cn(
-        "sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        "sticky bottom-0 z-10 -mx-[var(--page-x,1rem)] flex flex-col gap-3 border-t bg-background px-[var(--page-x,1rem)] pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         prepay && "max-h-[90dvh] overflow-y-auto",
         "@4xl:top-[calc(var(--sticky-top,0px)+1rem)] @4xl:bottom-auto @4xl:mx-0 @4xl:max-h-[calc(100dvh-var(--sticky-top,0px)-6rem)] @4xl:rounded-xl @4xl:border @4xl:p-4",
+        "pos:gap-2 pos:@4xl:top-[calc(var(--sticky-top,0px)+0.5rem)] pos:@4xl:max-h-[calc(100dvh-var(--sticky-top,0px)-1rem)] pos:@4xl:border-2 pos:@4xl:p-3",
         empty && "hidden @4xl:flex",
       )}
     >
@@ -65,16 +66,16 @@ export function CartPanel({
         onClick={() => setOpened(!expanded)}
         className="flex min-h-11 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 @4xl:hidden"
       >
-        <span className="font-semibold">{title}</span>
-        <span className="text-muted-foreground">{count}</span>
+        <span className="font-semibold pos:text-2xl pos:font-bold">{title}</span>
+        <span className="text-muted-foreground pos:text-xl">{count}</span>
         <ChevronUp aria-hidden className={cn("ml-auto size-5 transition-transform", expanded && "rotate-180")} />
       </button>
-      <h2 className="hidden items-baseline justify-between text-lg font-semibold @4xl:flex">
+      <h2 className="hidden items-baseline justify-between text-lg font-semibold pos:text-2xl pos:font-bold @4xl:flex">
         {title}
-        {!empty && <span className="text-sm font-normal text-muted-foreground">{count}</span>}
+        {!empty && <span className="text-sm font-normal text-muted-foreground pos:text-xl">{count}</span>}
       </h2>
 
-      {empty && <p className="text-sm text-muted-foreground">{t("cartEmpty")}</p>}
+      {empty && <p className="text-sm text-muted-foreground pos:text-lg">{t("cartEmpty")}</p>}
       <ul
         id={listId}
         className={cn(
@@ -85,27 +86,27 @@ export function CartPanel({
         {lines.map((l, index) => {
           const name = l.name ?? t("removed");
           return (
-            <li key={index} className="flex flex-wrap items-center gap-x-2 py-2">
+            <li key={index} className="flex flex-wrap items-center gap-x-2 py-2 pos:py-1">
               <button
                 type="button"
                 disabled={!l.name}
                 aria-label={t("edit", { name })}
                 onClick={() => onEdit(index)}
-                className="min-h-11 min-w-0 flex-1 basis-32 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="min-h-11 min-w-0 flex-1 basis-32 rounded-md pos:basis-28 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <span className="block font-medium">
+                <span className="block font-medium pos:text-xl/6 pos:font-semibold">
                   {name} {!l.orderable && <Badge variant="destructive">{t("unavailable")}</Badge>}
                 </span>
-                <span className="block text-sm text-muted-foreground">
+                <span className="block text-sm text-muted-foreground pos:text-lg/6">
                   {[...l.options, l.note].filter(Boolean).join("、")}
                 </span>
                 {l.previousPrice !== undefined && (
-                  <span className="block text-sm text-destructive">
+                  <span className="block text-sm text-destructive pos:text-lg/6">
                     {t("priceWas", { price: format.number(l.previousPrice, twd) })}
                   </span>
                 )}
               </button>
-              <span className="text-sm tabular-nums">{format.number(l.subtotal, twd)}</span>
+              <span className="text-sm tabular-nums pos:text-lg">{format.number(l.subtotal, twd)}</span>
               <Quantity value={l.quantity} label={name} onChange={(quantity) => onQuantity(index, quantity)} />
             </li>
           );
@@ -113,7 +114,7 @@ export function CartPanel({
       </ul>
 
       {/* 內容出現時螢幕閱讀器才會唸，所以外層一直都在。 */}
-      <div role="status" className={pricesChanged ? "text-sm font-medium text-destructive" : "sr-only"}>
+      <div role="status" className={pricesChanged ? "text-sm font-medium text-destructive pos:text-lg" : "sr-only"}>
         {pricesChanged && t("pricesChanged")}
       </div>
       <ActionForm
@@ -130,12 +131,12 @@ export function CartPanel({
         {!prepay && <input type="hidden" name="requestId" value={cart.requestId} />}
         <input type="hidden" name="items" value={JSON.stringify(cart.lines)} />
         <input type="hidden" name="total" value={total} />
-        <SubmitButton size="lg" disabled={!orderable} className="text-base">
+        <SubmitButton size="lg" disabled={!orderable} className="text-base pos:h-16 pos:text-2xl pos:font-semibold">
           {t(prepay ? "submitAndPay" : "submit", { total: format.number(total, twd) })}
         </SubmitButton>
       </ActionForm>
       {nextStep && (
-        <Button size="lg" className="text-base @4xl:hidden" onClick={() => setOpened(true)}>
+        <Button size="lg" className="text-base pos:h-16 pos:text-2xl @4xl:hidden" onClick={() => setOpened(true)}>
           {t("next", { total: format.number(total, twd) })}
         </Button>
       )}

@@ -78,11 +78,11 @@ test("三個人均分，全部付清才能離席，作廢一份只要補收那�
     await expect(guest.getByText("已經開始結帳。需要再點餐時，請找店員。")).toBeVisible({ timeout: 30_000 });
   });
 
-  await test.step("Then 餐點上完後，座位圖顯示付了一部分", async () => {
+  await test.step("Then 餐點上完後，座位圖顯示部分已付", async () => {
     await page.getByRole("button", { name: "牛肉麵 上菜" }).click();
     await expect(page.getByText("已上 1/1")).toBeVisible();
     await page.goto("/pos/floor");
-    await expect(page.getByRole("link", { name: /A1.*付了一部分/ }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /A1.*部分已付/ }).first()).toBeVisible();
   });
 
   await test.step("When 其他兩位刷卡，Then 顯示已結帳，可以離席", async () => {

@@ -12,12 +12,12 @@ type Props = { brand: string; location: string; pause: components["schemas"]["Or
 export function PauseNotice({ brand, location, pause }: Props) {
   const t = useTranslations("Pause");
   return (
-    <div className="w-full px-4 pt-4">
+    <div className="w-full px-2 pt-2">
       <RefreshAt time={pause.until} />
-      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-300 px-3 py-2 text-black">
-        <p className="text-sm font-medium">{t("paused", { time: pause.localTime })}</p>
+      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-300 py-1 pr-1 pl-3 text-black">
+        <p className="text-lg font-semibold">{t("paused", { time: pause.localTime })}</p>
         <ActionForm action={resumeOrdering.bind(null, brand, location)}>
-          <SubmitButton size="sm">{t("resume")}</SubmitButton>
+          <SubmitButton>{t("resume")}</SubmitButton>
         </ActionForm>
       </div>
     </div>

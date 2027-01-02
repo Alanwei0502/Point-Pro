@@ -719,6 +719,7 @@
     "setPin": "設定員工編號與 PIN"
   },
   "Floor": {
+    "summary": "{visits} 組客人，{free} 張空桌",
     "visits": "用餐中",
     "noVisits": "目前沒有客人。",
     "seat": "入座",
@@ -736,14 +737,14 @@
     "legendOccupied": "用餐中",
     "legendFree": "空桌",
     "reservedShort": "{at} 訂",
-    "peopleFor": "{count} 位 · {minutes} 分",
+    "peopleFor": "<people>{count} 位 · </people>{minutes} 分",
     "fewer": "減少人數",
     "more": "增加人數",
     "state": {
       "ordering": "未點餐",
       "waiting": "等餐",
       "served": "已上齊",
-      "partlyPaid": "付了一部分",
+      "partlyPaid": "部分已付",
       "paid": "已結帳"
     }
   },
@@ -798,6 +799,7 @@
     "placed": "訂單已送出。"
   },
   "Orders": {
+    "summary": "{orders} 張訂單，{portions} 份未上",
     "cancelTakeout": "取消並退款",
     "cancelTakeoutOf": "取消{name}，退款 {total}",
     "cancelTakeoutSubmit": "取消訂單並全額退款",

@@ -26,7 +26,7 @@ export function WeekStrip({
   const to = (date: string) => ({ href: `${href}?date=${date}`, scroll: false });
 
   return (
-    <nav aria-label={t("week")} className="flex flex-col gap-2">
+    <nav aria-label={t("week")} className="flex flex-col gap-2 pos:contents">
       <div className="flex flex-wrap items-center gap-2">
         <ButtonLink {...to(addDays(day.date, -7))} variant="outline" size="icon" aria-label={t("previousWeek")}>
           <ChevronLeft aria-hidden />
@@ -52,10 +52,10 @@ export function WeekStrip({
               onPick(value);
             }
           }}
-          className="w-40"
+          className="w-40 pos:w-44"
         />
       </div>
-      <ul className="grid min-w-0 grid-cols-7 gap-1 sm:gap-2">
+      <ul className="grid min-w-0 grid-cols-7 gap-1 sm:gap-2 pos:order-2 pos:w-full pos:sm:gap-1">
         {day.week.map((d) => {
           const current = d.date === day.date;
           const date = calendarDate(d.date);
@@ -65,7 +65,7 @@ export function WeekStrip({
                 {...to(d.date)}
                 aria-current={current ? "date" : undefined}
                 className={cn(
-                  "flex h-full flex-col items-center gap-0.5 rounded-lg border px-1 py-2 text-center text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "flex h-full flex-col items-center gap-0.5 rounded-lg border px-1 py-2 text-center text-xs outline-none pos:text-base/5 pos:lg:grid pos:lg:grid-cols-[auto_auto] pos:lg:items-baseline pos:lg:justify-center pos:lg:gap-x-2 pos:lg:py-1 focus-visible:ring-3 focus-visible:ring-ring/50",
                   current ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
                 )}
               >
@@ -73,7 +73,7 @@ export function WeekStrip({
                 <span aria-hidden>
                   {d.date === today ? t("today") : format.dateTime(date, { timeZone: "UTC", weekday: "short" })}
                 </span>
-                <span aria-hidden className="text-sm leading-tight font-semibold tabular-nums sm:text-lg sm:leading-none">
+                <span aria-hidden className="text-sm leading-tight font-semibold tabular-nums sm:text-lg sm:leading-none pos:lg:text-2xl/7">
                   {format.dateTime(date, { timeZone: "UTC", month: "numeric", day: "numeric" })}
                 </span>
                 {d.reservations > 0 ? (
@@ -82,7 +82,7 @@ export function WeekStrip({
                     <span className="max-sm:sr-only">{t("people", { count: d.people })}</span>
                   </>
                 ) : (
-                  <span className={cn(!current && "text-muted-foreground")}>{d.open ? "–" : t("dayClosed")}</span>
+                  <span className={cn("pos:lg:col-span-2", !current && "text-muted-foreground")}>{d.open ? "–" : t("dayClosed")}</span>
                 )}
               </Link>
             </li>

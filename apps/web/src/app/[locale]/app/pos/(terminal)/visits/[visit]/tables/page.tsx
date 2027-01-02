@@ -32,17 +32,23 @@ export default async function MovePage({ params }: PageProps<"/[locale]/app/pos/
   const people = floor.visits.find((v) => v.id === id)?.partySize ?? 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Visit.move")}</h1>
-        <p className="text-muted-foreground">
-          {[current.map((table) => table.name).join("、"), t("Floor.people", { count: people })].join(" · ")}
-        </p>
-      </header>
-      <p className="text-sm">{t("Visit.moveHint")}</p>
-      <ActionForm action={moveVisit.bind(null, brand.slug, location.slug, id)} className="flex flex-col gap-6">
+    <div data-fill="lg" className="flex flex-1 flex-col lg:min-h-0">
+      <ActionForm action={moveVisit.bind(null, brand.slug, location.slug, id)} className="flex flex-1 flex-col gap-2 lg:min-h-0">
+        <div className="contents md:flex md:items-center md:gap-4">
+          <h1 className="shrink-0 text-2xl font-bold">{t("Visit.move")}</h1>
+          <div className="min-w-0 text-pretty">
+            <p className="text-xl font-semibold">
+              {[current.map((table) => table.name).join("、"), t("Floor.people", { count: people })].join(" · ")}
+            </p>
+            <p className="text-base text-muted-foreground">{t("Visit.moveHint")}</p>
+          </div>
+          <div className="sticky bottom-0 order-last -mx-2 bg-background p-2 md:static md:order-none md:m-0 md:ml-auto md:p-0">
+            <SubmitButton size="lg" className="w-full text-2xl font-semibold md:w-56">
+              {t("Visit.move")}
+            </SubmitButton>
+          </div>
+        </div>
         <TablePicker floor={floor} chosen={current.map((table) => table.id)} visit={id} />
-        <SubmitButton size="lg">{t("Visit.move")}</SubmitButton>
       </ActionForm>
     </div>
   );

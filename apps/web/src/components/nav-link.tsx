@@ -16,8 +16,8 @@ export function NavLink({ href, segment, children }: { href: string; segment: st
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "rounded-md px-3 py-1.5 text-sm whitespace-nowrap hover:bg-muted pointer-coarse:py-2.5",
-        active ? "bg-muted font-medium" : "text-muted-foreground",
+        "rounded-md px-3 py-1.5 text-sm whitespace-nowrap hover:bg-muted pointer-coarse:py-2.5 pos:flex pos:h-12 pos:items-center pos:py-0 pos:text-lg pos:font-medium",
+        active ? "bg-muted font-medium pos:bg-primary pos:text-primary-foreground pos:hover:bg-primary" : "text-muted-foreground",
       )}
     >
       {children}

@@ -19,6 +19,7 @@ import {
   type Dish,
   firstFrameOf,
   type Line,
+  minuteOfDay,
   otherTables,
   otherTickets,
   pendingOf,
@@ -33,6 +34,8 @@ import { usePlayback } from "./use-playback";
 
 const REACH = 620; // 手移過去要多久，和 site.css 的 .demo-hand 相同
 const PRESS = 240;
+
+const SERVING_AT = "18:44"; // 上菜那一步的時間
 
 const last = tabletFrames.length - 1;
 
@@ -157,7 +160,7 @@ function Screen({ frame }: { frame: TabletFrame }) {
         active={frame.screen === "orders" ? "Pos.orders" : frame.screen === "floor" ? "Pos.floor" : undefined}
       />
       {frame.change && <Change frame={frame} />}
-      <div className="p-4">
+      <div className="p-2">
         {(frame.screen === "floor" || frame.screen === "seat") && <Floor frame={frame} />}
         {frame.screen === "visit" && <Visit frame={frame} />}
         {frame.screen === "orders" && <Orders frame={frame} />}
@@ -228,7 +231,7 @@ function Map({
                 focused && name === "B2" && "demo-focus",
               )}
             >
-              <span className="text-sm font-semibold">{name}</span>
+              <span className="text-base leading-tight font-bold">{name}</span>
               <span className="text-xs">
                 {!state
                   ? t("Floor.capacity", { count: big ? 10 : 4 })
@@ -240,7 +243,7 @@ function Map({
               </span>
               {/* 窄的時候桌子放不下，下面的卡片會顯示。 */}
               {state && !choosing && (
-                <span className="hidden text-xs @xl:inline">{t("Floor.peopleFor", { count: people, minutes })}</span>
+                <span className="hidden text-xs @xl:inline">{t.rich("Floor.peopleFor", { people: (chunks) => chunks, count: people, minutes })}</span>
               )}
             </Tap>
           </div>
@@ -251,7 +254,7 @@ function Map({
 }
 
 const Title = ({ children }: { children: ReactNode }) => (
-  <p className="text-2xl font-semibold tracking-tight">{children}</p>
+  <p className="text-xl font-bold whitespace-nowrap">{children}</p>
 );
 
 // 現場，以及帶位時選桌子的畫面。
@@ -259,25 +262,29 @@ function Floor({ frame }: { frame: TabletFrame }) {
   const t = useTranslations("Floor");
   const choosing = frame.screen === "seat";
   const pressed = use(Pressed);
+  const tableCount = otherTables.length + 1; // 加上 B2
+  const seated = otherTables.filter((table) => table.people > 0).length + (frame.seated ? 1 : 0);
   // 直放的手機只放得下兩組：剛入座的 B2 要看得到。
   const visits = [
     ...(frame.seated ? [{ name: "B2", people: 2, at: "18:38", pending: pendingOf(frame.lines) }] : []),
     ...otherTables.filter((table) => table.people > 0),
   ].slice(0, 2);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {/* 兩個畫面共用同一張座位圖，高度也固定：換畫面時圖不會跳動或閃爍。 */}
-      <div className="flex h-9 items-center justify-between">
+      <div className="flex h-11 items-center justify-between">
         <div className="flex items-center gap-4">
-          <Title>{t(choosing ? "seat" : "visits")}</Title>
+          <Title>{choosing ? t("seat") : t("summary", { visits: seated, free: tableCount - seated })}</Title>
           {choosing && (
-            <span className="flex items-center gap-2 text-sm font-medium">
+            <span className="flex items-center gap-2 text-base font-medium">
               {t("partySize")}
-              <span className="flex h-8 w-16 items-center rounded-lg border border-field px-2.5 font-normal">2</span>
+              <span className="flex h-10 w-14 items-center justify-center rounded-lg border border-field text-2xl font-bold">2</span>
             </span>
           )}
         </div>
-        <DemoButton id={choosing ? "seat" : undefined}>{t("seat")}</DemoButton>
+        <DemoButton id={choosing ? "seat" : undefined} size="lg" className="w-28">
+          {t("seat")}
+        </DemoButton>
       </div>
       <Map
         seated={frame.seated}
@@ -285,11 +292,11 @@ function Floor({ frame }: { frame: TabletFrame }) {
         choosing={choosing}
         focused={choosing || pressed === "table"}
       />
-      <div className="grid gap-3 @xl:hidden">
+      <div className="grid gap-2 @xl:hidden">
         {visits.map((v) => (
-          <div key={v.name} className="flex flex-col gap-1 rounded-lg border p-3">
+          <div key={v.name} className="flex flex-col rounded-lg border px-3 py-1.5">
             <span className="flex items-center justify-between">
-              <span className="text-lg font-semibold">{v.name}</span>
+              <span className="text-2xl font-bold">{v.name}</span>
               {v.pending > 0 && <Badge>{t("pending", { count: v.pending })}</Badge>}
             </span>
             <span className="text-sm text-muted-foreground">
@@ -308,7 +315,7 @@ function Change({ frame }: { frame: TabletFrame }) {
   const money = useMoney();
   return (
     <div className="demo-arrive flex items-center gap-4 bg-emerald-700 px-4 py-2.5 text-white">
-      <p className="text-xl font-bold">{t("change", { change: money(Number(frame.received) - totalOf(frame.lines)) })}</p>
+      <p className="text-2xl font-bold">{t("change", { change: money(Number(frame.received) - totalOf(frame.lines)) })}</p>
       <p>{t("changeFrom", { where: "B2", received: money(Number(frame.received)) })}</p>
       <DemoButton id="change-done" variant="outline" className="ml-auto text-foreground">
         {t("changeDone")}
@@ -322,42 +329,47 @@ function Visit({ frame }: { frame: TabletFrame }) {
   const money = useMoney();
   const ticket: Ticket = { number: 23, table: "B2", at: "18:41", lines: frame.lines };
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-2 @xl:grid @xl:grid-cols-[minmax(0,1fr)_17rem] @xl:items-start">
+      {/* 這一桌能做的事都在右邊。 */}
+      <div className="flex flex-col gap-2 rounded-xl border-2 p-3 @xl:order-last">
         <div>
-          <Title>B2</Title>
+          <p className="text-3xl leading-tight font-bold">B2</p>
           <p className="text-base text-muted-foreground">
             {t("Floor.people", { count: 2 })} · {t("Floor.since", { at: "18:38" })}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {!frame.paid && (
+          <DemoButton size="lg" variant={frame.lines.length === 0 ? "default" : "outline"}>
+            {t("Visit.order")}
+          </DemoButton>
+        )}
+        <div className="grid grid-cols-2 gap-2 *:last:odd:col-span-2">
           {!frame.paid && (
-            <>
-              <DemoButton id="qr" variant="outline">
-                {t("Visit.qr")}
-              </DemoButton>
-              <DemoButton variant={frame.lines.length === 0 ? "default" : "outline"}>{t("Visit.order")}</DemoButton>
-            </>
-          )}
-          <DemoButton variant="outline">{t("Visit.move")}</DemoButton>
-          {frame.lines.length > 0 && !frame.paid ? (
-            <DemoButton id="checkout">{t("Checkout.checkout")}</DemoButton>
-          ) : (
-            <DemoButton id="end" variant={frame.paid ? "default" : "outline"}>
-              {t("Visit.end")}
+            <DemoButton id="qr" variant="outline">
+              {t("Visit.qr")}
             </DemoButton>
           )}
+          <DemoButton variant="outline">{t("Visit.move")}</DemoButton>
         </div>
-      </div>
-      {frame.lines.length === 0 ? (
-        <p className="text-base text-muted-foreground">{t("Visit.noOrders")}</p>
-      ) : (
-        <>
-          <TicketCard ticket={ticket} className={frame.phone === "sent" ? "demo-arrive" : undefined} />
-          <p className="text-right text-lg font-semibold">
+        {frame.lines.length > 0 && (
+          <p className="border-t-2 pt-2 text-right text-2xl font-bold">
             {t("Charges.total", { total: money(totalOf(frame.lines)) })} {frame.paid && <PaidBadge />}
           </p>
-        </>
+        )}
+        {frame.lines.length > 0 && !frame.paid ? (
+          <DemoButton id="checkout" size="lg">
+            {t("Checkout.checkout")}
+          </DemoButton>
+        ) : (
+          <DemoButton id="end" size="lg" variant={frame.paid ? "default" : "outline"}>
+            {t("Visit.end")}
+          </DemoButton>
+        )}
+      </div>
+      {frame.lines.length === 0 ? (
+        <p className="py-4 text-center text-xl text-muted-foreground">{t("Visit.noOrders")}</p>
+      ) : (
+        <TicketCard ticket={ticket} className={frame.phone === "sent" ? "demo-arrive" : undefined} />
       )}
     </div>
   );
@@ -366,23 +378,25 @@ function Visit({ frame }: { frame: TabletFrame }) {
 function Orders({ frame }: { frame: TabletFrame }) {
   const t = useTranslations("Orders");
   const tickets: Ticket[] = [...otherTickets, { number: 23, table: "B2", at: "18:41", lines: frame.lines }];
+  const waiting = tickets.filter((ticket) => pendingOf(ticket.lines) > 0);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <Title>{t("title")}</Title>
-        <DemoButton>{t("newTakeout")}</DemoButton>
+        <Title>
+          {t("summary", { orders: waiting.length, portions: waiting.reduce((sum, ticket) => sum + pendingOf(ticket.lines), 0) })}
+        </Title>
+        <DemoButton size="lg">{t("newTakeout")}</DemoButton>
       </div>
-      <div className="grid items-start gap-3 @xl:grid-cols-2">
-        {tickets
-          .filter((ticket) => pendingOf(ticket.lines) > 0)
-          .map((ticket) => (
-            <TicketCard
-              key={ticket.number}
-              ticket={ticket}
-              tappable={ticket.number === 23}
-              justServed={ticket.number === 23 ? frame.justServed : undefined}
-            />
-          ))}
+      <div className="grid items-start gap-2 @xl:grid-cols-2">
+        {waiting.map((ticket) => (
+          <TicketCard
+            key={ticket.number}
+            ticket={ticket}
+            waited={minuteOfDay(SERVING_AT) - minuteOfDay(ticket.at)}
+            tappable={ticket.number === 23}
+            justServed={ticket.number === 23 ? frame.justServed : undefined}
+          />
+        ))}
       </div>
     </div>
   );
@@ -396,7 +410,7 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
   return (
     <div className="demo-overlay absolute inset-0 flex items-center justify-center bg-black/10">
       <div className="demo-dialog relative flex w-84 max-w-[92%] flex-col gap-3 rounded-xl bg-popover p-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10">
-        <p className="text-base leading-none font-medium">
+        <p className="text-xl leading-none font-bold">
           {frame.dialog === "qr" ? t("Visit.qrTitle") : frame.dialog === "cash" ? t("Checkout.cash") : t("Visit.end")}
         </p>
         <DemoButton id="close" variant="ghost" size="sm" className="absolute top-2 right-2 px-2">
@@ -412,14 +426,14 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
         )}
         {frame.dialog === "cash" && (
           <>
-            <p className="text-3xl font-semibold tabular-nums">{money(total)}</p>
+            <p className="text-4xl font-bold tabular-nums">{money(total)}</p>
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">{t("Checkout.method")}</span>
               <div className="grid grid-cols-2 gap-2">
-                <span className="flex h-11 items-center justify-center rounded-lg border border-primary bg-primary text-sm text-primary-foreground">
+                <span className="flex h-11 items-center justify-center rounded-lg border border-primary bg-primary text-lg font-semibold text-primary-foreground">
                   {t("PaymentMethod.cash")}
                 </span>
-                <span className="flex h-11 items-center justify-center rounded-lg border text-sm">
+                <span className="flex h-11 items-center justify-center rounded-lg border text-lg font-semibold">
                   {t("PaymentMethod.card")}
                 </span>
               </div>
@@ -439,20 +453,20 @@ function DemoDialog({ frame }: { frame: TabletFrame }) {
                 ))}
               </div>
               <span className="mt-1 text-sm font-medium">{t("Checkout.received")}</span>
-              <span className="flex h-8 items-center rounded-lg border border-field px-2.5 text-sm tabular-nums">
+              <span className="flex h-10 items-center rounded-lg border border-field px-2.5 text-lg tabular-nums">
                 {frame.received}
               </span>
             </div>
-            <p className={cn("text-lg", change < 0 && "invisible")}>
+            <p className={cn("text-2xl font-bold text-emerald-700 dark:text-emerald-400", change < 0 && "invisible")}>
               {t("Checkout.change", { change: money(Math.max(change, 0)) })}
             </p>
-            <DemoButton id="confirm">{t("Checkout.confirm", { total: money(total) })}</DemoButton>
+            <DemoButton id="confirm" size="lg">{t("Checkout.confirm", { total: money(total) })}</DemoButton>
           </>
         )}
         {frame.dialog === "end" && (
           <>
-            <p className="text-sm">{t("Visit.endConfirm")}</p>
-            <DemoButton id="end-confirm" className="self-end">
+            <p className="text-base">{t("Visit.endConfirm")}</p>
+            <DemoButton id="end-confirm" size="lg">
               {t("Visit.end")}
             </DemoButton>
           </>
