@@ -106,6 +106,7 @@ type Querier interface {
 	DeleteOptionGroupPreset(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
 	DeleteStation(ctx context.Context, id uuid.UUID) (int64, error)
+	DismissKitchenScreen(ctx context.Context, arg DismissKitchenScreenParams) (int64, error)
 	// 整張都取消了，沒有東西可以拿。
 	EndPickupIfCancelled(ctx context.Context, id uuid.UUID) error
 	EndVisit(ctx context.Context, arg EndVisitParams) error
@@ -202,6 +203,9 @@ type Querier interface {
 	ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error)
 	// 套餐目前的分組與選擇，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
 	ListItemSetIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemSetIDsRow, error)
+	// 和 IsLocationOffline 一樣，漏掉三次回報才算。沒有要做的餐點時不算，打烊後關掉平板是正常的；
+	// 還沒到時間與已經取消的線上外帶，廚房本來就看不到。
+	ListKitchenScreens(ctx context.Context, locationID uuid.UUID) ([]ListKitchenScreensRow, error)
 	ListLocations(ctx context.Context) ([]Location, error)
 	// 用 Cognito 登入的成員（管理者與店長），以及被指派的門市代稱。
 	ListLoginMembers(ctx context.Context) ([]ListLoginMembersRow, error)
@@ -311,6 +315,7 @@ type Querier interface {
 	RenameLocation(ctx context.Context, arg RenameLocationParams) (Location, error)
 	RenameStation(ctx context.Context, arg RenameStationParams) (int64, error)
 	ReplaceCashCount(ctx context.Context, id uuid.UUID) error
+	// 沒有說明在看哪一頁時（輸入 PIN 的畫面），kitchen_seen_at 停在原本的時間。
 	ReportPresence(ctx context.Context, arg ReportPresenceParams) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
 	ResumeOrdering(ctx context.Context, id uuid.UUID) error

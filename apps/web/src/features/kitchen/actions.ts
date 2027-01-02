@@ -20,3 +20,15 @@ export async function setServed(brand: string, location: string, changes: Served
     }
   }, "/pos");
 }
+
+// 不再提醒這台裝置的廚房畫面沒有開著，例如平板壞了改用別台。
+export async function dismissScreen(brand: string, location: string, device: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.DELETE("/brands/{brand}/locations/{location}/devices/{device}/kitchen-screen", {
+        params: { path: { brand, location, device } },
+      }),
+    );
+  }, "/pos");
+}

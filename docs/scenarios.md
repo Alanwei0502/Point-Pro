@@ -153,6 +153,9 @@
 | 店裡的網路斷掉一陣子 | 門市的畫面提示連線中斷，並說明停在幾點的內容；恢復後自動更新 | `src/lib/live.test.ts`、E2E `offline` |
 | Wi-Fi 還在但對外斷線，或平板休眠後醒來 | 一段時間沒收到伺服器的訊號就自己重新連線，不會默默停住 | `TestHeartbeat`、`src/lib/live.test.ts` |
 | 廚房的平板斷線，或剛打開畫面就有新訂單 | 連上後自己更新，不會漏單 | E2E `service-to-closing` |
+| 廚房的平板斷線、沒電、休眠，或停在輸入 PIN 的畫面，客人還在點餐 | 超過 60 秒，而且還有餐點要做時，每一台門市裝置的每一頁都提醒是哪一台（給客人看的叫號看板除外）；那一台重新打開「廚房」就自己消失。還沒到時間或已經取消的線上外帶不算 | `TestKitchenScreenMissing`、`TestKitchenScreenMissingForTakeout`（`takeout`）、E2E `kitchen-screen` |
+| 打烊後關掉廚房的平板，或只有一台平板，在廚房與現場之間切換 | 不提醒 | `TestKitchenScreenMissing`、`src/lib/presence.test.ts` |
+| 廚房的平板壞了，改用別台 | 店員按「不用再提醒」；那一台之後又打開「廚房」才重新開始算 | `TestDismissKitchenScreen`、E2E `kitchen-screen` |
 | 上菜或結帳的請求卡住，一直沒有回應 | 30 秒後放棄並說明沒有收到回應，這段期間的新訂單接著出現；不會一直停在舊的內容 | `src/lib/action-timeout.test.ts`、E2E `offline` |
 | 系統重新啟動的那幾秒按了上菜或結帳 | 原本的畫面與填到一半的內容都還在，說明錯誤，可以再按一次；上菜與結帳都只會算一次 | `src/lib/api/attempt.test.ts`、`TestServing`、`TestCheckoutTogether`（`bill`） |
 | 系統出錯，門市裝置變成錯誤頁 | 每 5 秒自己再試，恢復後回到原本的畫面，不用有人按；斷網時先不試，避免變成瀏覽器的錯誤頁 | `src/lib/recover.test.ts` |
@@ -537,6 +540,7 @@
 - **真正的 LINE Pay**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
 - **有些個資用電話找不到**：店員點的外帶只有稱呼、沒有電話，滿 12 個月才自動清除；掃碼點餐的備註沒有連到某個人，不會清除。
 - **還不能真的收訂閱費**：Stripe 不支援台灣的商家，決定不使用，要換成台灣的金流。
+- **廚房的平板換到其他頁面就忘了換回來**：不會提醒，因為分不出來是不是只有一台平板、正在切換。
 - **門市太多時畫面會變慢**：在測試機器上 30 家門市同時全滿仍然順暢，再多就可能太慢；正式主機的 CPU 較舊，還沒有測過（見 [load-test.md](load-test.md)）。
 
 ## 不支援的情境

@@ -224,3 +224,31 @@ func TestPickUp(t *testing.T) {
 	// 沒收到回應再按一次也成功。
 	apitest.Want[any](t, f.API, http.StatusNoContent, pickUp(o.Id))
 }
+
+// 情境見 https://github.com/Alanwei0502/takotable/issues/229，其他的在 order 的 TestKitchenScreenMissing。
+func TestKitchenScreenMissingForTakeout(t *testing.T) {
+	t.Parallel()
+	f := setupOpen(t, 5)
+	device := apitest.Want[apigen.DeviceCredential](t, f.API, http.StatusCreated, manage("POST", main+"/devices", apigen.DeviceInput{Name: "廚房"})).Token
+	screen := apigen.PresenceKitchen
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{
+		Method: "PUT", Path: "/device/presence", Device: device, Body: apigen.ReportPresenceJSONBody{Watching: true, Screen: &screen},
+	})
+	if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE devices SET kitchen_seen_at = now() - interval '2 minutes'"); err != nil {
+		t.Fatal(err)
+	}
+	want := func(t *testing.T, missing bool) {
+		t.Helper()
+		info := apitest.Want[apigen.DeviceInfo](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: "/device", Device: device})
+		if len(info.KitchenScreens) != 1 || info.KitchenScreens[0].Missing != missing {
+			t.Errorf("應該是 missing=%v：%+v", missing, info.KitchenScreens)
+		}
+	}
+
+	f.paid(t, f.pickups(t)[8].At) // 兩個小時之後
+	t.Run("晚一點才要拿的，廚房本來就還看不到，不用提醒", func(t *testing.T) { want(t, false) })
+	f.start(t)
+	t.Run("到了該開始做的時間，廚房的畫面沒有開著就提醒", func(t *testing.T) { want(t, true) })
+	apitest.Want[any](t, f.API, http.StatusNoContent, cancel(f.orders(t)[0].Id, ""))
+	t.Run("取消之後不用做了，不再提醒", func(t *testing.T) { want(t, false) })
+}
