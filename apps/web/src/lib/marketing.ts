@@ -14,6 +14,22 @@ export function marketingHref(locale: Locale, basePath = ""): string {
   return basePath + (locale === "en" ? "/en" : "/");
 }
 
+// 發布到 GitHub Pages 的首頁（make showcase）才有設定。appUrl 是後台的完整網址，還沒有後台時是空的。
+export const showcase = {
+  basePath: process.env.SHOWCASE_BASE_PATH,
+  appUrl: process.env.SHOWCASE_APP_URL,
+};
+
+// 「登入」與「免費開店」按鈕的連結。
+// 正式環境是 /start，由 proxy.ts 轉到後台。GitHub Pages 沒有 proxy，只能在建置時決定：
+// 有後台就直接連過去，還沒有就到「即將開放」頁。
+export function startHref(locale: Locale, { basePath, appUrl }: { basePath?: string; appUrl?: string }): string {
+  if (!basePath) {
+    return "/start";
+  }
+  return appUrl || `${marketingHref(locale, basePath).replace(/\/$/, "")}/soon`;
+}
+
 export function marketingUrls(siteUrl: string): { locale: Locale; url: string }[] {
   return [
     { locale: "zh-TW", url: marketingHref("zh-TW", siteUrl) },

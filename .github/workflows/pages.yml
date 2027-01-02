@@ -36,6 +36,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: apps/web
       - run: make showcase
+        env:
+          # 後台的完整網址。沒有設定時，首頁的登入按鈕會到「即將開放」頁。
+          SHOWCASE_APP_URL: ${{ vars.SHOWCASE_APP_URL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/out
