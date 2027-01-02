@@ -321,7 +321,7 @@ type ListNextReservationsRow struct {
 	StartsAt time.Time
 }
 
-// 每張桌子現在或接下來的訂位。
+// 每張桌子現在或接下來的訂位，不限今天：入座時要靠它決定桌子能坐到什麼時候，午夜後的訂位也算。
 func (q *Queries) ListNextReservations(ctx context.Context, arg ListNextReservationsParams) ([]ListNextReservationsRow, error) {
 	rows, err := q.db.Query(ctx, listNextReservations, arg.LocationID, arg.Now)
 	if err != nil {

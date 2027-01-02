@@ -3449,7 +3449,8 @@ export interface components {
             visitId?: string;
             /**
              * Format: date-time
-             * @description 現在或接下來的訂位開始時間。
+             * @description 現在或接下來的訂位開始時間，只有門市當地今天的；快到午夜時，也包含一組客人的用餐時間內就要開始的。
+             *     接下來的訂位在別天時沒有這個欄位。
              */
             nextReservationAt?: string;
         };

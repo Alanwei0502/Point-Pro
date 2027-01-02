@@ -230,7 +230,7 @@ for (const [key, target] of Object.entries(manifest.pages)) {
     const url = BASE + folderOf({ locale, site: target.slice(0, at) as Place["site"], path: target.slice(at + 1) });
     await save(
       `${locale === DEFAULT_LOCALE ? "" : `${locale}/`}go/${key}/index.html`,
-      `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>…</title><meta http-equiv="refresh" content="0;url=${escape(url)}">`,
+      `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>…</title><link rel="icon" href="${BASE}icon.svg"><meta http-equiv="refresh" content="0;url=${escape(url)}">`,
     );
   }
 }

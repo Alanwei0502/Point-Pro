@@ -44,6 +44,13 @@ for (const [group, items] of Object.entries(scenarios)) {
   }
 }
 
+test("轉址頁也指定了圖示，瀏覽器不會去網域的根目錄找", async ({ request }) => {
+  const html = await (await request.get(scenarios.live.empty)).text();
+  const icon = html.match(/<link rel="icon" href="([^"]+)"/)?.[1];
+  expect(icon).toBeTruthy();
+  expect((await request.get(icon!)).status()).toBe(200);
+});
+
 test("從入口頁走進門市：換頁、換人、輸入 PIN", async ({ page }) => {
   await test.step("從入口頁到座位圖，再打開一桌", async () => {
     await page.goto("");
@@ -73,6 +80,8 @@ test("從入口頁走進門市：換頁、換人、輸入 PIN", async ({ page })
 test("客人點餐：可以加進購物車，送出時說明這是示範", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto(scenarios.ordering.again);
+  await page.waitForURL(/shop\/o/);
+  await page.waitForLoadState("networkidle"); // JS 載入完才按得動，線上比本機慢
   await test.step("選辣度，加進購物車", async () => {
     await page.getByRole("button", { name: /三杯雞/ }).click();
     await page.getByRole("dialog").getByText("小辣").click();
