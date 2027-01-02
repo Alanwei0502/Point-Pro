@@ -53,7 +53,7 @@ showcase: ## 把產品首頁輸出成靜態檔（apps/web/out），main 有變�
 	cp $(WEB_DIR)/.next/server/app/en/site.html $(WEB_DIR)/out/en/index.html # 有了 en/ 資料夾，/en 可能被轉到 /en/
 	cp $(WEB_DIR)/.next/server/app/zh-TW/site/soon.html $(WEB_DIR)/out/soon.html
 	cp $(WEB_DIR)/.next/server/app/en/site/soon.html $(WEB_DIR)/out/en/soon.html
-	cp $(WEB_DIR)/src/app/favicon.ico $(WEB_DIR)/src/app/apple-icon.png $(WEB_DIR)/out/
+	cp $(WEB_DIR)/src/app/favicon.ico $(WEB_DIR)/src/app/icon.svg $(WEB_DIR)/src/app/apple-icon.png $(WEB_DIR)/out/
 	cp -R $(WEB_DIR)/.next/static $(WEB_DIR)/out/_next/
 
 observe: ## 額外啟動 Grafana（儀表板，:3001）、Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev

@@ -57,7 +57,9 @@ test("邀請店長加入；平台停用品牌後只能查看，重新啟用就�
     await expect(row.getByText("已停用")).toBeVisible();
     await page.goto(`/${brand}`);
     await expect(page.getByText("這個品牌已被停用")).toBeVisible();
+    // 首頁會自己轉到「暫停服務」。先等它出現，才不會打斷下一次換頁，也才確定看的不是還沒載入的頁面。
     await manager.goto(shop.href);
+    await expect(manager.getByRole("heading", { name: "暫停服務" })).toBeVisible();
     await expect(manager.getByRole("link", { name: /菜單|訂位/ })).toHaveCount(0);
     await manager.goto(menu.href);
     await expect(manager.getByRole("heading", { name: "暫停服務" })).toBeVisible();

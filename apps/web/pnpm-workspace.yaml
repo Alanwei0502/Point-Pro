@@ -3,3 +3,6 @@ ignoredBuiltDependencies:
   - '@swc/core'
   - sharp
   - unrs-resolver
+# @redocly/openapi-core（openapi-typescript 用的）寫死在有漏洞的 4.3.2。它更新之後就可以拿掉。
+overrides:
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
