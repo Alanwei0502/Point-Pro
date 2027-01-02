@@ -394,7 +394,7 @@
 | 同一位店員在兩台裝置上 | 互不影響 | `TestTwoDevices` |
 | 忙的時候頻繁換人 | 點自己的名字、按 6 位 PIN 就進去；只列出在這台裝置上輸入過正確 PIN 的人，不會洩漏其他員工 | `src/lib/recent-operators.test.ts`、E2E `operator-switch` |
 | 店員走開，忘了換人 | 10 分鐘沒有人碰就要重新輸入 PIN，平板休眠後醒來也一樣；廚房的畫面不鎖定 | `src/lib/idle.test.ts`、E2E `operator-switch` |
-| 站著、隔一段距離看平板，或手忙腳亂時按 | 每一頁的桌號、菜名、份數與金額至少 20px，按鈕至少 44px。用滑鼠也一樣，因為櫃檯的觸控機有時會回報成滑鼠；後台維持一般大小 | E2E `terminal-layout` |
+| 站著、隔一段距離看平板，或手忙腳亂時按 | 桌號、要做的菜名、份數與合計至少 20px，單品的價格 18px；座位圖的桌子小，狀態與時間是 14～16px，用顏色分辨。按鈕至少 44px。用滑鼠也一樣，因為櫃檯的觸控機有時會回報成滑鼠；後台維持一般大小 | E2E `terminal-layout` |
 | 平板橫拿，上方還有缺紙之類的提醒 | 現場、入座、換桌與訂位的座位圖縮放到剩下的高度，不用往下捲；來客頁的合計與結帳固定在右側 | E2E `terminal-layout`、`floor-states` |
 | 用手機當門市裝置 | 每一頁都不會左右超出畫面 | E2E `terminal-layout` |
 | 有人猜 PIN | 錯 5 次鎖 15 分鐘；同時送出也繞不過 | `TestPINLockout`、`TestGuessingTogether` |
