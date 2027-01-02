@@ -131,7 +131,7 @@
 | 店裡的網路斷掉一陣子 | 門市的畫面提示連線中斷，並說明停在幾點的內容；恢復後自動更新 | `src/lib/live.test.ts`、E2E `offline` |
 | Wi-Fi 還在但對外斷線，或平板休眠後醒來 | 一段時間沒收到伺服器的訊號就自己重新連線，不會默默停住 | `TestHeartbeat`、`src/lib/live.test.ts` |
 | 廚房的平板斷線，或剛打開畫面就有新訂單 | 連上後自己更新，不會漏單 | E2E `service-to-closing` |
-| 廚房的平板斷線、沒電、休眠，或停在輸入 PIN 的畫面，客人還在點餐 | 超過 60 秒，而且還有餐點要做時，每一台門市裝置的每一頁都提醒是哪一台；那一台重新打開「廚房」就自己消失。還沒到時間的線上外帶不算 | `TestKitchenScreenMissing`、`TestKitchenScreenMissingForTakeout`（`takeout`）、E2E `kitchen-screen` |
+| 廚房的平板斷線、沒電、休眠，或停在輸入 PIN 的畫面，客人還在點餐 | 超過 60 秒，而且還有餐點要做時，每一台門市裝置的每一頁都提醒是哪一台；那一台重新打開「廚房」就自己消失。還沒到時間或已經取消的線上外帶不算 | `TestKitchenScreenMissing`、`TestKitchenScreenMissingForTakeout`（`takeout`）、E2E `kitchen-screen` |
 | 打烊後關掉廚房的平板，或只有一台平板，在廚房與現場之間切換 | 不提醒 | `TestKitchenScreenMissing`、`src/lib/presence.test.ts` |
 | 廚房的平板壞了，改用別台 | 店員按「不用再提醒」；那一台之後又打開「廚房」才重新開始算 | `TestDismissKitchenScreen`、E2E `kitchen-screen` |
 | 上菜或結帳的請求卡住，一直沒有回應 | 30 秒後放棄並說明沒有收到回應，這段期間的新訂單接著出現；不會一直停在舊的內容 | `src/lib/action-timeout.test.ts`、E2E `offline` |
@@ -311,6 +311,14 @@
 | 還沒做完就按已取餐 | 拒絕 | `TestPickUp` |
 | 兩位店員同時按已取餐 | 都成功，只算一次 | `TestPickUp` |
 | 一直沒有人來拿 | 留在待出餐，並標出日期 | `TestPickUp` |
+| 店家臨時做不出來 | 店員取消整張並全額退款，不用店長核准；顧客的訂單頁顯示原因與退款，取餐時間空出來 | `TestCancelTakeout`、E2E `online-takeout` |
+| 取消時廚房已經拿到單子 | 印一張取消單；還沒印的就不會再印 | `TestCancelTakeout` |
+| 已經上了一道才要取消 | 拒絕，要退款請店長作廢帳單 | `TestCancelTakeout` |
+| 廚房正在上菜，同時有人取消 | 只有一邊成功 | `TestCancelTakeout` |
+| 兩位店員同時取消 | 只退一次 | `TestCancelTakeout` |
+| 退款時 LINE Pay 連不上 | 訂單仍然取消，背景重試到成功 | `TestCancelTakeout` |
+| 想只取消其中一道，或取消之後改收現金 | 拒絕：錢已經付清，只能整張退 | `TestCancelTakeout` |
+| 店長在帳單頁作廢線上外帶的帳單 | 和取消相同：退款、離開待出餐，取消單只列還沒上的 | `TestVoidOnlineTakeout` |
 
 ## 菜單與供應狀態
 

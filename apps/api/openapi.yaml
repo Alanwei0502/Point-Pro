@@ -1894,6 +1894,32 @@ paths:
           description: 已取餐
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders/{order}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      operationId: cancelTakeout
+      summary: 取消線上外帶並全額退款
+      description: |
+        整張取消、作廢帳單，款項退回顧客的 LINE Pay；退款失敗會自動重試。已經上了任何一道回傳
+        409 `takeout_started`，要退款請作廢帳單。已經取消的再送一次也會成功，不會重複退款。
+      tags: [bill]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TakeoutCancellation"
+      responses:
+        "204":
+          description: 已取消
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/order-items/{item}/served:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -4599,14 +4625,20 @@ components:
           maxLength: 200
     OnlineTakeoutStatus:
       type: string
-      enum: [unpaid, expired, paying, accepted, preparing, ready, picked_up]
+      enum: [unpaid, expired, paying, accepted, preparing, ready, picked_up, shop_cancelled]
       description: |
         unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立，
-        還沒到開始做的時間、preparing 準備中、ready 可以取餐、picked_up 已經取餐。
+        還沒到開始做的時間、preparing 準備中、ready 可以取餐、picked_up 已經取餐、shop_cancelled 店家取消並退款。
     OnlineTakeout:
       type: object
-      required: [brandName, location, timeZone, status, pickupAt, heldUntil, name, total, items]
+      required: [brandName, location, timeZone, status, pickupAt, heldUntil, name, total, items, cancelReason, refunded]
       properties:
+        cancelReason:
+          type: string
+          description: 店家取消的原因，沒有寫或沒有取消時是空字串。
+        refunded:
+          type: boolean
+          description: 取消之後，款項已經退回 LINE Pay。退款失敗會自動重試，這段時間是 false。
         heldUntil:
           type: string
           format: date-time
@@ -4798,6 +4830,14 @@ components:
           $ref: "#/components/schemas/Charges"
         online:
           $ref: "#/components/schemas/OnlineOrder"
+    TakeoutCancellation:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 100
+          description: 寫給顧客看的原因，可以是空字串。
     OnlineOrder:
       type: object
       description: 顧客在網站上點的外帶才有。

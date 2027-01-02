@@ -15,7 +15,7 @@ import { dateIn, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
 import { cancellable, type Dish, dishes, remaining } from "@/lib/order-item";
 
-import { cancelItem, pickUpOrder, reprintOrder, setItemServed } from "./actions";
+import { cancelItem, cancelTakeout, pickUpOrder, reprintOrder, setItemServed } from "./actions";
 import { OrderItemText } from "./order-item-text";
 
 type Props = {
@@ -46,6 +46,7 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
 
   const today = dateIn(new Date().toISOString(), timeZone);
   const { charges } = order; // 只有外帶才有
+  const started = order.items.flatMap(dishes).some((d) => d.servedQuantity > 0);
   const cooked = order.items.flatMap(dishes).every((d) => remaining(d) === 0);
 
   return (
@@ -131,6 +132,22 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
           {charges.discount && (
             <div className="w-full">
               <Charges charges={charges} />
+            </div>
+          )}
+          {order.online && !started && (
+            <div className="mr-auto">
+              <FormDialog
+                trigger={t("cancelTakeout")}
+                triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
+                subject={where}
+                title={t("cancelTakeoutOf", { name: where, total: format.number(charges.total, twd) })}
+                submit={t("cancelTakeoutSubmit")}
+                submitProps={{ variant: "destructive" }}
+                action={cancelTakeout.bind(null, brand, location, order.id)}
+              >
+                <p className="text-sm text-muted-foreground">{t("cancelTakeoutHint")}</p>
+                <Field name="reason" label={t("cancelReason")} maxLength={100} />
+              </FormDialog>
             </div>
           )}
           {order.online && cooked && (

@@ -261,4 +261,6 @@ func TestKitchenScreenMissingForTakeout(t *testing.T) {
 	t.Run("晚一點才要拿的，廚房本來就還看不到，不用提醒", func(t *testing.T) { want(t, false) })
 	f.start(t)
 	t.Run("到了該開始做的時間，廚房的畫面沒有開著就提醒", func(t *testing.T) { want(t, true) })
+	apitest.Want[any](t, f.API, http.StatusNoContent, cancel(f.orders(t)[0].Id, ""))
+	t.Run("取消之後不用做了，不再提醒", func(t *testing.T) { want(t, false) })
 }

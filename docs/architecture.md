@@ -280,7 +280,7 @@ erDiagram
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態。對象是來客、外帶訂單或還沒成立的線上外帶，剛好一個 |
-| `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立。`start_at` 是廚房開始做的時間，`printed_at` 之前還沒印廚房單 |
+| `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立。`start_at` 是廚房開始做的時間，`printed_at` 之前還沒印廚房單。`cancelled_at` 之後帳單作廢並退款，不能再收錢 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
 | `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
 

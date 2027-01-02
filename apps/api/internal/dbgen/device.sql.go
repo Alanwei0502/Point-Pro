@@ -275,7 +275,7 @@ SELECT d.id, d.name, (d.kitchen_seen_at < now() - interval '60 seconds' AND EXIS
     WHERE o.location_id = d.location_id AND o.created_at > now() - interval '24 hours'
       AND i.served_quantity + i.cancelled_quantity < i.quantity
       AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL)
-      AND NOT EXISTS (SELECT 1 FROM online_takeouts n WHERE n.brand_id = o.brand_id AND n.order_id = o.id AND n.start_at > now())
+      AND NOT EXISTS (SELECT 1 FROM online_takeouts n WHERE n.brand_id = o.brand_id AND n.order_id = o.id AND (n.start_at > now() OR n.cancelled_at IS NOT NULL))
 ))::boolean AS missing
 FROM devices d
 WHERE d.location_id = $1 AND d.revoked_at IS NULL AND d.kitchen_seen_at IS NOT NULL
@@ -289,7 +289,7 @@ type ListKitchenScreensRow struct {
 }
 
 // 和 IsLocationOffline 一樣，漏掉三次回報才算。沒有要做的餐點時不算，打烊後關掉平板是正常的；
-// 還沒到時間的線上外帶，廚房本來就看不到。
+// 還沒到時間與已經取消的線上外帶，廚房本來就看不到。
 func (q *Queries) ListKitchenScreens(ctx context.Context, locationID uuid.UUID) ([]ListKitchenScreensRow, error) {
 	rows, err := q.db.Query(ctx, listKitchenScreens, locationID)
 	if err != nil {

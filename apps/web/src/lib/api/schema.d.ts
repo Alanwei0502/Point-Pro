@@ -1629,6 +1629,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/orders/{order}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 取消線上外帶並全額退款
+         * @description 整張取消、作廢帳單，款項退回顧客的 LINE Pay；退款失敗會自動重試。已經上了任何一道回傳
+         *     409 `takeout_started`，要退款請作廢帳單。已經取消的再送一次也會成功，不會重複退款。
+         */
+        post: operations["cancelTakeout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/order-items/{item}/served": {
         parameters: {
             query?: never;
@@ -3422,11 +3449,15 @@ export interface components {
         };
         /**
          * @description unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立，
-         *     還沒到開始做的時間、preparing 準備中、ready 可以取餐、picked_up 已經取餐。
+         *     還沒到開始做的時間、preparing 準備中、ready 可以取餐、picked_up 已經取餐、shop_cancelled 店家取消並退款。
          * @enum {string}
          */
-        OnlineTakeoutStatus: "unpaid" | "expired" | "paying" | "accepted" | "preparing" | "ready" | "picked_up";
+        OnlineTakeoutStatus: "unpaid" | "expired" | "paying" | "accepted" | "preparing" | "ready" | "picked_up" | "shop_cancelled";
         OnlineTakeout: {
+            /** @description 店家取消的原因，沒有寫或沒有取消時是空字串。 */
+            cancelReason: string;
+            /** @description 取消之後，款項已經退回 LINE Pay。退款失敗會自動重試，這段時間是 false。 */
+            refunded: boolean;
             /**
              * Format: date-time
              * @description 付款之前，取餐時間保留到什麼時候。
@@ -3528,6 +3559,10 @@ export interface components {
             placedBy?: string;
             charges?: components["schemas"]["Charges"];
             online?: components["schemas"]["OnlineOrder"];
+        };
+        TakeoutCancellation: {
+            /** @description 寫給顧客看的原因，可以是空字串。 */
+            reason: string;
         };
         /** @description 顧客在網站上點的外帶才有。 */
         OnlineOrder: {
@@ -6412,6 +6447,35 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description 已取餐 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelTakeout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeoutCancellation"];
+            };
+        };
+        responses: {
+            /** @description 已取消 */
             204: {
                 headers: {
                     [name: string]: unknown;
