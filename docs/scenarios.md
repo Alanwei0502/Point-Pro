@@ -125,8 +125,10 @@
 | 已經上的餐點要取消 | 不能；要先退回 | `TestOrderProgress`、`TestServing` |
 | 餐點還沒上完客人就走了 | 離席前提醒；離席後不再出餐 | `TestKitchenStopsWhenGuestsLeave`、E2E `service-to-closing` |
 | 廚房很忙，沒有一直盯著畫面 | 新訂單自動出現並發出提示音（每台裝置自己開關）；畫面不會自動休眠 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
+| 隔著爐台看平板，或戴著手套按 | 菜名至少 24px，按鈕至少 48px；10、20 分鐘時整條標題變色。牆上的大螢幕再放大 20% | E2E `kitchen` |
+| 訂單多到一個畫面放不下 | 由上往下、再往右排，先點的在最前面；寫出前後各還有幾張沒看到，按了就過去 | E2E `kitchen` |
 | 有訂單等太久 | 每張顯示等了幾分鐘，10 分鐘變黃、20 分鐘變紅；以伺服器的時間計算，平板時間不準也不影響 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
-| 廚房按錯上菜，訂單已經離開畫面 | 按「復原」回到原本的份數；這段時間有別人改過就不會蓋掉 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
+| 廚房按錯上菜，訂單已經離開畫面 | 按「復原」（在工具列，不會蓋住訂單）回到原本的份數；這段時間有別人改過就不會蓋掉 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
 | 做到一半被外場取消 | 廚房的訂單上標出「取消 1」，不會繼續做 | `src/lib/kitchen.test.ts` |
 | 店裡的網路斷掉一陣子 | 門市的畫面提示連線中斷，並說明停在幾點的內容；恢復後自動更新 | `src/lib/live.test.ts`、E2E `offline` |
 | Wi-Fi 還在但對外斷線，或平板休眠後醒來 | 一段時間沒收到伺服器的訊號就自己重新連線，不會默默停住 | `TestHeartbeat`、`src/lib/live.test.ts` |
@@ -327,6 +329,7 @@
 | 某家門市不賣某道餐點 | 顧客看不到 | `TestAvailabilityAndShopMenu` |
 | 很多餐點有同樣的選項（辣度、甜度） | 存成常用群組重複使用 | `TestOptionGroupPresets` |
 | 刪除還有餐點的分類 | 不能刪除 | `TestMenuEditing` |
+| 事後想查誰改了價格 | 操作紀錄寫出餐點、選項或套餐裡的加價由多少改成多少，以及新增、刪除與改名；沒有變的不記 | `TestMenuChangesAreLogged` |
 | 換掉餐點照片 | 舊的照片自動刪除 | `TestUnusedImagesAreDeleted` |
 | 改價、售完、改名或停用品牌之後，顧客打開公開菜單 | 馬上看到新的內容；公開菜單平常用快取 | E2E `public-menu`、`team-and-suspension` |
 | 上傳手機拍的大照片 | 上傳前先縮小，顧客開菜單時不用下載原檔 | `src/lib/shrink-image.test.ts`、E2E `menu-image` |

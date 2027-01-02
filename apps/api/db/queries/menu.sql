@@ -39,9 +39,9 @@ VALUES (@brand_id, @category_id, @name, @description, @price, @image_key,
         (SELECT COALESCE(max(position), 0) + 1 FROM menu_items))
 RETURNING id;
 
--- name: LockMenuItemImage :one
--- 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
-SELECT image_key FROM menu_items WHERE id = @id FOR UPDATE;
+-- name: LockMenuItem :one
+-- 修改或刪除之前先取得目前的內容，之後才知道哪一張圖片不再使用、價格改了多少。
+SELECT * FROM menu_items WHERE id = @id FOR UPDATE;
 
 -- name: ImageInUse :one
 -- 多道餐點可以共用同一張圖片。
@@ -57,8 +57,8 @@ WHERE id = @id;
 DELETE FROM menu_items WHERE id = @id;
 
 -- name: ListItemOptionIDs :many
--- 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
-SELECT g.id AS group_id, o.id AS option_id
+-- 餐點目前的選項群組與選項，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
+SELECT g.id AS group_id, o.id AS option_id, o.price_delta
 FROM option_groups g
 JOIN options o ON o.brand_id = g.brand_id AND o.option_group_id = g.id
 WHERE g.menu_item_id = @menu_item_id;
@@ -111,10 +111,11 @@ SELECT * FROM set_groups ORDER BY position, id;
 SELECT * FROM set_choices ORDER BY position, id;
 
 -- name: ListItemSetIDs :many
--- 套餐目前的分組與選擇的 ID，儲存時用來判斷哪些可以沿用。
-SELECT g.id AS group_id, c.id AS choice_id
+-- 套餐目前的分組與選擇，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
+SELECT g.id AS group_id, c.id AS choice_id, c.menu_item_id, c.price_delta, i.name
 FROM set_groups g
 JOIN set_choices c ON c.brand_id = g.brand_id AND c.set_group_id = g.id
+JOIN menu_items i ON i.brand_id = c.brand_id AND i.id = c.menu_item_id
 WHERE g.menu_item_id = @menu_item_id;
 
 -- name: DeleteItemSetGroups :exec

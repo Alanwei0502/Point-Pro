@@ -50,6 +50,11 @@ const (
 	PrinterAdded           Action = "printer_added"
 	PrinterRemoved         Action = "printer_removed"
 	DrawerOpened           Action = "drawer_opened"
+	MenuItemAdded          Action = "menu_item_added"
+	MenuItemRemoved        Action = "menu_item_removed"
+	MenuItemRenamed        Action = "menu_item_renamed"
+	MenuItemPriceChanged   Action = "menu_item_price_changed"
+	MenuOptionPriceChanged Action = "menu_option_price_changed" // 選項的加價，以及套餐裡的加價
 )
 
 // Detail 是說明文字需要的內容。值都存成當時的文字，之後改名或刪除也看得懂。

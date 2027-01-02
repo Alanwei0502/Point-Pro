@@ -308,7 +308,12 @@
       "cash_float_set": "把{location}的零用金設為 {amount}",
       "printer_added": "新增{location}的出單機「{name}」",
       "printer_removed": "移除{location}的出單機「{name}」",
-      "drawer_opened": "在{location}打開錢櫃，沒有結帳"
+      "drawer_opened": "在{location}打開錢櫃，沒有結帳",
+      "menu_item_added": "新增餐點「{item}」，{total}",
+      "menu_item_removed": "刪除餐點「{item}」，當時的價格是 {total}",
+      "menu_item_renamed": "把餐點「{from}」改名為「{to}」",
+      "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
+      "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}"
     }
   },
   "Invite": {
@@ -792,6 +797,10 @@
     "pickup": "{time} 取餐",
     "title": "廚房",
     "summary": "{orders} 張訂單，{portions} 份",
+    "before": "前 {count} 張",
+    "after": "後 {count} 張",
+    "moreBefore": "前面還有 {count} 張訂單",
+    "moreAfter": "後面還有 {count} 張訂單",
     "empty": "目前沒有要做的餐點。",
     "sound": "提示音",
     "on": "開",
@@ -799,6 +808,7 @@
     "soundBlocked": "點一下畫面的任何地方，新訂單才會有聲音。",
     "justNow": "剛到",
     "waited": "{minutes} 分",
+    "takeout": "外帶",
     "serveAll": "全部上菜",
     "serveAllOf": "{where} 全部上菜",
     "servedOne": "{where} {name} × {count} 已上菜",

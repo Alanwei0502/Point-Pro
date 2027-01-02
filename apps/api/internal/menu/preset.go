@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Alanwei0502/takotable/apps/api/internal/access"
 	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
@@ -20,7 +21,7 @@ import (
 // ListOptionGroupPresets 回傳品牌的常用選項群組。
 func (h *Handler) ListOptionGroupPresets(ctx context.Context, req apigen.ListOptionGroupPresetsRequestObject) (apigen.ListOptionGroupPresetsResponseObject, error) {
 	res := apigen.ListOptionGroupPresets200JSONResponse{}
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.asAdmin(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		rows, err := q.ListOptionGroupPresets(ctx)
 		if err != nil {
 			return fmt.Errorf("查詢常用選項群組失敗：%w", err)
@@ -43,7 +44,7 @@ func (h *Handler) ListOptionGroupPresets(ctx context.Context, req apigen.ListOpt
 // CreateOptionGroupPreset 新增常用選項群組。
 func (h *Handler) CreateOptionGroupPreset(ctx context.Context, req apigen.CreateOptionGroupPresetRequestObject) (apigen.CreateOptionGroupPresetResponseObject, error) {
 	var id uuid.UUID
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
+	err := h.asAdmin(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, m access.Member) error {
 		options, err := presetOptions(req.Body)
 		if err != nil {
 			return err
@@ -62,7 +63,7 @@ func (h *Handler) CreateOptionGroupPreset(ctx context.Context, req apigen.Create
 
 // UpdateOptionGroupPreset 儲存常用選項群組。
 func (h *Handler) UpdateOptionGroupPreset(ctx context.Context, req apigen.UpdateOptionGroupPresetRequestObject) (apigen.UpdateOptionGroupPresetResponseObject, error) {
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.asAdmin(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		options, err := presetOptions(req.Body)
 		if err != nil {
 			return err
@@ -81,7 +82,7 @@ func (h *Handler) UpdateOptionGroupPreset(ctx context.Context, req apigen.Update
 
 // DeleteOptionGroupPreset 刪除常用選項群組。
 func (h *Handler) DeleteOptionGroupPreset(ctx context.Context, req apigen.DeleteOptionGroupPresetRequestObject) (apigen.DeleteOptionGroupPresetResponseObject, error) {
-	err := h.asAdmin(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.asAdmin(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		n, err := q.DeleteOptionGroupPreset(ctx, req.Preset)
 		return mustAffect(n, err, "option group preset not found")
 	})

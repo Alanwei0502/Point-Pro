@@ -7,6 +7,8 @@ import { createContext, type ReactNode, use } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { OrderItemText } from "@/features/orders/order-item-text";
+import { headerColors } from "@/features/kitchen/ticket";
+import { urgency } from "@/lib/kitchen";
 import { twd } from "@/lib/money";
 
 import { type Dish, type Line, prices, type Ticket } from "./timeline";
@@ -96,15 +98,31 @@ export function TerminalHeader({ active }: { active: "Pos.floor" | "Pos.orders" 
 }
 
 // 廚房的一張訂單，和 KitchenTicket 長得一樣。
-export function KitchenCard({ ticket, className, justServed }: { ticket: Ticket; className?: string; justServed?: Dish }) {
+export function KitchenCard({
+  ticket,
+  waited,
+  className,
+  justServed,
+}: {
+  ticket: Ticket;
+  waited: number; // 等了幾分鐘
+  className?: string;
+  justServed?: Dish;
+}) {
   const t = useTranslations();
   return (
-    <div className={cn("rounded-xl border-2 bg-background", className)}>
-      <div className="flex items-center justify-between border-b px-3 py-2 whitespace-nowrap">
-        <span className="text-xl font-bold">{ticket.table}</span>
-        <span className="text-sm text-muted-foreground tabular-nums">
-          #{ticket.number} · {ticket.at}
+    <div className={cn("overflow-hidden rounded-xl border-2 bg-background", className)}>
+      <div className={cn("flex items-center gap-2 py-1 pr-1 pl-3 whitespace-nowrap", headerColors[urgency(waited)])}>
+        <div className="mr-auto">
+          <p className="text-2xl leading-tight font-bold">{ticket.table}</p>
+          <p className="text-sm leading-tight font-medium tabular-nums">#{ticket.number}</p>
+        </div>
+        <span className="text-lg font-bold tabular-nums">
+          {waited === 0 ? t("Kitchen.justNow") : t("Kitchen.waited", { minutes: waited })}
         </span>
+        <DemoButton className="h-12 w-14 px-1 text-center text-base leading-tight whitespace-normal pointer-coarse:h-12">
+          {t("Kitchen.serveAll")}
+        </DemoButton>
       </div>
       <div className="divide-y">
         {ticket.lines
@@ -128,11 +146,6 @@ export function KitchenCard({ ticket, className, justServed }: { ticket: Ticket;
               </div>
             );
           })}
-      </div>
-      <div className="border-t p-2">
-        <DemoButton size="lg" className="w-full text-sm">
-          {t("Kitchen.serveAll")}
-        </DemoButton>
       </div>
     </div>
   );
