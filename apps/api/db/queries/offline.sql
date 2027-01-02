@@ -67,3 +67,33 @@ WHERE id = @id OR set_item_id = @id;
 -- 外帶已經拿走了，不要再出現在廚房。
 UPDATE order_items SET served_quantity = quantity - cancelled_quantity, version = version + 1
 WHERE order_id = @order_id AND served_quantity + cancelled_quantity < quantity;
+
+-- name: CountUnconfirmed :one
+SELECT count(*) FROM offline_records WHERE location_id = @location_id AND issue IS NOT NULL AND resolved_at IS NULL;
+
+-- name: ListUnconfirmed :many
+-- 對不上、還沒有人處理的。桌號用那一組目前或最後坐的，沒有桌子時用原本想坐的。
+SELECT r.id, r.kind, r.issue::offline_issue AS issue, r.happened_at, r.operator, r.total, r.due, r.visit_id, o.number AS order_number, o.customer_name,
+       (v.id IS NOT NULL AND v.left_at IS NULL)::boolean AS seated,
+       COALESCE((
+           SELECT array_agg(t.name ORDER BY t.name) FROM table_holds h
+           JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
+           WHERE h.brand_id = r.brand_id AND h.visit_id = r.visit_id
+       ), (
+           SELECT s.tables FROM offline_records s WHERE s.brand_id = r.brand_id AND s.id = r.visit_id
+       ), '{}')::text[] AS table_names
+FROM offline_records r
+LEFT JOIN orders o ON o.brand_id = r.brand_id AND o.id = r.order_id
+LEFT JOIN visits v ON v.brand_id = r.brand_id AND v.id = r.visit_id
+WHERE r.location_id = @location_id AND r.issue IS NOT NULL AND r.resolved_at IS NULL
+ORDER BY r.happened_at, r.id;
+
+-- name: ResolveOfflineRecord :one
+UPDATE offline_records SET resolved_at = now()
+WHERE id = @id AND location_id = @location_id AND issue IS NOT NULL AND resolved_at IS NULL
+RETURNING id;
+
+-- name: GetOfflineRegister :one
+-- missing：最後一次回報時還開著，之後就沒有消息，多半是斷網或當機。正常關掉螢幕的不算。
+SELECT name, COALESCE(watching AND reported_at < now() - interval '60 seconds', false)::boolean AS missing
+FROM devices WHERE location_id = @location_id AND offline_register;

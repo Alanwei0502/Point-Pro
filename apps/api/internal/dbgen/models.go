@@ -830,6 +830,7 @@ type OfflineRecord struct {
 	Issue      *OfflineIssue
 	Due        *int32
 	Tables     []string
+	ResolvedAt *time.Time
 }
 
 type OnlineTakeout struct {

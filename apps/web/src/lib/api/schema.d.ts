@@ -1516,6 +1516,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/offline-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 待確認的離線紀錄
+         * @description 補傳時對不上、還沒有人處理的，舊的在前面。
+         */
+        get: operations["listUnconfirmed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/offline-records/{record}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                record: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 標示待確認的離線紀錄處理好了
+         * @description 需要主管授權：店長以上的員工編號與 PIN。只是標示，不會改變帳單。
+         */
+        post: operations["resolveOfflineRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/device/operator": {
         parameters: {
             query?: never;
@@ -3713,6 +3764,39 @@ export interface components {
         OfflineRecordResult: {
             issue?: components["schemas"]["OfflineIssue"];
         };
+        OfflineReview: {
+            timeZone: string;
+            /** @description 離線收銀機的名稱，在它還沒連回來時才有。裡面可能有還沒上傳的現金。 */
+            missingRegister?: string;
+            records: components["schemas"]["UnconfirmedRecord"][];
+        };
+        UnconfirmedRecord: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "seat" | "order" | "cancel" | "pay" | "close";
+            issue: components["schemas"]["OfflineIssue"];
+            /**
+             * Format: date-time
+             * @description 在店裡發生的時間。
+             */
+            at: string;
+            /** @description 離線時選的名字。 */
+            operator: string;
+            /** @description 收了多少現金；kind 是 pay 才有。 */
+            total?: number;
+            /** @description 系統算的應付金額。 */
+            due?: number;
+            /** @description 桌號；沒有坐到的是原本想坐的。外帶是空的。 */
+            tables: string[];
+            /** Format: uuid */
+            visitId?: string;
+            /** @description 那一組還沒離席，可以直接處理。 */
+            seated: boolean;
+            /** @description 外帶訂單的號碼。 */
+            orderNumber?: number;
+            customerName?: string;
+        };
         /**
          * @description 對不上的原因。`already_paid`：這一組已經付過了；`amount_differs`：和應付金額不同；
          *     `table_taken`：桌子已經有別人，來客沒有桌子；`visit_ended`：那一組已經離席。
@@ -3808,6 +3892,8 @@ export interface components {
             missing: boolean;
         };
         DeviceInfo: {
+            /** @description 有幾筆離線紀錄對不上、還沒有人處理。 */
+            unconfirmed: number;
             /** @description 這台是斷網時用來收銀的裝置，平常要把需要的資料存起來。 */
             offlineRegister: boolean;
             /** @description 門市用來看「廚房」的裝置。 */
@@ -4248,6 +4334,8 @@ export interface components {
          */
         PaymentMethod: "cash" | "line_pay" | "card" | "other";
         Bill: {
+            /** @description 斷網時用離線收銀機收的。收款人是自己選的名字，沒有驗證過 PIN。 */
+            offline: boolean;
             /** Format: uuid */
             id: string;
             /**
@@ -6856,6 +6944,61 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OfflineRecordResult"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listUnconfirmed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineReview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resolveOfflineRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                record: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinCredential"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

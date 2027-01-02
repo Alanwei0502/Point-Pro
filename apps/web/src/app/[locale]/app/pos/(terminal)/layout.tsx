@@ -12,6 +12,7 @@ import { ChangeNotice } from "@/features/checkout/change-notice";
 import { KitchenNotice } from "@/features/kitchen/kitchen-notice";
 import { OfflineKeeper } from "@/features/offline/keeper";
 import { PauseNotice } from "@/features/pause/pause-notice";
+import { UnconfirmedNotice } from "@/features/offline/unconfirmed-notice";
 import { PrinterNotice } from "@/features/printers/printer-notice";
 import { getTerminal } from "@/lib/pos";
 
@@ -20,7 +21,7 @@ import { CallCount } from "./call-count";
 import { IdleLock } from "./idle-lock";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
-  const [{ brand, location, suspended, orderingPause, printers, kitchenScreens, offlineRegister, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+  const [{ brand, location, suspended, orderingPause, printers, kitchenScreens, offlineRegister, unconfirmed, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
 
   return (
     // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
@@ -82,6 +83,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
       {orderingPause && <PauseNotice brand={brand.slug} location={location.slug} pause={orderingPause} />}
       {/* 出單機與廚房的平板沒有連線時不會有任何通知，只能定時看。 */}
       {(printers.length > 0 || kitchenScreens.length > 0) && <RefreshEvery seconds={60} />}
+      <UnconfirmedNotice count={unconfirmed} />
       <PrinterNotice printers={printers} />
       <KitchenNotice brand={brand.slug} location={location.slug} screens={kitchenScreens} />
       <ChangeNotice>

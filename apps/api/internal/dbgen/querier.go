@@ -63,6 +63,7 @@ type Querier interface {
 	CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error)
 	// 每個取餐時間有幾張：已經成立而沒有取消的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
 	CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error)
+	CountUnconfirmed(ctx context.Context, locationID uuid.UUID) (int64, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CountWaitlist(ctx context.Context, arg CountWaitlistParams) (int64, error)
@@ -151,6 +152,8 @@ type Querier interface {
 	GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaymentRow, error)
 	GetLocation(ctx context.Context, id uuid.UUID) (Location, error)
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
+	// missing：最後一次回報時還開著，之後就沒有消息，多半是斷網或當機。正常關掉螢幕的不算。
+	GetOfflineRegister(ctx context.Context, locationID uuid.UUID) (GetOfflineRegisterRow, error)
 	GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnlineTakeoutRow, error)
 	// 顧客送出後拿到的連結，或從 LINE Pay 回來的付款連結：在 LINE 裡付款的人可能換了瀏覽器，只有後者。
 	GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte) (GetOnlineTakeoutByTokenRow, error)
@@ -278,6 +281,8 @@ type Querier interface {
 	// 套餐算一種，裡面的每一道不另外列。
 	// 拆帳的一桌有好幾張帳單，只在最早的那一張算一次。
 	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
+	// 對不上、還沒有人處理的。桌號用那一組目前或最後坐的，沒有桌子時用原本想坐的。
+	ListUnconfirmed(ctx context.Context, locationID uuid.UUID) ([]ListUnconfirmedRow, error)
 	ListVisitCalls(ctx context.Context, visitID uuid.UUID) ([]ListVisitCallsRow, error)
 	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
 	ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error)
@@ -346,6 +351,7 @@ type Querier interface {
 	// 沒有說明在看哪一頁時（輸入 PIN 的畫面），kitchen_seen_at 停在原本的時間。
 	ReportPresence(ctx context.Context, arg ReportPresenceParams) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
+	ResolveOfflineRecord(ctx context.Context, arg ResolveOfflineRecordParams) (uuid.UUID, error)
 	ResumeOrdering(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	RevokePrinter(ctx context.Context, arg RevokePrinterParams) (string, error)

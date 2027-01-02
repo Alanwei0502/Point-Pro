@@ -325,6 +325,7 @@ func (q *Queries) GetReceipt(ctx context.Context, arg GetReceiptParams) (GetRece
 const listBills = `-- name: ListBills :many
 SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.sold_at, b.voided_at,
        s.number AS share_number, s.parts AS share_parts,
+       EXISTS (SELECT 1 FROM offline_records r WHERE r.brand_id = b.brand_id AND r.id = b.id) AS offline,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h
@@ -362,6 +363,7 @@ type ListBillsRow struct {
 	VoidedAt      *time.Time
 	ShareNumber   *int32
 	ShareParts    *int32
+	Offline       bool
 	Refunding     bool
 	OrderNumber   *int32
 	CustomerName  *string
@@ -393,6 +395,7 @@ func (q *Queries) ListBills(ctx context.Context, arg ListBillsParams) ([]ListBil
 			&i.VoidedAt,
 			&i.ShareNumber,
 			&i.ShareParts,
+			&i.Offline,
 			&i.Refunding,
 			&i.OrderNumber,
 			&i.CustomerName,
