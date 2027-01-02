@@ -22,10 +22,15 @@ export default async function ShopPage({ params }: Props) {
         {shop.locations.map((l) => (
           <li key={l.slug} className="flex items-center justify-between gap-4 p-4">
             <span className="font-medium">{l.name}</span>
-            <span className="flex gap-2">
+            <span className="flex flex-wrap justify-end gap-2">
               <ButtonLink href={`/${l.slug}/menu`} variant="outline">
                 {t("menu")}
               </ButtonLink>
+              {l.takeout && (
+                <ButtonLink href={`/${l.slug}/takeout`} variant="outline">
+                  {t("takeout")}
+                </ButtonLink>
+              )}
               <ButtonLink href={`/${l.slug}/book`}>
                 {t("book")}
               </ButtonLink>

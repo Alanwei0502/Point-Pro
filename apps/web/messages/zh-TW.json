@@ -142,6 +142,9 @@
     "lost": "連線中斷，畫面停在 {time} 的內容。恢復連線後會自動更新。"
   },
   "Errors": {
+    "pickup_time_full": "這個取餐時間剛剛額滿了，請選擇其他時間。",
+    "pickup_time_invalid": "這個取餐時間已經來不及準備，請選擇其他時間。",
+    "takeout_closed": "這家門市目前沒有開放線上外帶，請直接聯絡店家。",
     "internal": "發生錯誤，請稍後再試一次。",
     "no_response": "沒有收到回應，可能是網路斷線。請確認網路後再試一次。",
     "invalid_request": "有欄位的內容不符合規則，請檢查後再送出。",
@@ -164,10 +167,10 @@
     "busy": "目前有其他操作正在處理，請稍後再試一次。",
     "rate_limited": "操作太頻繁，請等一分鐘再試。",
     "too_many_orders": "這一桌剛剛送出太多張訂單，請稍後再點，或請店員幫忙。",
-    "location_offline": "店裡的網路暫時中斷，收不到你送出的內容。請直接找店員；已經選好的餐點會留著。",
-    "ordering_paused": "廚房正在忙，{subject} 之後才能送單。已經選好的餐點會留著，急的話請找店員幫忙。",
+    "location_offline": "店裡的網路暫時中斷，收不到你送出的內容。請直接找店員或聯絡店家；已經選好的餐點會留著。",
+    "ordering_paused": "廚房正在忙，{subject} 之後才能送單。已經選好的餐點會留著，急的話請找店員或聯絡店家。",
     "received_at_invalid": "實際收款的時間要在過去七天內，不能是未來。",
-    "too_many_requests": "訂位次數太多，請稍後再試，或直接聯絡門市。",
+    "too_many_requests": "送出的次數太多，請稍後再試，或直接聯絡門市。",
     "slot_unavailable": "這個時間不能訂位，請重新選擇。",
     "slot_full": "這個時段剛剛客滿了，請選擇其他時段。",
     "already_booked": "上一次送出的訂位其實已經成立，這次修改的內容沒有儲存。請先查看那筆訂位；如果還要再訂一筆，請再送出一次。",
@@ -421,6 +424,7 @@
     "hidden": "不供應"
   },
   "Shop": {
+    "takeout": "點外帶",
     "chooseLocation": "選擇門市",
     "menu": "看菜單",
     "soldOut": "售完",
@@ -718,6 +722,8 @@
     "title": "來客"
   },
   "Ordering": {
+    "submitAndPay": "前往 LINE Pay 付款 {total}",
+    "next": "下一步：取餐時間與付款 {total}",
     "setSlot": "{group}（第 {number} 個）",
     "optionOf": "{item}：{group}",
     "cart": "購物車",
@@ -746,6 +752,7 @@
     "placed": "訂單已送出。"
   },
   "Orders": {
+    "pickup": "{time} 取餐 · {phone}",
     "partsOf": "{name}的內容",
     "title": "待出餐",
     "empty": "目前沒有要出的餐點。",
@@ -895,7 +902,39 @@
     "suspendConfirm": "停用後，品牌只能查看資料，顧客頁會暫停。",
     "resumeConfirm": "品牌與顧客頁會立刻恢復正常。"
   },
+  "Takeout": {
+    "title": "線上外帶",
+    "mine": "我的外帶訂單",
+    "hint": "付款之後訂單才成立。到店時告訴店員取餐號碼就可以取餐。",
+    "closedToday": "今天已經不接線上外帶，請明天再來，或直接聯絡店家。",
+    "paused": "廚房正在忙，暫停接單到 {time}。可以先選好餐點，恢復後再送出。",
+    "pickupAt": "取餐時間",
+    "choosePickup": "請選擇",
+    "full": "{time}（額滿）",
+    "name": "取餐稱呼",
+    "phone": "電話",
+    "privacy": "稱呼與電話只用來處理這張訂單，滿 12 個月後會清除。",
+    "number": "取餐號碼",
+    "items": "訂單內容",
+    "total": "合計 {total}",
+    "pay": "用 LINE Pay 付款",
+    "startOver": "重新點餐",
+    "notCharged": "付款沒有完成，也沒有扣款。可能是取消了付款，或付款時餐點剛好售完、取餐時間剛好額滿。",
+    "status": {
+      "unpaid": "還沒付款",
+      "expired": "訂單沒有成立",
+      "paying": "正在確認付款",
+      "accepted": "店家收到訂單了"
+    },
+    "statusHint": {
+      "unpaid": "取餐時間替你保留到 {time}，付款之後訂單才成立。",
+      "expired": "超過保留時間還沒付款。沒有扣款，請重新點餐。",
+      "paying": "正在向 LINE Pay 確認結果，請稍候。請不要重複付款。",
+      "accepted": "已經付款。請把這一頁留著，到店時告訴店員取餐號碼。"
+    }
+  },
   "Payment": {
+    "backToTakeout": "回到訂單",
     "confirming": "正在完成付款，請不要關閉這個頁面。",
     "notAuthorized": "還沒有完成付款。如果已經在 LINE Pay 按下付款，請再試一次。",
     "retry": "再試一次",

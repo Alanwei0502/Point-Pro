@@ -39,7 +39,7 @@ func TestPrice(t *testing.T) {
 	}
 	// 選項依菜單的順序排列，和點選的先後無關。
 	got := lines[0]
-	if got.unitPrice != 280 || len(got.options) != 3 || got.options[0].Name != "細" || got.options[1].Name != "蛋" || got.options[2].Group != "加料" {
+	if got.UnitPrice != 280 || len(got.Options) != 3 || got.Options[0].Name != "細" || got.Options[1].Name != "蛋" || got.Options[2].Group != "加料" {
 		t.Errorf("快照不正確：%+v", got)
 	}
 

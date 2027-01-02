@@ -241,6 +241,8 @@ erDiagram
     locations ||--o{ line_pay_accounts : "收款設定"
     line_pay_accounts ||--o{ line_payments : "收款帳戶"
     line_payments |o--o| bills : "付清後成立"
+    online_takeouts ||--o{ line_payments : "先付款"
+    online_takeouts |o--o| orders : "付清後成立"
 ```
 
 ### 3.2 每張表存什麼
@@ -277,7 +279,8 @@ erDiagram
 | `print_jobs` | 列印工作。`printer_id` 是原本要印的那一台，代印時不改。`content` 是要印的文字，不是圖片，印完就清掉；只開錢櫃的沒有 `content`。`visit_id` 只有點餐 QR code 有，離席後還沒印的就不印；`content` 裡有完整的點餐網址，所以印完一定要清掉 |
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
-| `line_payments` | 每一次 LINE Pay 付款的狀態 |
+| `line_payments` | 每一次 LINE Pay 付款的狀態。對象是來客、外帶訂單或還沒成立的線上外帶，剛好一個 |
+| `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
 | `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
 
@@ -330,7 +333,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `my_memberships` | 登入的人屬於哪些品牌 |
 | `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
-| `anonymize_reservations()`、`anonymize_orders()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼 |
+| `anonymize_reservations()`、`anonymize_orders()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、線上外帶的稱呼與電話 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
 | `save_subscription()` | 寫入 Stripe 的訂閱結果 |
 
@@ -747,6 +750,8 @@ stateDiagram-v2
 3. 短交易：依結果寫入 `paid` 或 `failed`，並建立帳單。
 
 第 2 步之後程式當掉或逾時的話，狀態會停在 `confirming`。`SettleLoop` 每 30 秒找出超過 90 秒還沒有結果的付款，向 LINE Pay 查詢真正的結果。這段期間不能用現金重複結帳，由部分唯一索引與程式一起擋下。
+
+**線上外帶**走同一個流程，只是付款時還沒有訂單（[`takeout/online.go`](../apps/api/internal/takeout/online.go)）：第 1 步多做 `Ready()`，確認取餐時間、餐點與價格都還可以；第 3 步先做 `Establish()` 建立訂單，再建立帳單。`Ready()` 可以拒絕，因為還沒扣款；`Establish()` 不能拒絕，因為錢已經收了。
 
 ### 6.4 店員結帳、離席與作廢
 

@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const anonymizeOnlineTakeouts = `-- name: AnonymizeOnlineTakeouts :one
+SELECT anonymize_online_takeouts($1)::bigint AS affected
+`
+
+func (q *Queries) AnonymizeOnlineTakeouts(ctx context.Context, createdBefore time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, anonymizeOnlineTakeouts, createdBefore)
+	var affected int64
+	err := row.Scan(&affected)
+	return affected, err
+}
+
 const anonymizeOrders = `-- name: AnonymizeOrders :one
 SELECT anonymize_orders($1)::bigint AS affected
 `

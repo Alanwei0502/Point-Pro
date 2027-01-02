@@ -496,12 +496,12 @@
 | Issue | 內容 |
 |---|---|
 | [S20-1](https://github.com/Alanwei0502/takotable/issues/219) | 門市開放線上外帶與取餐時間（已完成） |
-| [S20-2](https://github.com/Alanwei0502/takotable/issues/220) | 顧客點外帶並先用 LINE Pay 付款 |
+| [S20-2](https://github.com/Alanwei0502/takotable/issues/220) | 顧客點外帶並先用 LINE Pay 付款（已完成） |
 | [S20-3](https://github.com/Alanwei0502/takotable/issues/221) | 廚房依取餐時間出餐，通知顧客可以取餐 |
 | [S20-4](https://github.com/Alanwei0502/takotable/issues/222) | 店員取消線上外帶並全額退款 |
 
 - 沿用公開菜單、購物車與 LINE Pay。**一律先付款**，避免沒有人來拿；沒有設定 LINE Pay 的門市不能開放。
-- **付款成功訂單才成立**：還沒付款的，店家完全看不到，廚房不會做到沒付錢的餐點。
+- **付款成功訂單才成立**：還沒付款的存在另一張資料表，店家完全看不到，廚房不會做到沒付錢的餐點。
 - **扣款之前再檢查一次**：顧客去付款的那幾分鐘，餐點可能售完、時間可能額滿。不符合就不扣款，不用事後退。
 
 **已經決定**：取餐時間每 15 分鐘一個，只接當天，店家設定最快幾分鐘能取、每個時間最多幾張；店家做不出來就取消並全額退款；顧客從訂單頁知道餐好了，簡訊與 LINE 通知之後再做。

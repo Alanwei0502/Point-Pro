@@ -1085,6 +1085,71 @@ paths:
                 $ref: "#/components/schemas/ReservationToken"
         default:
           $ref: "#/components/responses/Error"
+  /shops/{brand}/locations/{location}/takeout-orders:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    post:
+      operationId: placeOnlineTakeout
+      summary: 顧客在網站上點外帶
+      description: 保留取餐時間 15 分鐘讓顧客付款。付清之後訂單才成立，在那之前店家看不到。
+      tags: [takeout]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnlineTakeoutInput"
+      responses:
+        "201":
+          description: 已經保留取餐時間，等待付款
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TakeoutToken"
+        default:
+          $ref: "#/components/responses/Error"
+  /takeouts/lookup:
+    post:
+      operationId: lookupOnlineTakeout
+      summary: 顧客查看自己的線上外帶
+      description: token 是送出時拿到的，或從 LINE Pay 回來時付款連結裡的。
+      tags: [takeout]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TakeoutToken"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnlineTakeout"
+        default:
+          $ref: "#/components/responses/Error"
+  /takeouts/pay:
+    post:
+      operationId: payOnlineTakeout
+      summary: 顧客用 LINE Pay 付線上外帶
+      tags: [payment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestPayInput"
+      responses:
+        "201":
+          description: 已建立付款，還沒有扣款
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLink"
+        default:
+          $ref: "#/components/responses/Error"
   /reservations/lookup:
     post:
       operationId: lookupReservation
@@ -3700,7 +3765,18 @@ components:
         locations:
           type: array
           items:
-            $ref: "#/components/schemas/Location"
+            $ref: "#/components/schemas/ShopLocation"
+    ShopLocation:
+      type: object
+      required: [slug, name, takeout]
+      properties:
+        slug:
+          $ref: "#/components/schemas/Slug"
+        name:
+          $ref: "#/components/schemas/Name"
+        takeout:
+          type: boolean
+          description: 可以在網站上點外帶。
     ShopMenu:
       type: object
       required: [brandName, locationName, categories, soldOutItemIds]
@@ -4414,10 +4490,89 @@ components:
           type: string
         times:
           type: array
-          description: 今天還可以選的取餐時間，由早到晚。空的代表今天已經不接單。
+          description: 今天的取餐時間，由早到晚。空的代表今天已經不接單。
           items:
-            type: string
-            format: date-time
+            $ref: "#/components/schemas/PickupTime"
+        orderingPause:
+          $ref: "#/components/schemas/OrderingPause"
+    PickupTime:
+      type: object
+      required: [at, available]
+      properties:
+        at:
+          type: string
+          format: date-time
+        available:
+          type: boolean
+          description: 額滿時是 false。
+    OnlineTakeoutInput:
+      type: object
+      required: [requestId, pickupAt, name, phone, expectedTotal, items]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+          description: |
+            每次送出產生一個亂數。沒有收到回應時用同一個重送，會得到同一張。
+            訂單頁的連結由它推導出來，所以不能重複使用，也不能讓別人知道。
+        pickupAt:
+          type: string
+          format: date-time
+        name:
+          $ref: "#/components/schemas/Name"
+        phone:
+          $ref: "#/components/schemas/Phone"
+        expectedTotal:
+          type: integer
+          description: 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderLineInput"
+    TakeoutToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+    OnlineTakeoutStatus:
+      type: string
+      enum: [unpaid, expired, paying, accepted]
+      description: |
+        unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立。
+    OnlineTakeout:
+      type: object
+      required: [brandName, location, timeZone, status, pickupAt, heldUntil, name, total, items]
+      properties:
+        heldUntil:
+          type: string
+          format: date-time
+          description: 付款之前，取餐時間保留到什麼時候。
+        brandName:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        timeZone:
+          type: string
+        status:
+          $ref: "#/components/schemas/OnlineTakeoutStatus"
+        number:
+          type: integer
+          description: 取餐號碼，成立之後才有。
+        pickupAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
     StaffCallSetting:
       type: object
       required: [enabled]
@@ -4581,6 +4736,18 @@ components:
           description: 成員的名稱；顧客自己點的沒有。
         charges:
           $ref: "#/components/schemas/Charges"
+        online:
+          $ref: "#/components/schemas/OnlineOrder"
+    OnlineOrder:
+      type: object
+      description: 顧客在網站上點的外帶才有。
+      required: [pickupAt, phone]
+      properties:
+        pickupAt:
+          type: string
+          format: date-time
+        phone:
+          type: string
     PendingOrders:
       type: object
       required: [timeZone, orders, stations, kitchenPrinting]
@@ -5273,8 +5440,11 @@ components:
       description: pending 等待授權、confirming 正在確認結果、failed 沒有扣款。
     GuestPayment:
       type: object
-      required: [brandName, locationName, total, status]
+      required: [brandName, locationName, total, status, takeout]
       properties:
+        takeout:
+          type: boolean
+          description: 付的是線上外帶，可以用同一個 token 查看訂單。
         brandName:
           type: string
         locationName:

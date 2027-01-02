@@ -53,9 +53,10 @@ func (h *Handler) CheckoutOrder(ctx context.Context, req apigen.CheckoutOrderReq
 	return apigen.CheckoutOrder201JSONResponse{Id: id}, nil
 }
 
-// subject 是結帳的對象，visitID 與 orderID 剛好有一個。
+// subject 是結帳的對象，visitID、orderID 與 takeoutID 剛好有一個。
 type subject struct {
 	visitID, orderID *uuid.UUID
+	takeoutID        *uuid.UUID // 付清之後才會成立訂單的線上外帶
 	shareID          *uuid.UUID // 拆帳時是哪一份，只有內用才有
 	// afterLeaving 讓店員在作廢帳單之後，替已經離席的客人重新結帳，例如打烊對帳時才發現付款方式記錯。
 	// 顧客自己付款時是 false：離席後 QR code 就失效了。

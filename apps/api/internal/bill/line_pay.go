@@ -23,6 +23,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/takeout"
 )
 
 // Gateway 是線上金流的 port，由 platform/linepay 實作（ADR-0002）。
@@ -113,7 +114,7 @@ func (l *LinePay) start(ctx context.Context, enter inBrand, expectedTotal int) (
 	return paymentURL, enter(func(tx pgx.Tx, _ payer) error {
 		err := dbgen.New(tx).CreateLinePayment(ctx, dbgen.CreateLinePaymentParams{
 			ID: id, BrandID: p.brandID, LocationID: p.locationID, AccountID: account.ID,
-			VisitID: p.subject.visitID, OrderID: p.subject.orderID, TokenHash: hash,
+			VisitID: p.subject.visitID, OrderID: p.subject.orderID, TakeoutID: p.subject.takeoutID, TokenHash: hash,
 			TransactionID: transactionID, Total: int32(expectedTotal), Cashier: p.cashier,
 		})
 		if err != nil {
@@ -182,6 +183,13 @@ func (l *LinePay) finish(ctx context.Context, brandID, id uuid.UUID, state linep
 		switch state {
 		case linepay.Completed:
 			s := subjectOf(p)
+			if s.takeoutID != nil {
+				orderID, err := takeout.Establish(ctx, tx, *s.takeoutID)
+				if err != nil {
+					return err
+				}
+				s = subject{orderID: &orderID}
+			}
 			// confirming 期間不能改訂單、改折扣或離席，所以算出來的仍然是扣款的金額。
 			c, err := charge(ctx, tx, p.LinePayment.LocationID, s)
 			if err != nil {
@@ -327,7 +335,7 @@ func (l *LinePay) account(p dbgen.GetLinePaymentRow) (linepay.Account, error) {
 }
 
 func subjectOf(p dbgen.GetLinePaymentRow) subject {
-	return subject{visitID: p.LinePayment.VisitID, orderID: p.LinePayment.OrderID}
+	return subject{visitID: p.LinePayment.VisitID, orderID: p.LinePayment.OrderID, takeoutID: p.LinePayment.TakeoutID}
 }
 
 func setStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, status dbgen.LinePaymentStatus, billID *uuid.UUID) error {
@@ -340,11 +348,29 @@ func setStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, status dbgen.LinePa
 
 // payable 確認可以收 expectedTotal 這個金額。會鎖住門市，commit 之前金額不會變。
 func payable(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject, expectedTotal int) (apigen.Charges, error) {
+	if s.takeoutID != nil {
+		return payableTakeout(ctx, tx, locationID, *s.takeoutID, expectedTotal)
+	}
 	c, state, err := lockCharge(ctx, tx, locationID, s, expectedTotal)
 	if err == nil && state.Split && s.shareID == nil {
 		return c, apierr.Conflict("bill_split", "the bill is split and must be paid share by share")
 	}
 	return c, err
+}
+
+// payableTakeout 確認還沒成立的線上外帶現在可以付款。
+func payableTakeout(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID, expectedTotal int) (apigen.Charges, error) {
+	if err := dbgen.New(tx).LockLocation(ctx, locationID); err != nil {
+		return apigen.Charges{}, fmt.Errorf("鎖定門市失敗：%w", err)
+	}
+	total, err := takeout.Ready(ctx, tx, id, time.Now())
+	if err != nil {
+		return apigen.Charges{}, err
+	}
+	if total != expectedTotal {
+		return apigen.Charges{}, apierr.Conflict("total_changed", "the total has changed")
+	}
+	return apigen.Charges{Subtotal: total, Total: total}, nil
 }
 
 // lockCharge 鎖住門市，算出應付金額，並確認還沒收過錢、金額和 expectedTotal 相同。
@@ -418,6 +444,24 @@ func (h *Handler) PayOrderByLinePay(ctx context.Context, req apigen.PayOrderByLi
 	return apigen.PayOrderByLinePay201JSONResponse{Url: link}, nil
 }
 
+// PayOnlineTakeout 讓顧客付線上外帶。扣款成功後才成立訂單。
+func (h *Handler) PayOnlineTakeout(ctx context.Context, req apigen.PayOnlineTakeoutRequestObject) (apigen.PayOnlineTakeoutResponseObject, error) {
+	enter := func(fn func(tx pgx.Tx, p payer) error) error {
+		return takeout.InTakeout(ctx, h.db, req.Body.Token, func(tx pgx.Tx, r dbgen.GetOnlineTakeoutByTokenRow) error {
+			t := r.OnlineTakeout
+			return fn(tx, payer{
+				brandID: t.BrandID, locationID: t.LocationID, brandSlug: r.BrandSlug, brandName: r.BrandName,
+				locationName: r.LocationName, subject: subject{takeoutID: &t.ID},
+			})
+		})
+	}
+	link, err := h.linePay.start(ctx, enter, req.Body.ExpectedTotal)
+	if err != nil {
+		return nil, err
+	}
+	return apigen.PayOnlineTakeout201JSONResponse{Url: link}, nil
+}
+
 // LookupPayment 讓顧客查看付款結果。
 func (h *Handler) LookupPayment(ctx context.Context, req apigen.LookupPaymentRequestObject) (apigen.LookupPaymentResponseObject, error) {
 	brandID, id, err := h.findPayment(ctx, req.Body.Token)
@@ -471,6 +515,6 @@ func (h *Handler) guestPayment(ctx context.Context, brandID, id uuid.UUID) (apig
 	}
 	return apigen.GuestPayment{
 		BrandName: p.BrandName, LocationName: p.LocationName, Total: int(p.LinePayment.Total),
-		Status: apigen.LinePaymentStatus(p.LinePayment.Status),
+		Status: apigen.LinePaymentStatus(p.LinePayment.Status), Takeout: p.LinePayment.TakeoutID != nil,
 	}, nil
 }

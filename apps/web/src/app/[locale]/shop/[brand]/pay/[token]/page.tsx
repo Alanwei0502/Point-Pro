@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { Link } from "@/components/link";
 import { RefreshEvery } from "@/components/refresh-every";
@@ -26,11 +27,18 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
     getFormatter(),
   ]);
 
+  // 線上外帶有自己的訂單頁，付款的 token 也看得到。還沒扣款的先留在這裡完成付款。
+  const confirming = payment.status === "pending" && cancelled === undefined;
+  if (payment.takeout && !confirming) {
+    redirect(`/t/${token}${payment.status === "pending" || payment.status === "failed" ? "?failed=1" : ""}`);
+  }
+
   // 換了瀏覽器（例如從 LINE 的內建瀏覽器回來）或外帶付款時沒有這個 cookie，就不顯示連結。
   const visit = (await cookies()).get(VISIT_COOKIE)?.value;
-  const back = visit && (
-    <Link href={`/o/${encodeURIComponent(visit)}`} className={buttonVariants({ variant: "outline" })}>
-      {t("back")}
+  const backTo = payment.takeout ? `/t/${token}` : visit && `/o/${encodeURIComponent(visit)}`;
+  const back = backTo && (
+    <Link href={backTo} className={buttonVariants({ variant: "outline" })}>
+      {t(payment.takeout ? "backToTakeout" : "back")}
     </Link>
   );
 
@@ -42,7 +50,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
         </p>
         <h1 className="text-3xl font-semibold tabular-nums">{format.number(payment.total, twd)}</h1>
       </header>
-      {payment.status === "pending" && cancelled === undefined ? (
+      {confirming ? (
         <Confirm action={confirmPayment.bind(null, token)}>{back}</Confirm>
       ) : payment.status === "confirming" ? (
         <p role="status">

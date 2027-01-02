@@ -625,6 +625,7 @@ type LinePayment struct {
 	Status        LinePaymentStatus
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	TakeoutID     *uuid.UUID
 }
 
 type Location struct {
@@ -713,6 +714,22 @@ type MyMembership struct {
 	Role        MemberRole
 	DisplayName string
 	Suspended   bool
+}
+
+type OnlineTakeout struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	TokenHash  []byte
+	Name       string
+	Phone      string
+	PickupAt   time.Time
+	HoldUntil  time.Time
+	Request    []byte
+	Quote      []byte
+	Total      int32
+	OrderID    *uuid.UUID
+	CreatedAt  time.Time
 }
 
 type OpeningHour struct {
