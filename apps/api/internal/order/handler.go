@@ -173,6 +173,9 @@ func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestOb
 		if err != nil {
 			return err
 		}
+		if item.Online { // 顧客已經付清了，只退其中一道的錢做不到
+			return apierr.Invalid("takeout_cancelled_whole", "cancel the whole online takeout instead of one of its items")
+		}
 		if err := PrepareChange(ctx, q, item.VisitID, &item.OrderID); err != nil {
 			return err
 		}
