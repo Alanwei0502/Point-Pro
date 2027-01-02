@@ -173,7 +173,7 @@ func TestExportColumns(t *testing.T) {
 		} {
 			f.set(t, "UPDATE bills SET discount_name = $1, discount = 1, cashier = $1", c.name)
 			r := f.export(t, midnight, midnight)[1]
-			if len(r) != 12 || r[5] != c.want || r[10] != c.want || r[3] != "內用 1-2" {
+			if len(r) != 13 || r[5] != c.want || r[10] != c.want || r[3] != "內用 1-2" {
 				t.Errorf("%q 應該變成 %q：%q", c.name, c.want, r)
 			}
 		}

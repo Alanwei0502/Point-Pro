@@ -28,7 +28,7 @@ test("離線時重複收的錢，店長看得到、處理完才移除", async ({
     await page.context().setOffline(false);
     await page.goto(visit);
     await page.getByRole("button", { name: "結帳", exact: true }).click();
-    await page.getByRole("dialog").getByText("刷卡結帳").click();
+    await page.getByRole("dialog").getByText("信用卡", { exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: /確認收到/ }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
   });
