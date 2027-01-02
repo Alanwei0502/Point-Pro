@@ -25,6 +25,8 @@ type kitchenTicket struct {
 	// item 有值時只印這一項的 quantity 份，否則印整張訂單沒有取消的餐點。
 	item     uuid.UUID
 	quantity int
+	// unserved 只印還沒上的，上過的廚房不用再管。
+	unserved bool
 }
 
 // printKitchen 把訂單依出餐區分開，各印一張，回傳印了幾張。沒有設定出單機的出餐區不印。
@@ -76,6 +78,13 @@ func printKitchen(ctx context.Context, tx pgx.Tx, k kitchenTicket) (int, error) 
 			continue
 		}
 		for _, d := range dishes(i) {
+			quantity := quantity
+			if k.unserved {
+				quantity = d.remaining
+			}
+			if quantity == 0 {
+				continue
+			}
 			station := orZero(d.station)
 			if !known[station] {
 				station = uuid.Nil
@@ -118,16 +127,17 @@ type dish struct {
 	station         *uuid.UUID
 	name, set, note string // set 是所屬的套餐
 	options         []apigen.OrderItemOption
+	remaining       int // 還沒上的份數
 }
 
 // dishes 把套餐分成裡面的每一道，各自送到自己的出餐區。備註是寫給整份套餐的，所以每一道都要看得到。
 func dishes(i apigen.OrderItem) []dish {
 	if len(i.Parts) == 0 {
-		return []dish{{station: i.StationId, name: i.Name, note: i.Note, options: i.Options}}
+		return []dish{{station: i.StationId, name: i.Name, note: i.Note, options: i.Options, remaining: i.Quantity - i.CancelledQuantity - i.ServedQuantity}}
 	}
 	var all []dish
 	for _, p := range i.Parts {
-		all = append(all, dish{station: p.StationId, name: p.Name, set: i.Name, note: i.Note, options: p.Options})
+		all = append(all, dish{station: p.StationId, name: p.Name, set: i.Name, note: i.Note, options: p.Options, remaining: p.Quantity - p.CancelledQuantity - p.ServedQuantity})
 	}
 	return all
 }
@@ -149,6 +159,12 @@ func (d dish) lines(quantity int) []ticket.Line {
 		lines = append(lines, ticket.Line{Text: "　備註：" + d.note})
 	}
 	return lines
+}
+
+// PrintCancelled 告訴廚房這張訂單還沒上的都不用做了。
+func PrintCancelled(ctx context.Context, tx pgx.Tx, brandID, locationID, orderID uuid.UUID) error {
+	_, err := printKitchen(ctx, tx, kitchenTicket{brandID: brandID, locationID: locationID, orderID: orderID, heading: "取消", unserved: true})
+	return err
 }
 
 // ReprintOrder 補印廚房單，用在單子弄丟或看不清楚時。

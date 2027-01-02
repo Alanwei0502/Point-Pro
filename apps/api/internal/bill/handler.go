@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/Alanwei0502/takotable/apps/api/internal/order"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/takeout"
 )
 
 // Handler 處理帳單的 API。
@@ -246,6 +248,12 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("開始退款失敗：%w", err)
 		}
+		// 線上外帶的錢會退給顧客，所以整張結束，不能再改收現金。
+		if voided.OrderID != nil {
+			if err := takeout.Close(ctx, tx, m.BrandID, l.ID, *voided.OrderID, ""); err != nil {
+				return err
+			}
+		}
 		if err := live.Publish(ctx, q, l.ID); err != nil {
 			return err
 		}
@@ -256,10 +264,65 @@ func (h *Handler) VoidBill(ctx context.Context, req apigen.VoidBillRequestObject
 	if err := errors.Join(err, denied); err != nil {
 		return nil, err
 	}
-	if refundID != uuid.Nil {
-		if err := h.linePay.refund(ctx, brandID, refundID); err != nil {
-			h.linePay.logger.WarnContext(ctx, "line pay refund failed", "payment", refundID, "error", err)
-		}
-	}
+	h.refund(ctx, brandID, refundID)
 	return apigen.VoidBill204Response{}, nil
+}
+
+// refund 立刻退款。沒有成功也不算失敗，SettleLoop 會繼續退。沒有要退的時候 id 是 uuid.Nil。
+func (h *Handler) refund(ctx context.Context, brandID, id uuid.UUID) {
+	if id == uuid.Nil {
+		return
+	}
+	if err := h.linePay.refund(ctx, brandID, id); err != nil {
+		h.linePay.logger.WarnContext(ctx, "line pay refund failed", "payment", id, "error", err)
+	}
+}
+
+// CancelTakeout 取消還沒開始上的線上外帶並全額退款。錢只會退回原本付款的 LINE Pay，所以不用主管授權。
+func (h *Handler) CancelTakeout(ctx context.Context, req apigen.CancelTakeoutRequestObject) (apigen.CancelTakeoutResponseObject, error) {
+	var brandID, refundID uuid.UUID
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
+		if err := q.LockLocation(ctx, l.ID); err != nil {
+			return fmt.Errorf("鎖定門市失敗：%w", err)
+		}
+		t, err := q.FindOrderTakeout(ctx, dbgen.FindOrderTakeoutParams{OrderID: req.Order, LocationID: l.ID})
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return apierr.NotFound("online takeout not found")
+		case err != nil:
+			return fmt.Errorf("查詢線上外帶失敗：%w", err)
+		case t.Cancelled || t.BillID == nil: // 另一位店員剛剛取消了
+			return nil
+		}
+		served, err := q.LockOrderItems(ctx, req.Order)
+		if err != nil {
+			return fmt.Errorf("鎖定訂單品項失敗：%w", err)
+		}
+		if slices.ContainsFunc(served, func(n int32) bool { return n > 0 }) {
+			return apierr.Conflict("takeout_started", "some items have been served")
+		}
+		if err := takeout.Close(ctx, tx, m.BrandID, l.ID, req.Order, req.Body.Reason); err != nil {
+			return err
+		}
+		voided, err := q.VoidBill(ctx, dbgen.VoidBillParams{ID: *t.BillID, LocationID: l.ID})
+		if err != nil {
+			return fmt.Errorf("作廢帳單失敗：%w", err)
+		}
+		brandID = m.BrandID
+		if refundID, err = q.StartRefund(ctx, t.BillID); err != nil {
+			return fmt.Errorf("開始退款失敗：%w", err)
+		}
+		if err := live.Publish(ctx, q, l.ID); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, m, audit.TakeoutCancelled, audit.Detail{
+			"order": strconv.Itoa(int(t.Number)), "total": strconv.Itoa(int(voided.Total)), "reason": req.Body.Reason, "location": l.Name,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	h.refund(ctx, brandID, refundID)
+	return apigen.CancelTakeout204Response{}, nil
 }

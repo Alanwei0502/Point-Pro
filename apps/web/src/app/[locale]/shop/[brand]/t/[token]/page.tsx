@@ -40,13 +40,21 @@ export default async function MyTakeoutPage({ params, searchParams }: PageProps<
         {/* 狀態自己改變時，螢幕閱讀器才會唸。不能直接寫在 h1 上，那樣就不是標題了。 */}
         <div role="status" className="flex flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">{t(`status.${status}`)}</h1>
-          <p className="text-muted-foreground">{t(`statusHint.${status}`, { time: clock(order.heldUntil) })}</p>
+          <p className="text-muted-foreground">
+            {t(`statusHint.${status}`, { time: clock(order.heldUntil), total: format.number(order.total, twd), refunded: String(order.refunded) })}
+          </p>
         </div>
       </header>
 
       {failed !== undefined && (status === "unpaid" || status === "expired") && (
         <Alert>
           <AlertDescription>{t("notCharged")}</AlertDescription>
+        </Alert>
+      )}
+
+      {status === "shop_cancelled" && order.cancelReason && (
+        <Alert>
+          <AlertDescription>{t("cancelReason", { reason: order.cancelReason })}</AlertDescription>
         </Alert>
       )}
 
@@ -86,13 +94,13 @@ export default async function MyTakeoutPage({ params, searchParams }: PageProps<
           <SubmitButton size="lg">{t("pay")}</SubmitButton>
         </ActionForm>
       )}
-      {(status === "unpaid" || status === "expired") && (
+      {(status === "unpaid" || status === "expired" || status === "shop_cancelled") && (
         <ButtonLink href={`/${location.slug}/takeout`} variant="outline">
           {t("startOver")}
         </ButtonLink>
       )}
       {order.number !== undefined && <ClearCart storageKey={takeoutCart(location.slug)} />}
-      {status !== "picked_up" && <RefreshEvery seconds={status === "paying" ? 5 : 15} />}
+      {status !== "picked_up" && !order.refunded && <RefreshEvery seconds={status === "paying" ? 5 : 15} />}
     </main>
   );
 }

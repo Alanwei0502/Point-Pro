@@ -142,6 +142,9 @@
     "lost": "Connection lost. This screen shows the state as of {time} and will update once the connection is back."
   },
   "Errors": {
+    "takeout_cancelled": "This online takeout was cancelled and is being refunded to the guest's LINE Pay. It can no longer be paid or changed.",
+    "takeout_started": "Some items have been served, so this order cannot be cancelled. To refund it, ask a manager to void the bill.",
+    "takeout_cancelled_whole": "This online takeout is already paid. Cancel the whole order instead of a single item.",
     "order_not_ready": "Some items are not ready yet, so this order cannot be marked as picked up.",
     "pickup_time_full": "That pickup time has just filled up. Please pick another time.",
     "pickup_time_invalid": "There is not enough time left to prepare for that pickup time. Please pick another time.",
@@ -293,6 +296,7 @@
       "plan_downgraded": "Returned to the Free plan",
       "service_charge_set": "Set the service charge at {location} to {percent}%",
       "staff_calls_set": "{enabled, select, true {Allowed} other {Stopped}} guests calling staff from their phones at {location}",
+      "takeout_cancelled": "Cancelled online takeout #{order} at {location} and refunded {total}. Reason: {reason}",
       "takeout_set": "{enabled, select, true {Opened} other {Closed}} online takeout at {location}: ready in {lead} minutes, {perTime} orders per pickup time",
       "discount_added": "Added the discount “{name}” at {location}",
       "discount_removed": "Removed the discount “{name}” at {location}",
@@ -753,6 +757,11 @@
     "placed": "Order sent."
   },
   "Orders": {
+    "cancelTakeout": "Cancel and refund",
+    "cancelTakeoutOf": "Cancel {name} and refund {total}",
+    "cancelTakeoutSubmit": "Cancel order and refund in full",
+    "cancelTakeoutHint": "The money goes back to the guest's LINE Pay. This cannot be undone.",
+    "cancelReason": "Reason shown to the guest (optional)",
     "pickedUp": "Picked up",
     "pickedUpOf": "{name} picked up",
     "pickup": "Pickup {time} · {phone}",
@@ -907,6 +916,7 @@
     "resumeConfirm": "The brand and its customer pages work again right away."
   },
   "Takeout": {
+    "cancelReason": "From the restaurant: {reason}",
     "title": "Online takeout",
     "mine": "My takeout order",
     "hint": "Your order is placed once you have paid. Give the staff your number when you pick it up.",
@@ -931,7 +941,8 @@
       "accepted": "The restaurant has your order",
       "preparing": "Being prepared",
       "ready": "Ready for pickup",
-      "picked_up": "Picked up"
+      "picked_up": "Picked up",
+      "shop_cancelled": "The restaurant cancelled your order"
     },
     "statusHint": {
       "unpaid": "We are holding your pickup time until {time}. Your order is placed once you have paid.",
@@ -940,7 +951,8 @@
       "accepted": "Paid. Keep this page and give the staff your number when you arrive.",
       "preparing": "The kitchen has started. This page updates by itself when your order is ready.",
       "ready": "Your order is ready. Give the staff your number when you pick it up.",
-      "picked_up": "Thank you. We hope to see you again."
+      "picked_up": "Thank you. We hope to see you again.",
+      "shop_cancelled": "We are sorry, this order will not be made. {refunded, select, true {{total} has been refunded to your LINE Pay.} other {{total} will be refunded in full to your LINE Pay.}}"
     }
   },
   "Payment": {

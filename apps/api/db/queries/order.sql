@@ -51,7 +51,7 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o
        )::text[] AS table_names
 FROM orders o
 LEFT JOIN online_takeouts n ON n.brand_id = o.brand_id AND n.order_id = o.id
-WHERE o.location_id = @location_id AND (o.created_at > now() - interval '24 hours' OR o.unpaid_takeout OR o.awaiting_pickup) AND NOT EXISTS (
+WHERE o.location_id = @location_id AND (o.created_at > now() - interval '24 hours' OR o.unpaid_takeout OR o.awaiting_pickup) AND n.cancelled_at IS NULL AND NOT EXISTS (
     SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL
 ) AND (o.awaiting_pickup OR EXISTS (
     SELECT 1 FROM order_items i
@@ -67,7 +67,8 @@ SELECT * FROM order_items WHERE order_id = ANY(@order_ids::uuid[]) ORDER BY id;
 
 -- name: GetOrderItem :one
 -- started_quantity：已經開始上的份數，不能取消。套餐只要上了其中一道就算。
-SELECT i.id, i.name, i.version, i.quantity, i.cancelled_quantity, i.is_set, i.set_item_id, o.id AS order_id, o.number, o.visit_id,
+SELECT EXISTS (SELECT 1 FROM online_takeouts t WHERE t.brand_id = o.brand_id AND t.order_id = o.id) AS online,
+       i.id, i.name, i.version, i.quantity, i.cancelled_quantity, i.is_set, i.set_item_id, o.id AS order_id, o.number, o.visit_id,
        GREATEST(i.served_quantity, (SELECT max(p.served_quantity) FROM order_items p WHERE p.set_item_id = i.id))::integer AS started_quantity
 FROM order_items i
 JOIN orders o ON o.brand_id = i.brand_id AND o.id = i.order_id

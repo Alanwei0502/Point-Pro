@@ -14,6 +14,7 @@ import (
 type PaymentState struct {
 	Paid, PartlyPaid bool
 	Split            bool // 已經拆帳，還沒有全部付清
+	Cancelled        bool // 線上外帶已經取消並退款
 }
 
 // StateOf 查詢收款的狀態。LINE Pay 正在扣款時還不知道答案，會回傳錯誤，請使用者稍後再試。
@@ -26,12 +27,14 @@ func StateOf(ctx context.Context, q *dbgen.Queries, visitID, orderID *uuid.UUID)
 		return PaymentState{}, apierr.Conflict("payment_in_progress", "a LINE Pay payment is being confirmed")
 	}
 	split := s.OpenShares > 0
-	return PaymentState{Paid: s.Charged && !split, PartlyPaid: s.Charged && split, Split: split}, nil
+	return PaymentState{Paid: s.Charged && !split, PartlyPaid: s.Charged && split, Split: split, Cancelled: s.Cancelled}, nil
 }
 
 // RequireUnpaid 確認還沒收過錢。收錢之後金額就固定了，要改得先作廢帳單。
 func (s PaymentState) RequireUnpaid() error {
 	switch {
+	case s.Cancelled:
+		return apierr.Conflict("takeout_cancelled", "the online takeout was cancelled and refunded")
 	case s.Paid:
 		return apierr.Conflict("already_paid", "already paid")
 	case s.PartlyPaid:

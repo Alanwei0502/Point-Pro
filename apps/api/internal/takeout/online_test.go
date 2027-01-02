@@ -86,7 +86,12 @@ func pay(token string) apitest.Request {
 // authorize 讓顧客在 LINE Pay 按下付款，回傳回到網站時網址裡的 token。
 func (f openShop) authorize(t *testing.T, token string) (payment string, transaction int64) {
 	t.Helper()
-	link := apitest.Want[apigen.PaymentLink](t, f.API, http.StatusCreated, pay(token)).Url
+	return f.authorizeTotal(t, token, 120)
+}
+
+func (f openShop) authorizeTotal(t *testing.T, token string, total int) (payment string, transaction int64) {
+	t.Helper()
+	link := apitest.Want[apigen.PaymentLink](t, f.API, http.StatusCreated, guest("/takeouts/pay", apigen.GuestPayInput{Token: token, ExpectedTotal: total})).Url
 	transaction, err := strconv.ParseInt(path.Base(link), 10, 64)
 	if err != nil {
 		t.Fatalf("付款網址不正確：%s", link)
