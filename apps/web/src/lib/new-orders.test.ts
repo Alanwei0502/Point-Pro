@@ -13,7 +13,7 @@ test("只有沒看過的訂單才算新來的，剛打開畫面時不算", () =>
 
 test("沒有人看之前一直算新的，後來的加在後面", () => {
   const one = arrivals(startWatching([]), ["o1"]);
-  expect(arrivals(one, ["o1"])).toBe(one); // 沒有變化就是同一個，才不會重新計時
+  expect(arrivals(one, ["o1"])).toBe(one); // 沒有變化就是同一個，才不會再響
   expect(arrivals(one, ["o1", "o2"]).fresh).toEqual(["o1", "o2"]);
 });
 

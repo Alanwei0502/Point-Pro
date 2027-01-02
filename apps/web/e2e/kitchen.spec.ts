@@ -112,6 +112,18 @@ test("廚房看得到要做什麼、等了多久，按錯可以復原", async ({
     expect(await beeps()).toBe(before);
   });
 
+  await test.step("When 剛碰過畫面就來了新訂單，Then 只響一次", async () => {
+    const before = await beeps();
+    await page.getByRole("heading", { name: /廚房/ }).click();
+    await order();
+    await expect(ticket.filter({ hasText: "新訂單" })).toHaveCount(1);
+    await expect.poll(beeps).toBe(before + 2);
+    await page.waitForTimeout(2_000); // 之後重新讀取頁面時也不能再響
+    expect(await beeps()).toBe(before + 2);
+    await ticket.filter({ hasText: "新訂單" }).getByRole("button", { name: "A1 全部上菜" }).click();
+    await expect(ticket).toHaveCount(1);
+  });
+
   await test.step("When 又有新訂單，從待出餐上了其中一份，Then 廚房也不再響", async () => {
     await order(1);
     const second = ticket.filter({ hasText: "新訂單" });
