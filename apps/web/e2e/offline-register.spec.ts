@@ -20,7 +20,7 @@ test("指定離線收銀機之後，斷網時仍然看得到每一桌要付多�
     await page.getByRole("link", { name: "點餐", exact: true }).click();
     await quickAdd(page, "牛肉麵");
     await page.getByRole("button", { name: /送出訂單/ }).click();
-    await expect(page.getByText("訂單已送出").first()).toBeAttached();
+    await expect(page.getByText("合計 $180")).toBeVisible();
   });
 
   await test.step("When 連得上時打開離線收銀，Then 說明不需要，並寫出已經準備好", async () => {
@@ -68,6 +68,7 @@ test("指定離線收銀機之後，斷網時仍然看得到每一桌要付多�
     await page.goto(`/${brand}/main/team`);
     await dialog(page, "不再當離線收銀機：櫃台", {});
     await page.goto("/pos");
+    await expect(page.getByRole("link", { name: "入座", exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([]);
     await page.goto("/pos/offline");
     await expect(page.getByText("這台不是離線收銀機")).toBeVisible();
