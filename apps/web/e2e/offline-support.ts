@@ -27,7 +27,10 @@ export async function goOffline(page: Page) {
     .toBe(true);
   await page.goto("/pos/floor");
   await page.context().setOffline(true);
-  await page.reload();
+  // 斷網的瞬間頁面可能正在重新讀取，Next.js 讀取失敗會自己改成整頁載入，打斷這裡的重新整理。
+  // 兩者都會到離線收銀。
+  await page.reload().catch(() => undefined);
+  await page.waitForURL("**/pos/offline");
   await choose(page);
 }
 

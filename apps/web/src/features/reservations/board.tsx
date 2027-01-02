@@ -118,51 +118,55 @@ export function Board({ target, day, today, href }: { target: Target; day: Day; 
   }
 
   const title = (children: ReactNode) => (
-    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none pos:text-2xl pos:font-bold">
       {children}
     </h2>
   );
   const back = () => show({ kind: "list" });
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        {/* 填寫途中不能搜尋或重新開始，否則填好的內容會不見。 */}
-        {!draft && (
-          <div className="flex flex-wrap gap-2">
-            <form role="search" onSubmit={search} className="flex gap-2">
-              <Input
-                type="search"
-                name="query"
-                maxLength={50}
-                autoComplete="off"
-                aria-label={t("searchLabel")}
-                placeholder={t("searchPlaceholder")}
-                className="w-44"
-              />
-              <Button type="submit" variant="outline" size="icon" aria-label={t("search")} aria-busy={searching}>
-                <Search aria-hidden />
+    <div className="flex flex-col gap-5 pos:gap-2 lg:in-fill:min-h-0 lg:in-fill:flex-1">
+      {/* 門市裝置上標題、日期與搜尋排成一列，位置留給座位圖。 */}
+      <div className="flex flex-col gap-5 pos:flex-row pos:flex-wrap pos:items-center pos:gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pos:contents">
+          <h1 className="text-2xl font-semibold tracking-tight pos:mr-2 pos:font-bold">{t("title")}</h1>
+          {/* 填寫途中不能搜尋或重新開始，否則填好的內容會不見。 */}
+          {!draft && (
+            <div className="flex flex-wrap gap-2 pos:order-1 pos:ml-auto">
+              <form role="search" onSubmit={search} className="flex gap-2">
+                <Input
+                  type="search"
+                  name="query"
+                  maxLength={50}
+                  autoComplete="off"
+                  aria-label={t("searchLabel")}
+                  placeholder={t("searchPlaceholder")}
+                  className="w-44 pos:w-52"
+                />
+                <Button type="submit" variant="outline" size="icon" aria-label={t("search")} aria-busy={searching}>
+                  <Search aria-hidden />
+                </Button>
+              </form>
+              <Button onClick={() => create()} className="pos:text-xl pos:font-semibold">
+                {t("add")}
               </Button>
-            </form>
-            <Button onClick={() => create()}>{t("add")}</Button>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
+        <WeekStrip day={day} today={today} href={href} onPick={goTo} />
       </div>
       <FormError code={searchError} />
 
-      <WeekStrip day={day} today={today} href={href} onPick={goTo} />
-
       <div
         aria-busy={moving}
-        className="grid items-start gap-6 transition-opacity aria-busy:opacity-60 lg:grid-cols-[minmax(0,1fr)_21rem]"
+        className="grid items-start gap-6 transition-opacity aria-busy:opacity-60 lg:grid-cols-[minmax(0,1fr)_21rem] pos:gap-2 lg:in-fill:min-h-0 lg:in-fill:flex-1 lg:in-fill:grid-rows-[minmax(0,1fr)] lg:in-fill:items-stretch"
       >
-        <section className="flex min-w-0 flex-col gap-3">
+        <section className="flex min-w-0 flex-col gap-3 pos:gap-1.5 lg:in-fill:min-h-0">
           {time && period ? (
             <>
               <TimeStrip day={day} times={times} time={time} draft={draft} clock={clock} onPick={setChosen} />
               {day.tables.length === 0 ? (
-                <p className="text-muted-foreground">{t("noTables")}</p>
+                <p className="text-muted-foreground pos:text-xl">{t("noTables")}</p>
               ) : (
                 <BoardMap
                   day={day}
@@ -191,11 +195,11 @@ export function Board({ target, day, today, href }: { target: Target; day: Day; 
               )}
             </>
           ) : (
-            <p className="text-muted-foreground">{t("closed")}</p>
+            <p className="text-muted-foreground pos:text-xl">{t("closed")}</p>
           )}
         </section>
 
-        <section className="flex min-w-0 flex-col gap-4 rounded-lg border p-4">
+        <section className="flex min-w-0 flex-col gap-4 rounded-lg border p-4 pos:gap-3 pos:border-2 pos:p-3 lg:in-fill:min-h-0 lg:in-fill:overflow-y-auto">
           {panel.kind === "form" ? (
             <>
               {title(t(editing ? "edit" : "add"))}
@@ -236,7 +240,7 @@ export function Board({ target, day, today, href }: { target: Target; day: Day; 
             <>
               {title(t("searchTitle", { query: panel.query }))}
               {panel.found.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("searchEmpty")}</p>
+                <p className="text-sm text-muted-foreground pos:text-lg">{t("searchEmpty")}</p>
               ) : (
                 <ul className="-mx-2 divide-y">
                   {panel.found.map((r) => (

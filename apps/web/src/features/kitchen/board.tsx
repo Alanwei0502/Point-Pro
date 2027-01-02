@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Undo2, Volume2, VolumeX } from "lucide-react";
+import { Undo2, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 
@@ -12,6 +12,7 @@ import { arrivals, inStation, type Order, serveAll, type ServedChange, type Tick
 import { replyOf } from "@/lib/reply";
 
 import { setServed } from "./actions";
+import { OffScreenButtons } from "./off-screen-buttons";
 import { KitchenTicket } from "./ticket";
 import { useChime } from "./use-chime";
 import { useNow } from "./use-now";
@@ -20,7 +21,6 @@ import { useStation } from "./use-station";
 import { useWakeLock } from "./use-wake-lock";
 
 const ALL = "all";
-const turnStyle = "h-12 px-3 text-lg font-semibold tabular-nums pointer-coarse:h-12";
 
 type Props = { brand: string; location: string; timeZone: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
 
@@ -81,7 +81,7 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
 
   return (
     // data-fill：整頁剛好一個畫面高，見門市裝置的 layout。
-    <div data-fill className="-m-2 flex min-h-0 flex-1 flex-col gap-2">
+    <div data-fill="md" className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex min-h-12 items-center gap-2 max-md:flex-wrap">
         <h1 className="mr-auto shrink-0 text-xl font-semibold tabular-nums">
           <span className="sr-only">{t("title")} </span>
@@ -92,26 +92,14 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
           {last && (
             <div className="flex items-center justify-between gap-3 rounded-lg border bg-background pl-3 max-md:py-1 max-md:pr-1 max-md:shadow-lg">
               <span className="min-w-0 truncate text-lg font-medium">{last.what}</span>
-              <Button variant="secondary" className="h-12 px-4 text-lg pointer-coarse:h-12" onClick={() => send(last.undo, undefined)}>
+              <Button variant="secondary" className="h-12 px-4 text-lg" onClick={() => send(last.undo, undefined)}>
                 <Undo2 aria-hidden />
                 {t("undo")}
               </Button>
             </div>
           )}
         </div>
-        {/* 沒有出現在畫面上的訂單一定要寫出來，才不會漏做。 */}
-        {offScreen.before > 0 && (
-          <Button className={turnStyle} aria-label={t("moreBefore", { count: offScreen.before })} onClick={() => offScreen.turn(-1)}>
-            <ArrowLeft aria-hidden />
-            {t("before", { count: offScreen.before })}
-          </Button>
-        )}
-        {offScreen.after > 0 && (
-          <Button className={turnStyle} aria-label={t("moreAfter", { count: offScreen.after })} onClick={() => offScreen.turn(1)}>
-            {t("after", { count: offScreen.after })}
-            <ArrowRight aria-hidden />
-          </Button>
-        )}
+        <OffScreenButtons {...offScreen} />
         {stations.length > 0 && (
           <NativeSelect
             aria-label={t("station")}
@@ -128,7 +116,7 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
             <NativeSelectOption value="">{t("otherStation")}</NativeSelectOption>
           </NativeSelect>
         )}
-        <Button variant="outline" size="lg" aria-pressed={chime.on} onClick={chime.toggle}>
+        <Button variant="outline" aria-pressed={chime.on} onClick={chime.toggle}>
           {chime.on ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
           <span className="max-md:sr-only">{t("sound")}</span>
           <span className="text-muted-foreground">{t(chime.on ? "on" : "off")}</span>

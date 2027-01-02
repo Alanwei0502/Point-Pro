@@ -19,14 +19,14 @@ export default async function WaitlistPage() {
   const now = new Date().getTime();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex flex-col gap-2">
       {/* 等了多久會自己改變，不是有人改了資料才更新。 */}
       <RefreshEvery seconds={60} />
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
         <FormDialog
           trigger={t("join")}
-          triggerProps={{ size: "lg" }}
+          triggerProps={{ size: "lg", className: "min-w-40 text-2xl font-semibold" }}
           title={t("join")}
           submit={t("submit")}
           action={joinWaitlist.bind(null, brand.slug, location.slug)}
@@ -37,8 +37,8 @@ export default async function WaitlistPage() {
           <Field name="phone" label={t("phone")} hint={t("phoneHint")} type="tel" autoComplete="off" pattern="[0-9+\(\) \-]{6,20}" />
         </FormDialog>
       </div>
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-        <p className="mr-auto text-sm">{t(guestsCanJoin ? "guestsCanJoin" : "guestsCannotJoin")}</p>
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border py-1 pr-1 pl-3">
+        <p className="mr-auto text-lg/6">{t(guestsCanJoin ? "guestsCanJoin" : "guestsCannotJoin")}</p>
         {guestsCanJoin && (
           <QrDialog
             trigger={t("qr")}
@@ -52,7 +52,7 @@ export default async function WaitlistPage() {
         </ActionForm>
       </div>
       {entries.length === 0 ? (
-        <p className="text-muted-foreground">{t("empty")}</p>
+        <p className="py-8 text-center text-2xl text-muted-foreground">{t("empty")}</p>
       ) : (
         <ul aria-label={t("title")} className="divide-y rounded-lg border">
           {entries.map((e) => (

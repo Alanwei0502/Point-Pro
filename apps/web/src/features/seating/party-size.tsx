@@ -18,7 +18,7 @@ export function PartySize({ initial }: { initial: number }) {
   const size = Number(value) || 0;
   return (
     <div className="flex items-center gap-2">
-      <Label htmlFor={id}>{t("partySize")}</Label>
+      <Label htmlFor={id} className="mr-1">{t("partySize")}</Label>
       <Button
         type="button"
         variant="outline"
@@ -39,7 +39,7 @@ export function PartySize({ initial }: { initial: number }) {
         required
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        className="w-16 text-center"
+        className="h-14 w-20 text-center text-3xl font-bold"
       />
       <Button
         type="button"

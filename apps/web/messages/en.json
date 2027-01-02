@@ -737,6 +737,7 @@
     "practiceHint": "Open /pos/offline on that device and press “Practise” so every staff member tries it."
   },
   "Floor": {
+    "summary": "{visits, plural, one {# party} other {# parties}}, {free, plural, one {# free table} other {# free tables}}",
     "visits": "Seated",
     "noVisits": "No guests right now.",
     "seat": "Seat",
@@ -754,7 +755,7 @@
     "legendOccupied": "Seated",
     "legendFree": "Free",
     "reservedShort": "{at} rsv",
-    "peopleFor": "{count} · {minutes} min",
+    "peopleFor": "<people>{count} · </people>{minutes} min",
     "fewer": "Fewer guests",
     "more": "More guests",
     "state": {
@@ -871,6 +872,7 @@
     "placed": "Order sent."
   },
   "Orders": {
+    "summary": "{orders, plural, one {# order} other {# orders}}, {portions} to serve",
     "cancelTakeout": "Cancel and refund",
     "cancelTakeoutOf": "Cancel {name} and refund {total}",
     "cancelTakeoutSubmit": "Cancel order and refund in full",

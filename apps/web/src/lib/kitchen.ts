@@ -56,6 +56,13 @@ export function urgency(minutes: number): Urgency {
   return minutes >= LATE_MINUTES ? "late" : "normal";
 }
 
+// 等太久時整條標題變色，遠遠看也知道先做哪一張。
+export const headerColors: Record<Urgency, string> = {
+  normal: "bg-muted",
+  late: "bg-amber-400 text-black",
+  overdue: "bg-red-600 text-white",
+};
+
 // 和看過的訂單比較，找出新來的。第一次（seen 是 undefined）只記住，不算新來的。
 export function arrivals(seen: ReadonlySet<string> | undefined, ids: string[]) {
   return {

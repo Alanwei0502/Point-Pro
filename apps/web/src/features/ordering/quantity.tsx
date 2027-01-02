@@ -31,7 +31,7 @@ export function Quantity({
       >
         <Minus aria-hidden />
       </Button>
-      <span aria-live="polite" className="w-8 text-center tabular-nums">
+      <span aria-live="polite" className="w-8 text-center tabular-nums pos:w-10 pos:text-2xl pos:font-bold">
         {value}
       </span>
       <Button

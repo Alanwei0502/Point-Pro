@@ -22,13 +22,13 @@ export function PartyView({ party, name, record, onOrder, onClosed }: Props) {
   const subject = party.takeout ? { orderId: party.id } : { visitId: party.id };
   const open = !party.paid && !party.split;
   return (
-    <section className="flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-2xl font-semibold">{name}</h2>
-        {party.partySize !== undefined && <p className="text-muted-foreground">{t("guests", { count: party.partySize })}</p>}
+    <section className="flex max-w-3xl flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 className="text-3xl font-bold">{name}</h2>
+        {party.partySize !== undefined && <p className="text-lg text-muted-foreground">{t("guests", { count: party.partySize })}</p>}
         <div className="ml-auto flex flex-wrap gap-2">
           {open && !party.takeout && (
-            <Button size="lg" variant="outline" className="text-base" onClick={onOrder}>
+            <Button size="lg" variant="outline" className="text-2xl font-semibold" onClick={onOrder}>
               {t("order")}
             </Button>
           )}
@@ -36,7 +36,7 @@ export function PartyView({ party, name, record, onOrder, onClosed }: Props) {
           {canClose(party) && (
             <FormDialog
               trigger={t(party.takeout ? "pickedUp" : "leave")}
-              triggerProps={{ size: "lg", variant: party.paid ? "default" : "outline", className: "text-base" }}
+              triggerProps={{ size: "lg", variant: party.paid ? "default" : "outline", className: "text-2xl font-semibold" }}
               title={t(party.takeout ? "pickedUp" : "leave")}
               submit={t(party.takeout ? "pickedUp" : "leave")}
               action={async () => {
@@ -47,18 +47,18 @@ export function PartyView({ party, name, record, onOrder, onClosed }: Props) {
                 return result;
               }}
             >
-              <p className="text-sm">{t(party.takeout ? "pickedUpConfirm" : "leaveConfirm", { name })}</p>
+              <p className="text-lg">{t(party.takeout ? "pickedUpConfirm" : "leaveConfirm", { name })}</p>
             </FormDialog>
           )}
         </div>
       </div>
-      {party.split && !party.paid && <p className="font-medium">{t("splitHint")}</p>}
-      {party.items.length === 0 && <p className="text-muted-foreground">{t("noItems")}</p>}
+      {party.split && !party.paid && <p className="text-lg font-semibold">{t("splitHint")}</p>}
+      {party.items.length === 0 && <p className="text-xl text-muted-foreground">{t("noItems")}</p>}
       <ul className="divide-y">
         {party.items.map((item) => (
-          <li key={item.id} className="flex min-h-14 flex-wrap items-center gap-2 py-2">
+          <li key={item.id} className="flex min-h-13 flex-wrap items-center gap-2 py-1">
             <ItemText item={item} />
-            <span className="tabular-nums">{format.number(item.unitPrice * (item.quantity - item.cancelledQuantity), twd)}</span>
+            <span className="text-lg tabular-nums">{format.number(item.unitPrice * (item.quantity - item.cancelledQuantity), twd)}</span>
             {open && item.offline && item.quantity > item.cancelledQuantity && (
               <FormDialog
                 trigger={t("cancel")}
@@ -83,7 +83,7 @@ export function PartyView({ party, name, record, onOrder, onClosed }: Props) {
           </li>
         ))}
       </ul>
-      <Charges charges={party.charges}>{party.paid && <Badge variant="secondary">{t("paid")}</Badge>}</Charges>
+      <Charges charges={party.charges} large>{party.paid && <Badge variant="secondary">{t("paid")}</Badge>}</Charges>
     </section>
   );
 }
@@ -96,10 +96,10 @@ function ItemText({ item }: { item: Item }) {
   return (
     <>
       <div className="mr-auto min-w-0">
-        <p className={ordered === 0 ? "text-muted-foreground line-through" : "font-medium"}>
+        <p className={ordered === 0 ? "text-xl/7 text-muted-foreground line-through" : "text-xl/7 font-semibold"}>
           {item.name} × {ordered || item.quantity}
         </p>
-        <p className="text-sm text-muted-foreground">{[...details(item), item.note].filter(Boolean).join("、")}</p>
+        <p className="text-lg/6 text-muted-foreground">{[...details(item), item.note].filter(Boolean).join("、")}</p>
       </div>
       {item.cancelledQuantity > 0 && <Badge variant="destructive">{orders("cancelled", { count: item.cancelledQuantity })}</Badge>}
       {ordered > 0 && (
@@ -122,10 +122,10 @@ function CashDialog({ party, name, record }: Pick<Props, "party" | "name" | "rec
   return (
     <FormDialog
       trigger={offline("takeCash")}
-      triggerProps={{ size: "lg", className: "text-base" }}
+      triggerProps={{ size: "lg", className: "px-6 text-2xl font-semibold" }}
       title={offline("takeCash")}
       submit={total === 0 ? t("confirmFree") : t("confirm", { total: format.number(total, twd) })}
-      submitProps={{ size: "lg", className: "text-base" }}
+      submitProps={{ size: "lg", className: "h-16 text-2xl font-semibold" }}
       action={async () => {
         const subject = party.takeout ? { orderId: party.id } : { visitId: party.id };
         const result = await record({ pay: { ...subject, total, serviceCharge, discount } }, name);
@@ -135,12 +135,12 @@ function CashDialog({ party, name, record }: Pick<Props, "party" | "name" | "rec
         return result;
       }}
     >
-      <p className="text-3xl font-semibold tabular-nums">{format.number(total, twd)}</p>
+      <p className="text-5xl font-bold tabular-nums">{format.number(total, twd)}</p>
       {total === 0 ? (
-        <p className="text-sm">{t("free")}</p>
+        <p className="text-lg">{t("free")}</p>
       ) : (
         <>
-          <p className="text-sm">{offline("cashHint")}</p>
+          <p className="text-lg/6">{offline("cashHint")}</p>
           <div className="grid grid-cols-2 gap-2">
             {cashSuggestions(total).map((amount) => (
               <Button
@@ -149,7 +149,7 @@ function CashDialog({ party, name, record }: Pick<Props, "party" | "name" | "rec
                 variant="outline"
                 size="lg"
                 aria-pressed={Number(received) === amount}
-                className="text-base tabular-nums aria-pressed:border-primary aria-pressed:bg-muted"
+                className="text-2xl font-semibold tabular-nums aria-pressed:border-primary aria-pressed:bg-muted"
                 onClick={() => setReceived(String(amount))}
               >
                 {format.number(amount, twd)}
@@ -167,7 +167,7 @@ function CashDialog({ party, name, record }: Pick<Props, "party" | "name" | "rec
             onChange={(event) => setReceived(event.target.value)}
           />
           {received !== "" && change >= 0 && (
-            <p className="text-2xl font-semibold tabular-nums">{t("change", { change: format.number(change, twd) })}</p>
+            <p className="text-4xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">{t("change", { change: format.number(change, twd) })}</p>
           )}
         </>
       )}

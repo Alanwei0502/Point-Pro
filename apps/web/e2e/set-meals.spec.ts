@@ -1,7 +1,18 @@
 import { type Locator, type Page } from "@playwright/test";
 
 import { expect, test } from "./record";
-import { addItem, addTable, clockIn, createBrand, dialog, fill, hydrated, seatAtA1, setUpCounter } from "./support";
+import {
+  addItem,
+  addTable,
+  clockIn,
+  createBrand,
+  dialog,
+  fill,
+  hydrated,
+  seatAtA1,
+  setAvailability,
+  setUpCounter,
+} from "./support";
 
 // 在同一個分類再加一道餐點。
 async function addAnother(page: Page, name: string, price: string) {
@@ -21,12 +32,6 @@ async function fillGroup(group: Locator, name: string, choices: [string, string]
     await group.getByLabel("可以選的餐點").nth(i).selectOption(item);
     await group.getByLabel("加價").nth(i).fill(price);
   }
-}
-
-async function setAvailability(page: Page, name: string, value: string) {
-  const select = page.getByLabel(`「${name}」的供應狀態`);
-  await hydrated(select);
-  await select.selectOption(value);
 }
 
 test("店長設定套餐，客人選好內容，廚房一道一道做，整份一起取消", async ({ page, browser }) => {

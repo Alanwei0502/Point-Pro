@@ -11,6 +11,12 @@ export type Ticket = { number: number; table: string; at: string; lines: Line[];
 export const pendingOf = (lines: Line[]) => lines.reduce((sum, l) => sum + l.quantity - l.served, 0);
 export const totalOf = (lines: Line[]) => lines.reduce((sum, l) => sum + l.quantity * prices[l.dish], 0);
 
+// 示範裡沒有時鐘，要寫等了幾分鐘時用「18:41」這樣的文字算。
+export function minuteOfDay(at: string) {
+  const [hour, minute] = at.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
 const serve = (lines: Line[], dish: Dish, served: number) =>
   lines.map((l) => (l.dish === dish ? { ...l, served } : l));
 

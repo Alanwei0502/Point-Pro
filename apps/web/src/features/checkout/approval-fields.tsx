@@ -6,8 +6,8 @@ import { Field } from "@/components/forms/field";
 export function ApprovalFields() {
   const t = useTranslations();
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-3 text-sm text-muted-foreground">{t("Checkout.approval")}</legend>
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-2 text-lg text-muted-foreground">{t("Checkout.approval")}</legend>
       <Field
         name="employeeNumber"
         label={t("Pos.employeeNumber")}

@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
-import { Fixtures, FloorMap, tableClass } from "@/components/floor-map";
+import { Fixtures, FloorMap, tableClass, tableNameClass, tableTextClass } from "@/components/floor-map";
 import { position } from "@/lib/floor-plan";
 
 import { type Day, holdOf, momentOf, type Period, type Reservation } from "./day";
@@ -55,11 +55,11 @@ export function BoardMap({
 
   return (
     <>
-      <div className="flex flex-col gap-0.5">
-        <p role="status" className="font-medium">
+      <div className="flex flex-col gap-0.5 pos:flex-row pos:flex-wrap pos:items-baseline pos:gap-x-4">
+        <p role="status" className="font-medium pos:text-xl pos:font-semibold">
           {summary}
         </p>
-        <p className="text-sm text-muted-foreground">{t(choice ? "pickHint" : "viewHint")}</p>
+        <p className="text-sm text-muted-foreground pos:text-base">{t(choice ? "pickHint" : "viewHint")}</p>
       </div>
       <FloorMap grid={day.plan} role="group" aria-label={t("map", { time: clock(time) })}>
         <Fixtures plan={day.plan} />
@@ -100,27 +100,27 @@ export function BoardMap({
                   selected && hold?.reservationId === selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
                 )}
               >
-                <span className="max-w-full truncate text-sm font-semibold">{table.name}</span>
+                <span className={tableNameClass}>{table.name}</span>
                 <span className="sr-only">{t(look)}</span>
                 {hold ? (
                   <>
-                    <span className="max-w-full truncate text-xs">{reservation?.name ?? t("walkIn")}</span>
-                    <span className="max-w-full truncate text-xs">
+                    <span className={tableTextClass}>{reservation?.name ?? t("walkIn")}</span>
+                    <span className={tableTextClass}>
                       {later ? clock(hold.startsAt) : t("people", { count: hold.partySize })}
                     </span>
                   </>
                 ) : (
-                  <span className="max-w-full truncate text-xs">{t("capacity", { count: table.capacity })}</span>
+                  <span className={tableTextClass}>{t("capacity", { count: table.capacity })}</span>
                 )}
               </button>
             </div>
           );
         })}
       </FloorMap>
-      <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground pos:justify-center pos:text-base">
         {legend.map((look) => (
           <li key={look} className="flex items-center gap-1.5">
-            <span className={cn("size-3 rounded-sm border", looks[look])} />
+            <span className={cn("size-3 rounded-sm border pos:size-4", looks[look])} />
             {t(look)}
           </li>
         ))}

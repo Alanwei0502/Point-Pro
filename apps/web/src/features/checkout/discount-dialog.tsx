@@ -33,7 +33,7 @@ export function DiscountDialog({ discounts, applied, where, action }: Props) {
       subject={where}
       title={t("title")}
       submit={t("confirm")}
-      submitProps={{ size: "lg", className: "text-base" }}
+      submitProps={{ size: "lg", className: "h-16 text-2xl font-semibold" }}
       action={action}
     >
       <fieldset className="flex flex-col gap-2">
@@ -41,7 +41,7 @@ export function DiscountDialog({ discounts, applied, where, action }: Props) {
         {choices.map((c) => (
           <label
             key={c.id}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="flex min-h-14 items-center justify-between gap-3 rounded-lg border px-3 text-xl font-semibold has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input type="radio" name="discountId" value={c.id} required className="sr-only" />
             <span className="min-w-0 break-words">{c.name}</span>

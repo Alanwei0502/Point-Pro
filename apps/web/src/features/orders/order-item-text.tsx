@@ -5,7 +5,7 @@ import type { components } from "@/lib/api/schema";
 import { twd } from "@/lib/money";
 import { details } from "@/lib/order-item";
 
-// 訂單品項的內容與進度，顧客與門市看到的一樣。套餐的進度是整份上完了幾份。
+// 顧客看到的訂單品項與進度。套餐的進度是整份上完了幾份。
 export function OrderItemText({ item }: { item: components["schemas"]["OrderItem"] }) {
   const t = useTranslations("Orders");
   const format = useFormatter();

@@ -37,7 +37,7 @@ export function TimeStrip({
   };
 
   return (
-    <div role="group" aria-label={t("times")} className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5">
+    <div role="group" aria-label={t("times")} className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5 pos:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))]">
       {times.map((start) => {
         const current = start === time;
         const { used, label, disabled } = status(start);
@@ -49,12 +49,12 @@ export function TimeStrip({
             disabled={disabled}
             onClick={() => onPick(clock(start))}
             className={cn(
-              "relative overflow-hidden rounded-md border px-1 pt-1.5 pb-2.5 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+              "relative overflow-hidden rounded-md border px-1 pt-1.5 pb-2.5 pos:pt-0.5 pos:pb-1.5 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
               current ? "border-primary ring-1 ring-primary" : "not-disabled:hover:bg-muted",
             )}
           >
-            <span className={cn("block text-sm tabular-nums", current && "font-semibold")}>{clock(start)}</span>
-            <span className="block text-xs text-muted-foreground">{label}</span>
+            <span className={cn("block text-sm tabular-nums pos:text-xl/6 pos:font-medium", current && "font-semibold pos:font-bold")}>{clock(start)}</span>
+            <span className="block text-xs text-muted-foreground pos:text-base/5">{label}</span>
             {/* 忙碌程度，和上面的文字相同，只是比較快看出尖峰。 */}
             <span
               aria-hidden

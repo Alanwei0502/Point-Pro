@@ -51,7 +51,7 @@ export function CheckoutDialog({ where, total, customMethods, receipt, labelled,
       trigger={t("checkout")}
       triggerProps={triggerProps}
       subject={labelled ? where : undefined}
-      submitProps={{ size: "lg", className: "text-base" }}
+      submitProps={{ size: "lg", className: "h-16 text-2xl font-semibold" }}
       title={total === 0 ? t("checkout") : title}
       submit={total === 0 ? t("confirmFree") : t("confirm", { total: format.number(total, twd) })}
       action={async (previous, form) => {
@@ -63,22 +63,22 @@ export function CheckoutDialog({ where, total, customMethods, receipt, labelled,
         return result;
       }}
     >
-      <p className="text-3xl font-semibold tabular-nums">{format.number(total, twd)}</p>
+      <p className="text-5xl font-bold tabular-nums">{format.number(total, twd)}</p>
       <input type="hidden" name="total" value={total} />
       {total === 0 ? (
         <>
           <input type="hidden" name="method" value="cash" />
-          <p className="text-sm">{t("free")}</p>
+          <p className="text-lg">{t("free")}</p>
         </>
       ) : (
         <>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-medium">{t("method")}</legend>
+            <legend className="mb-1 text-lg font-medium">{t("method")}</legend>
             <div className="grid grid-cols-2 gap-2">
               {methods.map((m) => (
                 <label
                   key={m.value}
-                  className="flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 text-center text-sm break-words has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  className="flex min-h-14 min-w-0 items-center justify-center rounded-lg border px-2 text-center text-xl font-semibold break-words has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                 >
                   <input
                     type="radio"
@@ -94,7 +94,7 @@ export function CheckoutDialog({ where, total, customMethods, receipt, labelled,
             </div>
           </fieldset>
           {method !== "cash" ? (
-            <p className="text-sm">{t(method === "card" ? "cardHint" : "otherHint", { total: format.number(total, twd) })}</p>
+            <p className="text-lg">{t(method === "card" ? "cardHint" : "otherHint", { total: format.number(total, twd) })}</p>
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -105,7 +105,7 @@ export function CheckoutDialog({ where, total, customMethods, receipt, labelled,
                     variant="outline"
                     size="lg"
                     aria-pressed={Number(received) === amount}
-                    className="text-base tabular-nums aria-pressed:border-primary aria-pressed:bg-muted"
+                    className="text-xl font-semibold tabular-nums aria-pressed:border-primary aria-pressed:bg-muted"
                     onClick={() => setReceived(String(amount))}
                   >
                     {format.number(amount, twd)}
@@ -123,27 +123,29 @@ export function CheckoutDialog({ where, total, customMethods, receipt, labelled,
                 onChange={(event) => setReceived(event.target.value)}
               />
               {received !== "" && change >= 0 && (
-                <p className="text-2xl font-semibold tabular-nums">{t("change", { change: format.number(change, twd) })}</p>
+                <p className="text-4xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">{t("change", { change: format.number(change, twd) })}</p>
               )}
             </>
           )}
         </>
       )}
-      {receipt && (
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" name="printReceipt" className="size-5 accent-primary" />
-          {t("printReceipt")}
+      <div className="flex flex-wrap gap-x-6">
+        {receipt && (
+          <label className="flex min-h-11 items-center gap-2 text-lg">
+            <input type="checkbox" name="printReceipt" className="size-6 accent-primary" />
+            {t("printReceipt")}
+          </label>
+        )}
+        <label className="flex min-h-11 items-center gap-2 text-lg">
+          <input
+            type="checkbox"
+            checked={backdating}
+            onChange={(event) => setBackdating(event.target.checked)}
+            className="size-6 accent-primary"
+          />
+          {t("backdate")}
         </label>
-      )}
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={backdating}
-          onChange={(event) => setBackdating(event.target.checked)}
-          className="size-5 accent-primary"
-        />
-        {t("backdate")}
-      </label>
+      </div>
       {backdating && (
         <Field name="receivedAt" label={t("receivedAt")} hint={t("receivedAtHint")} type="datetime-local" required />
       )}

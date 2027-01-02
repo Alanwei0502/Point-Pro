@@ -4,6 +4,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* 門市裝置（/pos）的畫面：字大、按鈕好按。從 :root 往下找，放在 <body> 的對話框才套得到。
+   離開之後 Next.js 會把上一頁藏起來而不是拿掉（style="display: none"），藏起來的不算。
+   :where 讓它不會比一般的 class 優先。按鈕與輸入框的大小另外用下面的 --control。 */
+@custom-variant pos (&:where(:root:has([data-pos]:not([style*="none"])) *));
+
+/* data-fill 的頁面剛好一個畫面高，由頁面自己決定怎麼捲動（見門市裝置的 layout）。
+   值是從多寬開始："md" 是平板直拿，"lg" 是平板橫拿；更窄的照常往下捲。 */
+@custom-variant has-fill (&:has([data-fill]:not([style*="none"])));
+@custom-variant has-fill-md (&:has([data-fill="md"]:not([style*="none"])));
+@custom-variant in-fill (&:where([data-fill] *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -72,6 +83,15 @@
   --input: oklch(0.922 0 0);
   /* 輸入框與勾選框的外框，和背景的對比至少 3:1，才看得出哪裡可以填。 */
   --field: oklch(0.64 0 0);
+  /* 按鈕、輸入框與下拉選單的大小。寫成變數，個別的元件才能直接用 h-14 之類的 class 改掉。 */
+  --control: 2rem;
+  --control-sm: 1.75rem;
+  --control-lg: 2.25rem;
+  --control-x: 0.625rem;
+  --control-text: 0.875rem;
+  --control-text-sm: 0.8rem;
+  --control-text-lg: 0.875rem;
+  --field-text: 1rem;
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -87,6 +107,30 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+@media (width >= 48rem) {
+  :root {
+    --field-text: 0.875rem;
+  }
+}
+@media (pointer: coarse) {
+  :root {
+    --control: 2.75rem;
+    --control-sm: 2.5rem;
+    --control-lg: 3rem;
+  }
+}
+/* 門市裝置不分觸控或滑鼠都用大的：櫃檯的觸控機有時會回報成滑鼠。 */
+:root:has([data-pos]:not([style*="none"])) {
+  --control: 3rem;
+  --control-sm: 2.75rem;
+  --control-lg: 3.5rem;
+  --control-x: 0.875rem;
+  --control-text: 1.125rem;
+  --control-text-sm: 1rem;
+  --control-text-lg: 1.25rem;
+  --field-text: 1.25rem;
 }
 
 .dark {
