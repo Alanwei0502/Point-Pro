@@ -52,3 +52,14 @@ export async function reprintOrder(brand: string, location: string, order: strin
     );
   }, "/pos");
 }
+
+export async function pickUpOrder(brand: string, location: string, order: string): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/orders/{order}/pickup", {
+        params: { path: { brand, location, order } },
+      }),
+    );
+  }, "/pos");
+}

@@ -50,6 +50,7 @@ func (q *Queries) DeleteStation(ctx context.Context, id uuid.UUID) (int64, error
 
 const getKitchenOrder = `-- name: GetKitchenOrder :one
 SELECT o.number, o.customer_name, to_char(o.created_at AT TIME ZONE l.timezone, 'HH24:MI')::text AS local_time,
+       COALESCE(to_char(n.pickup_at AT TIME ZONE l.timezone, 'HH24:MI'), '')::text AS pickup_time,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -58,6 +59,7 @@ SELECT o.number, o.customer_name, to_char(o.created_at AT TIME ZONE l.timezone, 
        )::text[] AS table_names
 FROM orders o
 JOIN locations l ON l.brand_id = o.brand_id AND l.id = o.location_id
+LEFT JOIN online_takeouts n ON n.brand_id = o.brand_id AND n.order_id = o.id
 WHERE o.id = $1 AND o.location_id = $2
 `
 
@@ -70,6 +72,7 @@ type GetKitchenOrderRow struct {
 	Number       int32
 	CustomerName *string
 	LocalTime    string
+	PickupTime   string
 	TableNames   []string
 }
 
@@ -81,6 +84,7 @@ func (q *Queries) GetKitchenOrder(ctx context.Context, arg GetKitchenOrderParams
 		&i.Number,
 		&i.CustomerName,
 		&i.LocalTime,
+		&i.PickupTime,
 		&i.TableNames,
 	)
 	return i, err

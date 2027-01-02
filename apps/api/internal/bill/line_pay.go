@@ -184,7 +184,7 @@ func (l *LinePay) finish(ctx context.Context, brandID, id uuid.UUID, state linep
 		case linepay.Completed:
 			s := subjectOf(p)
 			if s.takeoutID != nil {
-				orderID, err := takeout.Establish(ctx, tx, *s.takeoutID)
+				orderID, err := takeout.Establish(ctx, tx, *s.takeoutID, time.Now())
 				if err != nil {
 					return err
 				}

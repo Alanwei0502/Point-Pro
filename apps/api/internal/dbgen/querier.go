@@ -29,6 +29,8 @@ type Querier interface {
 	CallStaff(ctx context.Context, arg CallStaffParams) error
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
 	CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error
+	// 同時有好幾個程式在跑時，只有一個拿得到，不會印兩張。
+	ClaimTakeoutPrint(ctx context.Context, id uuid.UUID) (ClaimTakeoutPrintRow, error)
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
@@ -128,6 +130,8 @@ type Querier interface {
 	// charged：有有效的帳單。open_shares：拆帳還沒付的份數。
 	// 兩個都有就是付了一部分，只有 charged 就是付清。confirming：LINE Pay 正在扣款，結果還不知道。
 	GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error)
+	// cooked：沒有取消的都做完了。
+	GetPickup(ctx context.Context, arg GetPickupParams) (GetPickupRow, error)
 	// 印點餐 QR code 的那一台，以及入座時要不要自動印。
 	GetQRPrinter(ctx context.Context, locationID uuid.UUID) (GetQRPrinterRow, error)
 	// 印在結帳明細上的內容。時間是實際收款的時間，用門市當地的。
@@ -195,9 +199,10 @@ type Querier interface {
 	// 超過預計時間、客人還沒離席的桌位。
 	ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]ListOverdueTablesRow, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
-	// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+	// 還有品項沒上完、外帶還沒結帳，或線上外帶還沒有人來拿的訂單。
+	// 先點的在前面；線上外帶依取餐時間排列，晚一點才要拿的在後面。
 	// 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
-	// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢的外帶例外，不管過了幾天都要找得到。
+	// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢、沒人拿的外帶例外，不管過了幾天都要找得到。
 	ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error)
 	// 所有品牌，新的在前。要在 database.AsPlatformAdmin 裡執行。
 	ListPlatformBrands(ctx context.Context) ([]ListPlatformBrandsRow, error)
@@ -298,6 +303,7 @@ type Querier interface {
 	SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
+	SetPickedUp(ctx context.Context, id uuid.UUID) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error
@@ -316,6 +322,7 @@ type Querier interface {
 	SyncSetServed(ctx context.Context, id uuid.UUID) error
 	TableHasUpcomingHolds(ctx context.Context, tableID uuid.UUID) (bool, error)
 	TakePrintJob(ctx context.Context, arg TakePrintJobParams) error
+	TakeoutsToPrint(ctx context.Context, at time.Time) ([]TakeoutsToPrintRow, error)
 	UnsettledLinePayments(ctx context.Context, staleBefore time.Time) ([]UnsettledLinePaymentsRow, error)
 	UpdateBookingRules(ctx context.Context, arg UpdateBookingRulesParams) error
 	UpdateLinePaySecret(ctx context.Context, arg UpdateLinePaySecretParams) error

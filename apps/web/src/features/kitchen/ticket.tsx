@@ -3,6 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { clockFormat } from "@/lib/date";
 import { type Ticket, type TicketLine, type Urgency, urgency, waitedMinutes } from "@/lib/kitchen";
 
 const waitColors: Record<Urgency, string> = {
@@ -35,8 +36,9 @@ export function KitchenTicket({
   const format = useFormatter();
 
   const where = ticket.customerName ? orders("takeout", { name: ticket.customerName }) : ticket.tables.join("、");
-  const minutes = waitedMinutes(ticket.createdAt, now);
+  const minutes = waitedMinutes(ticket.since, now);
   const level = urgency(minutes);
+  const clock = (at: string) => format.dateTime(new Date(at), { ...clockFormat, timeZone });
   const waiting = ticket.lines.some((l) => busy.includes(l.id));
 
   return (
@@ -45,9 +47,9 @@ export function KitchenTicket({
         <div className="min-w-0">
           <h2 className="truncate text-2xl font-bold">{where}</h2>
           <p className="text-sm text-muted-foreground tabular-nums">
-            #{ticket.number} ·{" "}
-            {format.dateTime(new Date(ticket.createdAt), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone })}
+            #{ticket.number} · {clock(ticket.createdAt)}
           </p>
+          {ticket.online && <p className="text-lg font-semibold tabular-nums">{t("pickup", { time: clock(ticket.online.pickupAt) })}</p>}
         </div>
         <p className={cn("ml-auto shrink-0 rounded-lg px-3 py-1.5 text-xl font-bold tabular-nums", waitColors[level])}>
           {minutes === 0 ? t("justNow") : t("waited", { minutes })}

@@ -91,8 +91,8 @@ export default async function MyTakeoutPage({ params, searchParams }: PageProps<
           {t("startOver")}
         </ButtonLink>
       )}
-      {status === "accepted" && <ClearCart storageKey={takeoutCart(location.slug)} />}
-      <RefreshEvery seconds={status === "paying" ? 5 : 15} />
+      {order.number !== undefined && <ClearCart storageKey={takeoutCart(location.slug)} />}
+      {status !== "picked_up" && <RefreshEvery seconds={status === "paying" ? 5 : 15} />}
     </main>
   );
 }

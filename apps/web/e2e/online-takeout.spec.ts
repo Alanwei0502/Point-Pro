@@ -44,7 +44,7 @@ test("店長開放線上外帶，要先設定 LINE Pay", async ({ page }) => {
   });
 });
 
-test("顧客線上點外帶，付款成功訂單才成立", async ({ page, browser }) => {
+test("顧客線上點外帶，付款成功訂單才成立，做好後來取餐", async ({ page, browser }) => {
   // 取餐時間只有當天的，快到午夜時沒有時間可以選。
   const clock = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei", timeStyle: "short" }).format(new Date());
   test.skip(clock >= "23:20", "快到午夜，今天已經沒有取餐時間");
@@ -122,6 +122,31 @@ test("顧客線上點外帶，付款成功訂單才成立", async ({ page, brows
     await expect(page.getByText("外帶 陳小姐")).toBeVisible();
     await expect(page.getByText(`${time} 取餐 · 0912-345-678`)).toBeVisible();
     await expect(page.getByText("已結帳", { exact: true }).filter({ visible: true })).toBeVisible();
+  });
+
+  const kitchen = await page.context().newPage();
+  await test.step("Then 廚房先看不到，到了該開始做的時間才出現，並寫明幾點取餐", async () => {
+    await kitchen.clock.install();
+    await kitchen.goto("/pos/kitchen");
+    await expect(kitchen.getByText("目前沒有要做的餐點。")).toBeVisible();
+    await hydrated(kitchen.getByRole("button", { name: /提示音/ }));
+    await kitchen.clock.fastForward("23:50:00");
+    const ticket = kitchen.getByRole("article", { name: "#1 外帶 陳小姐" });
+    await expect(ticket.getByText(`${time} 取餐`)).toBeVisible();
+    await expect(ticket.getByRole("button", { name: "牛肉麵 上菜" })).toBeVisible();
+  });
+
+  await test.step("When 店員上菜，Then 顧客的頁面自動變成可以取餐，訂單還留在待出餐", async () => {
+    await kitchen.close();
+    await page.getByRole("button", { name: "牛肉麵 上菜" }).click();
+    await expect(page.getByRole("button", { name: "外帶 陳小姐已取餐" })).toBeVisible();
+    await expect(guest.getByRole("heading", { name: "可以取餐了" })).toBeVisible({ timeout: 30_000 });
+  });
+
+  await test.step("When 店員按已取餐，Then 離開清單，顧客看到已經取餐", async () => {
+    await page.getByRole("button", { name: "外帶 陳小姐已取餐" }).click();
+    await expect(page.getByText("目前沒有要出的餐點。")).toBeVisible();
+    await expect(guest.getByRole("heading", { name: "已經取餐" })).toBeVisible({ timeout: 30_000 });
   });
 
   await test.step("When 顧客回到點餐頁，Then 購物車已經清空", async () => {
