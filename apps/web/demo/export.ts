@@ -194,10 +194,13 @@ const save = async (name: string, content: string) => {
   await writeFile(join(out, name), content);
 };
 
+// 寫進 <script> 的資料：跳脫會提早結束標籤或換行的字元。
+const literal = (value: unknown) =>
+  JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 const escape = (attribute: string) => attribute.replaceAll("&", "&amp;");
 const missing = new Map<string, string>();
 for (const [folder, { place, html }] of pages) {
-  const head = `<script>window.demoPage=${JSON.stringify({ place, now: now.getTime() })}</script><script src="${BASE}demo.js"></script><meta name="robots" content="noindex"/>`;
+  const head = `<script>window.demoPage=${literal({ place, now: now.getTime() })}</script><script src="${BASE}demo.js"></script><meta name="robots" content="noindex"/>`;
   const page = html
     .replace(/<head[^>]*>/, (tag) => tag + head)
     // 直接換成靜態檔的網址，在新分頁打開與複製連結也才能用。
@@ -215,7 +218,8 @@ for (const [folder, { place, html }] of pages) {
     .replaceAll(/\/((?:favicon|icon|apple-icon)\.(?:ico|svg|png)\?)/g, `${BASE}$1`)
     // 門市的時區為了停在晚餐時間而改過（見 README.md），畫面上寫的還是台北。
     .replaceAll(/([（(])Etc\/GMT[+-]\d+([）)])/g, "$1Asia/Taipei$2")
-    .replaceAll(messages[place.locale].Errors.no_response, text[place.locale].notSaved);
+    // 沒有回應時介面會顯示錯誤。示範已經在下方說明，所以清空這一句，再由 runtime.ts 藏起外框。
+    .replaceAll(messages[place.locale].Errors.no_response, "");
   await save(`${folder}index.html`, page);
 }
 
@@ -226,7 +230,7 @@ for (const [key, target] of Object.entries(manifest.pages)) {
     const url = BASE + folderOf({ locale, site: target.slice(0, at) as Place["site"], path: target.slice(at + 1) });
     await save(
       `${locale === DEFAULT_LOCALE ? "" : `${locale}/`}go/${key}/index.html`,
-      `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>…</title><meta http-equiv="refresh" content="0;url=${escape(url)}"><script>location.replace(${JSON.stringify(url)})</script>`,
+      `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>…</title><meta http-equiv="refresh" content="0;url=${escape(url)}">`,
     );
   }
 }
@@ -245,7 +249,7 @@ const site = {
 };
 const source = await Promise.all(["places.ts", "runtime.ts"].map((name) => readFile(join(import.meta.dirname, name), "utf8")));
 const script = stripTypeScriptTypes(source.join("\n").replaceAll(/^import .*$/gm, "").replaceAll(/^export /gm, ""));
-await save("demo.js", `(()=>{const SITE=${JSON.stringify(site)};\n${script}\n})();\n`);
+await save("demo.js", `(()=>{const SITE=${literal(site)};\n${script}\n})();\n`);
 
 await cp(join(web, ".next/static"), join(out, "_next/static"), { recursive: true });
 if (process.env.DEMO_PHOTOS) {

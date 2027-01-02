@@ -8,6 +8,7 @@ Dockerfile
 README.md
 AGENTS.md
 e2e
+demo
 playwright.config.ts
 playwright-report
 test-results

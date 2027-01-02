@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path"
-	"path/filepath"
+	"strings"
 
 	"github.com/Alanwei0502/takotable/apps/api/internal/menu"
 )
@@ -44,10 +44,10 @@ func (p Photos) RoundTrip(r *http.Request) (*http.Response, error) {
 		if err != nil {
 			return nil, fmt.Errorf("讀取上傳的照片失敗：%w", err)
 		}
-		return respond(r, nil), write(filepath.Join(p.Dir, filepath.FromSlash(r.URL.Path)), body)
+		return respond(r, nil), write(p.Dir, strings.TrimPrefix(path.Clean(r.URL.Path), "/"), body)
 	}
-	cached := filepath.Join(p.Cache, path.Base(r.URL.Path))
-	if body, err := os.ReadFile(cached); err == nil { //nolint:gosec // 檔名來自 abc.json
+	name := path.Base(r.URL.Path)
+	if body, err := read(p.Cache, name); err == nil {
 		return respond(r, body), nil
 	}
 	res, err := http.DefaultTransport.RoundTrip(r)
@@ -59,18 +59,36 @@ func (p Photos) RoundTrip(r *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, fmt.Errorf("下載照片失敗：%w", err)
 	}
-	return respond(r, body), write(cached, body)
+	return respond(r, body), write(p.Cache, name, body)
 }
 
 func respond(r *http.Request, body []byte) *http.Response {
 	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(body)), Request: r}
 }
 
-func write(name string, body []byte) error {
-	if err := os.MkdirAll(filepath.Dir(name), 0o750); err != nil {
+// read 與 write 用 os.Root 讀寫，檔名再奇怪也不會離開 dir。
+func read(dir, name string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return root.ReadFile(name)
+}
+
+func write(dir, name string, body []byte) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("建立照片的資料夾失敗：%w", err)
 	}
-	if err := os.WriteFile(name, body, 0o600); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return fmt.Errorf("打開照片的資料夾失敗：%w", err)
+	}
+	defer func() { _ = root.Close() }()
+	if err := root.MkdirAll(path.Dir(name), 0o750); err != nil {
+		return fmt.Errorf("建立照片的資料夾失敗：%w", err)
+	}
+	if err := root.WriteFile(name, body, 0o600); err != nil {
 		return fmt.Errorf("儲存照片失敗：%w", err)
 	}
 	return nil

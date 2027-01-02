@@ -151,6 +151,11 @@ root.innerHTML = `<style>
 </style><a href="${home}">${text.about}</a><p role="status"></p>`;
 document.documentElement.append(host);
 
+// 送出之後，介面會顯示「沒有收到回應」的錯誤。文字在輸出時已經清空（見 export.ts），這裡藏起剩下的外框。
+const styles = new CSSStyleSheet();
+styles.replaceSync("[data-slot=alert]:has(> [data-slot=alert-description]:empty) { display: none; }");
+document.adoptedStyleSheets.push(styles);
+
 const status = root.querySelector("p")!;
 let hide: ReturnType<typeof setTimeout> | undefined;
 function notify(message: string) {

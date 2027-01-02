@@ -9,6 +9,14 @@ const notIncluded = "示範沒有收錄這一頁。";
 // 示範的提示在頁面最外層，和系統自己的訊息分開。
 const notice = (page: Page) => page.locator("html > div").getByRole("status");
 
+// 只有最下方的提示，操作介面裡不再重複說一次。按鈕也要恢復，可以再按。
+async function expectNotRun(page: Page) {
+  await expect(notice(page)).toHaveText(notRun);
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await expect(page.locator("body").getByText(notRun)).toHaveCount(0);
+  await expect(page.locator("body [data-slot=alert]").filter({ visible: true })).toHaveCount(0);
+}
+
 // 任何一頁都不該有錯誤：React 接手失敗、少了檔案，都會出現在這裡。
 function watch(page: Page) {
   const problems: string[] = [];
@@ -72,8 +80,7 @@ test("客人點餐：可以加進購物車，送出時說明這是示範", async
   });
   await test.step("送出", async () => {
     await page.getByRole("button", { name: /送出訂單/ }).click();
-    await expect(notice(page)).toHaveText(notRun);
-    await expect(page.getByRole("alert").filter({ hasText: notRun })).toBeVisible();
+    await expectNotRun(page);
   });
 });
 
@@ -81,7 +88,13 @@ test("結帳：看得到付款方式，確認收款不會執行", async ({ page 
   await page.goto(scenarios.live.calling);
   await page.getByRole("button", { name: "結帳", exact: true }).click();
   await page.getByRole("button", { name: /確認收到/ }).click();
-  await expect(notice(page)).toHaveText(notRun);
+  await expectNotRun(page);
+});
+
+test("廚房：按上菜只有下方的提示", async ({ page }) => {
+  await page.goto(scenarios.ordering.kitchen);
+  await page.getByRole("button", { name: /全部上菜/ }).first().click();
+  await expectNotRun(page);
 });
 
 test("切換語系，留在同一頁", async ({ page }) => {
