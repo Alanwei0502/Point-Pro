@@ -14,8 +14,8 @@ UPDATE line_pay_accounts SET channel_secret = @channel_secret WHERE id = @id;
 UPDATE line_pay_accounts SET removed_at = now() WHERE location_id = @location_id AND removed_at IS NULL;
 
 -- name: CreateLinePayment :exec
-INSERT INTO line_payments (id, brand_id, location_id, account_id, visit_id, order_id, token_hash, transaction_id, total, cashier)
-VALUES (@id, @brand_id, @location_id, @account_id, @visit_id, @order_id, @token_hash, @transaction_id, @total, @cashier);
+INSERT INTO line_payments (id, brand_id, location_id, account_id, visit_id, order_id, takeout_id, token_hash, transaction_id, total, cashier)
+VALUES (@id, @brand_id, @location_id, @account_id, @visit_id, @order_id, @takeout_id, @token_hash, @transaction_id, @total, @cashier);
 
 -- name: FindLinePayment :one
 SELECT id FROM line_payments WHERE token_hash = @token_hash;

@@ -95,14 +95,21 @@ export async function quickAdd(page: Page, name: string) {
   await item.click();
 }
 
-// 每天都用預設的時間營業。
-export async function openEveryDay(page: Page, brand: string) {
+// 每天都營業。沒有指定就用預設的時間。
+export async function openEveryDay(page: Page, brand: string, hours?: { opens: string; closes: string }) {
   await page.goto(`/${brand}/main/settings`);
   const addHours = page.getByRole("button", { name: /新增一段營業時間/ });
   await expect(addHours).toHaveCount(7);
   await hydrated(addHours.first());
   for (let weekday = 0; weekday < 7; weekday++) {
     await addHours.nth(weekday).click();
+  }
+  if (hours) {
+    for (const [name, time] of [["開始", hours.opens], ["結束", hours.closes]] as const) {
+      for (const input of await page.getByLabel(new RegExp(name)).and(page.locator("input[type=time]")).all()) {
+        await input.fill(time);
+      }
+    }
   }
   await page.getByRole("button", { name: "儲存", exact: true }).click();
   await expect(page.getByText("已儲存")).toBeVisible();

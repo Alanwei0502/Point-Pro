@@ -141,6 +141,9 @@
     "lost": "Connection lost. This screen shows the state as of {time} and will update once the connection is back."
   },
   "Errors": {
+    "pickup_time_full": "That pickup time has just filled up. Please pick another time.",
+    "pickup_time_invalid": "There is not enough time left to prepare for that pickup time. Please pick another time.",
+    "takeout_closed": "This location is not taking online takeout orders right now. Please contact the restaurant.",
     "internal": "Something went wrong. Please try again.",
     "no_response": "No response. You may be offline. Check your connection and try again.",
     "invalid_request": "Some fields are not valid. Please check them and try again.",
@@ -163,10 +166,10 @@
     "busy": "Another operation is in progress. Please try again shortly.",
     "rate_limited": "Too many requests. Please wait a minute and try again.",
     "too_many_orders": "This table has sent too many orders. Please wait a while, or ask our staff to order for you.",
-    "location_offline": "The restaurant is offline and cannot receive what you sent. Please ask our staff directly. Your cart is kept.",
-    "ordering_paused": "The kitchen is busy. You can send your order after {subject}. Your cart is kept, or ask our staff for help.",
+    "location_offline": "The restaurant is offline and cannot receive what you sent. Please ask our staff or contact the restaurant. Your cart is kept.",
+    "ordering_paused": "The kitchen is busy. You can send your order after {subject}. Your cart is kept. If it is urgent, ask our staff or contact the restaurant.",
     "received_at_invalid": "The time must be within the last 7 days and not in the future.",
-    "too_many_requests": "Too many bookings. Please try again later or contact the restaurant.",
+    "too_many_requests": "You have sent too many requests. Please try again later or contact the restaurant.",
     "slot_unavailable": "This time cannot be booked. Please choose another.",
     "slot_full": "This time has just filled up. Please choose another.",
     "already_booked": "Your previous attempt did go through, so these changes were not saved. Check that reservation first. To book another one, submit again.",
@@ -420,6 +423,7 @@
     "hidden": "Hidden"
   },
   "Shop": {
+    "takeout": "Order takeout",
     "chooseLocation": "Choose a location",
     "menu": "View menu",
     "soldOut": "Sold out",
@@ -717,6 +721,8 @@
     "title": "Visit"
   },
   "Ordering": {
+    "submitAndPay": "Pay {total} with LINE Pay",
+    "next": "Next: pickup time and payment {total}",
     "setSlot": "{group} ({number})",
     "optionOf": "{item}: {group}",
     "cart": "Cart",
@@ -745,6 +751,7 @@
     "placed": "Order sent."
   },
   "Orders": {
+    "pickup": "Pickup {time} · {phone}",
     "partsOf": "Items in {name}",
     "title": "Orders to serve",
     "empty": "Nothing to serve.",
@@ -894,7 +901,39 @@
     "suspendConfirm": "The brand becomes read-only and its customer pages are paused.",
     "resumeConfirm": "The brand and its customer pages work again right away."
   },
+  "Takeout": {
+    "title": "Online takeout",
+    "mine": "My takeout order",
+    "hint": "Your order is placed once you have paid. Give the staff your number when you pick it up.",
+    "closedToday": "Online takeout is over for today. Please come back tomorrow or contact the restaurant.",
+    "paused": "The kitchen is busy and has paused orders until {time}. You can choose your items now and order afterwards.",
+    "pickupAt": "Pickup time",
+    "choosePickup": "Choose a time",
+    "full": "{time} (full)",
+    "name": "Name for pickup",
+    "phone": "Phone",
+    "privacy": "Your name and phone are only used for this order and are erased after 12 months.",
+    "number": "Number",
+    "items": "Your order",
+    "total": "Total {total}",
+    "pay": "Pay with LINE Pay",
+    "startOver": "Order again",
+    "notCharged": "The payment did not go through and you have not been charged. You may have cancelled it, or an item or the pickup time was taken in the meantime.",
+    "status": {
+      "unpaid": "Not paid yet",
+      "expired": "Order not placed",
+      "paying": "Checking your payment",
+      "accepted": "The restaurant has your order"
+    },
+    "statusHint": {
+      "unpaid": "We are holding your pickup time until {time}. Your order is placed once you have paid.",
+      "expired": "The hold ran out before you paid. You have not been charged. Please order again.",
+      "paying": "We are checking the result with LINE Pay. Please wait and do not pay again.",
+      "accepted": "Paid. Keep this page and give the staff your number when you arrive."
+    }
+  },
   "Payment": {
+    "backToTakeout": "Back to my order",
     "confirming": "Completing your payment. Please keep this page open.",
     "notAuthorized": "The payment is not complete. If you already approved it in LINE Pay, try again.",
     "retry": "Try again",

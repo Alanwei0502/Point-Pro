@@ -52,6 +52,14 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
       <header className="flex flex-wrap items-baseline gap-x-3 border-b p-3">
         <h2 className="text-lg font-semibold">#{order.number}</h2>
         {where && <span className="font-medium">{where}</span>}
+        {order.online && (
+          <span className="font-medium">
+            {t("pickup", {
+              time: format.dateTime(new Date(order.online.pickupAt), stampFormat(order.online.pickupAt, today, timeZone)),
+              phone: order.online.phone,
+            })}
+          </span>
+        )}
         <span className="ml-auto text-sm text-muted-foreground">
           {format.dateTime(new Date(order.createdAt), stampFormat(order.createdAt, today, timeZone))} · {order.placedBy ?? t("byGuest")}
         </span>

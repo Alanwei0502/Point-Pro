@@ -57,8 +57,8 @@ func PauseOf(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) (*apig
 	return &apigen.OrderingPause{Until: p.Until, LocalTime: p.LocalTime}, nil
 }
 
-// requireAccepting 確認門市沒有暫停顧客送單。
-func requireAccepting(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) error {
+// RequireAccepting 確認門市沒有暫停顧客送單。
+func RequireAccepting(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) error {
 	p, err := PauseOf(ctx, q, locationID)
 	if err != nil || p == nil {
 		return err
