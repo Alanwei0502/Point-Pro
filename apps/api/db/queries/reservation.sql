@@ -16,7 +16,7 @@ INSERT INTO opening_hours (brand_id, location_id, weekday, opens_at, closes_at)
 VALUES (@brand_id, @location_id, @weekday, CAST(@opens_at::text AS time), CAST(@closes_at::text AS time));
 
 -- name: ListTables :many
-SELECT id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height FROM dining_tables
+SELECT id, name, capacity, online_bookable, shape, plan_x, plan_y, plan_width, plan_height FROM dining_tables
 WHERE location_id = @location_id AND archived_at IS NULL
 ORDER BY name, id;
 

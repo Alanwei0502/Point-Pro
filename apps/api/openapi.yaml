@@ -4365,7 +4365,7 @@ components:
             $ref: "#/components/schemas/OpeningHours"
     Table:
       type: object
-      required: [id, name, capacity, placement]
+      required: [id, name, capacity, onlineBookable, placement]
       properties:
         id:
           type: string
@@ -4376,6 +4376,9 @@ components:
           type: integer
           minimum: 1
           maximum: 50
+        onlineBookable:
+          type: boolean
+          description: 顧客能不能線上訂到這張桌子。不能的是留給現場，成員仍然可以代訂。
         placement:
           $ref: "#/components/schemas/TablePlacement"
     GridStart:

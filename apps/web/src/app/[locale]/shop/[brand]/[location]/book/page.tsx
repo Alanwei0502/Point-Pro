@@ -105,6 +105,9 @@ export default async function BookPage({ params, searchParams }: Props) {
                   </label>
                 ))}
               </div>
+              {day.slots.some((s) => !s.available) && (
+                <p className="mt-2 text-sm text-muted-foreground">{t("contact")}</p>
+              )}
             </fieldset>
             <Field name="name" label={t("name")} autoComplete="name" {...nameInput} />
             <Field name="phone" label={t("phone")} type="tel" autoComplete="tel" pattern="[0-9+\(\) \-]{6,20}" required />

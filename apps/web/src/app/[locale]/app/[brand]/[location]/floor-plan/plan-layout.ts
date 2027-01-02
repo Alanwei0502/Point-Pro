@@ -5,7 +5,7 @@ import type { Grid, Rect } from "@/lib/floor-plan";
 type Schemas = components["schemas"];
 export type Shape = Schemas["TablePlacement"]["shape"];
 // 桌位的 key 就是它的 id，新增的也一樣，重送同一次儲存才不會變成兩張桌子。
-type TableItem = Rect & { kind: "table"; key: string; name: string; capacity: number; shape: Shape };
+type TableItem = Rect & { kind: "table"; key: string; name: string; capacity: number; onlineBookable: boolean; shape: Shape };
 type FixtureItem = Rect & { kind: "fixture"; key: string; name: string };
 export type Item = TableItem | FixtureItem;
 export type Layout = { grid: Grid; items: Item[] };
@@ -20,7 +20,7 @@ export function toLayout(plan: Schemas["FloorPlan"], tables: Schemas["Table"][])
         ({ label, ...rect }, i): Item => ({ ...rect, kind: "fixture", key: `fixture-${i}`, name: label }),
       ),
       ...tables.map(
-        (t): Item => ({ ...t.placement, kind: "table", key: t.id, name: t.name, capacity: t.capacity }),
+        ({ id, placement, ...table }): Item => ({ ...placement, ...table, kind: "table", key: id }),
       ),
     ],
   };
@@ -35,6 +35,7 @@ export function toInput({ grid, items }: Layout, saved: Layout): Schemas["FloorP
       id: i.key,
       name: i.name.trim(),
       capacity: i.capacity,
+      onlineBookable: i.onlineBookable,
       placement: { ...rect(i), shape: i.shape },
     })),
     removedTables: saved.items.filter((i) => isTable(i) && !items.some((now) => now.key === i.key)).map((i) => i.key),

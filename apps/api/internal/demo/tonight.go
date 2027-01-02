@@ -415,7 +415,7 @@ func (t *story) secondLocation() {
 		{Label: "廚房", X: 0, Y: 0, Width: 6, Height: 2}, {Label: "櫃檯", X: 8, Y: 0, Width: 4, Height: 2},
 	}}}
 	for n := range 6 {
-		plan.Tables = append(plan.Tables, apigen.Table{Id: uuid.New(), Name: fmt.Sprintf("%d", n+1), Capacity: 4, Placement: apigen.TablePlacement{
+		plan.Tables = append(plan.Tables, apigen.Table{Id: uuid.New(), Name: fmt.Sprintf("%d", n+1), Capacity: 4, OnlineBookable: true, Placement: apigen.TablePlacement{
 			X: 1 + n%3*4, Y: 3 + n/3*3, Width: 2, Height: 2, Shape: apigen.ShapeRectangle,
 		}})
 	}

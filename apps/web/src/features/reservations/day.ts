@@ -92,7 +92,7 @@ export function holdOf(day: Day, table: string, period: Period, except?: Reserva
 export const freeTables = (day: Day, period: Period, except?: Reservation) =>
   day.tables.filter((t) => !holdOf(day, t.id, period, except));
 
-export const seatsOf = (tables: Schemas["Table"][]) => tables.reduce((sum, t) => sum + t.capacity, 0);
+export const seatsOf = (tables: Pick<Schemas["Table"], "capacity">[]) => tables.reduce((sum, t) => sum + t.capacity, 0);
 
 // 訂位時間到了還沒入座：遲到幾分鐘；連用餐時間都過了，就是忘記處理。
 export function lateness(r: Reservation, now: string): number | "ended" | undefined {

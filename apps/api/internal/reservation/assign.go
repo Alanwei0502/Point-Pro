@@ -10,6 +10,7 @@ type table struct {
 	id       uuid.UUID
 	name     string
 	capacity int
+	online   bool
 	// 在座位圖上的位置與大小，單位是格。
 	x, y, width, height int
 }
@@ -21,6 +22,10 @@ func totalSeats(tables []table) int {
 		sum += t.capacity
 	}
 	return sum
+}
+
+func onlineTables(tables []table) []table {
+	return slices.DeleteFunc(slices.Clone(tables), func(t table) bool { return !t.online })
 }
 
 // gap 是兩張桌子在座位圖上相隔多遠，靠在一起是 0。量的是桌邊到桌邊，桌子大小不同也能比較。
