@@ -28,9 +28,9 @@ CREATE TABLE bill_shares (
 CREATE UNIQUE INDEX bill_shares_live ON bill_shares (brand_id, visit_id, number) WHERE removed_at IS NULL;
 
 ALTER TABLE bill_shares ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON bill_shares TO pointpro_app
+CREATE POLICY brand_isolation ON bill_shares TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (removed_at) ON bill_shares TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (removed_at) ON bill_shares TO takotable_app;
 
 -- 依品項拆的時候，這一份包含哪些餐點、各幾份。均分的沒有。
 CREATE TABLE bill_share_items (
@@ -45,9 +45,9 @@ CREATE TABLE bill_share_items (
 );
 
 ALTER TABLE bill_share_items ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON bill_share_items TO pointpro_app
+CREATE POLICY brand_isolation ON bill_share_items TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT ON bill_share_items TO pointpro_app;
+GRANT SELECT, INSERT ON bill_share_items TO takotable_app;
 
 ALTER TABLE bills
     ADD COLUMN share_id uuid,

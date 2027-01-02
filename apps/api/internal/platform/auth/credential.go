@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // 門市裝置的兩種憑證（ADR-0005）。這裡只從請求取出來，是否有效由資料庫判斷。

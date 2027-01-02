@@ -8,7 +8,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
 )
 
 func TestRequestTraces(t *testing.T) {

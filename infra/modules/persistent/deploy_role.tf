@@ -30,6 +30,6 @@ data "aws_iam_policy_document" "deploy" {
 
 resource "aws_iam_role_policy" "deploy" {
   name   = "deploy"
-  role   = "point-pro-github-actions-deploy-${var.environment}"
+  role   = "takotable-github-actions-deploy-${var.environment}"
   policy = data.aws_iam_policy_document.deploy.json
 }

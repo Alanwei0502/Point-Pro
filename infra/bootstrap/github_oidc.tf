@@ -62,7 +62,7 @@ data "aws_iam_policy_document" "github_actions_trust" {
 resource "aws_iam_role" "github_actions" {
   for_each = local.github_actions_roles
 
-  name = "point-pro-github-actions-${each.key}"
+  name = "takotable-github-actions-${each.key}"
   # IAM 的 description 不接受中文，而且 plan 檢查不出來，apply 時才會報 ValidationError。
   description          = "GitHub Actions ${each.key} (${var.github_repository}, main) via OIDC"
   assume_role_policy   = data.aws_iam_policy_document.github_actions_trust[each.key].json

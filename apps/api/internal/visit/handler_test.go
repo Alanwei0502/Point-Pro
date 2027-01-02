@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
 )
 
 const (
@@ -81,7 +81,7 @@ func lookup(token string) apitest.Request {
 func (f fixture) qr(t *testing.T, visit string) string {
 	t.Helper()
 	link := apitest.Want[apigen.OrderLink](t, f.API, http.StatusCreated, post(visit+"/order-link", nil)).Url
-	token, ok := strings.CutPrefix(link, "http://sushi-go.pointpro.test/o/")
+	token, ok := strings.CutPrefix(link, "http://sushi-go.takotable.test/o/")
 	if !ok {
 		t.Fatalf("點餐網址不正確：%s", link)
 	}

@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devlinepay"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devlinepay"
 )
 
 func (f fixture) setLinePay(channel, secret string) apitest.Request {

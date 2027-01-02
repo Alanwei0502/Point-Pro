@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/linepay"
 )
 
 // 本機測試用的商家帳戶。

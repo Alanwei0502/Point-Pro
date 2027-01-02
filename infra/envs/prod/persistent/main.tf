@@ -35,13 +35,13 @@ locals {
 provider "aws" {
   region = local.region
 
-  # 只允許對 Point Pro 的帳號執行，避免把資源建到別的帳號。
+  # 只允許對 Takotable 的帳號執行，避免把資源建到別的帳號。
   allowed_account_ids = [local.account_id]
 
   # Environment 不只是標示：部署的權限用它判斷能不能對主機執行指令（modules/persistent/deploy_role.tf）。
   default_tags {
     tags = {
-      Project     = "point-pro"
+      Project     = "takotable"
       Environment = local.environment
       Stack       = "persistent"
       ManagedBy   = "terraform"
@@ -50,7 +50,7 @@ provider "aws" {
 }
 
 variable "domain" {
-  description = "在 Route 53 註冊的網域，例如 pointpro.example。兩個環境填同一個。"
+  description = "在 Route 53 註冊的網域，例如 takotable.example。兩個環境填同一個。"
   type        = string
 
   validation {

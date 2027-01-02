@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // PaymentState 是來客或外帶訂單收款到哪裡了。

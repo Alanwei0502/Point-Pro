@@ -4,7 +4,7 @@
 --   1. 有 brand_id，索引以 brand_id 開頭
 --   2. 參照其他業務資料表時用 (brand_id, xxx_id) 複合外鍵
 --   3. ENABLE ROW LEVEL SECURITY，加上比對 current_brand_id() 的 policy
---   4. 只授予 pointpro_app 用得到的權限
+--   4. 只授予 takotable_app 用得到的權限
 
 -- +goose Up
 
@@ -14,8 +14,8 @@
 -- +goose StatementBegin
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pointpro_app') THEN
-        CREATE ROLE pointpro_app NOLOGIN;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'takotable_app') THEN
+        CREATE ROLE takotable_app NOLOGIN;
     END IF;
 END
 $$;
@@ -45,10 +45,10 @@ CREATE TABLE brands (
 ALTER TABLE brands ENABLE ROW LEVEL SECURITY;
 
 -- 只寫 USING 時，INSERT 與 UPDATE 後的新資料也會用同一個條件檢查。
-CREATE POLICY brand_isolation ON brands TO pointpro_app
+CREATE POLICY brand_isolation ON brands TO takotable_app
     USING (id = current_brand_id());
 
-GRANT SELECT, INSERT, UPDATE ON brands TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON brands TO takotable_app;
 
 -- ---- 門市 ----
 
@@ -69,10 +69,10 @@ CREATE TABLE locations (
 
 ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY brand_isolation ON locations TO pointpro_app
+CREATE POLICY brand_isolation ON locations TO takotable_app
     USING (brand_id = current_brand_id());
 
-GRANT SELECT, INSERT, UPDATE ON locations TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON locations TO takotable_app;
 
 -- ---- 成員 ----
 
@@ -98,10 +98,10 @@ CREATE TABLE members (
 
 ALTER TABLE members ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY brand_isolation ON members TO pointpro_app
+CREATE POLICY brand_isolation ON members TO takotable_app
     USING (brand_id = current_brand_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON members TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON members TO takotable_app;
 
 -- ---- 成員被指派的門市 ----
 
@@ -122,14 +122,14 @@ CREATE INDEX member_locations_by_location ON member_locations (brand_id, locatio
 
 ALTER TABLE member_locations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY brand_isolation ON member_locations TO pointpro_app
+CREATE POLICY brand_isolation ON member_locations TO takotable_app
     USING (brand_id = current_brand_id());
 
-GRANT SELECT, INSERT, DELETE ON member_locations TO pointpro_app;
+GRANT SELECT, INSERT, DELETE ON member_locations TO takotable_app;
 
 -- +goose Down
 
--- 保留 pointpro_app：同一台伺服器的其他資料庫可能也在用，而且 Up 可以重複執行。
+-- 保留 takotable_app：同一台伺服器的其他資料庫可能也在用，而且 Up 可以重複執行。
 DROP TABLE member_locations;
 DROP TABLE members;
 DROP TYPE member_role;

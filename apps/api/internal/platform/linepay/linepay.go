@@ -19,7 +19,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/telemetry"
 )
 
 const currency = "TWD"

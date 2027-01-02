@@ -19,9 +19,9 @@ CREATE TABLE custom_payment_methods (
 CREATE UNIQUE INDEX custom_payment_methods_live_name ON custom_payment_methods (brand_id, location_id, name) WHERE removed_at IS NULL;
 
 ALTER TABLE custom_payment_methods ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON custom_payment_methods TO pointpro_app
+CREATE POLICY brand_isolation ON custom_payment_methods TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (removed_at) ON custom_payment_methods TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (removed_at) ON custom_payment_methods TO takotable_app;
 
 -- 帳單複製當時的名稱，不參照 custom_payment_methods。
 -- 轉成 text 再比較：同一個交易裡剛加的 enum 值還不能直接使用。

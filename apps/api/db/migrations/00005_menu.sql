@@ -15,9 +15,9 @@ CREATE TABLE menu_categories (
 );
 
 ALTER TABLE menu_categories ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON menu_categories TO pointpro_app
+CREATE POLICY brand_isolation ON menu_categories TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON menu_categories TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON menu_categories TO takotable_app;
 
 CREATE TABLE menu_items (
     id          uuid        PRIMARY KEY DEFAULT uuidv7(),
@@ -44,9 +44,9 @@ CREATE TABLE menu_items (
 CREATE INDEX menu_items_by_category ON menu_items (brand_id, category_id);
 
 ALTER TABLE menu_items ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON menu_items TO pointpro_app
+CREATE POLICY brand_isolation ON menu_items TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON menu_items TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON menu_items TO takotable_app;
 
 CREATE TABLE option_groups (
     id           uuid    PRIMARY KEY,
@@ -67,9 +67,9 @@ CREATE TABLE option_groups (
 CREATE INDEX option_groups_by_item ON option_groups (brand_id, menu_item_id);
 
 ALTER TABLE option_groups ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON option_groups TO pointpro_app
+CREATE POLICY brand_isolation ON option_groups TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, DELETE ON option_groups TO pointpro_app;
+GRANT SELECT, INSERT, DELETE ON option_groups TO takotable_app;
 
 CREATE TABLE options (
     id              uuid    PRIMARY KEY,
@@ -87,9 +87,9 @@ CREATE TABLE options (
 CREATE INDEX options_by_group ON options (brand_id, option_group_id);
 
 ALTER TABLE options ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON options TO pointpro_app
+CREATE POLICY brand_isolation ON options TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, DELETE ON options TO pointpro_app;
+GRANT SELECT, INSERT, DELETE ON options TO takotable_app;
 
 CREATE TYPE item_availability AS ENUM ('available', 'sold_out', 'hidden');
 
@@ -109,15 +109,15 @@ CREATE TABLE location_menu_items (
 CREATE INDEX location_menu_items_by_item ON location_menu_items (brand_id, menu_item_id);
 
 ALTER TABLE location_menu_items ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON location_menu_items TO pointpro_app
+CREATE POLICY brand_isolation ON location_menu_items TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON location_menu_items TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON location_menu_items TO takotable_app;
 
 -- 顧客頁面沒有登入，只知道網址上的品牌代稱，要先查出是哪個品牌才能設定 RLS。
 -- 和 my_memberships 一樣是擁有者權限的 view；只放本來就公開在網址與頁面上的欄位。
 CREATE VIEW public_brands AS SELECT id, slug, name FROM brands;
 
-GRANT SELECT ON public_brands TO pointpro_app;
+GRANT SELECT ON public_brands TO takotable_app;
 
 -- +goose Down
 

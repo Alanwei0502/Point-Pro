@@ -2,7 +2,7 @@
 # 拆掉重建會讓所有人的帳號消失，成員資料裡的 cognito_sub 也會全部對不上。
 
 resource "aws_cognito_user_pool" "main" {
-  name = "point-pro-${var.environment}"
+  name = "takotable-${var.environment}"
 
   # 用 email 當帳號，並且要收驗證信確認。
   username_attributes      = ["email"]
@@ -45,13 +45,13 @@ resource "aws_cognito_user_pool" "main" {
 
 # 登入頁的網址：https://<prefix>.auth.<region>.amazoncognito.com
 resource "aws_cognito_user_pool_domain" "main" {
-  domain       = "point-pro-${var.environment}-auth" # 在同一個 region 內不能和別人重複
+  domain       = "takotable-${var.environment}-auth" # 在同一個 region 內不能和別人重複
   user_pool_id = aws_cognito_user_pool.main.id
 }
 
 # Next.js（BFF）使用的 client。secret 只放在伺服器端。
 resource "aws_cognito_user_pool_client" "web" {
-  name         = "point-pro-web"
+  name         = "takotable-web"
   user_pool_id = aws_cognito_user_pool.main.id
 
   generate_secret                      = true
@@ -81,6 +81,6 @@ resource "aws_cognito_user_pool_client" "web" {
 # 平台管理者。這是唯一放在 Cognito 的角色，其他角色都在成員資料表。
 resource "aws_cognito_user_group" "platform_admin" {
   name         = "platform-admin"
-  description  = "Operates the Point Pro platform"
+  description  = "Operates the Takotable platform"
   user_pool_id = aws_cognito_user_pool.main.id
 }

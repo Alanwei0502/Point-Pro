@@ -17,7 +17,7 @@ data "aws_acm_certificate" "main" {
 
 resource "aws_cloudfront_vpc_origin" "app" {
   vpc_origin_endpoint_config {
-    name                   = "point-pro-${var.environment}"
+    name                   = "takotable-${var.environment}"
     arn                    = aws_instance.app.arn
     http_port              = 80
     https_port             = 443
@@ -53,7 +53,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_from_cloudfront" {
 resource "aws_cloudfront_distribution" "app" {
   enabled         = true
   is_ipv6_enabled = true
-  comment         = "Point Pro (${var.environment})"
+  comment         = "Takotable (${var.environment})"
   aliases         = [var.domain, "*.${var.domain}"]
   price_class     = "PriceClass_200" # 包含台灣的節點
   http_version    = "http2and3"

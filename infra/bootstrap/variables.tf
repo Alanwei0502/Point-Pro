@@ -1,5 +1,5 @@
 variable "account_id" {
-  description = "Point Pro 使用的 AWS 帳號 ID。provider 只允許對這個帳號執行。"
+  description = "Takotable 使用的 AWS 帳號 ID。provider 只允許對這個帳號執行。"
   type        = string
   default     = "662904412248"
 }

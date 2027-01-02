@@ -50,7 +50,7 @@ resource "aws_instance" "app" {
     aws_iam_role_policy_attachment.app,
   ]
 
-  tags = { Name = "point-pro-${var.environment}-app" }
+  tags = { Name = "takotable-${var.environment}-app" }
 }
 
 # ---- 主機的 IAM role：主機上的程式用它的臨時憑證呼叫 AWS，不用放 access key ----
@@ -68,7 +68,7 @@ data "aws_iam_policy_document" "app_trust" {
 }
 
 resource "aws_iam_role" "app" {
-  name               = "point-pro-${var.environment}-app"
+  name               = "takotable-${var.environment}-app"
   description        = "Application server: SSM management and pulling images from ECR"
   assume_role_policy = data.aws_iam_policy_document.app_trust.json
 }
@@ -86,7 +86,7 @@ resource "aws_iam_role_policy_attachment" "app" {
 }
 
 locals {
-  own_parameters = "arn:aws:ssm:${var.region}:${var.account_id}:parameter/point-pro/${var.environment}/*"
+  own_parameters = "arn:aws:ssm:${var.region}:${var.account_id}:parameter/takotable/${var.environment}/*"
 }
 
 data "aws_iam_policy_document" "app_settings" {
@@ -116,7 +116,7 @@ resource "aws_iam_role_policy" "app_settings" {
 data "aws_iam_policy_document" "app_images" {
   statement {
     actions   = ["s3:PutObject", "s3:DeleteObject"]
-    resources = ["arn:aws:s3:::point-pro-${var.environment}-images-${var.account_id}/brands/*"]
+    resources = ["arn:aws:s3:::takotable-${var.environment}-images-${var.account_id}/brands/*"]
   }
 }
 
@@ -148,6 +148,6 @@ resource "aws_iam_role_policy" "app_mail" {
 
 # EC2 不能直接掛 role，要透過 instance profile 這層包裝。
 resource "aws_iam_instance_profile" "app" {
-  name = "point-pro-${var.environment}-app"
+  name = "takotable-${var.environment}-app"
   role = aws_iam_role.app.name
 }

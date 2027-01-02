@@ -23,9 +23,9 @@ CREATE TABLE discounts (
 CREATE INDEX discounts_by_location ON discounts (brand_id, location_id) WHERE removed_at IS NULL;
 
 ALTER TABLE discounts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON discounts TO pointpro_app
+CREATE POLICY brand_isolation ON discounts TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (removed_at) ON discounts TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (removed_at) ON discounts TO takotable_app;
 
 -- 套用時複製內容，不參照 discounts：之後刪除或另外新增，已經套用的客人都不變。
 -- 內用記在來客，外帶記在訂單。
@@ -41,7 +41,7 @@ ALTER TABLE orders
     ADD CONSTRAINT orders_discount CHECK (
         num_nonnulls(discount_percent, discount_amount) = num_nonnulls(discount_name)
         AND (discount_name IS NULL OR visit_id IS NULL));
-GRANT UPDATE (discount_name, discount_percent, discount_amount) ON orders TO pointpro_app;
+GRANT UPDATE (discount_name, discount_percent, discount_amount) ON orders TO takotable_app;
 
 -- 折到 0 元也要有帳單，才查得到折了多少；沒有折扣的帳單仍然要大於 0。
 ALTER TABLE bills

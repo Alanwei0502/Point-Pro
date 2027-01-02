@@ -2,7 +2,7 @@
 # 預算本身不會擋住任何花費，只會通知；收到信要自己去 Cost Explorer 查是什麼在花錢。
 
 resource "aws_budgets_budget" "monthly" {
-  name         = "point-pro-monthly"
+  name         = "takotable-monthly"
   budget_type  = "COST"
   time_unit    = "MONTHLY"
   limit_amount = tostring(max(var.budget_alert_thresholds_usd...))

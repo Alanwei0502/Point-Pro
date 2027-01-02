@@ -41,9 +41,9 @@ CREATE TABLE floor_fixtures (
 CREATE INDEX floor_fixtures_by_location ON floor_fixtures (brand_id, location_id);
 
 ALTER TABLE floor_fixtures ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON floor_fixtures TO pointpro_app
+CREATE POLICY brand_isolation ON floor_fixtures TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, DELETE ON floor_fixtures TO pointpro_app;
+GRANT SELECT, INSERT, DELETE ON floor_fixtures TO takotable_app;
 
 -- +goose Down
 

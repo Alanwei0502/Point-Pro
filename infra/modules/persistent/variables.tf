@@ -9,7 +9,7 @@ variable "environment" {
 }
 
 variable "account_id" {
-  description = "Point Pro 使用的 AWS 帳號 ID。"
+  description = "Takotable 使用的 AWS 帳號 ID。"
   type        = string
 }
 

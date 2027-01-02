@@ -27,9 +27,9 @@ CREATE TABLE visits (
 CREATE INDEX visits_active ON visits (brand_id, location_id) WHERE left_at IS NULL;
 
 ALTER TABLE visits ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON visits TO pointpro_app
+CREATE POLICY brand_isolation ON visits TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE ON visits TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON visits TO takotable_app;
 
 -- 點餐 QR code 的 token。只存雜湊值就無法重新顯示同一個 QR code，
 -- 所以每次顯示都產生一個新的，之前掃過的手機不受影響。離席後全部失效。
@@ -45,9 +45,9 @@ CREATE TABLE visit_tokens (
 CREATE INDEX visit_tokens_by_visit ON visit_tokens (brand_id, visit_id);
 
 ALTER TABLE visit_tokens ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON visit_tokens TO pointpro_app
+CREATE POLICY brand_isolation ON visit_tokens TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT ON visit_tokens TO pointpro_app;
+GRANT SELECT, INSERT ON visit_tokens TO takotable_app;
 
 -- 桌位的佔用改成由訂位或來客其中一個持有。
 ALTER TABLE table_holds
@@ -85,9 +85,9 @@ CREATE INDEX orders_by_location ON orders (brand_id, location_id, id);
 CREATE INDEX orders_by_visit ON orders (brand_id, visit_id);
 
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON orders TO pointpro_app
+CREATE POLICY brand_isolation ON orders TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT ON orders TO pointpro_app;
+GRANT SELECT, INSERT ON orders TO takotable_app;
 
 CREATE TABLE order_items (
     id                 uuid    PRIMARY KEY DEFAULT uuidv7(),
@@ -120,9 +120,9 @@ CREATE INDEX order_items_pending ON order_items (brand_id, order_id)
     WHERE served_quantity + cancelled_quantity < quantity;
 
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON order_items TO pointpro_app
+CREATE POLICY brand_isolation ON order_items TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE ON order_items TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON order_items TO takotable_app;
 
 -- +goose Down
 

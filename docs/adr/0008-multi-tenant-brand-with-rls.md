@@ -2,12 +2,12 @@
 
 章魚小二是多品牌 SaaS，租戶是**品牌**（不是門市）：品牌是計費與成員管理的單位，連鎖品牌的菜單在品牌層共用，門市層只放桌位、營業規則、訂位、來客、訂單、帳單與收款設定。所有品牌共用同一個資料庫與同一組資料表，每張業務資料表都帶 `brand_id`，並以 PostgreSQL Row-Level Security 依每個請求設定的品牌強制隔離，作為應用程式 `WHERE` 條件之外的第二道防線；門市層級的權限（成員只能存取被指派的門市）則由應用程式判斷。應用程式必須用「非資料表擁有者」的資料庫角色連線，否則 RLS 不會生效。
 
-網址上，顧客頁面用品牌子網域加門市路徑（`{brand}.pointpro.xxx/{location}/...`），後台與登入集中在 `app.pointpro.xxx`，因為 Cognito 的回跳網址不支援萬用字元。
+網址上，顧客頁面用品牌子網域加門市路徑（`{brand}.takotable.xxx/{location}/...`），後台與登入集中在 `app.takotable.xxx`，因為 Cognito 的回跳網址不支援萬用字元。
 
 ## 實作方式（2026-12，S1-1）
 
 - **目前的品牌放在交易裡**：每個請求開一個交易，用 `set_config('app.brand_id', ..., true)` 設定品牌，RLS 規則透過 `current_brand_id()` 讀取。設定只在該交易內有效，連線還給連線池後不會帶到下一個請求。沒有設定時查不到任何資料，忘記設定只會少資料，不會外洩。
-- **API 用 `pointpro_app` 角色**：不是資料表擁有者、不是 superuser，也沒有 `BYPASSRLS`，權限逐表授予。migration 用擁有資料表的帳號執行。
+- **API 用 `takotable_app` 角色**：不是資料表擁有者、不是 superuser，也沒有 `BYPASSRLS`，權限逐表授予。migration 用擁有資料表的帳號執行。
 - **不用 `FORCE ROW LEVEL SECURITY`**：它會讓資料表擁有者也受限制，之後補資料的 migration 會查不到任何一列，卻不會報錯。
 - **跨表參照用 `(brand_id, id)` 複合外鍵**：PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 參照的話，A 品牌的成員可以被指派到 B 品牌的門市。
 

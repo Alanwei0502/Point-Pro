@@ -1,4 +1,4 @@
-module github.com/Alanwei0502/Point-Pro/apps/api
+module github.com/Alanwei0502/takotable/apps/api
 
 go 1.27
 

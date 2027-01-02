@@ -26,7 +26,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// DemoAdmin 是示範品牌「港都熱炒」管理者的 email，資料由 make seed 建立（見 package devseed）。
+// DemoAdmin 是示範品牌「ABC熱炒」管理者的 email，資料由 make seed 建立（見 package devseed）。
 const DemoAdmin = "admin@example.com"
 
 const (
@@ -168,7 +168,7 @@ hr{margin:2rem 0;border:0;border-top:1px solid #ddd}
 <p>只在開發環境使用，代替 Cognito，不需要密碼。</p>
 <form method="post">
 <input type="hidden" name="email" value="{{.}}">
-<button>以港都熱炒的管理者登入</button>
+<button>以ABC熱炒的管理者登入</button>
 <p>示範資料用 make seed 建立。</p>
 </form>
 <hr>

@@ -16,7 +16,7 @@ ephemeral "random_password" "db" {
 }
 
 resource "aws_ssm_parameter" "db_password" {
-  name        = "/point-pro/${var.environment}/database/master-password"
+  name        = "/takotable/${var.environment}/database/master-password"
   description = "RDS master password"
   type        = "SecureString"
 
@@ -30,13 +30,13 @@ ephemeral "aws_ssm_parameter" "db_password" {
 }
 
 resource "aws_db_subnet_group" "main" {
-  name        = "point-pro-${var.environment}"
+  name        = "takotable-${var.environment}"
   description = "Private subnets for RDS"
   subnet_ids  = aws_subnet.private[*].id
 }
 
 resource "aws_db_instance" "main" {
-  identifier     = "point-pro-${var.environment}"
+  identifier     = "takotable-${var.environment}"
   engine         = "postgres"
   engine_version = "18"           # 只指定主要版本，和本機的 docker-compose.yml 一致；小版本由 AWS 更新
   instance_class = "db.t4g.micro" # 2 vCPU（ARM）、1 GB 記憶體
@@ -45,9 +45,9 @@ resource "aws_db_instance" "main" {
   allocated_storage = 20 # gp3 的最小值（GB）
   storage_encrypted = true
 
-  db_name = "pointpro"
+  db_name = "takotable"
   # 主帳號只用來跑 migration 與管理。API 要用另外建立、不擁有資料表的角色，RLS 才會生效（ADR-0008）。
-  username            = "pointpro_admin"
+  username            = "takotable_admin"
   password_wo         = ephemeral.aws_ssm_parameter.db_password.value
   password_wo_version = aws_ssm_parameter.db_password.value_wo_version
 
@@ -62,5 +62,5 @@ resource "aws_db_instance" "main" {
   apply_immediately       = !var.keep_data # false 代表變更留到維護時段
 
   skip_final_snapshot       = !var.keep_data
-  final_snapshot_identifier = var.keep_data ? "point-pro-${var.environment}-final" : null
+  final_snapshot_identifier = var.keep_data ? "takotable-${var.environment}-final" : null
 }

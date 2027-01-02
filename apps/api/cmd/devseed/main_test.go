@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/config"
 )
 
 func TestLoadOptions(t *testing.T) {

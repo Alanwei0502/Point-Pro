@@ -26,13 +26,13 @@ resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
 
-  tags = { Name = "point-pro-${var.environment}" }
+  tags = { Name = "takotable-${var.environment}" }
 }
 
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
-  tags = { Name = "point-pro-${var.environment}" }
+  tags = { Name = "takotable-${var.environment}" }
 }
 
 # ---- 公有子網路：路由表有一條通往 internet gateway 的路，這就是「公有」的意思 ----
@@ -42,7 +42,7 @@ resource "aws_subnet" "public" {
   availability_zone = local.azs[0]
   cidr_block        = cidrsubnet(var.vpc_cidr, 8, 0) # 10.0.0.0/24
 
-  tags = { Name = "point-pro-${var.environment}-public" }
+  tags = { Name = "takotable-${var.environment}-public" }
 }
 
 resource "aws_route_table" "public" {
@@ -53,7 +53,7 @@ resource "aws_route_table" "public" {
     gateway_id = aws_internet_gateway.main.id
   }
 
-  tags = { Name = "point-pro-${var.environment}-public" }
+  tags = { Name = "takotable-${var.environment}-public" }
 }
 
 resource "aws_route_table_association" "public" {
@@ -70,13 +70,13 @@ resource "aws_subnet" "private" {
   availability_zone = local.azs[count.index]
   cidr_block        = cidrsubnet(var.vpc_cidr, 8, 10 + count.index) # 10.0.10.0/24、10.0.11.0/24
 
-  tags = { Name = "point-pro-${var.environment}-private-${count.index + 1}" }
+  tags = { Name = "takotable-${var.environment}-private-${count.index + 1}" }
 }
 
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
 
-  tags = { Name = "point-pro-${var.environment}-private" }
+  tags = { Name = "takotable-${var.environment}-private" }
 }
 
 resource "aws_route_table_association" "private" {
@@ -92,11 +92,11 @@ resource "aws_route_table_association" "private" {
 # EC2：只接受 CloudFront 從 VPC 內部連進來（規則在 cdn.tf），網際網路與 SSH 都不開。
 # 管理用 SSM，由主機主動連出去，不需要開 port。
 resource "aws_security_group" "app" {
-  name        = "point-pro-${var.environment}-app"
+  name        = "takotable-${var.environment}-app"
   description = "Application server. Only reachable from CloudFront, managed through SSM."
   vpc_id      = aws_vpc.main.id
 
-  tags = { Name = "point-pro-${var.environment}-app" }
+  tags = { Name = "takotable-${var.environment}-app" }
 }
 
 resource "aws_vpc_security_group_egress_rule" "app_all" {
@@ -109,11 +109,11 @@ resource "aws_vpc_security_group_egress_rule" "app_all" {
 # RDS：只接受掛著上面那個安全群組的機器。用群組而不是 IP 當來源，EC2 重建換了 IP 也不用改。
 # 沒有連出規則：資料庫不需要主動連到任何地方。
 resource "aws_security_group" "db" {
-  name        = "point-pro-${var.environment}-db"
+  name        = "takotable-${var.environment}-db"
   description = "PostgreSQL. Only reachable from the application server."
   vpc_id      = aws_vpc.main.id
 
-  tags = { Name = "point-pro-${var.environment}-db" }
+  tags = { Name = "takotable-${var.environment}-db" }
 }
 
 resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
