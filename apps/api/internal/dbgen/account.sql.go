@@ -9,6 +9,44 @@ import (
 	"context"
 )
 
+const claimLoginRemovals = `-- name: ClaimLoginRemovals :many
+SELECT claim_login_removals()::text AS cognito_sub
+`
+
+func (q *Queries) ClaimLoginRemovals(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, claimLoginRemovals)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var cognito_sub string
+		if err := rows.Scan(&cognito_sub); err != nil {
+			return nil, err
+		}
+		items = append(items, cognito_sub)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const finishLoginRemoval = `-- name: FinishLoginRemoval :exec
+SELECT finish_login_removal($1, $2)
+`
+
+type FinishLoginRemovalParams struct {
+	CognitoSub string
+	Removed    bool
+}
+
+func (q *Queries) FinishLoginRemoval(ctx context.Context, arg FinishLoginRemovalParams) error {
+	_, err := q.db.Exec(ctx, finishLoginRemoval, arg.CognitoSub, arg.Removed)
+	return err
+}
+
 const listMyMemberships = `-- name: ListMyMemberships :many
 SELECT brand_id, brand_slug, brand_name, member_id, role, display_name, suspended
 FROM my_memberships

@@ -20,6 +20,9 @@ var ErrBrandSuspended = &apierr.Error{Status: http.StatusForbidden, Code: "brand
 // ErrBusy 代表等太久還拿不到鎖：同一家門市有別的操作卡住了，稍後重試就好。
 var ErrBusy = &apierr.Error{Status: http.StatusServiceUnavailable, Code: "busy", Message: "another operation is in progress"}
 
+// ErrLoginRemoved 代表這個人的登入帳號已經（或正在）刪除，只是 access token 還沒過期，不能再加入品牌。
+var ErrLoginRemoved = apierr.Unauthorized("login has been removed")
+
 // Beginner 是能開始交易的東西，實際上是 *pgxpool.Pool。
 type Beginner interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
@@ -50,6 +53,8 @@ func InBrand(ctx context.Context, db Beginner, brandID uuid.UUID, fn func(tx pgx
 			return ErrBrandSuspended
 		case "55P03": // lock_not_available
 			return ErrBusy
+		case "TK001": // 資料表 members 的 trigger keep_login
+			return ErrLoginRemoved
 		}
 	}
 	return err

@@ -219,7 +219,10 @@ func TestSchema(t *testing.T) {
 			FROM pg_class c
 			WHERE c.relnamespace = 'public'::regnamespace
 			  AND c.relkind IN ('r', 'p')
-			  AND c.relname <> 'goose_db_version' -- goose 自己的版本表，API 沒有權限讀`)
+			  AND c.relname NOT IN (
+			      'goose_db_version', -- goose 自己的版本表，API 沒有權限讀
+			      'login_removals'    -- 登入帳號不屬於任何品牌，下面另外檢查
+			  )`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -248,6 +251,16 @@ func TestSchema(t *testing.T) {
 		}
 		if seen != len(businessTables) {
 			t.Errorf("預期檢查 %d 張資料表，實際 %d 張", len(businessTables), seen)
+		}
+	})
+
+	t.Run("API 不能直接讀寫要刪除的登入帳號", func(t *testing.T) {
+		var allowed bool
+		if err := db.App.QueryRow(ctx, "SELECT has_table_privilege('login_removals', 'SELECT, INSERT, UPDATE, DELETE')").Scan(&allowed); err != nil {
+			t.Fatal(err)
+		}
+		if allowed {
+			t.Error("login_removals 包含所有品牌的人，只能經過函式存取")
 		}
 	})
 
