@@ -27,7 +27,7 @@ make help
 |---|---|
 | `make dev` | 用 Docker Compose 啟動本機開發環境並跑 migration，瀏覽 http://localhost |
 | `make preview` | 網站改用正式版本，速度和正式環境相同。`make dev` 因為每一頁都要當場編譯，會慢很多；改程式後要重新執行，回到開發模式用 `make dev` |
-| `make showcase` | 把產品首頁輸出成靜態檔；`main` 的網站有變動時，GitHub Actions 會用它發布到 GitHub Pages |
+| `make showcase` | 把產品首頁輸出成靜態檔；`main` 的網站有變動時，GitHub Actions 會用它發布到 GitHub Pages。登入按鈕預設到「即將開放」頁，設定 repository variable `SHOWCASE_APP_URL` 才會連到後台（見 [infra/README.md](infra/README.md)） |
 | `make seed` | 在本機建立示範品牌「港都熱炒」：菜單與照片、桌位與座位圖、一週的訂位、帳號 |
 | `make down` / `make logs` | 停止開發環境（資料會保留）／持續顯示 log |
 | `make observe` | 額外啟動 Grafana（系統健康的儀表板，http://localhost:3001）、Jaeger（trace，http://localhost:16686）與 Prometheus（指標與告警，http://localhost:9091） |

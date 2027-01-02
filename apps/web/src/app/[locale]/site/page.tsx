@@ -4,18 +4,15 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 
-import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { featureArt, LocationDots } from "@/features/site/feature-art";
 import { InView } from "@/features/site/in-view";
 import { KitchenDemo } from "@/features/site/kitchen-demo";
+import { SiteHeader } from "@/features/site/site-header";
 import { TabletDemo } from "@/features/site/tablet-demo";
-import { marketingHref } from "@/lib/marketing";
+import { marketingHref, showcase, startHref } from "@/lib/marketing";
 
 import "@/features/site/site.css";
-
-// 發布到 GitHub Pages 的首頁（make showcase）。那裡只有這一頁，沒有後台可以登入。
-const showcase = process.env.SHOWCASE_BASE_PATH;
 
 // 經營章魚小二的公司，資料和公司官網一致。
 const company = { url: "https://alanwei0502.github.io/octomind/", taxId: "62257899" } as const;
@@ -36,26 +33,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // 產品首頁：完全靜態，建置時就產生中英文兩份。
 //
-// 不能讀取執行期的設定（例如網域），所以後台的連結是 /start，由 proxy.ts 轉到正確的網址。
+// 不能讀取執行期的設定（例如網域），所以後台的連結由 startHref 決定，通常是 /start，再由 proxy.ts 轉到正確的網址。
 // 這裡的連結都用 <a>：/start 會離開這個網域，切換語系則是另一份靜態頁面。
 export default async function HomePage() {
-  const [t, product, locale] = await Promise.all([getTranslations("Site"), getTranslations("Metadata"), getLocale()]);
-  const other = locale === "en" ? { lang: "zh-TW", label: "繁體中文" } as const : { lang: "en", label: "English" } as const;
+  const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
+  const start = startHref(locale, showcase);
 
   return (
     <div className="site flex flex-1 flex-col overflow-x-clip">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
-          <span className="text-lg font-semibold tracking-tight">{product("title")}</span>
-          <nav aria-label={t("navLabel")} className="flex items-center gap-1">
-            <a href={marketingHref(other.lang, showcase)} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
-              {other.label}
-            </a>
-            <ThemeToggle />
-            {!showcase && <StartLink variant="outline">{t("logIn")}</StartLink>}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader languageHref={(other) => marketingHref(other, showcase.basePath)}>
+        <StartLink href={start} variant="outline">
+          {t("logIn")}
+        </StartLink>
+      </SiteHeader>
 
       <main>
         <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pt-10 pb-14 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14 lg:py-20">
@@ -66,11 +56,11 @@ export default async function HomePage() {
             <p style={delay(100)} className="rise text-lg text-pretty text-muted-foreground">
               {t("lead")}
             </p>
-            {!showcase && (
-              <div style={delay(200)} className="rise">
-                <StartLink size="lg">{t("start")}</StartLink>
-              </div>
-            )}
+            <div style={delay(200)} className="rise">
+              <StartLink href={start} size="lg">
+                {t("start")}
+              </StartLink>
+            </div>
           </div>
           <TabletDemo />
         </section>
@@ -143,10 +133,9 @@ export default async function HomePage() {
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 // 前往後台。
-function StartLink({ children, ...style }: { children: ReactNode } & VariantProps<typeof buttonVariants>) {
+function StartLink({ href, children, ...style }: { href: string; children: ReactNode } & VariantProps<typeof buttonVariants>) {
   return (
-    // eslint-disable-next-line @next/next/no-html-link-for-pages -- /start 不是頁面，會轉到另一個網域
-    <a href="/start" className={cn(buttonVariants(style))}>
+    <a href={href} className={cn(buttonVariants(style))}>
       {children}
     </a>
   );

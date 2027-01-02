@@ -45,11 +45,14 @@ preview: ## 網站改用正式版本（速度和正式環境相同，改程式�
 	@echo
 	@echo "✅ 正式版本的網站：http://localhost（make dev 回到開發模式）"
 
-showcase: ## 把產品首頁輸出成靜態檔（apps/web/out），main 有變動時由 GitHub Actions 發布到 GitHub Pages
+showcase: ## 把產品首頁輸出成靜態檔（apps/web/out），main 有變動時由 GitHub Actions 發布到 GitHub Pages。SHOWCASE_APP_URL 是後台網址，沒有就連到「即將開放」頁
 	cd $(WEB_DIR) && SHOWCASE_BASE_PATH=/takotable pnpm build
-	rm -rf $(WEB_DIR)/out && mkdir -p $(WEB_DIR)/out/_next
+	rm -rf $(WEB_DIR)/out && mkdir -p $(WEB_DIR)/out/_next $(WEB_DIR)/out/en
 	cp $(WEB_DIR)/.next/server/app/zh-TW/site.html $(WEB_DIR)/out/index.html
 	cp $(WEB_DIR)/.next/server/app/en/site.html $(WEB_DIR)/out/en.html
+	cp $(WEB_DIR)/.next/server/app/en/site.html $(WEB_DIR)/out/en/index.html # 有了 en/ 資料夾，/en 可能被轉到 /en/
+	cp $(WEB_DIR)/.next/server/app/zh-TW/site/soon.html $(WEB_DIR)/out/soon.html
+	cp $(WEB_DIR)/.next/server/app/en/site/soon.html $(WEB_DIR)/out/en/soon.html
 	cp $(WEB_DIR)/src/app/favicon.ico $(WEB_DIR)/src/app/apple-icon.png $(WEB_DIR)/out/
 	cp -R $(WEB_DIR)/.next/static $(WEB_DIR)/out/_next/
 

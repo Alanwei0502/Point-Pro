@@ -113,6 +113,7 @@ region 是 `ap-east-2`（台北）。
 |---|---|
 | 寄信給任何人 | 新帳號只能寄給驗證過的 email；在 SES 主控台申請 production access |
 | 訂閱 | 還不能開通：不使用 Stripe，要先換成台灣的金流（見 [payment-accounts.md](../docs/payment-accounts.md)）。`STRIPE_*` 維持預設值即可 |
+| GitHub Pages 首頁的登入 | 新增 repository variable `SHOWCASE_APP_URL`，值是後台的完整網址，例如 `https://app.網域`，再手動執行一次 Showcase。沒有設定時按鈕會到「即將開放」頁。環境拆掉時要把變數刪除並重新執行，否則按鈕會連到打不開的網址 |
 | prod 的告警信 | `TF_VAR_alert_email` 設成收件人，AWS 會先寄確認信。QA 只有告警狀態，不寄信 |
 
 ## 部署
