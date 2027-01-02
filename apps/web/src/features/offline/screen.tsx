@@ -18,7 +18,7 @@ import { useSnapshot } from "./use-offline";
 
 const CHECK_MS = 10_000;
 
-// 一打開就連得上時不需要離線收銀，只說明準備好了沒有：不能用舊的資料收錢。
+// 連得上時不需要離線收銀，只說明準備好了沒有：不能用舊的資料收錢。停在這一頁時斷網就直接開始。
 // 開始之後才恢復的，讓店員把手上的做完，再自己回到平常的畫面。
 type Mode = "checking" | "online" | "offline";
 
@@ -38,7 +38,7 @@ export function OfflineScreen() {
       const result = connected && supported() ? await sync(store).catch((): Synced => "unreachable") : "unreachable";
       const saved = supported() && (await shellReady().catch(() => false));
       if (!stopped) {
-        setMode((m) => (m === "checking" ? (connected ? "online" : "offline") : m));
+        setMode((m) => (m === "offline" || !connected ? "offline" : "online"));
         setSynced(connected && result === "unreachable" ? "waiting" : result);
         setReady(saved);
         timer = setTimeout(check, CHECK_MS);
