@@ -135,6 +135,7 @@
   "ErrorPage": {
     "title": "Something went wrong",
     "description": "Please try again in a moment.",
+    "recovering": "This screen will come back by itself once the problem is over.",
     "retry": "Try again"
   },
   "Live": {

@@ -656,6 +656,8 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 店裡的 Wi-Fi 不可靠，所以每一種操作都要想好「沒收到回應」怎麼辦：
 
 - **送出表單**：[`replyOf`](../apps/web/src/lib/reply.ts) 把沒有回應轉成表單的錯誤訊息，填到一半的內容才不會被錯誤頁蓋掉。
+- **請求卡住**：Next.js 一次只執行一個 Server Action，`router.refresh()` 也排在同一個佇列，所以一個沒有回應的請求會讓廚房的畫面默默停住。門市裝置用 [`limitActions`](../apps/web/src/lib/action-timeout.ts) 在 30 秒後中止。Server Action 沒有設定逾時的方法，只能從 `fetch` 攔截；顧客頁不攔截，因為 LINE Pay 扣款最久要等 45 秒。
+- **API 出錯**：[`change`](../apps/web/src/lib/api/attempt.ts) 被拒絕時會重新讀取，但連不上 API 時不讀取，否則原本的畫面會被換成錯誤頁。門市裝置真的變成錯誤頁時，用 [`recover`](../apps/web/src/lib/recover.ts) 每 5 秒自己再試。`error.tsx` 要用 `retry`，不能用 `reset`：`reset` 不會重新讀取資料。
 - **再送一次**：帶同一個識別碼，API 才認得出是重送（4.4）。訂位表單用 [`RequestId`](../apps/web/src/lib/request-id.ts)，只在**不確定有沒有成功**時沿用，收到明確的結果就換新的。點餐的識別碼跟著購物車（[`cart.ts`](../apps/web/src/lib/cart.ts)），內容改變才換。
 - **按上一頁**：送出表單後，瀏覽器留著的頁面都會清掉，Next.js 按上一頁時找不到也不會自己讀取。骨架畫面裡的 [`RefreshMissing`](../apps/web/src/components/refresh-missing.tsx) 會在連得到時重新讀取。
 - **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到；點餐頁查詢版本時就知道了，不另外確認。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
