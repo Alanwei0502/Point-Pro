@@ -48,7 +48,7 @@ func (h *Handler) ListDevices(ctx context.Context, req apigen.ListDevicesRequest
 			return fmt.Errorf("查詢裝置失敗：%w", err)
 		}
 		for _, r := range rows {
-			res = append(res, apigen.Device{Id: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt, OfflineRegister: r.OfflineRegister})
+			res = append(res, apigen.Device{Id: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt, OfflineRegister: r.OfflineRegister, PracticedAt: r.PracticedAt})
 		}
 		return nil
 	})

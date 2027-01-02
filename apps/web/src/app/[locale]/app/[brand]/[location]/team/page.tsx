@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Field, nameInput } from "@/components/forms/field";
@@ -6,6 +7,7 @@ import { Link } from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
+import { needsPractice } from "@/lib/offline/practice";
 import { titled } from "@/lib/page-title";
 
 import { bindDevice, createStaff, removeStaff, revokeDevice, setMyPin, setOfflineRegister, updateStaff } from "./actions";
@@ -124,6 +126,12 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/app/[bra
                   <p className="text-sm text-muted-foreground">
                     {d.lastUsedAt ? t("Team.lastUsed", { at: date(d.lastUsedAt) }) : t("Team.neverUsed")}
                   </p>
+                  {d.offlineRegister && (
+                    <p className={cn("text-sm", needsPractice(d.practicedAt) ? "text-destructive" : "text-muted-foreground")}>
+                      {d.practicedAt ? t("Team.practiced", { at: date(d.practicedAt) }) : t("Team.neverPracticed")}
+                      {needsPractice(d.practicedAt) && ` ${t("Team.practiceHint")}`}
+                    </p>
+                  )}
                 </div>
                 <FormDialog
                   trigger={d.offlineRegister ? t("Team.offlineUnset") : t("Team.offlineSet")}

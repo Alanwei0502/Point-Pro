@@ -1,5 +1,5 @@
 -- name: ListDevices :many
-SELECT id, name, created_at, last_used_at, offline_register FROM devices
+SELECT id, name, created_at, last_used_at, offline_register, practiced_at FROM devices
 WHERE location_id = @location_id AND revoked_at IS NULL
 ORDER BY id;
 

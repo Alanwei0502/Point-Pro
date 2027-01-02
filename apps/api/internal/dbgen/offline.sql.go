@@ -425,6 +425,15 @@ func (q *Queries) ListUnconfirmed(ctx context.Context, locationID uuid.UUID) ([]
 	return items, nil
 }
 
+const recordPractice = `-- name: RecordPractice :exec
+UPDATE devices SET practiced_at = now() WHERE id = $1
+`
+
+func (q *Queries) RecordPractice(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, recordPractice, id)
+	return err
+}
+
 const resolveOfflineRecord = `-- name: ResolveOfflineRecord :one
 UPDATE offline_records SET resolved_at = now()
 WHERE id = $1 AND location_id = $2 AND issue IS NOT NULL AND resolved_at IS NULL

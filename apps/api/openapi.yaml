@@ -1792,6 +1792,19 @@ paths:
                 $ref: "#/components/schemas/OfflineRecordResult"
         default:
           $ref: "#/components/responses/Error"
+  /device/offline-practice:
+    post:
+      operationId: recordOfflinePractice
+      summary: 記錄剛剛練習過離線收銀
+      description: 練習的內容只在裝置上，不會上傳；這裡只記下時間，讓店長知道多久沒練習了。
+      tags: [offline]
+      security:
+        - deviceAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/offline-records:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -5093,6 +5106,10 @@ components:
         offlineRegister:
           type: boolean
           description: 斷網時用來收銀的裝置。
+        practicedAt:
+          type: string
+          format: date-time
+          description: 上次在這台練習離線收銀的時間；沒有練習過時沒有。
         id:
           type: string
           format: uuid

@@ -729,9 +729,12 @@
     "offlineRegister": "離線收銀機",
     "offlineSet": "設為離線收銀機",
     "offlineUnset": "不再當離線收銀機",
-    "offlineHint": "還沒有指定離線收銀機。指定一台之後，店裡斷網時可以用它看每一桌點了什麼、要收多少錢。",
-    "offlineSetConfirm": "店裡斷網時，用「{name}」看每一桌的點餐與金額。一家門市只有一台，會取代原本的。指定之後，到那一台打開門市畫面，讓它把需要的資料存起來。",
-    "offlineUnsetConfirm": "「{name}」會把存起來的資料刪掉，店裡斷網時就不能使用。"
+    "offlineHint": "還沒有指定離線收銀機。指定一台之後，店裡斷網時可以用它點餐、收現金，恢復後自動補上。",
+    "offlineSetConfirm": "店裡斷網時，用「{name}」點餐與收現金。一家門市只有一台，會取代原本的。指定之後，到那一台打開門市畫面，讓它把需要的資料存起來。",
+    "offlineUnsetConfirm": "「{name}」會把存起來的資料刪掉，店裡斷網時就不能使用。",
+    "practiced": "上次練習：{at}。",
+    "neverPracticed": "還沒有練習過離線收銀。",
+    "practiceHint": "請在那一台打開 /pos/offline 按「練習」，讓每一位店員都做一遍。"
   },
   "Floor": {
     "visits": "用餐中",
@@ -1474,7 +1477,16 @@
       "pay": "收現金 {total}",
       "close": "離席或取餐"
     },
-    "start": "開始離線收銀"
+    "start": "開始離線收銀",
+    "practice": {
+      "start": "練習",
+      "hint": "練習的畫面和斷網時完全相同，不會上傳，也不算營業額。",
+      "active": "練習中：不會上傳，不算營業額",
+      "end": "結束練習",
+      "outageTitle": "店裡真的斷網了",
+      "outageHint": "剛才是練習，練習的內容會清掉。按下面的按鈕，開始真的離線收銀。",
+      "outageStart": "結束練習，開始離線收銀"
+    }
   },
   "Unconfirmed": {
     "title": "待確認的離線紀錄",

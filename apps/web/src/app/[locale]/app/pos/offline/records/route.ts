@@ -1,19 +1,12 @@
-import { cookies } from "next/headers";
-
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
-import { DEVICE_COOKIE } from "@/lib/auth/cookies";
-import { env } from "@/lib/env";
+import { deviceOf } from "@/lib/device-route";
 
 // 轉送離線收銀機補傳的紀錄。內容由 API 依契約檢查。
 export async function POST(request: Request) {
-  // 別的網站不能拿這台裝置的憑證來寫入。
-  if (request.headers.get("origin") !== new URL(env.appUrl).origin) {
-    return Response.json({ code: "forbidden" }, { status: 403 });
-  }
-  const token = (await cookies()).get(DEVICE_COOKIE)?.value;
-  if (!token) {
-    return Response.json({ code: "unauthorized" }, { status: 401 });
+  const token = await deviceOf(request);
+  if (typeof token !== "string") {
+    return token;
   }
   const body = (await request.json().catch(() => undefined)) as components["schemas"]["OfflineRecordInput"] | undefined;
   if (!body) {
