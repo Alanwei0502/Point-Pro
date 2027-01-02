@@ -32,6 +32,10 @@ export function tickets(orders: Order[], now: number, shown: (dish: Dish) => boo
 export const cookFrom = ({ createdAt, online }: Order) =>
   online && Date.parse(online.startAt) > Date.parse(createdAt) ? online.startAt : createdAt;
 
+// 是不是一份套餐裡列出來的第一道：套餐的名稱與備註每一道都帶著，畫面上只在這裡寫一次。
+export const opensSet = (line: TicketLine, previous: TicketLine | undefined) =>
+  line.set !== undefined && (line.set !== previous?.set || line.note !== previous.note);
+
 // 品項是不是在這個出餐區做。station 是空字串代表沒有分區的；下單之後才刪除的出餐區也算在裡面。
 export function inStation(station: string, stations: { id: string }[]) {
   return ({ stationId = "" }: { stationId?: string }) =>

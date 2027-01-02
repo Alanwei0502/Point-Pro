@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { arrivals, inStation, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
+import { arrivals, inStation, opensSet, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
 
 const NOW = Date.parse("2026-12-30T18:05:00+08:00");
 
@@ -111,5 +111,18 @@ test("線上外帶到了該開始做的時間才出現，等候時間也從那�
     ["內用", 5],
     ["付款拖了一下", 3],
     ["剛好到", 0],
+  ]);
+});
+
+test("套餐的名稱與備註只寫在第一道前面；備註不同的是另一份", () => {
+  const set = (id: string, note: string) => ({ ...line("雙人套餐", 1), id, note, parts: [line(`${id}牛排`, 1), line(`${id}紅茶`, 1)] });
+  const [ticket] = tickets([order("o1", line("白飯", 1), set("甲", "少鹽"), set("乙", ""), line("炒麵", 1))], NOW);
+  expect(ticket.lines.map((l, i) => [l.name, opensSet(l, ticket.lines[i - 1])])).toEqual([
+    ["白飯", false],
+    ["甲牛排", true],
+    ["甲紅茶", false],
+    ["乙牛排", true],
+    ["乙紅茶", false],
+    ["炒麵", false],
   ]);
 });

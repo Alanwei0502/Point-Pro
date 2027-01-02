@@ -85,15 +85,23 @@ export function KitchenDemo() {
   );
 }
 
+function minuteOfDay(at: string) {
+  const [hour, minute] = at.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
 function KitchenTickets({ frame }: { frame: (typeof kitchenFrames)[number] }) {
   const { event } = frame;
+  // 示範裡沒有時鐘，把最新那張訂單的時間當成現在。
+  const now = Math.max(...frame.tickets.map((ticket) => minuteOfDay(ticket.at)));
   return (
-    <div className="relative m-4">
+    <div className="relative m-2">
       {frame.tickets.map((ticket, i) => (
         <div key={ticket.number} className="demo-slot" style={{ "--i": i } as CSSProperties}>
           <div className="demo-arrive relative">
             <KitchenCard
               ticket={ticket}
+              waited={now - minuteOfDay(ticket.at)}
               justServed={event?.type === "served" && event.table === ticket.table ? event.dish : undefined}
               className={cn(
                 "transition-[border-color,opacity] duration-500",
