@@ -54,12 +54,13 @@ func (q *Queries) CallStaff(ctx context.Context, arg CallStaffParams) error {
 }
 
 const createVisit = `-- name: CreateVisit :one
-INSERT INTO visits (brand_id, location_id, reservation_id, party_size, seated_at, service_charge_percent)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO visits (id, brand_id, location_id, reservation_id, party_size, seated_at, service_charge_percent)
+VALUES (COALESCE($1::uuid, uuidv7()), $2, $3, $4, $5, $6, $7)
 RETURNING id
 `
 
 type CreateVisitParams struct {
+	ID                   *uuid.UUID
 	BrandID              uuid.UUID
 	LocationID           uuid.UUID
 	ReservationID        *uuid.UUID
@@ -68,8 +69,10 @@ type CreateVisitParams struct {
 	ServiceChargePercent int32
 }
 
+// id：離線收銀補傳時由裝置產生，其他是 NULL。
 func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createVisit,
+		arg.ID,
 		arg.BrandID,
 		arg.LocationID,
 		arg.ReservationID,

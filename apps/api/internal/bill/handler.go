@@ -63,6 +63,8 @@ type subject struct {
 	// afterLeaving 讓店員在作廢帳單之後，替已經離席的客人重新結帳，例如打烊對帳時才發現付款方式記錯。
 	// 顧客自己付款時是 false：離席後 QR code 就失效了。
 	afterLeaving bool
+	// received 是錢已經收了，離席了也要入帳：離線收銀補傳用。
+	received bool
 }
 
 func (h *Handler) checkout(ctx context.Context, brand, location string, in apigen.CheckoutInput, s subject) (id uuid.UUID, err error) {
@@ -160,7 +162,7 @@ func charge(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, s subject) (ap
 	if err != nil {
 		return apigen.Charges{}, fmt.Errorf("鎖定來客失敗：%w", err)
 	}
-	if v.LeftAt != nil && (!s.afterLeaving || !v.Voided) {
+	if v.LeftAt != nil && !s.received && (!s.afterLeaving || !v.Voided) {
 		return apigen.Charges{}, apierr.Conflict("visit_ended", "the visit has ended")
 	}
 	orders, err := order.OfVisit(ctx, tx, v.ID)
@@ -190,7 +192,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		for _, r := range rows {
 			b := apigen.Bill{
 				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), ServiceCharge: int(r.ServiceCharge), Method: apigen.PaymentMethod(r.Method), MethodName: r.MethodName, Cashier: r.Cashier,
-				PaidAt: r.PaidAt, ReceivedAt: r.ReceivedAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
+				PaidAt: r.PaidAt, ReceivedAt: r.ReceivedAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName, Offline: r.Offline,
 			}
 			if r.DiscountName != nil {
 				b.Discount = &apigen.AppliedDiscount{Name: *r.DiscountName, Amount: int(r.Discount)}

@@ -51,7 +51,7 @@ func TestExportSales(t *testing.T) {
 	f := setup(t)
 	midnight := today(t)
 
-	header := []string{"門市", "營業日", "付款時間", "桌號或外帶", "小計", "折扣名稱", "折扣", "服務費", "總額", "付款方式", "收款人", "作廢"}
+	header := []string{"門市", "營業日", "付款時間", "桌號或外帶", "小計", "折扣名稱", "折扣", "服務費", "總額", "付款方式", "收款人", "作廢", "離線收銀"}
 	if rows := f.export(t, midnight, midnight); len(rows) != 1 || !slices.Equal(rows[0], header) {
 		t.Fatalf("沒有帳單時只有標題：%v", rows)
 	}
@@ -173,7 +173,7 @@ func TestExportColumns(t *testing.T) {
 		} {
 			f.set(t, "UPDATE bills SET discount_name = $1, discount = 1, cashier = $1", c.name)
 			r := f.export(t, midnight, midnight)[1]
-			if len(r) != 12 || r[5] != c.want || r[10] != c.want || r[3] != "內用 1-2" {
+			if len(r) != 13 || r[5] != c.want || r[10] != c.want || r[3] != "內用 1-2" {
 				t.Errorf("%q 應該變成 %q：%q", c.name, c.want, r)
 			}
 		}

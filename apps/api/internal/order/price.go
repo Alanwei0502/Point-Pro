@@ -22,6 +22,7 @@ type catalog struct {
 // line 是檢查過、算好價格的一行，內容都是下單當時的快照。
 // 線上外帶付款之前先存成 JSON（見 Quote），所以欄位是公開的。
 type line struct {
+	id        *uuid.UUID               // 離線收銀補傳時由裝置產生
 	ItemID    uuid.UUID                `json:"itemId"`
 	Name      string                   `json:"name"`
 	Options   []apigen.OrderItemOption `json:"options"`

@@ -52,16 +52,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 	var res apigen.GetFloor200JSONResponse
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
-		tables, err := q.ListTables(ctx, l.ID)
-		if err != nil {
-			return fmt.Errorf("查詢桌位失敗：%w", err)
-		}
-		now := h.now()
-		s, err := loadSeating(ctx, q, l.ID, now)
-		if err != nil {
-			return err
-		}
-		shownBefore, err := reservationsShownBefore(l, now)
+		tables, err := FloorTables(ctx, q, l, h.now())
 		if err != nil {
 			return err
 		}
@@ -82,17 +73,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 			return err
 		}
 		res = apigen.GetFloor200JSONResponse{
-			TimeZone: l.Timezone, Plan: plan, Tables: make([]apigen.FloorTable, 0, len(tables)), Visits: make([]apigen.VisitSummary, 0, len(visits)),
-		}
-		for _, t := range tables {
-			table := apigen.FloorTable{Id: t.ID, Name: t.Name, Capacity: int(t.Capacity), Placement: reservation.Placement(t)}
-			if id, ok := s.occupied[t.ID]; ok {
-				table.VisitId = &id
-			}
-			if at, ok := s.next[t.ID]; ok && at.Before(shownBefore) {
-				table.NextReservationAt = &at
-			}
-			res.Tables = append(res.Tables, table)
+			TimeZone: l.Timezone, Plan: plan, Tables: tables, Visits: make([]apigen.VisitSummary, 0, len(visits)),
 		}
 		for _, v := range visits {
 			res.Visits = append(res.Visits, apigen.VisitSummary{
@@ -107,6 +88,34 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		return nil, err
 	}
 	return res, nil
+}
+
+// FloorTables 列出門市的桌位、現在坐著誰，以及接下來的訂位時間。
+func FloorTables(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time.Time) ([]apigen.FloorTable, error) {
+	rows, err := q.ListTables(ctx, l.ID)
+	if err != nil {
+		return nil, fmt.Errorf("查詢桌位失敗：%w", err)
+	}
+	s, err := loadSeating(ctx, q, l.ID, now)
+	if err != nil {
+		return nil, err
+	}
+	shownBefore, err := reservationsShownBefore(l, now)
+	if err != nil {
+		return nil, err
+	}
+	tables := make([]apigen.FloorTable, 0, len(rows))
+	for _, t := range rows {
+		table := apigen.FloorTable{Id: t.ID, Name: t.Name, Capacity: int(t.Capacity), Placement: reservation.Placement(t)}
+		if id, ok := s.occupied[t.ID]; ok {
+			table.VisitId = &id
+		}
+		if at, ok := s.next[t.ID]; ok && at.Before(shownBefore) {
+			table.NextReservationAt = &at
+		}
+		tables = append(tables, table)
+	}
+	return tables, nil
 }
 
 // reservationsShownBefore 是座位圖只寫到什麼時候以前開始的訂位。畫面上只有時間、沒有日期，所以只寫門市當地今天的。
@@ -531,17 +540,21 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 	if unpaid, err = balanceOf(ctx, tx, v); err != nil {
 		return unpaid, err
 	}
-	now := h.now()
-	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: now}); err != nil {
-		return unpaid, fmt.Errorf("離席失敗：%w", err)
+	return unpaid, leave(ctx, q, locationID, id, h.now())
+}
+
+// leave 記下離席的時間並釋出桌位。要先確認可以離席。
+func leave(ctx context.Context, q *dbgen.Queries, locationID, id uuid.UUID, at time.Time) error {
+	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: at}); err != nil {
+		return fmt.Errorf("離席失敗：%w", err)
 	}
 	if err := q.AnswerAllCalls(ctx, id); err != nil {
-		return unpaid, fmt.Errorf("結束呼叫店員失敗：%w", err)
+		return fmt.Errorf("結束呼叫店員失敗：%w", err)
 	}
-	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: now}); err != nil {
-		return unpaid, fmt.Errorf("釋出桌位失敗：%w", err)
+	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: at}); err != nil {
+		return fmt.Errorf("釋出桌位失敗：%w", err)
 	}
-	return unpaid, live.Publish(ctx, q, locationID)
+	return live.Publish(ctx, q, locationID)
 }
 
 // LookupVisit 讓顧客用 QR code 查看自己這一桌點了什麼。離席後只回傳已經結束，不再顯示內容。

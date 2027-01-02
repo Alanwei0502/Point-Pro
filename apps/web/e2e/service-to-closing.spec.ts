@@ -145,7 +145,7 @@ test("店員出餐、收款，打烊時把記錯的付款方式改正", async ({
     expect(csv.startsWith("\ufeff門市,營業日,")).toBe(true);
     const rows = csv.trim().split("\r\n").slice(1);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatch(/,內用 A1,.*,200,信用卡,.*,作廢$/);
+    expect(rows[0]).toMatch(/,內用 A1,.*,200,信用卡,.*,作廢,$/);
     expect(rows[1]).toMatch(/,內用 A1,.*,200,現金,.*,$/);
   });
 

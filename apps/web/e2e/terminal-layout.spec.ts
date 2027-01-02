@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { goOffline, orderNoodles, prepareRegister } from "./offline-support";
 import { expect, test } from "./record";
 import { addItem, addTable, clockIn, createBrand, dialog, hydrated, quickAdd, seatAtA1, setAvailability, setUpCounter } from "./support";
 
@@ -114,7 +115,7 @@ test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找",
     expect(columns).toBeGreaterThanOrEqual(4);
   });
 
-  const pages = ["floor", "seat", "orders", "kitchen", "bills", "cash", "reservations", "menu", "takeout", "waitlist"].map((p) => `/pos/${p}`);
+  const pages = ["floor", "seat", "orders", "kitchen", "bills", "cash", "reservations", "menu", "takeout", "waitlist", "unconfirmed"].map((p) => `/pos/${p}`);
   pages.push(visit, `${visit}/order`, `${visit}/tables`);
 
   await test.step("Then 每一頁的按鈕用滑鼠也至少 44px 高", async () => {
@@ -183,5 +184,41 @@ test("從廚房換到帳單照常往下捲；供應狀態按一下就改，沒�
     await expect(page.getByRole("alert").filter({ hasText: /./ }).first()).toBeVisible({ timeout: 30_000 });
     await expect(choice("售完")).toHaveAttribute("aria-pressed", "true");
     await page.context().setOffline(false);
+  });
+});
+
+test("斷網時的收銀畫面也一樣夠大、按得到", async ({ page }) => {
+  await test.step("Given 離線收銀機斷網了", async () => {
+    await prepareRegister(page, "e2e-terminal-offline");
+    await goOffline(page);
+  });
+
+  const table = page.getByRole("button", { name: /A1.*空桌/ });
+  await test.step("Then 桌號至少 20px，按鈕至少 44px，手機上不會左右超出", async () => {
+    expect(await fontSize(table.getByText("A1", { exact: true }))).toBeGreaterThanOrEqual(20);
+    expect(await tooSmall(page)).toEqual([]);
+    await page.setViewportSize(PHONE);
+    expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  });
+
+  await test.step("When 入座並點餐，Then 手機上也放得下", async () => {
+    await table.click();
+    await page.getByRole("button", { name: "入座並點餐" }).click();
+    await expect(page.getByRole("button", { name: /^牛肉麵/ })).toBeVisible();
+    expect(await overflowX(page)).toBeLessThanOrEqual(0);
+    expect(await tooSmall(page)).toEqual([]);
+    await page.setViewportSize(TABLET);
+    await orderNoodles(page, 2);
+  });
+
+  await test.step("When 收現金，Then 合計、應收與找零都夠大，送出在畫面內", async () => {
+    await page.getByRole("button", { name: "廚房知道了" }).click();
+    expect(await fontSize(page.getByText(/合計.*360/))).toBeGreaterThanOrEqual(28);
+    await page.getByRole("button", { name: "收現金" }).click();
+    const box = page.getByRole("dialog");
+    await box.getByRole("button", { name: "$500" }).click();
+    expect(await fontSize(box.getByRole("paragraph").filter({ hasText: /^\$360$/ }))).toBeGreaterThanOrEqual(40);
+    expect(await fontSize(box.getByText("找零 $140"))).toBeGreaterThanOrEqual(32);
+    await expect(box.getByRole("button", { name: /確認收到/ })).toBeInViewport({ ratio: 1 });
   });
 });

@@ -34,6 +34,7 @@
 | 移除還有訂位或客人的桌子 | 不能移除 | `TestRemoveTableInUse` |
 | 新增桌子 | 馬上可以訂 | `TestMoreTables` |
 | 顧客的個資保留太久 | 到期自動清除 | `TestAnonymize` |
+| 備註或取消原因寫到顧客的名字、過敏 | 滿 12 個月清空，包含操作紀錄與沒有印出來的單子；訂單、帳單與營業額不變 | `TestNotesExpire`、`TestNotesTooRecent`（`takeout`） |
 
 ## 入座與桌位
 
@@ -217,6 +218,78 @@
 | 補登填了未來、超過七天前或不存在的時間 | 拒絕，不會結帳 | `TestBackdatedRefused`、E2E `backdate` |
 | 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
 | 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
+
+## 離線收銀
+
+店裡對外的網路斷掉時，用店長指定的那一台裝置看帳。為什麼這樣做見 [ADR-0009](adr/0009-offline-register-event-log.md)。測試在 `offline`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 斷網時重新整理，或打開任何一個門市頁面 | 變成離線收銀的畫面，看得到每一桌點了什麼、要付多少，以及資料是幾點的。我們的網站故障時也一樣 | E2E `offline-register` |
+| 店裡剛有新的訂單就斷網 | 店裡有變動時幾秒內就存起來，沒有變動時每 30 秒存一次 | E2E `offline-register` |
+| 剛指定、還沒準備好就斷網 | 說明沒有準備好的資料，請改用紙本 | E2E `offline-register` |
+| 平常想確認準備好了沒有 | 在那一台打開 `/pos/offline`，寫出準備好了沒有、資料是幾點的 | E2E `offline-register` |
+| 改用另一台，或兩個人同時指定不同的裝置 | 一家門市永遠只有一台，後面的取代前面的；舊的那一台把資料刪掉 | `TestChooseOfflineRegister`、E2E `offline-register` |
+| 那一台壞了、遺失而撤銷 | 回到沒有指定，可以再指定別台 | `TestChooseOfflineRegister` |
+| 店員想自己指定 | 不能，要店長在後台指定 | `TestChooseOfflineRegister` |
+| 套用了折扣、改過服務費、拆帳或已經付清 | 和平常的金額相同，並標示拆帳中或已結帳 | `TestOfflineData`、`src/lib/offline/charge.test.ts` |
+| 平板上存了客人的資料 | 只有外帶的取餐稱呼；訂位與線上外帶的姓名、電話都不存 | `TestOfflineData` |
+| 網站更新過 | 畫面整份換成新的；換到一半斷線時，留下的仍然是完整的舊版 | `src/lib/offline/shell.test.ts` |
+
+斷網時在那一台點餐與收現金。每做一件事就先存進平板，存進去才算成立：
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 斷線的提示出現 | 離線收銀機的提示後面有「開始離線收銀」。連得上時不能用，避免拿舊的資料收錢 | E2E `offline-register` |
+| 開始操作 | 選自己的名字，不輸入 PIN | E2E `offline-sales` |
+| 現場客入座、點餐 | 送出後顯示一張給廚房看的單子，因為廚房的平板與出單機看不到 | E2E `offline-sales` |
+| 斷網前點過，離線又加點 | 金額是兩次的合計，含原本的折扣與服務費 | `src/lib/offline/board.test.ts`、E2E `offline-sales` |
+| 點錯了 | 收錢之前可以取消離線時點的；斷網前點的與收錢之後都不行 | `src/lib/offline/board.test.ts`、E2E `offline-sales` |
+| 客人給的錢不夠 | 不能按確認。夠的話顯示要找多少 | E2E `offline-sales` |
+| 這一桌正在拆帳 | 不能加點或結帳，請用紙本記下 | `src/lib/offline/board.test.ts` |
+| 平板存不進去，例如空間滿了 | 說明沒有成立，不會當成已經收錢 | E2E `offline-sales` |
+| 重新整理、關掉分頁或平板重新開機 | 做過的都還在 | E2E `offline-sales` |
+| 同一台開了兩個分頁 | 兩邊看到相同的內容。同時替同一桌收錢時只有一邊成功，也只上傳一次 | `src/lib/offline/board.test.ts`、E2E `offline-sales` |
+| 恢復連線 | 依序自動上傳，店員不用做任何事；提醒可以回到平常的畫面 | E2E `offline-sales` |
+| 上傳到一半又斷線，或沒收到回應 | 恢復後從沒有傳完的繼續，不會重複 | `src/lib/offline/sync.test.ts`、E2E `offline-sales` |
+| 上傳完、還沒拿到新資料又斷線 | 離線點的餐仍然在畫面上 | `src/lib/offline/sync.test.ts`、`src/lib/offline/board.test.ts` |
+| 有一筆系統不收 | 不擋住後面的。那一台的門市頁面上方會提醒，並寫出內容讓人補登 | `src/lib/offline/sync.test.ts` |
+| 還沒傳完，裝置就被撤銷或品牌停用 | 紀錄留在平板上，說明原因並列出內容 | `src/lib/offline/sync.test.ts`、E2E `offline-sales` |
+
+平常就能練習，斷網時才不會第一次用。在離線收銀機打開 `/pos/offline`，按「練習」：
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 練習入座、點餐、收現金 | 畫面與操作和真的相同，全程標示「練習中」。不上傳，桌位、帳單與營業額都沒有變 | E2E `offline-practice` |
+| 練習到一半重新整理 | 仍然在練習，不會變成真的 | E2E `offline-practice` |
+| 還有沒上傳的真的紀錄 | 練習存在另外一份，兩邊不會混在一起 | E2E `offline-practice` |
+| 練習到一半真的斷網 | 不能繼續練習，要先按「結束練習，開始離線收銀」，避免真的錢被當成練習清掉 | E2E `offline-practice` |
+| 太久沒有練習 | 後台的「團隊」寫出上次練習的時間，沒有練習過或超過 30 天就提醒。收過一次現金才算練習過；換了離線收銀機要重新練習 | `TestOfflinePractice`、`src/lib/offline/practice.test.ts` |
+
+恢復連線之後，離線時做的事會一筆一筆補傳。**已經收的錢一定收下**，對不上的標成待確認：
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 入座、點餐、收現金、離席依序補傳 | 和平常一樣有來客、訂單與帳單，時間是當時實際的時間 | `TestUploadOfflineRecords` |
+| 同一筆重送，或兩個分頁同時上傳 | 只成立一次 | `TestUploadOfflineRecords` |
+| 斷網時改過價格、餐點售完或刪除 | 照離線時的內容與價格成立 | `TestUploadOfflineRecords` |
+| 廚房已經用紙本做完 | 補傳的餐點算已上菜，不印廚房單，外帶不叫號 | `TestUploadOfflineRecords` |
+| 取消離線時點的 | 和平常一樣留下操作紀錄，名字後面寫「離線」，因為沒有驗證過 PIN | `TestUploadOfflineRecords` |
+| 斷網時客人同時用手機付了 LINE Pay | 待確認「已經付過」。現金不成立第二張帳單，營業額不會算兩次 | `TestUploadMismatches` |
+| 收的錢和應付金額不同，例如客人自己又點了 | 照收到的金額成立帳單，待確認並記下應付多少 | `TestUploadMismatches` |
+| 桌子已經有別組客人、訂位，或被移除 | 來客照樣成立，只是沒有桌子，待確認 | `TestUploadMismatches` |
+| 點餐時，那一組在系統上已經離席 | 訂單照樣成立，待確認 | `TestUploadMismatches` |
+| 離席時系統上還有沒付的 | 不離席，待確認，由店員照平常的方式處理 | `TestUploadMismatches` |
+| 拆帳到一半斷網 | 還沒有人付就取消拆帳、整桌結帳；有人付過就是「已經付過」 | `TestUploadMismatches` |
+| LINE Pay 正在扣款 | 結果還不知道，稍後再傳 | `TestUploadRefused` |
+| 有對不上的紀錄 | 每一台門市裝置的每一頁上方都提醒。清單寫出哪一桌、誰、什麼時候、收了多少、該怎麼處理；那一組還在時可以直接過去換桌或結帳 | `TestReviewOfflineRecords`、E2E `offline-review` |
+| 處理完要從清單移除 | 要主管授權，店員不行。兩個人同時按只記錄一次；紀錄保留，操作紀錄寫出誰處理、誰核准 | `TestReviewOfflineRecords`、E2E `offline-review` |
+| 對帳時想知道哪幾張是離線收的 | 「帳單」與匯出的 CSV 都有標示 | `TestReviewOfflineRecords`、E2E `offline-review` |
+| 離線收銀機還沒連回來就要清點現金 | 提醒先讓它連上再清點，不擋住。平常關掉螢幕的不會提醒 | `TestMissingRegister` |
+| 重複收的現金還在錢櫃裡就要清點 | 寫出金額，說明不會算在應有的金額裡 | E2E `offline-review` |
+| 超過七天才恢復 | 仍然收下，算在收錢的那一天；現金算在下一次清點 | `TestUploadTiming` |
+| 平板的時鐘不準 | 用上傳當下的時間差修正。修正後仍然不合理時當作現在 | `TestUploadTiming`、`TestHappenedAt` |
+| 已經改用別台、裝置撤銷、品牌停用 | 改用別台仍然可以上傳；撤銷或停用時拒絕，紀錄留在平板上 | `TestUploadRefused` |
 
 ## 拆帳
 
@@ -556,7 +629,7 @@
 
 - **真正的 LINE Pay**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
 - **註冊了但從來沒有加入品牌的帳號**：不會自動刪除，因為可能正準備開店。
-- **有些個資用電話找不到**：店員點的外帶只有稱呼、沒有電話，滿 12 個月才自動清除；掃碼點餐的備註沒有連到某個人，不會清除。
+- **有些個資用電話找不到**：店員點的外帶只有稱呼、沒有電話；掃碼點餐的備註沒有連到某個人；操作紀錄裡取消線上外帶的原因只有單號。這些不能依顧客的要求提早刪除，滿 12 個月才自動清除。
 - **還不能真的收訂閱費**：Stripe 不支援台灣的商家，決定不使用，要換成台灣的金流。
 - **廚房的平板換到其他頁面就忘了換回來**：不會提醒，因為分不出來是不是只有一台平板、正在切換。
 - **門市太多時畫面會變慢**：在測試機器上 30 家門市同時全滿仍然順暢，再多就可能太慢；正式主機的 CPU 較舊，還沒有測過（見 [load-test.md](load-test.md)）。

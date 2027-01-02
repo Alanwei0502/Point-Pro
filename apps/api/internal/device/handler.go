@@ -48,7 +48,7 @@ func (h *Handler) ListDevices(ctx context.Context, req apigen.ListDevicesRequest
 			return fmt.Errorf("查詢裝置失敗：%w", err)
 		}
 		for _, r := range rows {
-			res = append(res, apigen.Device{Id: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt})
+			res = append(res, apigen.Device{Id: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt, OfflineRegister: r.OfflineRegister, PracticedAt: r.PracticedAt})
 		}
 		return nil
 	})
@@ -119,10 +119,16 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		if err != nil {
 			return err
 		}
+		unconfirmed, err := dbgen.New(tx).CountUnconfirmed(ctx, d.LocationID)
+		if err != nil {
+			return fmt.Errorf("查詢待確認的離線紀錄失敗：%w", err)
+		}
 		res = apigen.GetDevice200JSONResponse{
 			ReceiptPrinting: counter != nil,
 			QrPrinting:      qr != nil,
 			PickupBoard:     d.PickupBoardEnabled,
+			OfflineRegister: d.OfflineRegister,
+			Unconfirmed:     int(unconfirmed),
 			OrderingPause:   pause,
 			Printers:        printers,
 			KitchenScreens:  screens,
@@ -294,15 +300,19 @@ func (h *Handler) operator(ctx context.Context) (access.Member, error) {
 	return access.Operator(ctx, h.db, raw)
 }
 
-// inDevice 由裝置憑證找出裝置，再於該品牌的交易裡執行 fn。
 func (h *Handler) inDevice(ctx context.Context, fn func(tx pgx.Tx, d dbgen.GetDeviceRow) error) error {
+	return InDevice(ctx, h.db, fn)
+}
+
+// InDevice 由裝置憑證找出裝置，再於該品牌的交易裡執行 fn。
+func InDevice(ctx context.Context, db database.Beginner, fn func(tx pgx.Tx, d dbgen.GetDeviceRow) error) error {
 	unbound := apierr.Unauthorized("device is not bound")
 	raw, _ := auth.DeviceToken(ctx)
 	brandID, hash, err := token.Parse(raw)
 	if err != nil {
 		return unbound
 	}
-	return database.InBrand(ctx, h.db, brandID, func(tx pgx.Tx) error {
+	return database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 		d, err := dbgen.New(tx).GetDevice(ctx, hash)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return unbound

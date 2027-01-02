@@ -148,5 +148,8 @@ SELECT anonymize_reservations(@ended_before)::bigint AS affected;
 -- name: AnonymizeOrders :one
 SELECT anonymize_orders(@created_before)::bigint AS affected;
 
+-- name: AnonymizeOrderNotes :one
+SELECT anonymize_order_notes(@created_before)::bigint AS affected;
+
 -- name: AnonymizeOnlineTakeouts :one
 SELECT anonymize_online_takeouts(@created_before)::bigint AS affected;

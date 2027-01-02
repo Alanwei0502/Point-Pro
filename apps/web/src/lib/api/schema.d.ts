@@ -1311,6 +1311,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/offline-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 指定斷網時用來收銀的裝置
+         * @description 每家門市最多一台，會取代原本的。不帶 `deviceId` 就是不使用。
+         */
+        put: operations["setOfflineRegister"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/devices/{device}/kitchen-screen": {
         parameters: {
             query?: never;
@@ -1442,6 +1467,120 @@ export interface paths {
          */
         put: operations["reportPresence"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device/offline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 斷網時需要的資料
+         * @description 離線收銀機平常就定時取得並存起來。不含訂位與線上外帶客人的姓名、電話。
+         *     這台不是離線收銀機時回傳 409 `not_offline_register`，裝置要把存起來的資料刪掉。
+         */
+        get: operations["getOfflineData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device/offline-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 補傳一筆離線紀錄
+         * @description 斷網時由離線收銀機存下來的動作，恢復後依發生的順序一筆一筆上傳。同一筆重送不會重複成立。
+         *     不重新檢查價格與供應狀態：錢已經收了。對不上的仍然收下，並回傳原因。
+         *     已經不是離線收銀機的裝置仍然可以上傳先前留下的。
+         */
+        post: operations["uploadOfflineRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device/offline-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 記錄剛剛練習過離線收銀
+         * @description 練習的內容只在裝置上，不會上傳；這裡只記下時間，讓店長知道多久沒練習了。
+         */
+        post: operations["recordOfflinePractice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/offline-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 待確認的離線紀錄
+         * @description 補傳時對不上、還沒有人處理的，舊的在前面。
+         */
+        get: operations["listUnconfirmed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/offline-records/{record}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                record: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 標示待確認的離線紀錄處理好了
+         * @description 需要主管授權：店長以上的員工編號與 PIN。只是標示，不會改變帳單。
+         */
+        post: operations["resolveOfflineRecord"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3541,7 +3680,187 @@ export interface components {
         DeviceCredential: {
             token: string;
         };
+        OfflineRegisterInput: {
+            /** Format: uuid */
+            deviceId?: string;
+        };
+        OfflineData: {
+            /** Format: date-time */
+            takenAt: string;
+            timeZone: string;
+            /** @description 離線時入座的客人要收的服務費百分比。 */
+            serviceChargePercent: number;
+            /** @description 能在這家門市操作的人。離線時不驗證 PIN，從裡面選自己。 */
+            operators: string[];
+            menu: components["schemas"]["ShopMenu"];
+            tables: components["schemas"]["FloorTable"][];
+            /** @description 還在用餐的來客。 */
+            visits: components["schemas"]["OfflineVisit"][];
+            /** @description 還沒結帳的外帶。 */
+            takeouts: components["schemas"]["OfflineTakeout"][];
+        };
+        /** @description seat、order、cancel、pay、close 剛好有一個。 */
+        OfflineRecordInput: {
+            /**
+             * Format: uuid
+             * @description 由裝置產生。入座、點餐與收款時，也是成立的來客、訂單與帳單的識別碼。
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description 發生的時間，用平板的時鐘。
+             */
+            at: string;
+            /**
+             * Format: date-time
+             * @description 這次上傳的時間，用平板的時鐘。伺服器用它算出時鐘差了多少。
+             */
+            sentAt: string;
+            operator: components["schemas"]["Name"];
+            seat?: components["schemas"]["OfflineSeat"];
+            order?: components["schemas"]["OfflineOrder"];
+            cancel?: components["schemas"]["OfflineCancel"];
+            pay?: components["schemas"]["OfflinePayment"];
+            close?: components["schemas"]["OfflineSubject"];
+        };
+        OfflineSeat: {
+            tableIds: components["schemas"]["VisitTables"];
+            partySize: number;
+            serviceChargePercent: number;
+        };
+        /** @description 內用有 visitId，外帶有 customerName。 */
+        OfflineOrder: {
+            /** Format: uuid */
+            visitId?: string;
+            customerName?: components["schemas"]["Name"];
+            lines: components["schemas"]["OfflineLine"][];
+        };
+        /** @description 點餐當時的內容與價格。恢復時餐點可能已經改價、售完或刪除。 */
+        OfflineLine: {
+            /**
+             * Format: uuid
+             * @description 由裝置產生，之後取消時用它指定。
+             */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            name: components["schemas"]["Name"];
+            options: components["schemas"]["OrderItemOption"][];
+            /** @description 含選項加價。 */
+            unitPrice: number;
+            quantity: number;
+            note: string;
+            /** @description 套餐裡的每一道。金額已經算在套餐裡。 */
+            parts: components["schemas"]["OfflinePart"][];
+        };
+        OfflinePart: {
+            /** Format: uuid */
+            itemId: string;
+            name: components["schemas"]["Name"];
+            options: components["schemas"]["OrderItemOption"][];
+        };
+        OfflineCancel: {
+            /** Format: uuid */
+            lineId: string;
+            quantity: number;
+        };
+        /** @description 內用有 visitId，外帶有 orderId。 */
+        OfflineSubject: {
+            /** Format: uuid */
+            visitId?: string;
+            /** Format: uuid */
+            orderId?: string;
+        };
+        /** @description 收了現金。內用有 visitId，外帶有 orderId。 */
+        OfflinePayment: {
+            /** Format: uuid */
+            visitId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            total: number;
+            serviceCharge: number;
+            discount?: components["schemas"]["AppliedDiscount"];
+        };
+        OfflineRecordResult: {
+            issue?: components["schemas"]["OfflineIssue"];
+        };
+        OfflineReview: {
+            timeZone: string;
+            /** @description 離線收銀機的名稱，在它還沒連回來時才有。裡面可能有還沒上傳的現金。 */
+            missingRegister?: string;
+            records: components["schemas"]["UnconfirmedRecord"][];
+        };
+        UnconfirmedRecord: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "seat" | "order" | "cancel" | "pay" | "close";
+            issue: components["schemas"]["OfflineIssue"];
+            /**
+             * Format: date-time
+             * @description 在店裡發生的時間。
+             */
+            at: string;
+            /** @description 離線時選的名字。 */
+            operator: string;
+            /** @description 收了多少現金；kind 是 pay 才有。 */
+            total?: number;
+            /** @description 系統算的應付金額。 */
+            due?: number;
+            /** @description 桌號；沒有坐到的是原本想坐的。外帶是空的。 */
+            tables: string[];
+            /** Format: uuid */
+            visitId?: string;
+            /** @description 那一組還沒離席，可以直接處理。 */
+            seated: boolean;
+            /** @description 外帶訂單的號碼。 */
+            orderNumber?: number;
+            customerName?: string;
+        };
+        /**
+         * @description 對不上的原因。`already_paid`：這一組已經付過了；`amount_differs`：和應付金額不同；
+         *     `table_taken`：桌子已經有別人，來客沒有桌子；`visit_ended`：那一組已經離席。
+         * @enum {string}
+         */
+        OfflineIssue: "already_paid" | "amount_differs" | "table_taken" | "visit_ended";
+        OfflineVisit: {
+            /** Format: uuid */
+            id: string;
+            partySize: number;
+            /** Format: date-time */
+            seatedAt: string;
+            serviceChargePercent: number;
+            discount?: components["schemas"]["OfflineDiscount"];
+            paid: boolean;
+            /** @description 拆過帳。還沒付清時，離線不能替整桌結帳。 */
+            split: boolean;
+            /** @description 所有訂單的品項，先點的在前面。 */
+            items: components["schemas"]["OrderItem"][];
+        };
+        OfflineTakeout: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            customerName: string;
+            /** Format: date-time */
+            createdAt: string;
+            discount?: components["schemas"]["OfflineDiscount"];
+            items: components["schemas"]["OrderItem"][];
+        };
+        /** @description 已經套用的折扣，`percent` 與 `amount` 剛好有一個。離線時加點，要用它重新計算。 */
+        OfflineDiscount: {
+            name: string;
+            percent?: number;
+            amount?: number;
+        };
         Device: {
+            /** @description 斷網時用來收銀的裝置。 */
+            offlineRegister: boolean;
+            /**
+             * Format: date-time
+             * @description 上次在這台練習離線收銀的時間；沒有練習過時沒有。
+             */
+            practicedAt?: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -3598,6 +3917,10 @@ export interface components {
             missing: boolean;
         };
         DeviceInfo: {
+            /** @description 有幾筆離線紀錄對不上、還沒有人處理。 */
+            unconfirmed: number;
+            /** @description 這台是斷網時用來收銀的裝置，平常要把需要的資料存起來。 */
+            offlineRegister: boolean;
             /** @description 門市用來看「廚房」的裝置。 */
             kitchenScreens: components["schemas"]["KitchenScreen"][];
             /** @description 使用外帶叫號，可以打開叫號看板。 */
@@ -4036,6 +4359,8 @@ export interface components {
          */
         PaymentMethod: "cash" | "line_pay" | "card" | "other";
         Bill: {
+            /** @description 斷網時用離線收銀機收的。收款人是自己選的名字，沒有驗證過 PIN。 */
+            offline: boolean;
             /** Format: uuid */
             id: string;
             /**
@@ -6338,6 +6663,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    setOfflineRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineRegisterInput"];
+            };
+        };
+        responses: {
+            /** @description 已儲存 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     dismissKitchenScreen: {
         parameters: {
             query?: never;
@@ -6565,6 +6918,126 @@ export interface operations {
         };
         responses: {
             /** @description 已記錄 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOfflineData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 目前的資料 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineData"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadOfflineRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineRecordInput"];
+            };
+        };
+        responses: {
+            /** @description 已收下 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineRecordResult"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    recordOfflinePractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listUnconfirmed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineReview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resolveOfflineRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                record: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinCredential"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
             204: {
                 headers: {
                     [name: string]: unknown;

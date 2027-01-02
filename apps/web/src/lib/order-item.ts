@@ -19,7 +19,8 @@ export const cancellable = (item: OrderItem) =>
   item.quantity - item.cancelledQuantity - Math.max(...dishes(item).map((d) => d.servedQuantity));
 
 // 選項，以及套餐裡的每一道，例如「牛排（三分熟）」。
-export const details = (item: Pick<OrderItem, "options" | "parts">): string[] => [
+type Named = { name: string };
+export const details = (item: { options: Named[]; parts: (Named & { options: Named[] })[] }): string[] => [
   ...item.options.map((o) => o.name),
   ...item.parts.map((p) => withOptions(p.name, p.options.map((o) => o.name))),
 ];

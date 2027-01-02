@@ -16,6 +16,7 @@ type Querier interface {
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
 	AddBillShareItem(ctx context.Context, arg AddBillShareItemParams) error
 	AnonymizeOnlineTakeouts(ctx context.Context, createdBefore time.Time) (int64, error)
+	AnonymizeOrderNotes(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
 	// 結帳或離席之後，客人要的事都已經有人處理了。
@@ -29,6 +30,8 @@ type Querier interface {
 	CallStaff(ctx context.Context, arg CallStaffParams) error
 	CallWaitlistEntry(ctx context.Context, arg CallWaitlistEntryParams) (int64, error)
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
+	// 補傳的品項一律算已上菜，所以從已上菜的份數裡扣掉。套餐裡的每一道一起取消。
+	CancelServedItem(ctx context.Context, arg CancelServedItemParams) error
 	CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error
 	// 後兩段只處理剛剛真的取消的那一張：WITH 裡的 UPDATE 一定會執行，
 	// 不這樣寫，店長作廢一般外帶的帳單時也會清掉「還沒結帳」，訂單就從待出餐消失了。
@@ -39,6 +42,9 @@ type Querier interface {
 	ClaimTakeoutPrint(ctx context.Context, id uuid.UUID) (ClaimTakeoutPrintRow, error)
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
+	// 離線收銀（ADR-0009）。
+	// 取消門市目前的離線收銀機，回傳原本是哪一台；沒有指定時查不到。
+	ClearOfflineRegister(ctx context.Context, locationID uuid.UUID) (uuid.UUID, error)
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
 	ClearOperator(ctx context.Context, id uuid.UUID) error
 	ClearStationPrinters(ctx context.Context, locationID uuid.UUID) error
@@ -57,12 +63,13 @@ type Querier interface {
 	CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error)
 	// 每個取餐時間有幾張：已經成立而沒有取消的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
 	CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error)
+	CountUnconfirmed(ctx context.Context, locationID uuid.UUID) (int64, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CountWaitlist(ctx context.Context, arg CountWaitlistParams) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
-	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
+	// id：離線收銀補傳時由裝置產生。paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBillShare(ctx context.Context, arg CreateBillShareParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
@@ -79,11 +86,13 @@ type Querier interface {
 	// 新的分類排在最後。
 	CreateMenuCategory(ctx context.Context, arg CreateMenuCategoryParams) (uuid.UUID, error)
 	CreateMenuItem(ctx context.Context, arg CreateMenuItemParams) (uuid.UUID, error)
+	CreateOfflineRecord(ctx context.Context, arg CreateOfflineRecordParams) error
 	CreateOnlineTakeout(ctx context.Context, arg CreateOnlineTakeoutParams) error
 	CreateOpeningHours(ctx context.Context, arg CreateOpeningHoursParams) error
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
 	CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error)
+	// id 與 created_at：離線收銀補傳時才有。那時客人已經在現場等餐，不用叫號。
 	// 有沒有「取餐」這一步，成立時就決定：店長之後改設定，不會影響已經成立的訂單。
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (uuid.UUID, error)
@@ -97,6 +106,7 @@ type Querier interface {
 	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
 	CreateSubscriptionCustomer(ctx context.Context, arg CreateSubscriptionCustomerParams) error
 	CreateTable(ctx context.Context, arg CreateTableParams) error
+	// id：離線收銀補傳時由裝置產生，其他是 NULL。
 	CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error)
 	CreateVisitToken(ctx context.Context, arg CreateVisitTokenParams) error
 	DatabaseTime(ctx context.Context) (time.Time, error)
@@ -116,6 +126,9 @@ type Querier interface {
 	// request 與 quote 也有顧客寫的餐點備註。成立訂單之後就用不到了；沒付款的清空之後，也不會再成立。
 	EraseGuestTakeouts(ctx context.Context, phoneKey string) (int64, error)
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	// 離線時點的品項。平常點的要照平常的方式取消。
+	FindOfflineItem(ctx context.Context, arg FindOfflineItemParams) (FindOfflineItemRow, error)
+	FindOfflineRecord(ctx context.Context, id uuid.UUID) (*OfflineIssue, error)
 	FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	// 還有效的帳單最多一張，取消過的沒有。
@@ -137,7 +150,10 @@ type Querier interface {
 	// 門市目前使用的商家帳戶。
 	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
 	GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaymentRow, error)
+	GetLocation(ctx context.Context, id uuid.UUID) (Location, error)
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
+	// missing：最後一次回報時還開著，之後就沒有消息，多半是斷網或當機。正常關掉螢幕的不算。
+	GetOfflineRegister(ctx context.Context, locationID uuid.UUID) (GetOfflineRegisterRow, error)
 	GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnlineTakeoutRow, error)
 	// 顧客送出後拿到的連結，或從 LINE Pay 回來的付款連結：在 LINE 裡付款的人可能換了瀏覽器，只有後者。
 	GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte) (GetOnlineTakeoutByTokenRow, error)
@@ -222,7 +238,13 @@ type Querier interface {
 	ListNextReservations(ctx context.Context, arg ListNextReservationsParams) ([]ListNextReservationsRow, error)
 	// 還在用餐的來客佔用的桌位。不看佔用時間：超過預計時間還沒離開，桌子一樣有人坐。
 	ListOccupiedTables(ctx context.Context, locationID uuid.UUID) ([]ListOccupiedTablesRow, error)
+	// 還在用餐的來客點的，以及還沒結帳的外帶。
+	ListOpenOrders(ctx context.Context, locationID uuid.UUID) ([]ListOpenOrdersRow, error)
+	// 還在用餐的來客，給離線收銀機存起來。split：拆過帳，離線時不能替整桌結帳。
+	ListOpenVisits(ctx context.Context, locationID uuid.UUID) ([]ListOpenVisitsRow, error)
 	ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([]ListOpeningHoursRow, error)
+	// 能在這家門市的裝置上操作的人。離線時從裡面選自己。
+	ListOperatorNames(ctx context.Context, locationID uuid.UUID) ([]string, error)
 	ListOptionGroupPresets(ctx context.Context) ([]OptionGroupPreset, error)
 	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
 	ListOptions(ctx context.Context) ([]Option, error)
@@ -252,11 +274,15 @@ type Querier interface {
 	// 已經移除的出單機不算，那一區就不印。
 	ListStationPrinters(ctx context.Context, locationID uuid.UUID) ([]ListStationPrintersRow, error)
 	ListStations(ctx context.Context) ([]ListStationsRow, error)
+	// 也列出已經移除的：離線時還看得到、選得到。
+	ListTableNames(ctx context.Context, arg ListTableNamesParams) ([]string, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 改過名字的餐點算同一種，用最近一次售出時的名字。
 	// 套餐算一種，裡面的每一道不另外列。
 	// 拆帳的一桌有好幾張帳單，只在最早的那一張算一次。
 	ListTopItems(ctx context.Context, arg ListTopItemsParams) ([]ListTopItemsRow, error)
+	// 對不上、還沒有人處理的。桌號用那一組目前或最後坐的，沒有桌子時用原本想坐的。
+	ListUnconfirmed(ctx context.Context, locationID uuid.UUID) ([]ListUnconfirmedRow, error)
 	ListVisitCalls(ctx context.Context, visitID uuid.UUID) ([]ListVisitCallsRow, error)
 	ListVisitOrders(ctx context.Context, visitID uuid.UUID) ([]ListVisitOrdersRow, error)
 	ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error)
@@ -307,6 +333,7 @@ type Querier interface {
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
 	RecordPoll(ctx context.Context, arg RecordPollParams) error
+	RecordPractice(ctx context.Context, id uuid.UUID) error
 	// 換桌時放開不再使用的桌子。直接刪除：來客、訂單與帳單都用這裡的紀錄顯示桌號，留著會顯示成兩張。
 	ReleaseMovedTables(ctx context.Context, arg ReleaseMovedTablesParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error
@@ -325,11 +352,14 @@ type Querier interface {
 	// 沒有說明在看哪一頁時（輸入 PIN 的畫面），kitchen_seen_at 停在原本的時間。
 	ReportPresence(ctx context.Context, arg ReportPresenceParams) error
 	ResetPINFailures(ctx context.Context, id uuid.UUID) error
+	ResolveOfflineRecord(ctx context.Context, arg ResolveOfflineRecordParams) (uuid.UUID, error)
 	ResumeOrdering(ctx context.Context, id uuid.UUID) error
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (string, error)
 	RevokePrinter(ctx context.Context, arg RevokePrinterParams) (string, error)
 	// 要在沒有設定品牌的情況下執行，見 migration 的說明。
 	SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (bool, error)
+	// 外帶已經拿走了，不要再出現在廚房。
+	ServeWholeOrder(ctx context.Context, orderID uuid.UUID) error
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)
@@ -341,6 +371,7 @@ type Querier interface {
 	SetGuestWaitlist(ctx context.Context, arg SetGuestWaitlistParams) (int64, error)
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
+	SetOfflineRegister(ctx context.Context, arg SetOfflineRegisterParams) (string, error)
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
 	SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error
 	// 重設 PIN 也會解除鎖定。

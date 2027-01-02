@@ -29,8 +29,9 @@ GROUP BY v.id, r.guest_name
 ORDER BY v.seated_at, v.id;
 
 -- name: CreateVisit :one
-INSERT INTO visits (brand_id, location_id, reservation_id, party_size, seated_at, service_charge_percent)
-VALUES (@brand_id, @location_id, @reservation_id, @party_size, @seated_at, @service_charge_percent)
+-- id：離線收銀補傳時由裝置產生，其他是 NULL。
+INSERT INTO visits (id, brand_id, location_id, reservation_id, party_size, seated_at, service_charge_percent)
+VALUES (COALESCE(sqlc.narg(id)::uuid, uuidv7()), @brand_id, @location_id, @reservation_id, @party_size, @seated_at, @service_charge_percent)
 RETURNING id;
 
 -- name: HoldTableForVisit :exec

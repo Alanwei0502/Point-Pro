@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { OfflineKeeper } from "@/features/offline/keeper";
 import { titled } from "@/lib/page-title";
 import { getDevice, getOperator, getRecentOperators } from "@/lib/pos";
 
@@ -24,6 +25,7 @@ export default async function PosPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 py-4">
+      <OfflineKeeper register={device?.offlineRegister ?? false} />
       <div className="flex gap-2 self-end">
         <LocaleSwitcher />
         <ThemeToggle />

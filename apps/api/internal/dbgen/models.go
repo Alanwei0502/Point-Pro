@@ -145,6 +145,95 @@ func (ns NullMemberRole) Value() (driver.Value, error) {
 	return string(ns.MemberRole), nil
 }
 
+type OfflineIssue string
+
+const (
+	OfflineIssueAlreadyPaid   OfflineIssue = "already_paid"
+	OfflineIssueAmountDiffers OfflineIssue = "amount_differs"
+	OfflineIssueTableTaken    OfflineIssue = "table_taken"
+	OfflineIssueVisitEnded    OfflineIssue = "visit_ended"
+)
+
+func (e *OfflineIssue) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OfflineIssue(s)
+	case string:
+		*e = OfflineIssue(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OfflineIssue: %T", src)
+	}
+	return nil
+}
+
+type NullOfflineIssue struct {
+	OfflineIssue OfflineIssue
+	Valid        bool // Valid is true if OfflineIssue is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOfflineIssue) Scan(value interface{}) error {
+	if value == nil {
+		ns.OfflineIssue, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OfflineIssue.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOfflineIssue) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OfflineIssue), nil
+}
+
+type OfflineRecordKind string
+
+const (
+	OfflineRecordKindSeat   OfflineRecordKind = "seat"
+	OfflineRecordKindOrder  OfflineRecordKind = "order"
+	OfflineRecordKindCancel OfflineRecordKind = "cancel"
+	OfflineRecordKindPay    OfflineRecordKind = "pay"
+	OfflineRecordKindClose  OfflineRecordKind = "close"
+)
+
+func (e *OfflineRecordKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OfflineRecordKind(s)
+	case string:
+		*e = OfflineRecordKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OfflineRecordKind: %T", src)
+	}
+	return nil
+}
+
+type NullOfflineRecordKind struct {
+	OfflineRecordKind OfflineRecordKind
+	Valid             bool // Valid is true if OfflineRecordKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOfflineRecordKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.OfflineRecordKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OfflineRecordKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOfflineRecordKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OfflineRecordKind), nil
+}
+
 type PaymentMethod string
 
 const (
@@ -544,6 +633,8 @@ type Device struct {
 	ReportedAt        *time.Time
 	Watching          bool
 	KitchenSeenAt     *time.Time
+	OfflineRegister   bool
+	PracticedAt       *time.Time
 }
 
 type DiningTable struct {
@@ -724,6 +815,23 @@ type MyMembership struct {
 	Role        MemberRole
 	DisplayName string
 	Suspended   bool
+}
+
+type OfflineRecord struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Kind       OfflineRecordKind
+	VisitID    *uuid.UUID
+	OrderID    *uuid.UUID
+	Operator   string
+	HappenedAt time.Time
+	CreatedAt  time.Time
+	Total      *int32
+	Issue      *OfflineIssue
+	Due        *int32
+	Tables     []string
+	ResolvedAt *time.Time
 }
 
 type OnlineTakeout struct {

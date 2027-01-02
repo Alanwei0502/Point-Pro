@@ -27,6 +27,8 @@ tags:
     description: 營業規則、桌位與訂位
   - name: device
     description: 門市裝置、店員與 PIN
+  - name: offline
+    description: 離線收銀
   - name: printer
     description: 出單機
   - name: waitlist
@@ -1549,6 +1551,28 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/offline-register:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    put:
+      operationId: setOfflineRegister
+      summary: 指定斷網時用來收銀的裝置
+      description: 每家門市最多一台，會取代原本的。不帶 `deviceId` 就是不使用。
+      tags: [offline]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfflineRegisterInput"
+      responses:
+        "204":
+          description: 已儲存
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/devices/{device}/kitchen-screen:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -1721,6 +1745,114 @@ paths:
       responses:
         "204":
           description: 已記錄
+        default:
+          $ref: "#/components/responses/Error"
+  /device/offline:
+    get:
+      operationId: getOfflineData
+      summary: 斷網時需要的資料
+      description: |
+        離線收銀機平常就定時取得並存起來。不含訂位與線上外帶客人的姓名、電話。
+        這台不是離線收銀機時回傳 409 `not_offline_register`，裝置要把存起來的資料刪掉。
+      tags: [offline]
+      security:
+        - deviceAuth: []
+      responses:
+        "200":
+          description: 目前的資料
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineData"
+        default:
+          $ref: "#/components/responses/Error"
+  /device/offline-records:
+    post:
+      operationId: uploadOfflineRecord
+      summary: 補傳一筆離線紀錄
+      description: |
+        斷網時由離線收銀機存下來的動作，恢復後依發生的順序一筆一筆上傳。同一筆重送不會重複成立。
+        不重新檢查價格與供應狀態：錢已經收了。對不上的仍然收下，並回傳原因。
+        已經不是離線收銀機的裝置仍然可以上傳先前留下的。
+      tags: [offline]
+      security:
+        - deviceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfflineRecordInput"
+      responses:
+        "200":
+          description: 已收下
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineRecordResult"
+        default:
+          $ref: "#/components/responses/Error"
+  /device/offline-practice:
+    post:
+      operationId: recordOfflinePractice
+      summary: 記錄剛剛練習過離線收銀
+      description: 練習的內容只在裝置上，不會上傳；這裡只記下時間，讓店長知道多久沒練習了。
+      tags: [offline]
+      security:
+        - deviceAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/offline-records:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listUnconfirmed
+      summary: 待確認的離線紀錄
+      description: 補傳時對不上、還沒有人處理的，舊的在前面。
+      tags: [offline]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineReview"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/offline-records/{record}/resolve:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - name: record
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: resolveOfflineRecord
+      summary: 標示待確認的離線紀錄處理好了
+      description: 需要主管授權：店長以上的員工編號與 PIN。只是標示，不會改變帳單。
+      tags: [offline]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinCredential"
+      responses:
+        "204":
+          description: 成功
         default:
           $ref: "#/components/responses/Error"
   /device/operator:
@@ -4652,10 +4784,332 @@ components:
       properties:
         token:
           type: string
+    OfflineRegisterInput:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+    OfflineData:
+      type: object
+      required: [takenAt, timeZone, serviceChargePercent, operators, menu, tables, visits, takeouts]
+      properties:
+        takenAt:
+          type: string
+          format: date-time
+        timeZone:
+          type: string
+        serviceChargePercent:
+          type: integer
+          description: 離線時入座的客人要收的服務費百分比。
+        operators:
+          type: array
+          description: 能在這家門市操作的人。離線時不驗證 PIN，從裡面選自己。
+          items:
+            type: string
+        menu:
+          $ref: "#/components/schemas/ShopMenu"
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/FloorTable"
+        visits:
+          type: array
+          description: 還在用餐的來客。
+          items:
+            $ref: "#/components/schemas/OfflineVisit"
+        takeouts:
+          type: array
+          description: 還沒結帳的外帶。
+          items:
+            $ref: "#/components/schemas/OfflineTakeout"
+    OfflineRecordInput:
+      type: object
+      description: seat、order、cancel、pay、close 剛好有一個。
+      required: [id, at, sentAt, operator]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 由裝置產生。入座、點餐與收款時，也是成立的來客、訂單與帳單的識別碼。
+        at:
+          type: string
+          format: date-time
+          description: 發生的時間，用平板的時鐘。
+        sentAt:
+          type: string
+          format: date-time
+          description: 這次上傳的時間，用平板的時鐘。伺服器用它算出時鐘差了多少。
+        operator:
+          $ref: "#/components/schemas/Name"
+        seat:
+          $ref: "#/components/schemas/OfflineSeat"
+        order:
+          $ref: "#/components/schemas/OfflineOrder"
+        cancel:
+          $ref: "#/components/schemas/OfflineCancel"
+        pay:
+          $ref: "#/components/schemas/OfflinePayment"
+        close:
+          $ref: "#/components/schemas/OfflineSubject"
+    OfflineSeat:
+      type: object
+      required: [tableIds, partySize, serviceChargePercent]
+      properties:
+        tableIds:
+          $ref: "#/components/schemas/VisitTables"
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        serviceChargePercent:
+          type: integer
+          minimum: 0
+          maximum: 20
+    OfflineOrder:
+      type: object
+      description: 內用有 visitId，外帶有 customerName。
+      required: [lines]
+      properties:
+        visitId:
+          type: string
+          format: uuid
+        customerName:
+          $ref: "#/components/schemas/Name"
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OfflineLine"
+    OfflineLine:
+      type: object
+      description: 點餐當時的內容與價格。恢復時餐點可能已經改價、售完或刪除。
+      required: [id, itemId, name, options, unitPrice, quantity, note, parts]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 由裝置產生，之後取消時用它指定。
+        itemId:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/Name"
+        options:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderItemOption"
+        unitPrice:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+          description: 含選項加價。
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        note:
+          type: string
+          maxLength: 100
+        parts:
+          type: array
+          description: 套餐裡的每一道。金額已經算在套餐裡。
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/OfflinePart"
+    OfflinePart:
+      type: object
+      required: [itemId, name, options]
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/Name"
+        options:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderItemOption"
+    OfflineCancel:
+      type: object
+      required: [lineId, quantity]
+      properties:
+        lineId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+    OfflineSubject:
+      type: object
+      description: 內用有 visitId，外帶有 orderId。
+      properties:
+        visitId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+    OfflinePayment:
+      type: object
+      description: 收了現金。內用有 visitId，外帶有 orderId。
+      required: [total, serviceCharge]
+      properties:
+        visitId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        total:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+        serviceCharge:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+        discount:
+          $ref: "#/components/schemas/AppliedDiscount"
+    OfflineRecordResult:
+      type: object
+      properties:
+        issue:
+          $ref: "#/components/schemas/OfflineIssue"
+    OfflineReview:
+      type: object
+      required: [timeZone, records]
+      properties:
+        timeZone:
+          type: string
+        missingRegister:
+          type: string
+          description: 離線收銀機的名稱，在它還沒連回來時才有。裡面可能有還沒上傳的現金。
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnconfirmedRecord"
+    UnconfirmedRecord:
+      type: object
+      required: [id, kind, issue, at, operator, tables, seated]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [seat, order, cancel, pay, close]
+          x-enum-varnames: [OfflineKindSeat, OfflineKindOrder, OfflineKindCancel, OfflineKindPay, OfflineKindClose]
+        issue:
+          $ref: "#/components/schemas/OfflineIssue"
+        at:
+          type: string
+          format: date-time
+          description: 在店裡發生的時間。
+        operator:
+          type: string
+          description: 離線時選的名字。
+        total:
+          type: integer
+          description: 收了多少現金；kind 是 pay 才有。
+        due:
+          type: integer
+          description: 系統算的應付金額。
+        tables:
+          type: array
+          description: 桌號；沒有坐到的是原本想坐的。外帶是空的。
+          items:
+            type: string
+        visitId:
+          type: string
+          format: uuid
+        seated:
+          type: boolean
+          description: 那一組還沒離席，可以直接處理。
+        orderNumber:
+          type: integer
+          description: 外帶訂單的號碼。
+        customerName:
+          type: string
+    OfflineIssue:
+      type: string
+      description: |
+        對不上的原因。`already_paid`：這一組已經付過了；`amount_differs`：和應付金額不同；
+        `table_taken`：桌子已經有別人，來客沒有桌子；`visit_ended`：那一組已經離席。
+      enum: [already_paid, amount_differs, table_taken, visit_ended]
+      x-enum-varnames: [OfflineAlreadyPaid, OfflineAmountDiffers, OfflineTableTaken, OfflineVisitEnded]
+    OfflineVisit:
+      type: object
+      required: [id, partySize, seatedAt, serviceChargePercent, paid, split, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        partySize:
+          type: integer
+        seatedAt:
+          type: string
+          format: date-time
+        serviceChargePercent:
+          type: integer
+        discount:
+          $ref: "#/components/schemas/OfflineDiscount"
+        paid:
+          type: boolean
+        split:
+          type: boolean
+          description: 拆過帳。還沒付清時，離線不能替整桌結帳。
+        items:
+          type: array
+          description: 所有訂單的品項，先點的在前面。
+          items:
+            $ref: "#/components/schemas/OrderItem"
+    OfflineTakeout:
+      type: object
+      required: [id, number, customerName, createdAt, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        customerName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        discount:
+          $ref: "#/components/schemas/OfflineDiscount"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+    OfflineDiscount:
+      type: object
+      description: 已經套用的折扣，`percent` 與 `amount` 剛好有一個。離線時加點，要用它重新計算。
+      required: [name]
+      properties:
+        name:
+          type: string
+        percent:
+          type: integer
+        amount:
+          type: integer
     Device:
       type: object
-      required: [id, name, createdAt]
+      required: [id, name, createdAt, offlineRegister]
       properties:
+        offlineRegister:
+          type: boolean
+          description: 斷網時用來收銀的裝置。
+        practicedAt:
+          type: string
+          format: date-time
+          description: 上次在這台練習離線收銀的時間；沒有練習過時沒有。
         id:
           type: string
           format: uuid
@@ -4735,8 +5189,14 @@ components:
           description: 超過 60 秒沒有開著「廚房」，而且門市還有要做的餐點。
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard]
+      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard, offlineRegister, unconfirmed]
       properties:
+        unconfirmed:
+          type: integer
+          description: 有幾筆離線紀錄對不上、還沒有人處理。
+        offlineRegister:
+          type: boolean
+          description: 這台是斷網時用來收銀的裝置，平常要把需要的資料存起來。
         kitchenScreens:
           type: array
           description: 門市用來看「廚房」的裝置。
@@ -5544,8 +6004,11 @@ components:
       description: other 是門市自訂的付款方式，名稱另外提供。
     Bill:
       type: object
-      required: [id, total, serviceCharge, method, paidAt, tables, refunding]
+      required: [id, total, serviceCharge, method, paidAt, tables, refunding, offline]
       properties:
+        offline:
+          type: boolean
+          description: 斷網時用離線收銀機收的。收款人是自己選的名字，沒有驗證過 PIN。
         id:
           type: string
           format: uuid
