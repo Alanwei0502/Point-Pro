@@ -38,3 +38,32 @@ ORDER BY m.display_name;
 
 -- name: GetLocation :one
 SELECT * FROM locations WHERE id = @id;
+
+-- name: FindOfflineRecord :one
+SELECT issue FROM offline_records WHERE id = @id;
+
+-- name: CreateOfflineRecord :exec
+INSERT INTO offline_records (id, brand_id, location_id, kind, visit_id, order_id, operator, happened_at, total, issue, due, tables)
+VALUES (@id, @brand_id, @location_id, @kind, @visit_id, @order_id, @operator, @happened_at, @total, @issue, @due, @tables);
+
+-- name: ListTableNames :many
+-- 也列出已經移除的：離線時還看得到、選得到。
+SELECT name FROM dining_tables WHERE location_id = @location_id AND id = ANY(@ids::uuid[]) ORDER BY name;
+
+-- name: FindOfflineItem :one
+-- 離線時點的品項。平常點的要照平常的方式取消。
+SELECT i.id, i.name, i.quantity, i.cancelled_quantity, o.id AS order_id, o.number, o.visit_id
+FROM order_items i
+JOIN orders o ON o.brand_id = i.brand_id AND o.id = i.order_id
+JOIN offline_records r ON r.brand_id = o.brand_id AND r.id = o.id
+WHERE i.id = @id AND i.set_item_id IS NULL AND o.location_id = @location_id;
+
+-- name: CancelServedItem :exec
+-- 補傳的品項一律算已上菜，所以從已上菜的份數裡扣掉。套餐裡的每一道一起取消。
+UPDATE order_items SET served_quantity = served_quantity - @quantity, cancelled_quantity = cancelled_quantity + @quantity, version = version + 1
+WHERE id = @id OR set_item_id = @id;
+
+-- name: ServeWholeOrder :exec
+-- 外帶已經拿走了，不要再出現在廚房。
+UPDATE order_items SET served_quantity = quantity - cancelled_quantity, version = version + 1
+WHERE order_id = @order_id AND served_quantity + cancelled_quantity < quantity;

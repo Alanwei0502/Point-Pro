@@ -258,6 +258,7 @@ erDiagram
 | `login_removals` | 離開品牌的人，以及什麼時候刪除他的登入帳號（4.8）。登入帳號不屬於任何品牌，所以沒有 `brand_id`；API 不能直接讀寫，只能經過函式 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
 | `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網；`kitchen_seen_at` 是最後一次看著「廚房」的時間（都見 5.7）。`offline_register` 是斷網時用來收銀的那一台，每家門市最多一台 |
+| `offline_records` | 離線收銀補傳上來的每一筆（[ADR-0009](adr/0009-offline-register-event-log.md)）。`id` 由裝置產生，也是成立的來客、訂單或帳單的 `id`，重送時靠它認出來；`issue` 是對不上的原因。餐點內容與稱呼只在訂單上，不在這裡 |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
 | `set_groups`、`set_choices` | 套餐的分組與可以選的餐點。有分組的 `menu_items` 就是套餐；外鍵讓還在套餐裡的餐點不能刪除 |
 | `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |

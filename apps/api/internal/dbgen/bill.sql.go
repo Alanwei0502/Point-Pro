@@ -15,18 +15,19 @@ import (
 
 const createBill = `-- name: CreateBill :one
 WITH paid_takeout AS (
-    UPDATE orders SET unpaid_takeout = false WHERE id = $4
+    UPDATE orders SET unpaid_takeout = false WHERE id = $5
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, share_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, clock_timestamp(), $13::timestamptz, COALESCE($13::timestamptz, (
+INSERT INTO bills (id, brand_id, location_id, visit_id, order_id, share_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
+VALUES (COALESCE($1::uuid, uuidv7()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, clock_timestamp(), $14::timestamptz, COALESCE($14::timestamptz, (
     SELECT b.sold_at FROM bills b
-    WHERE b.voided_at IS NOT NULL AND (b.visit_id = $3 OR b.order_id = $4)
+    WHERE b.voided_at IS NOT NULL AND (b.visit_id = $4 OR b.order_id = $5)
     ORDER BY b.paid_at DESC LIMIT 1
 ), now()))
 RETURNING id
 `
 
 type CreateBillParams struct {
+	ID            *uuid.UUID
 	BrandID       uuid.UUID
 	LocationID    uuid.UUID
 	VisitID       *uuid.UUID
@@ -43,9 +44,10 @@ type CreateBillParams struct {
 }
 
 // 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
-// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
+// id：離線收銀補傳時由裝置產生。paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createBill,
+		arg.ID,
 		arg.BrandID,
 		arg.LocationID,
 		arg.VisitID,

@@ -540,17 +540,21 @@ func (h *Handler) end(ctx context.Context, tx pgx.Tx, locationID, id uuid.UUID) 
 	if unpaid, err = balanceOf(ctx, tx, v); err != nil {
 		return unpaid, err
 	}
-	now := h.now()
-	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: now}); err != nil {
-		return unpaid, fmt.Errorf("離席失敗：%w", err)
+	return unpaid, leave(ctx, q, locationID, id, h.now())
+}
+
+// leave 記下離席的時間並釋出桌位。要先確認可以離席。
+func leave(ctx context.Context, q *dbgen.Queries, locationID, id uuid.UUID, at time.Time) error {
+	if err := q.EndVisit(ctx, dbgen.EndVisitParams{ID: id, LeftAt: at}); err != nil {
+		return fmt.Errorf("離席失敗：%w", err)
 	}
 	if err := q.AnswerAllCalls(ctx, id); err != nil {
-		return unpaid, fmt.Errorf("結束呼叫店員失敗：%w", err)
+		return fmt.Errorf("結束呼叫店員失敗：%w", err)
 	}
-	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: now}); err != nil {
-		return unpaid, fmt.Errorf("釋出桌位失敗：%w", err)
+	if err := q.ReleaseVisitTables(ctx, dbgen.ReleaseVisitTablesParams{VisitID: id, LeftAt: at}); err != nil {
+		return fmt.Errorf("釋出桌位失敗：%w", err)
 	}
-	return unpaid, live.Publish(ctx, q, locationID)
+	return live.Publish(ctx, q, locationID)
 }
 
 // LookupVisit 讓顧客用 QR code 查看自己這一桌點了什麼。離席後只回傳已經結束，不再顯示內容。

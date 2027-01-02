@@ -1494,6 +1494,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/device/offline-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 補傳一筆離線紀錄
+         * @description 斷網時由離線收銀機存下來的動作，恢復後依發生的順序一筆一筆上傳。同一筆重送不會重複成立。
+         *     不重新檢查價格與供應狀態：錢已經收了。對不上的仍然收下，並回傳原因。
+         *     已經不是離線收銀機的裝置仍然可以上傳先前留下的。
+         */
+        post: operations["uploadOfflineRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/device/operator": {
         parameters: {
             query?: never;
@@ -3606,6 +3628,97 @@ export interface components {
             /** @description 還沒結帳的外帶。 */
             takeouts: components["schemas"]["OfflineTakeout"][];
         };
+        /** @description seat、order、cancel、pay、close 剛好有一個。 */
+        OfflineRecordInput: {
+            /**
+             * Format: uuid
+             * @description 由裝置產生。入座、點餐與收款時，也是成立的來客、訂單與帳單的識別碼。
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description 發生的時間，用平板的時鐘。
+             */
+            at: string;
+            /**
+             * Format: date-time
+             * @description 這次上傳的時間，用平板的時鐘。伺服器用它算出時鐘差了多少。
+             */
+            sentAt: string;
+            operator: components["schemas"]["Name"];
+            seat?: components["schemas"]["OfflineSeat"];
+            order?: components["schemas"]["OfflineOrder"];
+            cancel?: components["schemas"]["OfflineCancel"];
+            pay?: components["schemas"]["OfflinePayment"];
+            close?: components["schemas"]["OfflineSubject"];
+        };
+        OfflineSeat: {
+            tableIds: components["schemas"]["VisitTables"];
+            partySize: number;
+            serviceChargePercent: number;
+        };
+        /** @description 內用有 visitId，外帶有 customerName。 */
+        OfflineOrder: {
+            /** Format: uuid */
+            visitId?: string;
+            customerName?: components["schemas"]["Name"];
+            lines: components["schemas"]["OfflineLine"][];
+        };
+        /** @description 點餐當時的內容與價格。恢復時餐點可能已經改價、售完或刪除。 */
+        OfflineLine: {
+            /**
+             * Format: uuid
+             * @description 由裝置產生，之後取消時用它指定。
+             */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            name: components["schemas"]["Name"];
+            options: components["schemas"]["OrderItemOption"][];
+            /** @description 含選項加價。 */
+            unitPrice: number;
+            quantity: number;
+            note: string;
+            /** @description 套餐裡的每一道。金額已經算在套餐裡。 */
+            parts: components["schemas"]["OfflinePart"][];
+        };
+        OfflinePart: {
+            /** Format: uuid */
+            itemId: string;
+            name: components["schemas"]["Name"];
+            options: components["schemas"]["OrderItemOption"][];
+        };
+        OfflineCancel: {
+            /** Format: uuid */
+            lineId: string;
+            quantity: number;
+        };
+        /** @description 內用有 visitId，外帶有 orderId。 */
+        OfflineSubject: {
+            /** Format: uuid */
+            visitId?: string;
+            /** Format: uuid */
+            orderId?: string;
+        };
+        /** @description 收了現金。內用有 visitId，外帶有 orderId。 */
+        OfflinePayment: {
+            /** Format: uuid */
+            visitId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            total: number;
+            serviceCharge: number;
+            discount?: components["schemas"]["AppliedDiscount"];
+        };
+        OfflineRecordResult: {
+            issue?: components["schemas"]["OfflineIssue"];
+        };
+        /**
+         * @description 對不上的原因。`already_paid`：這一組已經付過了；`amount_differs`：和應付金額不同；
+         *     `table_taken`：桌子已經有別人，來客沒有桌子；`visit_ended`：那一組已經離席。
+         * @enum {string}
+         */
+        OfflineIssue: "already_paid" | "amount_differs" | "table_taken" | "visit_ended";
         OfflineVisit: {
             /** Format: uuid */
             id: string;
@@ -6717,6 +6830,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfflineData"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadOfflineRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineRecordInput"];
+            };
+        };
+        responses: {
+            /** @description 已收下 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineRecordResult"];
                 };
             };
             default: components["responses"]["Error"];

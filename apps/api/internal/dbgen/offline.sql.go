@@ -12,6 +12,22 @@ import (
 	"github.com/google/uuid"
 )
 
+const cancelServedItem = `-- name: CancelServedItem :exec
+UPDATE order_items SET served_quantity = served_quantity - $1, cancelled_quantity = cancelled_quantity + $1, version = version + 1
+WHERE id = $2 OR set_item_id = $2
+`
+
+type CancelServedItemParams struct {
+	Quantity int32
+	ID       uuid.UUID
+}
+
+// 補傳的品項一律算已上菜，所以從已上菜的份數裡扣掉。套餐裡的每一道一起取消。
+func (q *Queries) CancelServedItem(ctx context.Context, arg CancelServedItemParams) error {
+	_, err := q.db.Exec(ctx, cancelServedItem, arg.Quantity, arg.ID)
+	return err
+}
+
 const clearOfflineRegister = `-- name: ClearOfflineRegister :one
 
 UPDATE devices SET offline_register = false WHERE location_id = $1 AND offline_register
@@ -25,6 +41,94 @@ func (q *Queries) ClearOfflineRegister(ctx context.Context, locationID uuid.UUID
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createOfflineRecord = `-- name: CreateOfflineRecord :exec
+INSERT INTO offline_records (id, brand_id, location_id, kind, visit_id, order_id, operator, happened_at, total, issue, due, tables)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+`
+
+type CreateOfflineRecordParams struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	Kind       OfflineRecordKind
+	VisitID    *uuid.UUID
+	OrderID    *uuid.UUID
+	Operator   string
+	HappenedAt time.Time
+	Total      *int32
+	Issue      *OfflineIssue
+	Due        *int32
+	Tables     []string
+}
+
+func (q *Queries) CreateOfflineRecord(ctx context.Context, arg CreateOfflineRecordParams) error {
+	_, err := q.db.Exec(ctx, createOfflineRecord,
+		arg.ID,
+		arg.BrandID,
+		arg.LocationID,
+		arg.Kind,
+		arg.VisitID,
+		arg.OrderID,
+		arg.Operator,
+		arg.HappenedAt,
+		arg.Total,
+		arg.Issue,
+		arg.Due,
+		arg.Tables,
+	)
+	return err
+}
+
+const findOfflineItem = `-- name: FindOfflineItem :one
+SELECT i.id, i.name, i.quantity, i.cancelled_quantity, o.id AS order_id, o.number, o.visit_id
+FROM order_items i
+JOIN orders o ON o.brand_id = i.brand_id AND o.id = i.order_id
+JOIN offline_records r ON r.brand_id = o.brand_id AND r.id = o.id
+WHERE i.id = $1 AND i.set_item_id IS NULL AND o.location_id = $2
+`
+
+type FindOfflineItemParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+type FindOfflineItemRow struct {
+	ID                uuid.UUID
+	Name              string
+	Quantity          int32
+	CancelledQuantity int32
+	OrderID           uuid.UUID
+	Number            int32
+	VisitID           *uuid.UUID
+}
+
+// 離線時點的品項。平常點的要照平常的方式取消。
+func (q *Queries) FindOfflineItem(ctx context.Context, arg FindOfflineItemParams) (FindOfflineItemRow, error) {
+	row := q.db.QueryRow(ctx, findOfflineItem, arg.ID, arg.LocationID)
+	var i FindOfflineItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Quantity,
+		&i.CancelledQuantity,
+		&i.OrderID,
+		&i.Number,
+		&i.VisitID,
+	)
+	return i, err
+}
+
+const findOfflineRecord = `-- name: FindOfflineRecord :one
+SELECT issue FROM offline_records WHERE id = $1
+`
+
+func (q *Queries) FindOfflineRecord(ctx context.Context, id uuid.UUID) (*OfflineIssue, error) {
+	row := q.db.QueryRow(ctx, findOfflineRecord, id)
+	var issue *OfflineIssue
+	err := row.Scan(&issue)
+	return issue, err
 }
 
 const getLocation = `-- name: GetLocation :one
@@ -194,6 +298,47 @@ func (q *Queries) ListOperatorNames(ctx context.Context, locationID uuid.UUID) (
 		return nil, err
 	}
 	return items, nil
+}
+
+const listTableNames = `-- name: ListTableNames :many
+SELECT name FROM dining_tables WHERE location_id = $1 AND id = ANY($2::uuid[]) ORDER BY name
+`
+
+type ListTableNamesParams struct {
+	LocationID uuid.UUID
+	Ids        []uuid.UUID
+}
+
+// 也列出已經移除的：離線時還看得到、選得到。
+func (q *Queries) ListTableNames(ctx context.Context, arg ListTableNamesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTableNames, arg.LocationID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const serveWholeOrder = `-- name: ServeWholeOrder :exec
+UPDATE order_items SET served_quantity = quantity - cancelled_quantity, version = version + 1
+WHERE order_id = $1 AND served_quantity + cancelled_quantity < quantity
+`
+
+// 外帶已經拿走了，不要再出現在廚房。
+func (q *Queries) ServeWholeOrder(ctx context.Context, orderID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, serveWholeOrder, orderID)
+	return err
 }
 
 const setOfflineRegister = `-- name: SetOfflineRegister :one

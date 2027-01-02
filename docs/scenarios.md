@@ -235,6 +235,26 @@
 | 平板上存了客人的資料 | 只有外帶的取餐稱呼；訂位與線上外帶的姓名、電話都不存 | `TestOfflineData` |
 | 網站更新過 | 畫面整份換成新的；換到一半斷線時，留下的仍然是完整的舊版 | `src/lib/offline/shell.test.ts` |
 
+恢復連線之後，離線時做的事會一筆一筆補傳。**已經收的錢一定收下**，對不上的標成待確認：
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 入座、點餐、收現金、離席依序補傳 | 和平常一樣有來客、訂單與帳單，時間是當時實際的時間 | `TestUploadOfflineRecords` |
+| 同一筆重送，或兩個分頁同時上傳 | 只成立一次 | `TestUploadOfflineRecords` |
+| 斷網時改過價格、餐點售完或刪除 | 照離線時的內容與價格成立 | `TestUploadOfflineRecords` |
+| 廚房已經用紙本做完 | 補傳的餐點算已上菜，不印廚房單，外帶不叫號 | `TestUploadOfflineRecords` |
+| 取消離線時點的 | 和平常一樣留下操作紀錄，名字後面寫「離線」，因為沒有驗證過 PIN | `TestUploadOfflineRecords` |
+| 斷網時客人同時用手機付了 LINE Pay | 待確認「已經付過」。現金不成立第二張帳單，營業額不會算兩次 | `TestUploadMismatches` |
+| 收的錢和應付金額不同，例如客人自己又點了 | 照收到的金額成立帳單，待確認並記下應付多少 | `TestUploadMismatches` |
+| 桌子已經有別組客人、訂位，或被移除 | 來客照樣成立，只是沒有桌子，待確認 | `TestUploadMismatches` |
+| 點餐時，那一組在系統上已經離席 | 訂單照樣成立，待確認 | `TestUploadMismatches` |
+| 離席時系統上還有沒付的 | 不離席，待確認，由店員照平常的方式處理 | `TestUploadMismatches` |
+| 拆帳到一半斷網 | 還沒有人付就取消拆帳、整桌結帳；有人付過就是「已經付過」 | `TestUploadMismatches` |
+| LINE Pay 正在扣款 | 結果還不知道，稍後再傳 | `TestUploadRefused` |
+| 超過七天才恢復 | 仍然收下，算在收錢的那一天；現金算在下一次清點 | `TestUploadTiming` |
+| 平板的時鐘不準 | 用上傳當下的時間差修正。修正後仍然不合理時當作現在 | `TestUploadTiming`、`TestHappenedAt` |
+| 已經改用別台、裝置撤銷、品牌停用 | 改用別台仍然可以上傳；撤銷或停用時拒絕，紀錄留在平板上 | `TestUploadRefused` |
+
 ## 拆帳
 
 內用的客人要分開付時，店員在這一桌按「拆帳」。測試在 `bill` 的 `split_test.go`，金額怎麼分在 `order`。
