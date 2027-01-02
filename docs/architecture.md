@@ -264,7 +264,7 @@ erDiagram
 | `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |
 | `location_menu_items` | 某門市的某道菜是售完還是不供應。沒有紀錄就是供應中 |
 | `opening_hours` | 每週幾的幾點到幾點營業。可訂的時段由它計算，不存進資料庫 |
-| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，使用中的桌位一定有。新增、修改與移除都在儲存座位圖時一次完成 |
+| `dining_tables` | 桌位。`archived_at` 是軟刪除，歷史紀錄才不會斷。`plan_x`、`plan_y`、`plan_width`、`plan_height` 是在座位圖上的位置，使用中的桌位一定有。`online_bookable` 是 `false` 的留給現場，顧客線上訂不到。新增、修改與移除都在儲存座位圖時一次完成 |
 | `floor_fixtures` | 座位圖上的櫃檯、門口等固定設施，只用來認方向。每次儲存座位圖都整批換新 |
 | `reservations` | 訂位。`token_hash` 對應確認信的連結，也用來認出重送（見 4.4）；`anonymized_at` 是清除個資的時間；`guest_phone_key` 是電話數字的最後九碼，用來認出同一位顧客 |
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
@@ -703,7 +703,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 
 ### 6.1 顧客線上訂位
 
-1. 顧客選門市、日期與人數。`GetBookingDay` 由營業時間算出時段（[`slots.go`](../apps/api/internal/reservation/slots.go)），再看每個時段還有沒有桌子。
+1. 顧客選門市、日期與人數。`GetBookingDay` 由營業時間算出時段（[`slots.go`](../apps/api/internal/reservation/slots.go)），再看每個時段開放線上訂位的桌子還夠不夠坐。
 2. 送出後，`book()`（[`handler.go`](../apps/api/internal/reservation/handler.go)）在一個交易裡：
    1. 鎖住門市。
    2. 這是重送嗎？是的話直接回傳原本那一筆。要在找空桌之前檢查，因為桌子正是被自己先前那一筆佔用。
@@ -716,7 +716,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 **成員在後台或門市裝置管理訂位**（[`features/reservations/`](../apps/web/src/features/reservations/)）：
 
 - `ListReservations`（[`board.go`](../apps/api/internal/reservation/board.go)）一次回傳整天的座位圖、訂位與桌位佔用。切換時間由前端計算（[`day.ts`](../apps/web/src/features/reservations/day.ts)），不用再問伺服器；換日期才重新讀取。
-- 前端算出的空桌只用來顯示。送出後 `pickTables()`（[`update.go`](../apps/api/internal/reservation/update.go)）會在鎖住門市之後重新檢查，桌子剛被訂走時回傳 `table_unavailable`。
+- 前端算出的空桌只用來顯示。送出後 `pickTables()`（[`update.go`](../apps/api/internal/reservation/update.go)）會在鎖住門市之後重新檢查，桌子剛被訂走時回傳 `table_unavailable`。沒有指定桌子時，先用開放線上訂位的，坐不下才用留給現場的；顧客線上訂位只有前者。
 - 修改訂位在同一個交易裡先放開原本的桌子、再保留新的，所以可以往後延半小時而留在原桌；失敗時全部復原。客人遲到時，只要桌子從現在起空著就能換過去。鎖的順序固定是門市、訂位、桌位佔用，和取消、入座相同，才不會互相等待。
 
 ### 6.2 掃碼點餐

@@ -74,21 +74,22 @@ func (q *Queries) CreateFloorFixture(ctx context.Context, arg CreateFloorFixture
 }
 
 const createTable = `-- name: CreateTable :exec
-INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height)
-VALUES ($1, $2, $3, $4, $5, $6, $7::integer, $8::integer, $9::integer, $10::integer)
+INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, online_bookable, shape, plan_x, plan_y, plan_width, plan_height)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8::integer, $9::integer, $10::integer, $11::integer)
 `
 
 type CreateTableParams struct {
-	ID         uuid.UUID
-	BrandID    uuid.UUID
-	LocationID uuid.UUID
-	Name       string
-	Capacity   int32
-	Shape      TableShape
-	X          int32
-	Y          int32
-	Width      int32
-	Height     int32
+	ID             uuid.UUID
+	BrandID        uuid.UUID
+	LocationID     uuid.UUID
+	Name           string
+	Capacity       int32
+	OnlineBookable bool
+	Shape          TableShape
+	X              int32
+	Y              int32
+	Width          int32
+	Height         int32
 }
 
 func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) error {
@@ -98,6 +99,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) error 
 		arg.LocationID,
 		arg.Name,
 		arg.Capacity,
+		arg.OnlineBookable,
 		arg.Shape,
 		arg.X,
 		arg.Y,
@@ -162,27 +164,29 @@ func (q *Queries) SetFloorSize(ctx context.Context, arg SetFloorSizeParams) erro
 
 const updateTable = `-- name: UpdateTable :execrows
 UPDATE dining_tables
-SET name = $1, capacity = $2, shape = $3,
-    plan_x = $4::integer, plan_y = $5::integer, plan_width = $6::integer, plan_height = $7::integer, updated_at = now()
-WHERE id = $8 AND location_id = $9 AND archived_at IS NULL
+SET name = $1, capacity = $2, online_bookable = $3, shape = $4,
+    plan_x = $5::integer, plan_y = $6::integer, plan_width = $7::integer, plan_height = $8::integer, updated_at = now()
+WHERE id = $9 AND location_id = $10 AND archived_at IS NULL
 `
 
 type UpdateTableParams struct {
-	Name       string
-	Capacity   int32
-	Shape      TableShape
-	X          int32
-	Y          int32
-	Width      int32
-	Height     int32
-	ID         uuid.UUID
-	LocationID uuid.UUID
+	Name           string
+	Capacity       int32
+	OnlineBookable bool
+	Shape          TableShape
+	X              int32
+	Y              int32
+	Width          int32
+	Height         int32
+	ID             uuid.UUID
+	LocationID     uuid.UUID
 }
 
 func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateTable,
 		arg.Name,
 		arg.Capacity,
+		arg.OnlineBookable,
 		arg.Shape,
 		arg.X,
 		arg.Y,

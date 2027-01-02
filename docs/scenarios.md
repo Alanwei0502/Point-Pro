@@ -33,6 +33,9 @@
 | 遲到的客人想換到剛空出來的桌子 | 只要從現在到結束都空著就能換；訂位的時間不變 | `TestLateGuestMovesToFreedTable`、`TestLateGuestCannotTakeBusyTable`、`src/features/reservations/day.test.ts` |
 | 移除還有訂位或客人的桌子 | 不能移除 | `TestRemoveTableInUse` |
 | 新增桌子 | 馬上可以訂 | `TestMoreTables` |
+| 熱門時段全被線上訂走，現場客沒有位子 | 店長在座位圖把桌子留給現場，線上只訂得到其他桌子；客滿時請顧客聯絡門市 | `TestOnlineTables`、E2E `online-tables` |
+| 線上客滿，客人打電話來訂 | 店員代訂先用開放的桌子，不夠才用留給現場的，也可以直接指定 | `TestOnlineTables`、E2E `online-tables` |
+| 已經有訂位的桌子改成留給現場 | 訂位保留，修改或重送也不會換桌 | `TestOnlineTables` |
 | 顧客的個資保留太久 | 到期自動清除 | `TestAnonymize` |
 | 備註或取消原因寫到顧客的名字、過敏 | 滿 12 個月清空，包含操作紀錄與沒有印出來的單子；訂單、帳單與營業額不變 | `TestNotesExpire`、`TestNotesTooRecent`（`takeout`） |
 

@@ -112,6 +112,9 @@ export function BoardMap({
                 ) : (
                   <span className={tableTextClass}>{t("capacity", { count: table.capacity })}</span>
                 )}
+                {choice && !hold && !table.onlineBookable && (
+                  <span className={tableTextClass}>{t("walkInOnly")}</span>
+                )}
               </button>
             </div>
           );
