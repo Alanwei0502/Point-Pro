@@ -64,14 +64,16 @@ func (q *Queries) CountGuestOrdersSince(ctx context.Context, arg CountGuestOrder
 }
 
 const createOrder = `-- name: CreateOrder :one
-INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout, awaiting_pickup)
-VALUES ($1, $2, $3, $4, $5::text, $6, $7,
-        $5::text IS NOT NULL,
-        $5::text IS NOT NULL AND (SELECT l.pickup_board_enabled FROM locations l WHERE l.id = $2))
+INSERT INTO orders (id, created_at, brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout, awaiting_pickup)
+VALUES (COALESCE($1::uuid, uuidv7()), COALESCE($2::timestamptz, now()), $3, $4, $5, $6, $7::text, $8, $9,
+        $7::text IS NOT NULL,
+        $7::text IS NOT NULL AND $1::uuid IS NULL AND (SELECT l.pickup_board_enabled FROM locations l WHERE l.id = $4))
 RETURNING id
 `
 
 type CreateOrderParams struct {
+	ID           *uuid.UUID
+	CreatedAt    *time.Time
 	BrandID      uuid.UUID
 	LocationID   uuid.UUID
 	Number       int32
@@ -81,9 +83,12 @@ type CreateOrderParams struct {
 	RequestID    uuid.UUID
 }
 
+// id 與 created_at：離線收銀補傳時才有。那時客人已經在現場等餐，不用叫號。
 // 有沒有「取餐」這一步，成立時就決定：店長之後改設定，不會影響已經成立的訂單。
 func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createOrder,
+		arg.ID,
+		arg.CreatedAt,
 		arg.BrandID,
 		arg.LocationID,
 		arg.Number,
@@ -98,30 +103,33 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.
 }
 
 const createOrderItem = `-- name: CreateOrderItem :one
-INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, is_set, set_item_id, station_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, (
+INSERT INTO order_items (id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, is_set, set_item_id, station_id)
+VALUES (COALESCE($1::uuid, uuidv7()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, (
     SELECT c.station_id FROM menu_items i
     JOIN menu_categories c ON c.brand_id = i.brand_id AND c.id = i.category_id
-    WHERE i.id = $3
+    WHERE i.id = $4
 ))
 RETURNING id
 `
 
 type CreateOrderItemParams struct {
-	BrandID    uuid.UUID
-	OrderID    uuid.UUID
-	MenuItemID uuid.UUID
-	Name       string
-	Options    []byte
-	UnitPrice  int32
-	Note       string
-	Quantity   int32
-	IsSet      bool
-	SetItemID  *uuid.UUID
+	ID             *uuid.UUID
+	BrandID        uuid.UUID
+	OrderID        uuid.UUID
+	MenuItemID     uuid.UUID
+	Name           string
+	Options        []byte
+	UnitPrice      int32
+	Note           string
+	Quantity       int32
+	ServedQuantity int32
+	IsSet          bool
+	SetItemID      *uuid.UUID
 }
 
 func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createOrderItem,
+		arg.ID,
 		arg.BrandID,
 		arg.OrderID,
 		arg.MenuItemID,
@@ -130,6 +138,7 @@ func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams
 		arg.UnitPrice,
 		arg.Note,
 		arg.Quantity,
+		arg.ServedQuantity,
 		arg.IsSet,
 		arg.SetItemID,
 	)

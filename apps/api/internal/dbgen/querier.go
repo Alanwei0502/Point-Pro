@@ -29,6 +29,8 @@ type Querier interface {
 	CallStaff(ctx context.Context, arg CallStaffParams) error
 	CallWaitlistEntry(ctx context.Context, arg CallWaitlistEntryParams) (int64, error)
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
+	// 補傳的品項一律算已上菜，所以從已上菜的份數裡扣掉。套餐裡的每一道一起取消。
+	CancelServedItem(ctx context.Context, arg CancelServedItemParams) error
 	CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error
 	// 後兩段只處理剛剛真的取消的那一張：WITH 裡的 UPDATE 一定會執行，
 	// 不這樣寫，店長作廢一般外帶的帳單時也會清掉「還沒結帳」，訂單就從待出餐消失了。
@@ -65,7 +67,7 @@ type Querier interface {
 	CountWaitlist(ctx context.Context, arg CountWaitlistParams) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
-	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
+	// id：離線收銀補傳時由裝置產生。paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 	CreateBill(ctx context.Context, arg CreateBillParams) (uuid.UUID, error)
 	CreateBillShare(ctx context.Context, arg CreateBillShareParams) (uuid.UUID, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) error
@@ -82,11 +84,13 @@ type Querier interface {
 	// 新的分類排在最後。
 	CreateMenuCategory(ctx context.Context, arg CreateMenuCategoryParams) (uuid.UUID, error)
 	CreateMenuItem(ctx context.Context, arg CreateMenuItemParams) (uuid.UUID, error)
+	CreateOfflineRecord(ctx context.Context, arg CreateOfflineRecordParams) error
 	CreateOnlineTakeout(ctx context.Context, arg CreateOnlineTakeoutParams) error
 	CreateOpeningHours(ctx context.Context, arg CreateOpeningHoursParams) error
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
 	CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error)
+	// id 與 created_at：離線收銀補傳時才有。那時客人已經在現場等餐，不用叫號。
 	// 有沒有「取餐」這一步，成立時就決定：店長之後改設定，不會影響已經成立的訂單。
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (uuid.UUID, error)
@@ -100,6 +104,7 @@ type Querier interface {
 	// 兩個人同時按下訂閱時，Stripe 的 Idempotency-Key 讓兩邊拿到同一個客戶。
 	CreateSubscriptionCustomer(ctx context.Context, arg CreateSubscriptionCustomerParams) error
 	CreateTable(ctx context.Context, arg CreateTableParams) error
+	// id：離線收銀補傳時由裝置產生，其他是 NULL。
 	CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error)
 	CreateVisitToken(ctx context.Context, arg CreateVisitTokenParams) error
 	DatabaseTime(ctx context.Context) (time.Time, error)
@@ -119,6 +124,9 @@ type Querier interface {
 	// request 與 quote 也有顧客寫的餐點備註。成立訂單之後就用不到了；沒付款的清空之後，也不會再成立。
 	EraseGuestTakeouts(ctx context.Context, phoneKey string) (int64, error)
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	// 離線時點的品項。平常點的要照平常的方式取消。
+	FindOfflineItem(ctx context.Context, arg FindOfflineItemParams) (FindOfflineItemRow, error)
+	FindOfflineRecord(ctx context.Context, id uuid.UUID) (*OfflineIssue, error)
 	FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	// 還有效的帳單最多一張，取消過的沒有。
@@ -262,6 +270,8 @@ type Querier interface {
 	// 已經移除的出單機不算，那一區就不印。
 	ListStationPrinters(ctx context.Context, locationID uuid.UUID) ([]ListStationPrintersRow, error)
 	ListStations(ctx context.Context) ([]ListStationsRow, error)
+	// 也列出已經移除的：離線時還看得到、選得到。
+	ListTableNames(ctx context.Context, arg ListTableNamesParams) ([]string, error)
 	ListTables(ctx context.Context, locationID uuid.UUID) ([]ListTablesRow, error)
 	// 改過名字的餐點算同一種，用最近一次售出時的名字。
 	// 套餐算一種，裡面的每一道不另外列。
@@ -340,6 +350,8 @@ type Querier interface {
 	RevokePrinter(ctx context.Context, arg RevokePrinterParams) (string, error)
 	// 要在沒有設定品牌的情況下執行，見 migration 的說明。
 	SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (bool, error)
+	// 外帶已經拿走了，不要再出現在廚房。
+	ServeWholeOrder(ctx context.Context, orderID uuid.UUID) error
 	// 從 menu_items 選出來再寫入：餐點不存在時影響 0 筆，不會變成外鍵錯誤。
 	SetAvailability(ctx context.Context, arg SetAvailabilityParams) (int64, error)
 	SetBrandSuspended(ctx context.Context, arg SetBrandSuspendedParams) (bool, error)

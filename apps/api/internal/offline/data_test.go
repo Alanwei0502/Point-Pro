@@ -65,6 +65,10 @@ func setup(t *testing.T) fixture {
 	f.operator = apitest.Want[apigen.DeviceCredential](t, f.API, http.StatusCreated, apitest.Request{
 		Method: "POST", Path: "/device/operator", Device: other, Body: apigen.PinCredential{EmployeeNumber: "101", Pin: good},
 	}).Token
+	// 裝置早就綁定了：綁定之前的時間會當作平板的時鐘壞了。
+	if _, err := f.DB.Admin.Exec(t.Context(), "UPDATE devices SET created_at = now() - interval '60 days'"); err != nil {
+		t.Fatal(err)
+	}
 	return f
 }
 

@@ -100,7 +100,7 @@ func (q *Queries) DismissKitchenScreen(ctx context.Context, arg DismissKitchenSc
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT d.id, d.brand_id, d.name, d.location_id, l.slug AS location_slug, l.name AS location_name,
+SELECT d.id, d.brand_id, d.name, d.location_id, d.created_at, l.slug AS location_slug, l.name AS location_name,
        b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled, d.offline_register,
        COALESCE(d.kitchen_seen_at < now() - interval '60 seconds', false)::boolean AS kitchen_missing
 FROM devices d
@@ -114,6 +114,7 @@ type GetDeviceRow struct {
 	BrandID            uuid.UUID
 	Name               string
 	LocationID         uuid.UUID
+	CreatedAt          time.Time
 	LocationSlug       string
 	LocationName       string
 	BrandSlug          string
@@ -132,6 +133,7 @@ func (q *Queries) GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow
 		&i.BrandID,
 		&i.Name,
 		&i.LocationID,
+		&i.CreatedAt,
 		&i.LocationSlug,
 		&i.LocationName,
 		&i.BrandSlug,
