@@ -1,6 +1,6 @@
 "use client";
 
-import { Undo2, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Undo2, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 
@@ -15,15 +15,17 @@ import { setServed } from "./actions";
 import { KitchenTicket } from "./ticket";
 import { useChime } from "./use-chime";
 import { useNow } from "./use-now";
+import { useOffScreen } from "./use-off-screen";
 import { useStation } from "./use-station";
 import { useWakeLock } from "./use-wake-lock";
 
 const ALL = "all";
+const turnStyle = "h-12 px-3 text-lg font-semibold tabular-nums pointer-coarse:h-12";
 
-type Props = { brand: string; location: string; timeZone: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
+type Props = { brand: string; location: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
 
-// 廚房的所有訂單，先點的在前面。
-export function KitchenBoard({ brand, location, timeZone, orders, stations, serverNow }: Props) {
+// 廚房的所有訂單，先點的在前面。平板以上一個畫面排滿：由上往下，滿了再往右，看不完時往右滑。
+export function KitchenBoard({ brand, location, orders, stations, serverNow }: Props) {
   const t = useTranslations("Kitchen");
   const now = useNow(serverNow);
   const chime = useChime();
@@ -72,17 +74,48 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
     send(changes, { what, undo });
   };
 
+  const board = useRef<HTMLUListElement>(null);
+  const offScreen = useOffScreen(board, list);
+
   const portions = list.reduce((sum, o) => sum + o.lines.reduce((s, l) => s + l.remaining, 0), 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground tabular-nums">{t("summary", { orders: list.length, portions })}</p>
+    // data-fill：整頁剛好一個畫面高，見門市裝置的 layout。
+    <div data-fill className="-m-2 flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex min-h-12 items-center gap-2 max-md:flex-wrap">
+        <h1 className="mr-auto shrink-0 text-xl font-semibold tabular-nums">
+          <span className="sr-only">{t("title")} </span>
+          {t("summary", { orders: list.length, portions })}
+        </h1>
+        {/* 放在工具列才不會蓋住訂單；手機要往下捲，所以固定在下方。外層一直都在，內容改變時螢幕閱讀器才會唸。 */}
+        <div role="status" className="min-w-0 md:mr-auto max-md:fixed max-md:inset-x-2 max-md:bottom-2 max-md:z-10">
+          {last && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border bg-background pl-3 max-md:py-1 max-md:pr-1 max-md:shadow-lg">
+              <span className="min-w-0 truncate text-lg font-medium">{last.what}</span>
+              <Button variant="secondary" className="h-12 px-4 text-lg pointer-coarse:h-12" onClick={() => send(last.undo, undefined)}>
+                <Undo2 aria-hidden />
+                {t("undo")}
+              </Button>
+            </div>
+          )}
+        </div>
+        {/* 沒有出現在畫面上的訂單一定要寫出來，才不會漏做。 */}
+        {offScreen.before > 0 && (
+          <Button className={turnStyle} aria-label={t("moreBefore", { count: offScreen.before })} onClick={() => offScreen.turn(-1)}>
+            <ArrowLeft aria-hidden />
+            {t("before", { count: offScreen.before })}
+          </Button>
+        )}
+        {offScreen.after > 0 && (
+          <Button className={turnStyle} aria-label={t("moreAfter", { count: offScreen.after })} onClick={() => offScreen.turn(1)}>
+            {t("after", { count: offScreen.after })}
+            <ArrowRight aria-hidden />
+          </Button>
+        )}
         {stations.length > 0 && (
           <NativeSelect
             aria-label={t("station")}
-            className="ml-auto"
+            className="shrink-0"
             value={station ?? ALL}
             onChange={(event) => chooseStation(event.target.value === ALL ? undefined : event.target.value)}
           >
@@ -95,9 +128,9 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
             <NativeSelectOption value="">{t("otherStation")}</NativeSelectOption>
           </NativeSelect>
         )}
-        <Button variant="outline" size="lg" className={stations.length > 0 ? undefined : "ml-auto"} aria-pressed={chime.on} onClick={chime.toggle}>
+        <Button variant="outline" size="lg" aria-pressed={chime.on} onClick={chime.toggle}>
           {chime.on ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
-          {t("sound")}
+          <span className="max-md:sr-only">{t("sound")}</span>
           <span className="text-muted-foreground">{t(chime.on ? "on" : "off")}</span>
         </Button>
       </div>
@@ -106,25 +139,17 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
       </p>
       <FormError code={error.error} subject={error.subject} />
       {list.length === 0 && <p className="py-16 text-center text-2xl text-muted-foreground">{t("empty")}</p>}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-3">
+      <ul
+        ref={board}
+        // 大螢幕通常掛在牆上，離得比較遠，所以整張訂單放大。
+        className="max-md:space-y-2 md:min-h-0 md:flex-1 md:columns-[17.5rem] md:gap-2 md:overflow-x-auto md:[column-fill:auto] min-[1800px]:[zoom:1.2]"
+      >
         {list.map((o) => (
-          <li key={o.id}>
-            <KitchenTicket ticket={o} timeZone={timeZone} now={now} busy={busy} onServe={serve} />
+          <li key={o.id} className="break-inside-avoid md:pb-2">
+            <KitchenTicket ticket={o} now={now} busy={busy} onServe={serve} />
           </li>
         ))}
       </ul>
-      {/* 外層一直都在，內容改變時螢幕閱讀器才會唸。 */}
-      <div role="status" className="sticky bottom-3 z-10 mx-auto max-w-full">
-        {last && (
-          <div className="flex items-center gap-4 rounded-xl border bg-background py-2 pr-2 pl-4 shadow-lg">
-            <span className="min-w-0 truncate font-medium">{last.what}</span>
-            <Button variant="outline" size="lg" className="h-12 text-base" onClick={() => send(last.undo, undefined)}>
-              <Undo2 aria-hidden />
-              {t("undo")}
-            </Button>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

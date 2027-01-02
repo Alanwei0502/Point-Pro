@@ -1,12 +1,13 @@
 import { cn } from "cn";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Ticket, type TicketLine, type Urgency, urgency, waitedMinutes } from "@/lib/kitchen";
 
-const waitColors: Record<Urgency, string> = {
-  normal: "bg-muted text-foreground",
+// 等太久時整條標題變色，遠遠看也知道先做哪一張。
+export const headerColors: Record<Urgency, string> = {
+  normal: "bg-muted",
   late: "bg-amber-400 text-black",
   overdue: "bg-red-600 text-white",
 };
@@ -19,20 +20,17 @@ const borderColors: Record<Urgency, string> = {
 // 廚房的一張訂單。按一整行就是上菜，戴手套也按得到。
 export function KitchenTicket({
   ticket,
-  timeZone,
   now,
   busy,
   onServe,
 }: {
   ticket: Ticket;
-  timeZone: string;
   now: number;
   busy: string[]; // 已經按下、還在等伺服器回應的品項
   onServe: (where: string, lines: TicketLine[], count?: number) => void;
 }) {
   const t = useTranslations("Kitchen");
   const orders = useTranslations("Orders");
-  const format = useFormatter();
 
   const where = ticket.customerName ? orders("takeout", { name: ticket.customerName }) : ticket.tables.join("、");
   const minutes = waitedMinutes(ticket.createdAt, now);
@@ -40,18 +38,27 @@ export function KitchenTicket({
   const waiting = ticket.lines.some((l) => busy.includes(l.id));
 
   return (
-    <article aria-label={`#${ticket.number} ${where}`} className={cn("rounded-xl border-2 bg-background", borderColors[level])}>
-      <header className="flex items-center gap-3 border-b px-4 py-2">
-        <div className="min-w-0">
-          <h2 className="truncate text-2xl font-bold">{where}</h2>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            #{ticket.number} ·{" "}
-            {format.dateTime(new Date(ticket.createdAt), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone })}
+    <article
+      aria-label={`#${ticket.number} ${where}`}
+      className={cn("overflow-hidden rounded-xl border-2 bg-background", borderColors[level])}
+    >
+      <header className={cn("flex items-center gap-2 py-1 pr-1 pl-3", headerColors[level])}>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[1.75rem]/8 font-bold">{ticket.customerName ?? where}</h2>
+          <p className="truncate text-base/5 font-medium tabular-nums">
+            #{ticket.number}
+            {ticket.customerName && ` · ${t("takeout")}`}
           </p>
         </div>
-        <p className={cn("ml-auto shrink-0 rounded-lg px-3 py-1.5 text-xl font-bold tabular-nums", waitColors[level])}>
-          {minutes === 0 ? t("justNow") : t("waited", { minutes })}
-        </p>
+        <p className="shrink-0 text-2xl font-bold tabular-nums">{minutes === 0 ? t("justNow") : t("waited", { minutes })}</p>
+        <Button
+          disabled={waiting}
+          className="h-14 w-16 px-2 text-lg/5 font-semibold whitespace-normal pointer-coarse:h-14"
+          aria-label={t("serveAllOf", { where })}
+          onClick={() => onServe(where, ticket.lines)}
+        >
+          {t("serveAll")}
+        </Button>
       </header>
       <ul className="divide-y">
         {ticket.lines.map((line) => {
@@ -64,23 +71,24 @@ export function KitchenTicket({
                 aria-label={orders("serveOf", { name: line.name })}
                 aria-describedby={details ? `${line.id}-details` : undefined}
                 onClick={() => onServe(where, [line])}
-                className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted disabled:hover:bg-transparent"
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted disabled:hover:bg-transparent"
               >
-                <span className="w-9 shrink-0 text-3xl font-bold tabular-nums">{line.remaining}</span>
+                {/* 全部取消的不寫 0 份，只留劃掉的名稱與「取消」。 */}
+                <span className="w-9 shrink-0 text-3xl font-bold tabular-nums">{line.remaining > 0 && line.remaining}</span>
                 <span className="min-w-0">
-                  <span className={cn("block text-xl font-semibold", line.remaining === 0 && "text-muted-foreground line-through")}>
+                  <span className={cn("text-2xl/7 font-semibold", line.remaining === 0 && "text-muted-foreground line-through")}>
                     {line.name}
                   </span>
-                  {line.set && <span className="block text-sm text-muted-foreground">{line.set}</span>}
-                  {details && (
-                    <span id={`${line.id}-details`} className="block text-lg font-medium text-red-700 dark:text-red-400">
-                      {details}
-                    </span>
-                  )}
                   {line.cancelledQuantity > 0 && (
-                    <Badge variant="destructive" className="h-7 text-sm">
+                    <Badge className="ml-2 h-7 bg-red-600 align-text-bottom text-base font-semibold text-white">
                       {orders("cancelled", { count: line.cancelledQuantity })}
                     </Badge>
+                  )}
+                  {line.set && <span className="block text-base/5 text-muted-foreground">{line.set}</span>}
+                  {details && (
+                    <span id={`${line.id}-details`} className="block text-xl/6 font-semibold text-red-700 dark:text-red-400">
+                      {details}
+                    </span>
                   )}
                 </span>
               </button>
@@ -90,7 +98,7 @@ export function KitchenTicket({
                   disabled={waiting}
                   aria-label={orders("serveOneOf", { name: line.name })}
                   onClick={() => onServe(where, [line], 1)}
-                  className="shrink-0 border-l px-4 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted"
+                  className="shrink-0 border-l px-3 text-lg font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted"
                 >
                   {orders("serveOne")}
                 </button>
@@ -99,17 +107,6 @@ export function KitchenTicket({
           );
         })}
       </ul>
-      <footer className="border-t p-2">
-        <Button
-          size="lg"
-          disabled={waiting}
-          className="h-12 w-full text-lg"
-          aria-label={t("serveAllOf", { where })}
-          onClick={() => onServe(where, ticket.lines)}
-        >
-          {t("serveAll")}
-        </Button>
-      </footer>
     </article>
   );
 }
