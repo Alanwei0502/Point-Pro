@@ -22,10 +22,10 @@ import { useWakeLock } from "./use-wake-lock";
 const ALL = "all";
 const turnStyle = "h-12 px-3 text-lg font-semibold tabular-nums pointer-coarse:h-12";
 
-type Props = { brand: string; location: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
+type Props = { brand: string; location: string; timeZone: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
 
-// 廚房的所有訂單，先點的在前面。平板以上一個畫面排滿：由上往下，滿了再往右，看不完時往右滑。
-export function KitchenBoard({ brand, location, orders, stations, serverNow }: Props) {
+// 廚房要做的所有訂單，先開始等的在前面。平板以上一個畫面排滿：由上往下，滿了再往右，看不完時往右滑。
+export function KitchenBoard({ brand, location, timeZone, orders, stations, serverNow }: Props) {
   const t = useTranslations("Kitchen");
   const now = useNow(serverNow);
   const chime = useChime();
@@ -33,8 +33,8 @@ export function KitchenBoard({ brand, location, orders, stations, serverNow }: P
 
   const [station, chooseStation] = useStation(stations);
   const list = useMemo(
-    () => tickets(orders, station === undefined ? undefined : inStation(station, stations)),
-    [orders, station, stations],
+    () => tickets(orders, now, station === undefined ? undefined : inStation(station, stations)),
+    [orders, now, station, stations],
   );
   const seen = useRef<ReadonlySet<string>>(undefined);
   // 換一區看時，那一區原本就有的訂單不是新來的。要放在下面的提示音之前執行。
@@ -146,7 +146,7 @@ export function KitchenBoard({ brand, location, orders, stations, serverNow }: P
       >
         {list.map((o) => (
           <li key={o.id} className="break-inside-avoid md:pb-2">
-            <KitchenTicket ticket={o} now={now} busy={busy} onServe={serve} />
+            <KitchenTicket ticket={o} timeZone={timeZone} now={now} busy={busy} onServe={serve} />
           </li>
         ))}
       </ul>

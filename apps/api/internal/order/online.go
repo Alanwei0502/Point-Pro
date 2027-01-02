@@ -31,7 +31,8 @@ func Quote(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, input []apigen.
 	return quote, nil
 }
 
-// CreateQuoted 照 Quote 的內容成立顧客自己點的外帶。顧客已經付款了，所以不再檢查菜單。要先鎖住門市。
+// CreateQuoted 照 Quote 的內容成立顧客自己點的外帶。顧客已經付款了，所以不再檢查菜單。
+// 廚房單要等到該開始做的時候才印（PrintNew）。要先鎖住門市。
 func CreateQuoted(ctx context.Context, tx pgx.Tx, brandID, locationID, requestID uuid.UUID, customerName string, quote []byte) (uuid.UUID, error) {
 	lines, err := parseQuote(quote)
 	if err != nil {

@@ -3,25 +3,38 @@ import { type Dish, dishes, remaining } from "@/lib/order-item";
 
 export type Order = components["schemas"]["Order"];
 export type TicketLine = Dish & { remaining: number };
-export type Ticket = Order & { lines: TicketLine[] };
+// since 是從什麼時候開始等。線上外帶是該開始做的時間，不是點餐的時間。
+export type Ticket = Order & { lines: TicketLine[]; since: string };
 // 把某一項改成總共上了幾份。version 不符合代表別人先改過了，伺服器會拒絕。
 export type ServedChange = { item: string } & components["schemas"]["ServedInput"];
 
 // 廚房要做的訂單。上完的餐點不列；取消的留著，廚房才知道不用做。套餐分成裡面的每一道。
 // 清單裡還有「上完但沒結帳」的外帶，那是櫃檯的事。
+// 晚一點才要拿的線上外帶，到了該開始做的時間才出現。
 // shown 決定要看哪幾道，只看一個出餐區時用（inStation）。
-export function tickets(orders: Order[], shown: (dish: Dish) => boolean = () => true): Ticket[] {
+export function tickets(orders: Order[], now: number, shown: (dish: Dish) => boolean = () => true): Ticket[] {
   return orders
+    .filter((o) => !o.online || Date.parse(o.online.startAt) <= now)
     .map((o) => ({
       ...o,
+      since: cookFrom(o),
       lines: o.items
         .flatMap(dishes)
         .filter(shown)
         .map((i) => ({ ...i, remaining: remaining(i) }))
         .filter((i) => i.remaining > 0 || i.cancelledQuantity > 0),
     }))
-    .filter((o) => o.lines.some((l) => l.remaining > 0));
+    .filter((o) => o.lines.some((l) => l.remaining > 0))
+    .sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
 }
+
+// 付款拖了一下才成立時，可能已經過了該開始做的時間，那就從成立算起。
+const cookFrom = ({ createdAt, online }: Order) =>
+  online && Date.parse(online.startAt) > Date.parse(createdAt) ? online.startAt : createdAt;
+
+// 是不是一份套餐裡列出來的第一道：套餐的名稱與備註每一道都帶著，畫面上只在這裡寫一次。
+export const opensSet = (line: TicketLine, previous: TicketLine | undefined) =>
+  line.set !== undefined && (line.set !== previous?.set || line.note !== previous.note);
 
 // 品項是不是在這個出餐區做。station 是空字串代表沒有分區的；下單之後才刪除的出餐區也算在裡面。
 export function inStation(station: string, stations: { id: string }[]) {
@@ -29,8 +42,7 @@ export function inStation(station: string, stations: { id: string }[]) {
     (stations.some((s) => s.id === stationId) ? stationId : "") === station;
 }
 
-export const waitedMinutes = (createdAt: string, now: number) =>
-  Math.max(0, Math.floor((now - Date.parse(createdAt)) / 60_000));
+export const waitedMinutes = (since: string, now: number) => Math.max(0, Math.floor((now - Date.parse(since)) / 60_000));
 
 const LATE_MINUTES = 10;
 const OVERDUE_MINUTES = 20;
