@@ -2,6 +2,7 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -9,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { featureArt, LocationDots } from "@/features/site/feature-art";
 import { InView } from "@/features/site/in-view";
 import { KitchenDemo } from "@/features/site/kitchen-demo";
+import logo from "@/features/site/logo.svg";
 import { TabletDemo } from "@/features/site/tablet-demo";
 import { marketingHref } from "@/lib/marketing";
 
@@ -46,7 +48,11 @@ export default async function HomePage() {
     <div className="site flex flex-1 flex-col overflow-x-clip">
       <header className="border-b">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
-          <span className="text-lg font-semibold tracking-tight">{product("title")}</span>
+          <span className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+            {/* 旁邊就是產品名稱，所以 alt 是空的。 */}
+            <Image src={logo} alt="" unoptimized loading="eager" className="size-9" />
+            {product("title")}
+          </span>
           <nav aria-label={t("navLabel")} className="flex items-center gap-1">
             <a href={marketingHref(other.lang, showcase)} hrefLang={other.lang} lang={other.lang} className={buttonVariants({ variant: "ghost" })}>
               {other.label}
