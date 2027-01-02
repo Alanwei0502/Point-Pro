@@ -13,7 +13,12 @@ const types: Record<string, string> = {
 createServer(async (request, response) => {
   // URL 已經把 .. 收掉，不會讀到 out 以外的檔案。
   const { pathname } = new URL(request.url ?? "/", "http://localhost");
-  const name = decodeURIComponent(pathname).replace(/^\/takotable(?=\/|$)/, "");
+  const base = "/takotable";
+  if (pathname !== base && !pathname.startsWith(`${base}/`)) {
+    response.writeHead(404).end("404"); // 網域的根目錄不是我們的，GitHub Pages 也找不到
+    return;
+  }
+  const name = decodeURIComponent(pathname.slice(base.length));
   for (const file of name.endsWith("/") ? [`${name}index.html`] : [name, `${name}.html`, `${name}/index.html`]) {
     try {
       const body = await readFile(join(out, file));
