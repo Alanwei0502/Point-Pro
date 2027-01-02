@@ -93,6 +93,8 @@ test("店長設定套餐，客人選好內容，廚房一道一道做，整份�
   await test.step("When 送出，Then 看得到套餐的內容", async () => {
     await add.click();
     await guest.getByRole("button", { name: /送出訂單.*\$270/ }).click();
+    // 新訂單出現的瞬間，購物車還沒清空，同樣的內容會有兩份。先等購物車清空。
+    await expect(guest.getByRole("status").filter({ hasText: "訂單已送出" })).toBeVisible();
     await expect(guest.getByText("牛肉麵、咖啡")).toBeVisible();
     await expect(guest.getByText("合計 $270")).toBeVisible();
   });
