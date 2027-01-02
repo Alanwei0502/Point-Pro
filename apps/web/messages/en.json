@@ -245,7 +245,9 @@
     "bill_voided": "This bill has been voided and cannot be printed.",
     "printer_not_found": "This printer was removed. Please reload.",
     "waitlist_closed": "This party has already been seated or is no longer waiting.",
-    "already_waiting": "Your previous attempt was registered, so these changes were not saved. Check the party in the list first."
+    "already_waiting": "This phone number is already on the waitlist. If you cannot find your page, please talk to the staff.",
+    "already_registered": "Your previous attempt was registered, so these changes were not saved. Check the party in the list first.",
+    "waitlist_unavailable": "The restaurant has just stopped letting guests join by themselves. Please talk to the staff."
   },
   "Members": {
     "title": "Members",
@@ -342,7 +344,8 @@
       "menu_item_renamed": "Renamed “{from}” to “{to}” on the menu",
       "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
       "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}",
-      "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts"
+      "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts",
+      "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}"
     }
   },
   "Invite": {
@@ -760,7 +763,44 @@
     "called": "Called {minutes} min ago",
     "remove": "Remove",
     "removeTitle": "Remove {name}",
-    "removeHint": "Use this when the party gave up or did not come when called. This cannot be undone. If they still want to wait, add them again."
+    "removeHint": "Use this when the party gave up or did not come when called. This cannot be undone. If they still want to wait, add them again.",
+    "guestsCanJoin": "Guests can scan the QR code to join by themselves.",
+    "guestsCannotJoin": "Only staff can add parties right now.",
+    "allowGuests": "Let guests join",
+    "stopGuests": "Stop",
+    "qr": "Waitlist QR code",
+    "qrTitle": "Scan to join the waitlist",
+    "qrHint": "Ask guests to scan this with their phones. The link never changes, so you can print it for the door. While stopped, guests are asked to talk to staff."
+  },
+  "GuestWaitlist": {
+    "title": "Join the waitlist",
+    "mine": "My place in line",
+    "waiting": "{count, plural, =0 {Nobody is waiting.} one {# party is waiting.} other {# parties are waiting.}}",
+    "unavailable": "You cannot join by yourself right now. Please talk to the staff.",
+    "partySize": "Party size",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "largeParty": "For more than {count} people, please talk to the staff.",
+    "name": "Name",
+    "phone": "Phone",
+    "privacy": "Your name and phone are only used to call you, and are erased as soon as you are seated or cancel.",
+    "join": "Join",
+    "number": "Number",
+    "status": {
+      "waiting": "{count, plural, =0 {You are next} one {# party ahead of you} other {# parties ahead of you}}",
+      "called": "It is your turn",
+      "seated": "You are seated",
+      "closed": "You are no longer waiting"
+    },
+    "statusHint": {
+      "waiting": "Staff seat parties by table size, so numbers may be called out of order.",
+      "called": "Please come to the door and talk to the staff.",
+      "seated": "Enjoy your meal!",
+      "closed": "You cancelled, did not answer when called, or the restaurant has closed."
+    },
+    "keepOpen": "Stay nearby and keep this page; it updates by itself. You can cancel if you no longer want to wait.",
+    "cancel": "Leave the waitlist",
+    "cancelConfirm": "Leave the waitlist? You will lose your place.",
+    "again": "Join again"
   },
   "Visit": {
     "qr": "Order QR code",

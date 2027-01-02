@@ -61,8 +61,24 @@ func (q *Queries) CloseWaitlistEntry(ctx context.Context, arg CloseWaitlistEntry
 	return result.RowsAffected(), nil
 }
 
+const countWaitlist = `-- name: CountWaitlist :one
+SELECT count(*) FROM waitlist_entries WHERE location_id = $1 AND created_at > $2 AND closed_at IS NULL
+`
+
+type CountWaitlistParams struct {
+	LocationID uuid.UUID
+	Since      time.Time
+}
+
+func (q *Queries) CountWaitlist(ctx context.Context, arg CountWaitlistParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countWaitlist, arg.LocationID, arg.Since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const findWaitlistEntry = `-- name: FindWaitlistEntry :one
-SELECT id, brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, called_at, closed_at, visit_id, created_at FROM waitlist_entries WHERE token_hash = $1
+SELECT id, brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, called_at, closed_at, visit_id, created_at, phone_key FROM waitlist_entries WHERE token_hash = $1
 `
 
 func (q *Queries) FindWaitlistEntry(ctx context.Context, tokenHash []byte) (WaitlistEntry, error) {
@@ -81,6 +97,58 @@ func (q *Queries) FindWaitlistEntry(ctx context.Context, tokenHash []byte) (Wait
 		&i.ClosedAt,
 		&i.VisitID,
 		&i.CreatedAt,
+		&i.PhoneKey,
+	)
+	return i, err
+}
+
+const getWaitlistProgress = `-- name: GetWaitlistProgress :one
+SELECT e.id, e.location_id, e.number, e.party_size, e.called_at, e.visit_id,
+       (e.closed_at IS NULL AND e.created_at > $1)::boolean AS waiting,
+       b.name AS brand_name, l.name AS location_name, l.slug AS location_slug,
+       (SELECT count(*) FROM waitlist_entries o
+        WHERE o.location_id = e.location_id AND o.created_at > $1 AND o.closed_at IS NULL AND o.number < e.number) AS ahead
+FROM waitlist_entries e
+JOIN locations l ON l.brand_id = e.brand_id AND l.id = e.location_id
+JOIN brands b ON b.id = e.brand_id
+WHERE e.token_hash = $2
+`
+
+type GetWaitlistProgressParams struct {
+	Since     time.Time
+	TokenHash []byte
+}
+
+type GetWaitlistProgressRow struct {
+	ID           uuid.UUID
+	LocationID   uuid.UUID
+	Number       int32
+	PartySize    int32
+	CalledAt     *time.Time
+	VisitID      *uuid.UUID
+	Waiting      bool
+	BrandName    string
+	LocationName string
+	LocationSlug string
+	Ahead        int64
+}
+
+// 客人自己的進度。ahead 是比自己早登記、還在等的組數。
+func (q *Queries) GetWaitlistProgress(ctx context.Context, arg GetWaitlistProgressParams) (GetWaitlistProgressRow, error) {
+	row := q.db.QueryRow(ctx, getWaitlistProgress, arg.Since, arg.TokenHash)
+	var i GetWaitlistProgressRow
+	err := row.Scan(
+		&i.ID,
+		&i.LocationID,
+		&i.Number,
+		&i.PartySize,
+		&i.CalledAt,
+		&i.VisitID,
+		&i.Waiting,
+		&i.BrandName,
+		&i.LocationName,
+		&i.LocationSlug,
+		&i.Ahead,
 	)
 	return i, err
 }
@@ -89,7 +157,7 @@ const joinWaitlist = `-- name: JoinWaitlist :one
 INSERT INTO waitlist_entries (brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone)
 SELECT $1, $2, $3, COALESCE(max(w.number), 0) + 1, $4, $5, $6
 FROM waitlist_entries w WHERE w.location_id = $2 AND w.created_at > $7
-RETURNING id, brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, called_at, closed_at, visit_id, created_at
+RETURNING id, brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, called_at, closed_at, visit_id, created_at, phone_key
 `
 
 type JoinWaitlistParams struct {
@@ -127,13 +195,14 @@ func (q *Queries) JoinWaitlist(ctx context.Context, arg JoinWaitlistParams) (Wai
 		&i.ClosedAt,
 		&i.VisitID,
 		&i.CreatedAt,
+		&i.PhoneKey,
 	)
 	return i, err
 }
 
 const listWaitlist = `-- name: ListWaitlist :many
 
-SELECT id, brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, called_at, closed_at, visit_id, created_at FROM waitlist_entries
+SELECT id, brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, called_at, closed_at, visit_id, created_at, phone_key FROM waitlist_entries
 WHERE location_id = $1 AND created_at > $2 AND closed_at IS NULL
 ORDER BY number
 `
@@ -166,6 +235,7 @@ func (q *Queries) ListWaitlist(ctx context.Context, arg ListWaitlistParams) ([]W
 			&i.ClosedAt,
 			&i.VisitID,
 			&i.CreatedAt,
+			&i.PhoneKey,
 		); err != nil {
 			return nil, err
 		}
@@ -175,6 +245,46 @@ func (q *Queries) ListWaitlist(ctx context.Context, arg ListWaitlistParams) ([]W
 		return nil, err
 	}
 	return items, nil
+}
+
+const phoneIsWaiting = `-- name: PhoneIsWaiting :one
+SELECT EXISTS (
+    SELECT 1 FROM waitlist_entries
+    WHERE location_id = $1 AND created_at > $2 AND closed_at IS NULL
+      AND phone_key <> '' AND phone_key = right(regexp_replace($3::text, '[^0-9]', '', 'g'), 9)
+)
+`
+
+type PhoneIsWaitingParams struct {
+	LocationID uuid.UUID
+	Since      time.Time
+	Phone      string
+}
+
+// 電話只有符號時 key 是空的，不能和沒留電話的人當成同一支。
+func (q *Queries) PhoneIsWaiting(ctx context.Context, arg PhoneIsWaitingParams) (bool, error) {
+	row := q.db.QueryRow(ctx, phoneIsWaiting, arg.LocationID, arg.Since, arg.Phone)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const setGuestWaitlist = `-- name: SetGuestWaitlist :execrows
+UPDATE locations SET guest_waitlist_open = $1, updated_at = now() WHERE id = $2 AND guest_waitlist_open <> $1
+`
+
+type SetGuestWaitlistParams struct {
+	Open bool
+	ID   uuid.UUID
+}
+
+// 沒有改變就是 0 筆，不用再寫一次操作紀錄。
+func (q *Queries) SetGuestWaitlist(ctx context.Context, arg SetGuestWaitlistParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setGuestWaitlist, arg.Open, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setWaitlistVisit = `-- name: SetWaitlistVisit :exec

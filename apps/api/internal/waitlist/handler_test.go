@@ -121,7 +121,7 @@ func TestWaitlist(t *testing.T) {
 	t.Run("重送前改了人數，不會默默沿用舊的", func(t *testing.T) {
 		changed := first
 		changed.PartySize = 5
-		apitest.WantError(t, f.API, http.StatusConflict, "already_waiting", post(main+"/waitlist", changed))
+		apitest.WantError(t, f.API, http.StatusConflict, "already_registered", post(main+"/waitlist", changed))
 		f.wantNames(t, "陳小姐", "林先生")
 	})
 

@@ -69,3 +69,71 @@ test("客滿時登記候位，空出桌子後叫號入座，不一定照順序",
     await expect(page.getByText("目前沒有人候位。")).toBeVisible();
   });
 });
+
+// 情境見 https://github.com/Alanwei0502/takotable/issues/249。
+test("客人掃碼自己候位，用手機看到輪到自己", async ({ page, browser }) => {
+  const list = page.getByRole("list", { name: "候位" });
+  const guest = await (await browser.newContext({ locale: "zh-TW" })).newPage();
+  let joinUrl = "";
+
+  await test.step("Given 店員登記了一組客人，還沒有開放客人自己候位", async () => {
+    const brand = await createBrand(page, "e2e-line");
+    await addTable(page, brand);
+    await setUpCounter(page, brand);
+    await clockIn(page);
+    await page.goto("/pos/waitlist");
+    const join = page.getByRole("button", { name: "登記候位" });
+    await hydrated(join);
+    await join.click();
+    const box = page.getByRole("dialog");
+    await fill(box, { partySize: "4", name: "先到的客人" });
+    await box.getByRole("button", { name: "登記", exact: true }).click();
+    await expect(box).toBeHidden();
+    joinUrl = new URL("/main/waitlist", page.url().replace("//app.", `//${brand}.`)).href;
+    await guest.goto(joinUrl);
+    await expect(guest.getByText("目前沒有開放自己登記，請直接找店員。")).toBeVisible();
+  });
+
+  await test.step("When 店員開放，Then 有 QR code 可以給客人掃", async () => {
+    await page.getByRole("button", { name: "開放客人自己候位" }).click();
+    await page.getByRole("button", { name: "候位 QR code" }).click();
+    const link = page.getByRole("link", { name: "在這台裝置打開" });
+    await expect(link).toHaveAttribute("href", joinUrl);
+  });
+
+  await test.step("When 客人用手機登記，Then 看到號碼與前面的組數，店員的清單馬上出現", async () => {
+    await page.keyboard.press("Escape");
+    await guest.goto(joinUrl);
+    await expect(guest.getByText("目前有 1 組在等。")).toBeVisible();
+    await fill(guest.locator("main"), { name: "陳小姐", phone: "0912-345-678" });
+    await guest.getByRole("button", { name: "開始候位" }).click();
+    await expect(guest.getByRole("heading", { name: "前面還有 1 組" })).toBeVisible();
+    await expect(guest.getByText("#2")).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveText([/先到的客人/, /#2陳小姐2 位/]);
+  });
+
+  await test.step("When 同一支電話再登記，Then 說明已經在候位", async () => {
+    const again = await guest.context().newPage();
+    await again.goto(joinUrl);
+    await fill(again.locator("main"), { name: "陳先生", phone: "0912345678" });
+    await again.getByRole("button", { name: "開始候位" }).click();
+    await expect(again.getByText("這支電話已經在候位了。")).toBeVisible();
+    await again.close();
+  });
+
+  await test.step("When 店員叫號，Then 客人的手機顯示輪到你了", async () => {
+    const call = page.getByRole("button", { name: "叫號：#2 陳小姐" });
+    await hydrated(call);
+    await call.click();
+    await expect(guest.getByRole("heading", { name: "輪到你了" })).toBeVisible({ timeout: 30_000 });
+  });
+
+  await test.step("When 客人不等了自己取消，Then 店員的清單馬上更新", async () => {
+    const leave = guest.getByRole("button", { name: "取消候位" });
+    await hydrated(leave);
+    await leave.click();
+    await guest.getByRole("dialog").getByRole("button", { name: "取消候位" }).click();
+    await expect(guest.getByRole("heading", { name: "候位已經結束" })).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveText([/先到的客人/]);
+  });
+});

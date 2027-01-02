@@ -516,7 +516,7 @@
 | Issue | 內容 |
 |---|---|
 | [S21-1](https://github.com/Alanwei0502/takotable/issues/248) | 店員登記候位、叫號與入座（已完成） |
-| [S21-2](https://github.com/Alanwei0502/takotable/issues/249) | 客人掃碼自己候位，用手機看進度 |
+| [S21-2](https://github.com/Alanwei0502/takotable/issues/249) | 客人掃碼自己候位，用手機看進度（已完成） |
 
 先做候位：不用申請外部帳號。訂金、LINE 提醒、候位時先點餐與保留現場的桌子，還沒有拆 issue。
 

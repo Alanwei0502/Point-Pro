@@ -59,7 +59,7 @@
 
 ## 候位
 
-客滿時，店員登記在等的客人，有空桌時叫號帶位。測試在 `waitlist`。
+客滿時，店員登記在等的客人，或由客人掃門口的 QR code 自己登記，有空桌時叫號帶位。測試在 `waitlist`。
 
 | 情境 | 系統怎麼做 | 測試 |
 |---|---|---|
@@ -73,7 +73,14 @@
 | 兩台平板同時帶同一組入座，或一台移除、一台入座 | 只有一邊成功 | `TestWaitlistTogether` |
 | 打烊時忘了移除 | 超過 12 小時就不列；中間沒有人候位的話，號碼從 1 開始 | `TestWaitlistExpires` |
 | 客人的稱呼與電話 | 入座或移除時馬上清除；忘記處理的由每天的清除工作處理 | `TestSeatFromWaitlist`、`TestAnonymize`（`reservation`） |
-| 品牌被停用 | 只能看，不能登記 | `TestWaitlist` |
+| 品牌被停用 | 店員只能看，不能登記；顧客頁暫停 | `TestWaitlist`、`TestGuestCannotJoin` |
+| 客滿時店員忙不過來 | 店員開放客人自己候位，門口的 QR code 掃了就能登記；預設關閉，開關寫進操作紀錄 | `TestGuestJoins`、E2E `waitlist` |
+| 客人想知道還要等多久 | 手機看得到自己的號碼與前面幾組，叫號時變成「輪到你了」，自動更新 | `TestGuestProgress`、E2E `waitlist` |
+| 客人不想等了 | 自己取消，店員的清單馬上更新；重複取消也成功，已經入座就不能取消 | `TestGuestCancels`、`TestGuestTogether`、E2E `waitlist` |
+| 同一支電話登記兩次，例如一家人各自掃碼 | 只收一組，電話寫法不同也認得出來 | `TestGuestJoins`、`TestGuestTogether`、E2E `waitlist` |
+| 店員停止開放 | 不再收新的，已經在等的不受影響 | `TestGuestJoins` |
+| 店裡斷網 | 不收新的登記：店員看不到，客人會白等 | `TestGuestCannotJoin` |
+| 店門口的人共用店裡的 Wi-Fi | 每個 IP 每小時 60 次，不和線上訂位的 10 次共用 | `TestGuestCannotJoin` |
 
 ## 點餐
 
@@ -543,6 +550,7 @@
 
 | 情境 | 原因 |
 |---|---|
+| 候位叫號時傳簡訊或 LINE、候位時先點餐 | 客人要開著自己的進度頁。規劃在[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |
 | 先付一部分金額（訂金、儲值）、外帶拆帳 | 內用可以[拆帳](#拆帳)，但每一份都要付清；外帶請分開下單 |
 | 部分退款 | 作廢整張再重新結帳，結果相同 |
 | 刷卡機連線 | 各家銀行不同；店員刷完再記錄。規劃在[切片 15](roadmap.md#切片-15刷卡機連線) |

@@ -1,10 +1,12 @@
 import { getTranslations } from "next-intl/server";
 
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { QrDialog } from "@/components/qr-dialog";
 import { RefreshEvery } from "@/components/refresh-every";
 import { PartySize } from "@/features/seating/party-size";
-import { joinWaitlist } from "@/features/waitlist/actions";
+import { guestWaitlistLink, joinWaitlist, setGuestWaitlist } from "@/features/waitlist/actions";
 import { WaitingParty } from "@/features/waitlist/waiting-party";
 import { titled } from "@/lib/page-title";
 import { getTerminal, getWaitlist } from "@/lib/pos";
@@ -13,7 +15,7 @@ export const generateMetadata = titled("Waitlist.title");
 
 // 客滿時在等空桌的客人，先登記的排前面。店員可以先帶後面的：空出來的桌子不一定坐得下第一組。
 export default async function WaitlistPage() {
-  const [{ brand, location }, entries, t] = await Promise.all([getTerminal(), getWaitlist(), getTranslations("Waitlist")]);
+  const [{ brand, location }, { guestsCanJoin, entries }, t] = await Promise.all([getTerminal(), getWaitlist(), getTranslations("Waitlist")]);
   const now = new Date().getTime();
 
   return (
@@ -34,6 +36,20 @@ export default async function WaitlistPage() {
           <Field name="name" label={t("name")} autoComplete="off" {...nameInput} />
           <Field name="phone" label={t("phone")} hint={t("phoneHint")} type="tel" autoComplete="off" pattern="[0-9+\(\) \-]{6,20}" />
         </FormDialog>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+        <p className="mr-auto text-sm">{t(guestsCanJoin ? "guestsCanJoin" : "guestsCannotJoin")}</p>
+        {guestsCanJoin && (
+          <QrDialog
+            trigger={t("qr")}
+            title={t("qrTitle")}
+            hint={t("qrHint")}
+            action={guestWaitlistLink.bind(null, brand.slug, location.slug)}
+          />
+        )}
+        <ActionForm action={setGuestWaitlist.bind(null, brand.slug, location.slug, !guestsCanJoin)}>
+          <SubmitButton variant="outline">{t(guestsCanJoin ? "stopGuests" : "allowGuests")}</SubmitButton>
+        </ActionForm>
       </div>
       {entries.length === 0 ? (
         <p className="text-muted-foreground">{t("empty")}</p>

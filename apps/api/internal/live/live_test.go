@@ -222,6 +222,14 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 		waiting = apitest.Want[apigen.WaitlistEntry](t, api, http.StatusCreated, as("POST", main+"/waitlist", apigen.WaitlistInput{RequestId: uuid.New(), Name: "林", PartySize: 2})).Id
 	})
 	announced("叫號", ok(as("POST", main+"/waitlist/"+waiting.String()+"/call", nil)))
+	announced("開放顧客自己候位", ok(as("PUT", main+"/guest-waitlist", apigen.GuestWaitlistSetting{Open: true})))
+	var progress string
+	announced("顧客自己登記候位", func() {
+		progress = apitest.Want[apigen.WaitlistToken](t, api, http.StatusCreated, apitest.Request{
+			Method: "POST", Path: "/shops/sushi-go/locations/main/waitlist", Body: apigen.GuestWaitlistInput{RequestId: uuid.New(), Name: "陳", Phone: "0912-345-678", PartySize: 2},
+		}).Token
+	})
+	announced("顧客取消候位", ok(apitest.Request{Method: "POST", Path: "/waitlist/cancel", Body: apigen.WaitlistToken{Token: progress}}))
 	announced("移除候位", ok(as("POST", main+"/waitlist/"+waiting.String()+"/remove", nil)))
 	announced("入座", func() {
 		visit = create(main+"/visits", apigen.SeatInput{PartySize: 2, TableIds: []uuid.UUID{table}})
