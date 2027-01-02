@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["e2e/*.spec.ts"],
+    files: ["e2e/*.spec.ts", "demo/*.spec.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

@@ -1015,7 +1015,7 @@
     "logIn": "Log in",
     "start": "Start for free",
     "soonTitle": "Opening soon",
-    "soonHint": "Takotable is still getting ready, so you can't log in or sign up yet. The homepage shows how it works in a restaurant.",
+    "soonHint": "Takotable is still getting ready, so you can't log in or sign up yet. In the meantime, look around the demo restaurant.",
     "backHome": "Back to the homepage",
     "operator": "Takotable is a service of <company>Octomind (章魚腦有限公司)</company>",
     "taxId": "Taiwan business ID {id}",
@@ -1093,6 +1093,108 @@
         "new": "{table}: new order #{number}",
         "served": "{table}: {item}, served {served}/{ordered}",
         "done": "#{number} all served"
+      }
+    }
+  },
+  "Demo": {
+    "title": "Dinner rush at ABC Stir-Fry",
+    "lead": "These are real screens from the product, showing a busy restaurant where every table is at a different point. The restaurant, guests and orders are made up. Dish names are in Chinese.",
+    "hint": "Click around, switch pages and add dishes to a cart. Sending an order or taking payment won't run, and nothing is saved.",
+    "open": "See the demo",
+    "mainTitle": "Where to start",
+    "scenariosTitle": "All scenarios",
+    "main": {
+      "pos": {
+        "title": "In the restaurant",
+        "text": "Tablets for the floor, counter and kitchen"
+      },
+      "guest": {
+        "title": "On a guest's phone",
+        "text": "Scan the code at the table to order and pay"
+      },
+      "office": {
+        "title": "Back office",
+        "text": "Sales, menu, floor plan and settings"
+      }
+    },
+    "groups": {
+      "live": {
+        "title": "On the floor",
+        "items": {
+          "floor": "Floor plan: see how every table is doing",
+          "empty": "Just seated, nothing ordered yet",
+          "calling": "A guest asked for the bill from their phone",
+          "warning": "A guest needs help, and their food is taking a while",
+          "company": "Party of eight: extra orders, a cancelled dish, service charge",
+          "tables": "Move or combine tables",
+          "seat": "Seat walk-in guests"
+        }
+      },
+      "ordering": {
+        "title": "Ordering and serving",
+        "items": {
+          "scan": "A guest scans the code and orders for the first time",
+          "again": "A guest checks what they ordered and adds more",
+          "staff": "Staff order for a guest",
+          "kitchen": "Kitchen: late orders turn yellow, then red",
+          "orders": "Orders to serve, dine-in and takeout together",
+          "set": "Set meal for two, served dish by dish",
+          "soldOut": "Dishes sold out today",
+          "paused": "The kitchen is swamped, so guest ordering is paused",
+          "ended": "After guests leave, their old code no longer works"
+        }
+      },
+      "payment": {
+        "title": "Checkout",
+        "items": {
+          "split": "Split by dish: one share paid, one to go",
+          "shares": "Six guests, three shares, three ways to pay",
+          "discount": "10% off for a regular, who then ordered drinks",
+          "linePay": "A guest paid with LINE Pay",
+          "cancelled": "A guest cancelled in LINE Pay",
+          "refunded": "A voided bill, refunded through LINE Pay",
+          "bills": "Today's bills: voided, entered late, on the house",
+          "cash": "Count the cash drawer at closing"
+        }
+      },
+      "reservations": {
+        "title": "Reservations and online takeout",
+        "items": {
+          "book": "Book a table online",
+          "confirmed": "A guest checks their reservation",
+          "today": "Today's reservations: late, no-show, cancelled",
+          "takeout": "Order takeout online",
+          "unpaid": "Takeout waiting for payment, pickup time held",
+          "paying": "Connection lost while paying, still confirming",
+          "accepted": "Paid, but too early to start cooking",
+          "preparing": "Being prepared",
+          "ready": "Ready for pickup",
+          "expired": "Not paid in time",
+          "shopCancelled": "Cancelled by the restaurant, refunded in full",
+          "counter": "Staff take a takeout order at the counter"
+        }
+      },
+      "locations": {
+        "title": "Back office and locations",
+        "items": {
+          "sales": "Sales, top dishes and payment methods",
+          "menu": "A menu with fourteen categories",
+          "setMenu": "Set up a meal for four",
+          "plan": "Edit the floor plan",
+          "settings": "Service charge, discounts, printers and online takeout",
+          "second": "A second location that just opened",
+          "publicMenu": "The public menu guests see"
+        }
+      },
+      "control": {
+        "title": "Roles and records",
+        "items": {
+          "pin": "Switch staff: tap a name, enter a PIN",
+          "team": "Staff and devices",
+          "members": "Admins, managers and a pending invitation",
+          "activity": "Activity: who voided, discounted or changed a price",
+          "cashHistory": "Recent cash counts and differences"
+        }
       }
     }
   },

@@ -84,12 +84,14 @@ type Seeder struct {
 	DB database.Beginner
 	// Images 簽發上傳網址，HTTP 要連得到它。
 	Images menu.Images
-	// HTTP 用來下載餐點照片，並上傳到 Images。
+	// HTTP 用來下載餐點照片，並上傳到 Images。nil 是不放照片。
 	HTTP *http.Client
 	Log  *slog.Logger
 	Now  func() time.Time
 	// AdminSubject 是示範品牌管理者的登入帳號（token 的 sub）。
 	AdminSubject string
+	// SkipReservations 不建立訂位，由呼叫的人自己安排（公開示範，見 internal/demo）。
+	SkipReservations bool
 }
 
 // Run 建立示範品牌。已經建立過就不動原有的資料，只補上缺少的照片，
@@ -118,10 +120,16 @@ func (s *Seeder) Run(ctx context.Context) error {
 				return err
 			}
 		}
+		if s.SkipReservations {
+			return nil
+		}
 		return s.createReservations(ctx, tx, d.Guests)
 	})
 	if err != nil {
 		return err
+	}
+	if s.HTTP == nil {
+		return nil
 	}
 	return s.addPhotos(ctx, d)
 }
