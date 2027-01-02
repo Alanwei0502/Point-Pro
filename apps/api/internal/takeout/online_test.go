@@ -215,6 +215,20 @@ func TestPickupTimeFull(t *testing.T) {
 
 func TestPayingAfterTheHold(t *testing.T) {
 	t.Parallel()
+
+	t.Run("還在保留期間，付款花了幾分鐘而來不及準備、或名額減少，也照常成立", func(t *testing.T) {
+		t.Parallel()
+		f := setupOpen(t, 2)
+		at := f.pickups(t)[0].At
+		first, second := f.place(t, at), f.place(t, at)
+		// 準備時間變長，和時間過去了的效果相同：這個取餐時間已經不能選。
+		apitest.Want[any](t, f.API, http.StatusNoContent, setting(true, 180, 1))
+		for _, token := range []string{first, second} {
+			payment, _ := f.authorize(t, token)
+			f.confirm(t, payment, apigen.Paid)
+			f.lookup(t, token, apigen.Accepted)
+		}
+	})
 	t.Run("名額還在，照常成立", func(t *testing.T) {
 		t.Parallel()
 		f := setupOpen(t, 1)
