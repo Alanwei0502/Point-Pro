@@ -287,7 +287,7 @@ erDiagram
 | `line_payments` | 每一次 LINE Pay 付款的狀態。對象是來客、外帶訂單或還沒成立的線上外帶，剛好一個 |
 | `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立。`phone_key` 和 `reservations.guest_phone_key` 相同，用來找出同一位顧客。`start_at` 是廚房開始做的時間，`printed_at` 之前還沒印廚房單。`cancelled_at` 之後帳單作廢並退款，不能再收錢 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
-| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
+| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉。取消線上外帶的原因可能寫到顧客，滿 12 個月由 `anonymize_online_takeouts()` 清空，其他內容不動 |
 
 **狀態欄位有哪些值**（PostgreSQL 的 enum，填別的值會被資料庫拒絕）：
 
@@ -338,7 +338,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `my_memberships` | 登入的人屬於哪些品牌 |
 | `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
-| `anonymize_reservations()`、`anonymize_orders()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、線上外帶的稱呼與電話 |
+| `anonymize_reservations()`、`anonymize_orders()`、`anonymize_order_notes()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、餐點備註與沒有印出來的單子、線上外帶的稱呼、電話、內容與取消原因（包含操作紀錄裡的原因） |
 | `close_stale_waitlist()` | 結束超過 12 小時還沒處理的候位，並清除稱呼與電話 |
 | `claim_login_removals()`、`finish_login_removal()` | 取出到期、不屬於任何品牌的登入帳號，以及回報刪除了 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |

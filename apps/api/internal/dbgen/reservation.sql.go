@@ -23,6 +23,17 @@ func (q *Queries) AnonymizeOnlineTakeouts(ctx context.Context, createdBefore tim
 	return affected, err
 }
 
+const anonymizeOrderNotes = `-- name: AnonymizeOrderNotes :one
+SELECT anonymize_order_notes($1)::bigint AS affected
+`
+
+func (q *Queries) AnonymizeOrderNotes(ctx context.Context, createdBefore time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, anonymizeOrderNotes, createdBefore)
+	var affected int64
+	err := row.Scan(&affected)
+	return affected, err
+}
+
 const anonymizeOrders = `-- name: AnonymizeOrders :one
 SELECT anonymize_orders($1)::bigint AS affected
 `
