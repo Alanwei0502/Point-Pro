@@ -18,10 +18,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Alanwei0502/takotable/apps/api/internal/account"
 	"github.com/Alanwei0502/takotable/apps/api/internal/bill"
 	"github.com/Alanwei0502/takotable/apps/api/internal/httpserver"
 	"github.com/Alanwei0502/takotable/apps/api/internal/live"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/cognito"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/config"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/linepay"
@@ -140,6 +142,10 @@ func run() error {
 	defer stop()
 
 	go reservation.AnonymizeDaily(ctx, pool, logger)
+	// 本機的登入服務沒有帳號資料，不需要刪除。
+	if users, ok := cognito.PoolID(cfg.OIDCIssuer); ok {
+		go account.RemoveLoginsDaily(ctx, pool, cognito.New(awsCfg, users), logger)
+	}
 	go hub.Listen(ctx, pool, logger)
 	go linePay.SettleLoop(ctx)
 	go takeout.PrintLoop(ctx, pool, logger)

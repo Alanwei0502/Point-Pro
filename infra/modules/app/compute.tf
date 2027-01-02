@@ -146,6 +146,27 @@ resource "aws_iam_role_policy" "app_mail" {
   policy = data.aws_iam_policy_document.app_mail.json
 }
 
+# 成員離開所有品牌之後，API 刪除他的登入帳號。user pool 在常駐的那一層，這裡用標籤找：
+# 兩個環境在同一個 AWS 帳號，沒有這個條件的話，QA 的主機可以刪除 prod 的帳號。
+data "aws_iam_policy_document" "app_logins" {
+  statement {
+    actions   = ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminDeleteUser"]
+    resources = ["arn:aws:cognito-idp:${var.region}:${var.account_id}:userpool/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Environment"
+      values   = [var.environment]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "app_logins" {
+  name   = "remove-logins"
+  role   = aws_iam_role.app.name
+  policy = data.aws_iam_policy_document.app_logins.json
+}
+
 # EC2 不能直接掛 role，要透過 instance profile 這層包裝。
 resource "aws_iam_instance_profile" "app" {
   name = "takotable-${var.environment}-app"
