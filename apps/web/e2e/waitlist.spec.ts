@@ -1,5 +1,5 @@
 import { expect, test } from "./record";
-import { addTable, clockIn, createBrand, fill, hydrated, seatAtA1, setUpCounter } from "./support";
+import { addTable, clockIn, createBrand, dialog, fill, hydrated, seatAtA1, setUpCounter } from "./support";
 
 // 情境見 https://github.com/Alanwei0502/takotable/issues/248。
 test("客滿時登記候位，空出桌子後叫號入座，不一定照順序", async ({ page }) => {
@@ -50,8 +50,8 @@ test("客滿時登記候位，空出桌子後叫號入座，不一定照順序",
     await page.getByRole("link", { name: /^A1/ }).first().click();
     const leave = page.getByRole("button", { name: "離席" });
     await hydrated(leave);
-    await leave.click();
-    await page.waitForURL("**/pos/floor");
+    await dialog(page, "離席", {});
+    await page.goto("/pos/floor");
     await page.getByRole("link", { name: "候位（2 組）" }).click();
     await party("林先生").getByRole("link", { name: "入座：#2 林先生" }).click();
     await page.getByRole("group", { name: /桌位/ }).getByText("A1").click();
