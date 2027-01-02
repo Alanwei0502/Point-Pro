@@ -333,6 +333,7 @@ type Querier interface {
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
 	RecordPoll(ctx context.Context, arg RecordPollParams) error
+	RecordPractice(ctx context.Context, id uuid.UUID) error
 	// 換桌時放開不再使用的桌子。直接刪除：來客、訂單與帳單都用這裡的紀錄顯示桌號，留著會顯示成兩張。
 	ReleaseMovedTables(ctx context.Context, arg ReleaseMovedTablesParams) error
 	ReleaseReservationTables(ctx context.Context, reservationID uuid.UUID) error

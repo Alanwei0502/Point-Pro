@@ -4,14 +4,15 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ChangeNotice } from "@/features/checkout/change-notice";
 import { clockFormat } from "@/lib/date";
 import { shellReady, supported } from "@/lib/offline/shell";
-import { register as store } from "@/lib/offline/store";
+import { practice, register as store } from "@/lib/offline/store";
 import { sync, type Synced } from "@/lib/offline/sync";
 import { reachable } from "@/lib/reachable";
 
+import { Practice } from "./practice";
 import { Records } from "./records";
 import { Register } from "./register";
 import { useSnapshot } from "./use-offline";
@@ -26,6 +27,8 @@ export function OfflineScreen() {
   const t = useTranslations("Offline");
   const format = useFormatter();
   const snapshot = useSnapshot(store);
+  const practising = useSnapshot(practice);
+  const [connected, setConnected] = useState(false);
   const [mode, setMode] = useState<Mode>("checking");
   const [synced, setSynced] = useState<Synced>("unreachable");
   const [ready, setReady] = useState(false);
@@ -34,12 +37,13 @@ export function OfflineScreen() {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
-      const connected = await reachable();
-      const result = connected && supported() ? await sync(store).catch((): Synced => "unreachable") : "unreachable";
+      const online = await reachable();
+      const result = online && supported() ? await sync(store).catch((): Synced => "unreachable") : "unreachable";
       const saved = supported() && (await shellReady().catch(() => false));
       if (!stopped) {
-        setMode((m) => (m === "offline" || !connected ? "offline" : "online"));
-        setSynced(connected && result === "unreachable" ? "waiting" : result);
+        setMode((m) => (m === "offline" || !online ? "offline" : "online"));
+        setConnected(online);
+        setSynced(online && result === "unreachable" ? "waiting" : result);
         setReady(saved);
         timer = setTimeout(check, CHECK_MS);
       }
@@ -65,12 +69,23 @@ export function OfflineScreen() {
   if (mode === "checking") {
     return <Message text={t("checking")} />;
   }
+  if (practising?.data) {
+    return <Practice snapshot={practising} connected={connected} />;
+  }
   if (mode === "online") {
     return (
       <Message title={t("onlineTitle")} text={t("onlineHint")}>
         <p>{synced === "not_register" || synced === "unauthorized" ? t("notRegister") : at && ready ? t("ready", { at }) : t("notReady")}</p>
         <Records store={store} snapshot={snapshot} />
-        {back}
+        <div className="flex flex-wrap gap-2">
+          {back}
+          {data && ready && (
+            <Button variant="outline" size="lg" onClick={() => void practice.reset(data)}>
+              {t("practice.start")}
+            </Button>
+          )}
+        </div>
+        {data && ready && <p className="text-sm text-muted-foreground">{t("practice.hint")}</p>}
       </Message>
     );
   }

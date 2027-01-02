@@ -729,9 +729,12 @@
     "offlineRegister": "Offline register",
     "offlineSet": "Use as offline register",
     "offlineUnset": "Stop using as offline register",
-    "offlineHint": "No offline register yet. Choose one device to see what each table ordered and owes when the shop loses its connection.",
-    "offlineSetConfirm": "When the shop loses its connection, “{name}” shows each table's orders and amounts. Each location has only one; this replaces the current one. Afterwards, open the staff screen on that device so it can save what it needs.",
-    "offlineUnsetConfirm": "“{name}” will delete its saved data and cannot be used while the shop is offline."
+    "offlineHint": "No offline register yet. Choose one device to take orders and cash when the shop loses its connection; everything is added automatically afterwards.",
+    "offlineSetConfirm": "When the shop loses its connection, use “{name}” to take orders and cash. Each location has only one; this replaces the current one. Afterwards, open the staff screen on that device so it can save what it needs.",
+    "offlineUnsetConfirm": "“{name}” will delete its saved data and cannot be used while the shop is offline.",
+    "practiced": "Last practised: {at}.",
+    "neverPracticed": "Offline sales have never been practised.",
+    "practiceHint": "Open /pos/offline on that device and press “Practise” so every staff member tries it."
   },
   "Floor": {
     "visits": "Seated",
@@ -1029,7 +1032,8 @@
     "receipt": "Print receipt",
     "receiptOf": "Print the receipt for {subject}",
     "receiptSent": "Sent",
-    "offline": "taken offline"
+    "offline": "taken offline",
+    "uploaded": "uploaded {time}"
   },
   "Platform": {
     "title": "All brands",
@@ -1474,7 +1478,16 @@
       "pay": "Took {total} in cash",
       "close": "Left or picked up"
     },
-    "start": "Start offline register"
+    "start": "Start offline register",
+    "practice": {
+      "start": "Practise",
+      "hint": "Practice looks exactly like a real outage. Nothing is uploaded or counted as sales.",
+      "active": "Practice: nothing is uploaded or counted as sales",
+      "end": "End practice",
+      "outageTitle": "The shop really is offline",
+      "outageHint": "That was practice, and it will be cleared. Press the button to start taking real orders offline.",
+      "outageStart": "End practice and go offline"
+    }
   },
   "Unconfirmed": {
     "title": "Offline entries to check",

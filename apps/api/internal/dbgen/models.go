@@ -634,6 +634,7 @@ type Device struct {
 	Watching          bool
 	KitchenSeenAt     *time.Time
 	OfflineRegister   bool
+	PracticedAt       *time.Time
 }
 
 type DiningTable struct {

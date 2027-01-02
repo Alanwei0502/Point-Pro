@@ -116,6 +116,16 @@ export class OfflineStore {
     });
   }
 
+  // 換成全新的內容，紀錄一起清掉。只用在練習：真的那一份不能這樣刪。
+  reset(data?: OfflineData): Promise<void> {
+    return this.run("readwrite", async (state, records) => {
+      await Promise.all([done(state.clear()), done(records.clear())]);
+      if (data) {
+        await done(state.put(data, "data"));
+      }
+    });
+  }
+
   private notify() {
     const channel = new BroadcastChannel(this.name);
     channel.postMessage("changed");
@@ -140,3 +150,5 @@ async function snapshot(state: IDBObjectStore, records: IDBObjectStore): Promise
 }
 
 export const register = new OfflineStore("takotable-offline");
+// 練習用的另外一份，不會上傳。有資料就是練習中，重新整理也還在練習。
+export const practice = new OfflineStore("takotable-practice");

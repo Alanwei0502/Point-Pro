@@ -237,7 +237,7 @@ func (q *Queries) IsLocationOffline(ctx context.Context, locationID uuid.UUID) (
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT id, name, created_at, last_used_at, offline_register FROM devices
+SELECT id, name, created_at, last_used_at, offline_register, practiced_at FROM devices
 WHERE location_id = $1 AND revoked_at IS NULL
 ORDER BY id
 `
@@ -248,6 +248,7 @@ type ListDevicesRow struct {
 	CreatedAt       time.Time
 	LastUsedAt      *time.Time
 	OfflineRegister bool
+	PracticedAt     *time.Time
 }
 
 func (q *Queries) ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error) {
@@ -265,6 +266,7 @@ func (q *Queries) ListDevices(ctx context.Context, locationID uuid.UUID) ([]List
 			&i.CreatedAt,
 			&i.LastUsedAt,
 			&i.OfflineRegister,
+			&i.PracticedAt,
 		); err != nil {
 			return nil, err
 		}

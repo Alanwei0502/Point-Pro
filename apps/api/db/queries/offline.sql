@@ -97,3 +97,6 @@ RETURNING id;
 -- missing：最後一次回報時還開著，之後就沒有消息，多半是斷網或當機。正常關掉螢幕的不算。
 SELECT name, COALESCE(watching AND reported_at < now() - interval '60 seconds', false)::boolean AS missing
 FROM devices WHERE location_id = @location_id AND offline_register;
+
+-- name: RecordPractice :exec
+UPDATE devices SET practiced_at = now() WHERE id = @id;

@@ -1516,6 +1516,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/device/offline-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 記錄剛剛練習過離線收銀
+         * @description 練習的內容只在裝置上，不會上傳；這裡只記下時間，讓店長知道多久沒練習了。
+         */
+        post: operations["recordOfflinePractice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/offline-records": {
         parameters: {
             query?: never;
@@ -3836,6 +3856,11 @@ export interface components {
         Device: {
             /** @description 斷網時用來收銀的裝置。 */
             offlineRegister: boolean;
+            /**
+             * Format: date-time
+             * @description 上次在這台練習離線收銀的時間；沒有練習過時沒有。
+             */
+            practicedAt?: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -6944,6 +6969,25 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OfflineRecordResult"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    recordOfflinePractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };
