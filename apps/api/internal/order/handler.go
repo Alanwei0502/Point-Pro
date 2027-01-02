@@ -99,7 +99,7 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 		for _, r := range rows {
 			res.Orders = append(res.Orders, apigen.Order{
 				Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
-				CreatedAt: r.CreatedAt, Tables: r.TableNames, Paid: r.Paid,
+				CreatedAt: r.CreatedAt, Tables: r.TableNames, Paid: r.Paid, AwaitingPickup: r.AwaitingPickup,
 			})
 			if r.PickupAt != nil && r.StartAt != nil && r.Phone != nil {
 				res.Orders[len(res.Orders)-1].Online = &apigen.OnlineOrder{PickupAt: *r.PickupAt, StartAt: *r.StartAt, Phone: *r.Phone}
@@ -193,6 +193,9 @@ func (h *Handler) CancelItem(ctx context.Context, req apigen.CancelItemRequestOb
 			if err := q.CancelSetParts(ctx, dbgen.CancelSetPartsParams{SetItemID: item.ID, Quantity: int32(req.Body.Quantity)}); err != nil {
 				return fmt.Errorf("取消套餐裡的餐點失敗：%w", err)
 			}
+		}
+		if err := q.EndPickupIfCancelled(ctx, item.OrderID); err != nil {
+			return fmt.Errorf("更新取餐的狀態失敗：%w", err)
 		}
 		if _, err := printKitchen(ctx, tx, kitchenTicket{
 			brandID: m.BrandID, locationID: l.ID, orderID: item.OrderID, heading: "取消", item: item.ID, quantity: req.Body.Quantity,

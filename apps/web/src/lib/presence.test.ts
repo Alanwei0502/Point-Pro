@@ -71,6 +71,7 @@ test.each([
   [["(terminal)", "kitchen"], "kitchen"],
   [["(terminal)", "floor"], "other"],
   [["(terminal)", "visits", "abc", "order"], "other"],
+  [["pickup"], "other"], // 給客人看的叫號看板
   [[], undefined], // 輸入 PIN 的畫面
 ])("%j 是 %s", (segments, screen) => {
   expect(screenOf(segments)).toBe(screen);

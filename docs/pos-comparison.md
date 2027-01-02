@@ -54,7 +54,7 @@
 
 - **不追自助點餐機**。它要製造、安裝與到場維修，而且我們的客人是坐下來點的。
 - **他們讓店不用停下來**：資料先存在店內，再同步到雲端。再次證明切片 19 是最大的差距。
-- **值得學而且不難的**：[改價留下紀錄](https://github.com/Alanwei0502/takotable/issues/232)（已補上）、[店內叫號看板](https://github.com/Alanwei0502/takotable/issues/233)。
+- **值得學而且不難的**：[改價留下紀錄](https://github.com/Alanwei0502/takotable/issues/232)（已補上）、[店內叫號看板](https://github.com/Alanwei0502/takotable/issues/233)（已補上）。
 - **有店家要求再做**：[各門市營業額總覽](https://github.com/Alanwei0502/takotable/issues/230)、[分類依時段供應](https://github.com/Alanwei0502/takotable/issues/231)。
 - **候位時先點餐**他們已經有，印證[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) 的方向。
 - **名稱相近**：「章魚小二」和「電小二」都是餐飲點餐系統。買網域與申請商標之前要先查詢。

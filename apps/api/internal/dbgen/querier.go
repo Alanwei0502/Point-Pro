@@ -79,6 +79,7 @@ type Querier interface {
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
 	CreateOptionGroupPreset(ctx context.Context, arg CreateOptionGroupPresetParams) (uuid.UUID, error)
+	// 有沒有「取餐」這一步，成立時就決定：店長之後改設定，不會影響已經成立的訂單。
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error)
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (uuid.UUID, error)
 	CreatePrintJob(ctx context.Context, arg CreatePrintJobParams) error
@@ -103,6 +104,8 @@ type Querier interface {
 	DeletePendingInvitation(ctx context.Context, id uuid.UUID) (DeletePendingInvitationRow, error)
 	DeleteStation(ctx context.Context, id uuid.UUID) (int64, error)
 	DismissKitchenScreen(ctx context.Context, arg DismissKitchenScreenParams) (int64, error)
+	// 整張都取消了，沒有東西可以拿。
+	EndPickupIfCancelled(ctx context.Context, id uuid.UUID) error
 	EndVisit(ctx context.Context, arg EndVisitParams) error
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error)
@@ -209,7 +212,7 @@ type Querier interface {
 	// 超過預計時間、客人還沒離席的桌位。
 	ListOverdueTables(ctx context.Context, arg ListOverdueTablesParams) ([]ListOverdueTablesRow, error)
 	ListPendingInvitations(ctx context.Context) ([]ListPendingInvitationsRow, error)
-	// 還有品項沒上完、外帶還沒結帳，或線上外帶還沒有人來拿的訂單。
+	// 還有品項沒上完、外帶還沒結帳，或外帶還沒有人來拿的訂單。
 	// 先點的在前面；線上外帶依取餐時間排列，晚一點才要拿的在後面。
 	// 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
 	// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢、沒人拿的外帶例外，不管過了幾天都要找得到。
@@ -317,6 +320,7 @@ type Querier interface {
 	// 重設 PIN 也會解除鎖定。
 	SetPIN(ctx context.Context, arg SetPINParams) error
 	SetPickedUp(ctx context.Context, id uuid.UUID) error
+	SetPickupBoard(ctx context.Context, arg SetPickupBoardParams) error
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error

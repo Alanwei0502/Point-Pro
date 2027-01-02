@@ -13,7 +13,7 @@ RETURNING name;
 
 -- name: GetDevice :one
 SELECT d.id, d.brand_id, d.name, d.location_id, l.slug AS location_slug, l.name AS location_name,
-       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended,
+       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled,
        COALESCE(d.kitchen_seen_at < now() - interval '60 seconds', false)::boolean AS kitchen_missing
 FROM devices d
 JOIN locations l ON l.brand_id = d.brand_id AND l.id = d.location_id

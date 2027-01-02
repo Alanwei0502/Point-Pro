@@ -150,7 +150,7 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
               </FormDialog>
             </div>
           )}
-          {order.online && cooked && (
+          {order.awaitingPickup && cooked && (
             <ActionForm action={pickUpOrder.bind(null, brand, location, order.id)} className="order-last">
               <SubmitButton aria-label={t("pickedUpOf", { name: where })}>{t("pickedUp")}</SubmitButton>
             </ActionForm>

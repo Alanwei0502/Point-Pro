@@ -1882,7 +1882,7 @@ paths:
       - $ref: "#/components/parameters/OrderId"
     post:
       operationId: pickUpOrder
-      summary: 顧客取走線上外帶
+      summary: 顧客取走外帶
       description: |
         之後不再列在待出餐。還沒全部上菜回傳 409 `order_not_ready`；已經取餐的再送一次也會成功。
       tags: [order]
@@ -2101,6 +2101,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SetupChecklist"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/pickup-board:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getPickupBoardSetting
+      summary: 查看有沒有使用外帶叫號
+      tags: [order]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PickupBoardSetting"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setPickupBoardSetting
+      summary: 設定要不要使用外帶叫號
+      description: 使用時，店員點的外帶做完之後也會留在待出餐，到取餐為止。只影響之後成立的訂單。
+      tags: [order]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PickupBoardSetting"
+      responses:
+        "204":
+          description: 已儲存
         default:
           $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/staff-calls:
@@ -4405,13 +4442,16 @@ components:
           description: 超過 60 秒沒有開著「廚房」，而且門市還有要做的餐點。
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting]
+      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard]
       properties:
         kitchenScreens:
           type: array
           description: 門市用來看「廚房」的裝置。
           items:
             $ref: "#/components/schemas/KitchenScreen"
+        pickupBoard:
+          type: boolean
+          description: 使用外帶叫號，可以打開叫號看板。
         qrPrinting:
           type: boolean
           description: 可以印點餐 QR code。
@@ -4665,6 +4705,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OrderItem"
+    PickupBoardSetting:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     StaffCallSetting:
       type: object
       required: [enabled]
@@ -4796,8 +4842,11 @@ components:
     Order:
       type: object
       description: 有 `visitId` 是內用，有 `customerName` 是外帶。外帶才有 `charges`；內用要看整組來客。
-      required: [id, number, createdAt, tables, items, paid]
+      required: [id, number, createdAt, tables, items, paid, awaitingPickup]
       properties:
+        awaitingPickup:
+          type: boolean
+          description: 外帶還沒有人來拿。線上外帶都有這一步，店員點的只有門市使用外帶叫號時才有。
         paid:
           type: boolean
           description: 已經結帳。結帳後不能再點餐或取消品項。

@@ -1619,7 +1619,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 顧客取走線上外帶
+         * 顧客取走外帶
          * @description 之後不再列在待出餐。還沒全部上菜回傳 409 `order_not_ready`；已經取餐的再送一次也會成功。
          */
         post: operations["pickUpOrder"];
@@ -1833,6 +1833,32 @@ export interface paths {
          */
         get: operations["getSetupChecklist"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/pickup-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 查看有沒有使用外帶叫號 */
+        get: operations["getPickupBoardSetting"];
+        /**
+         * 設定要不要使用外帶叫號
+         * @description 使用時，店員點的外帶做完之後也會留在待出餐，到取餐為止。只影響之後成立的訂單。
+         */
+        put: operations["setPickupBoardSetting"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3326,6 +3352,8 @@ export interface components {
         DeviceInfo: {
             /** @description 門市用來看「廚房」的裝置。 */
             kitchenScreens: components["schemas"]["KitchenScreen"][];
+            /** @description 使用外帶叫號，可以打開叫號看板。 */
+            pickupBoard: boolean;
             /** @description 可以印點餐 QR code。 */
             qrPrinting: boolean;
             /** @description 可以印結帳明細與開錢櫃。 */
@@ -3475,6 +3503,9 @@ export interface components {
             total: number;
             items: components["schemas"]["OrderItem"][];
         };
+        PickupBoardSetting: {
+            enabled: boolean;
+        };
         StaffCallSetting: {
             enabled: boolean;
         };
@@ -3542,6 +3573,8 @@ export interface components {
         };
         /** @description 有 `visitId` 是內用，有 `customerName` 是外帶。外帶才有 `charges`；內用要看整組來客。 */
         Order: {
+            /** @description 外帶還沒有人來拿。線上外帶都有這一步，店員點的只有門市使用外帶叫號時才有。 */
+            awaitingPickup: boolean;
             /** @description 已經結帳。結帳後不能再點餐或取消品項。 */
             paid: boolean;
             /** Format: uuid */
@@ -6716,6 +6749,60 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SetupChecklist"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPickupBoardSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupBoardSetting"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setPickupBoardSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupBoardSetting"];
+            };
+        };
+        responses: {
+            /** @description 已儲存 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };
