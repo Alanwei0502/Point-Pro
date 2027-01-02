@@ -29,15 +29,15 @@ export function ReservationList({
 
   return (
     <>
-      <p className="-mt-3 text-sm text-muted-foreground">
+      <p className="-mt-3 text-sm text-muted-foreground pos:text-lg">
         {active.length === 0
           ? t("empty")
           : t("dayTotal", { groups: active.length, people: active.reduce((sum, r) => sum + r.partySize, 0) })}
       </p>
-      {active.length > 0 && <div className="lg:max-h-128 lg:overflow-y-auto lg:px-2 lg:-mx-2">{rows(active)}</div>}
+      {active.length > 0 && <div className="lg:max-h-128 lg:overflow-y-auto lg:in-fill:max-h-none lg:in-fill:overflow-visible lg:px-2 lg:-mx-2">{rows(active)}</div>}
       {inactive.length > 0 && (
         <details>
-          <summary className="text-sm text-muted-foreground">{t("inactive", { count: inactive.length })}</summary>
+          <summary className="text-sm text-muted-foreground pos:py-2 pos:text-lg">{t("inactive", { count: inactive.length })}</summary>
           {rows(inactive)}
         </details>
       )}
@@ -66,17 +66,17 @@ export function ReservationRow({
         type="button"
         onClick={onOpen}
         className={cn(
-          "flex w-full items-start gap-x-3 gap-y-1 rounded-md px-2 py-2.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex w-full items-start gap-x-3 gap-y-1 rounded-md px-2 py-2.5 text-left text-sm outline-none pos:py-1.5 pos:text-xl/7 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
           stacked && "flex-wrap",
         )}
       >
-        <span className={cn("font-medium whitespace-nowrap tabular-nums", stacked && "basis-full")}>{when}</span>
+        <span className={cn("font-medium whitespace-nowrap tabular-nums pos:font-bold", stacked && "basis-full")}>{when}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="break-words">{t("guest", { name: r.name, count: r.partySize })}</span>
+          <span className="break-words pos:font-semibold">{t("guest", { name: r.name, count: r.partySize })}</span>
           <Badges reservation={r} now={now} />
-          {r.note && <span className="line-clamp-2 text-xs text-muted-foreground">{r.note}</span>}
+          {r.note && <span className="line-clamp-2 text-xs text-muted-foreground pos:text-base/5">{r.note}</span>}
         </span>
-        <span className="max-w-20 text-right text-muted-foreground">{r.tables.join("、")}</span>
+        <span className="max-w-20 text-right text-muted-foreground pos:font-semibold">{r.tables.join("、")}</span>
       </button>
     </li>
   );

@@ -47,7 +47,7 @@ export function FormDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <ActionForm action={action} withRequestId={withRequestId} onSuccess={() => setOpen(false)} className="flex flex-col gap-4">
+        <ActionForm action={action} withRequestId={withRequestId} onSuccess={() => setOpen(false)} className="flex flex-col gap-4 pos:gap-3">
           {children}
           <SubmitButton {...submitProps}>{submit}</SubmitButton>
         </ActionForm>

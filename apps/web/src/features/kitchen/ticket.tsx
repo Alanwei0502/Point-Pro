@@ -5,14 +5,8 @@ import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { clockFormat } from "@/lib/date";
-import { opensSet, type Ticket, type TicketLine, type Urgency, urgency, waitedMinutes } from "@/lib/kitchen";
+import { headerColors, opensSet, type Ticket, type TicketLine, type Urgency, urgency, waitedMinutes } from "@/lib/kitchen";
 
-// 等太久時整條標題變色，遠遠看也知道先做哪一張。
-export const headerColors: Record<Urgency, string> = {
-  normal: "bg-muted",
-  late: "bg-amber-400 text-black",
-  overdue: "bg-red-600 text-white",
-};
 const noteStyle = "text-xl/6 font-semibold text-red-700 dark:text-red-400";
 // 左邊的線標出套餐有哪幾道，後面接著單點的才分得出來。
 const setStyle = "border-l-4 border-l-muted-foreground";
@@ -67,7 +61,7 @@ export function KitchenTicket({
         <p className="shrink-0 text-2xl font-bold tabular-nums">{minutes === 0 ? t("justNow") : t("waited", { minutes })}</p>
         <Button
           disabled={waiting}
-          className="h-14 w-16 px-2 text-lg/5 font-semibold whitespace-normal pointer-coarse:h-14"
+          className="h-14 w-16 px-2 text-lg/5 font-semibold whitespace-normal"
           aria-label={t("serveAllOf", { where })}
           onClick={() => onServe(where, ticket.lines)}
         >

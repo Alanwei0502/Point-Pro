@@ -13,16 +13,14 @@ export const generateMetadata = titled("Orders.newTakeout");
 export default async function TakeoutPage() {
   const [{ brand, location }, t] = await Promise.all([getTerminal(), getTranslations("Orders")]);
   return (
-    <div className="flex flex-col gap-3">
-      <h1 className="text-xl font-semibold tracking-tight">{t("newTakeout")}</h1>
-      <Ordering
-        staff
-        cartTitle={t("newTakeout")}
-        menu={await getShopMenu(brand.slug, location.slug)}
-        action={placeTakeoutOrder.bind(null, brand.slug, location.slug)}
-      >
-        <Field name="customerName" label={t("customerName")} autoComplete="off" {...nameInput} />
-      </Ordering>
-    </div>
+    <Ordering
+      staff
+      heading={<h1 className="min-w-0 truncate text-2xl font-bold">{t("newTakeout")}</h1>}
+      cartTitle={t("newTakeout")}
+      menu={await getShopMenu(brand.slug, location.slug)}
+      action={placeTakeoutOrder.bind(null, brand.slug, location.slug)}
+    >
+      <Field name="customerName" label={t("customerName")} autoComplete="off" {...nameInput} />
+    </Ordering>
   );
 }

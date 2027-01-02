@@ -15,16 +15,16 @@ export function PauseDialog({ brand, location }: { brand: string; location: stri
       triggerProps={{ variant: "outline" }}
       title={t("pause")}
       submit={t("confirm")}
-      submitProps={{ size: "lg", className: "text-base" }}
+      submitProps={{ size: "lg", className: "h-16 text-2xl font-semibold" }}
       action={pauseOrdering.bind(null, brand, location)}
     >
-      <p className="text-sm">{t("hint")}</p>
+      <p className="text-lg">{t("hint")}</p>
       <fieldset className="grid grid-cols-3 gap-2">
         <legend className="sr-only">{t("howLong")}</legend>
         {MINUTES.map((minutes) => (
           <label
             key={minutes}
-            className="flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="flex min-h-14 items-center justify-center rounded-lg border px-3 text-xl font-semibold has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input type="radio" name="minutes" value={minutes} defaultChecked={minutes === 15} className="sr-only" />
             {t("minutes", { count: minutes })}

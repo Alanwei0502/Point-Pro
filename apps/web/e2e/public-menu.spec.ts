@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 
 import { expect, test } from "./record";
-import { addItem, createBrand, dialog, fill, hydrated, openEveryDay } from "./support";
+import { addItem, createBrand, dialog, fill, openEveryDay, setAvailability } from "./support";
 
 // 公開菜單由網站快取。快取的對錯只有整個網站一起跑才看得出來。
 test("公開菜單平常用快取，修改之後下一次打開就是新的內容", async ({ page, browser, baseURL }) => {
@@ -66,8 +66,5 @@ test("公開菜單平常用快取，修改之後下一次打開就是新的內�
 
 async function soldOut(page: Page, brand: string) {
   await page.goto(`/${brand}/main/menu`);
-  const select = page.getByRole("combobox", { name: /牛肉麵/ });
-  await hydrated(select);
-  await select.selectOption({ label: "售完" });
-  await expect(select).toHaveAttribute("aria-busy", "false");
+  await setAvailability(page, "牛肉麵", "售完");
 }

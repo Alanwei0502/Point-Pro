@@ -19,20 +19,20 @@ export function WaitingParty({ brand, location, entry, now }: Props) {
   const seat = new URLSearchParams({ waitlist: id, party: String(partySize) });
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-      <span className="min-w-14 text-3xl font-semibold tabular-nums">#{number}</span>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-1.5 pl-3">
+      <span className="min-w-14 text-3xl font-bold tabular-nums">#{number}</span>
       <div className="mr-auto min-w-40">
-        <p className="flex flex-wrap items-center gap-x-2 font-medium">
+        <p className="flex flex-wrap items-center gap-x-2 text-xl font-semibold">
           {name}
           <span>{t("Floor.people", { count: partySize })}</span>
           {calledAt && <Badge>{t("Waitlist.called", { minutes: waitedMinutes(calledAt, now) })}</Badge>}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-lg/6 text-muted-foreground">
           {t("Waitlist.waited", { minutes: waitedMinutes(joinedAt, now) })}
           {phone && (
             <>
               {" · "}
-              <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} className="underline underline-offset-4">
+              <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} className="inline-block py-2.5 underline underline-offset-4">
                 {phone}
               </a>
             </>
@@ -42,18 +42,19 @@ export function WaitingParty({ brand, location, entry, now }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <FormDialog
           trigger={t("Waitlist.remove")}
-          triggerProps={{ variant: "ghost", size: "lg", className: "text-muted-foreground" }}
+          triggerProps={{ variant: "ghost", size: "lg", className: "text-lg text-muted-foreground" }}
           subject={subject}
           title={t("Waitlist.removeTitle", { name: subject })}
           submit={t("Waitlist.remove")}
           submitProps={{ variant: "destructive" }}
           action={removeParty.bind(null, brand, location, id)}
         >
-          <p className="text-sm">{t("Waitlist.removeHint")}</p>
+          <p className="text-sm pos:text-lg">{t("Waitlist.removeHint")}</p>
         </FormDialog>
         <ActionForm action={callParty.bind(null, brand, location, id)}>
           <SubmitButton
             size="lg"
+            className="min-w-28 text-xl font-semibold"
             variant={calledAt ? "outline" : "default"}
             aria-label={t("Common.actionOn", { action: t(calledAt ? "Waitlist.callAgain" : "Waitlist.call"), name: subject })}
           >
@@ -63,6 +64,7 @@ export function WaitingParty({ brand, location, entry, now }: Props) {
         <ButtonLink
           href={`/pos/seat?${seat}`}
           size="lg"
+          className="min-w-28 text-xl font-semibold"
           variant={calledAt ? "default" : "outline"}
           aria-label={t("Common.actionOn", { action: t("Floor.seat"), name: subject })}
         >

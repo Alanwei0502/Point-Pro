@@ -18,17 +18,17 @@ export function BoardView({ board: { tables, parties }, timeZone, onOpen, onSeat
   const others = [...parties.values()].filter((p) => p.takeout || !tables.some((table) => table.visitId === p.id));
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t("tables")}</h2>
+      <section className="flex flex-col gap-1.5">
+        <h2 className="text-xl font-semibold">{t("tables")}</h2>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
           {tables.map((table) => {
             const party = table.visitId === undefined ? undefined : parties.get(table.visitId);
             return (
               <li key={table.id}>
                 <Tile name={table.name} active={party !== undefined} onClick={() => (party ? onOpen(party.id) : onSeat(table))}>
-                  {party ? <Status party={party} /> : <span className="text-muted-foreground">{t("free")}</span>}
+                  {party ? <Status party={party} /> : <span className="text-lg text-muted-foreground">{t("free")}</span>}
                   {!party && table.nextReservationAt && (
-                    <span className="text-sm">
+                    <span className="text-base">
                       {t("reserved", { at: format.dateTime(new Date(table.nextReservationAt), { ...clockFormat, timeZone }) })}
                     </span>
                   )}
@@ -38,10 +38,10 @@ export function BoardView({ board: { tables, parties }, timeZone, onOpen, onSeat
           })}
         </ul>
       </section>
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t("takeouts")}</h2>
-          <Button size="lg" variant="outline" className="text-base" onClick={onTakeout}>
+          <h2 className="text-xl font-semibold">{t("takeouts")}</h2>
+          <Button size="lg" variant="outline" className="text-xl font-semibold" onClick={onTakeout}>
             {t("newTakeout")}
           </Button>
         </div>
@@ -70,7 +70,7 @@ function Status({ party }: { party: Party }) {
   const format = useFormatter();
   return (
     <>
-      <span className="text-lg font-semibold tabular-nums">{format.number(party.charges.total, twd)}</span>
+      <span className="text-xl font-semibold tabular-nums">{format.number(party.charges.total, twd)}</span>
       {party.paid ? <Badge variant="secondary">{t("paid")}</Badge> : party.split && <Badge>{t("split")}</Badge>}
     </>
   );
@@ -82,11 +82,11 @@ function Tile({ name, active, onClick, children }: { name: string; active: boole
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-24 w-full flex-col items-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex min-h-24 w-full flex-col items-start rounded-lg border px-3 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         active && "border-primary bg-muted",
       )}
     >
-      <span className="text-xl font-semibold break-words">{name}</span>
+      <span className="text-2xl font-bold break-words">{name}</span>
       {children}
     </button>
   );

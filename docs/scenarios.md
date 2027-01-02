@@ -157,6 +157,7 @@
 | 廚房有好幾台裝置，只有一台有人碰過 | 每台各自計算，其他台繼續響，直到也有人碰，或那張訂單開始上菜 | `src/lib/new-orders.test.ts` |
 | 隔著爐台看平板，或戴著手套按 | 菜名至少 24px，按鈕至少 48px；10、20 分鐘時整條標題變色。牆上的大螢幕再放大 20% | E2E `kitchen` |
 | 訂單多到一個畫面放不下 | 由上往下、再往右排，先點的在最前面；寫出前後各還有幾張沒看到，按了就過去 | E2E `kitchen` |
+| 外場也要看哪一桌等最久 | 待出餐和廚房用同樣的時間與顏色，上完的不再催；每分鐘更新一次 | E2E `terminal-layout` |
 | 有訂單等太久 | 每張顯示等了幾分鐘，10 分鐘變黃、20 分鐘變紅；以伺服器的時間計算，平板時間不準也不影響 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
 | 廚房按錯上菜，訂單已經離開畫面 | 按「復原」（在工具列，不會蓋住訂單）回到原本的份數；這段時間有別人改過就不會蓋掉 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
 | 做到一半被外場取消 | 廚房的訂單上標出「取消 1」，不會繼續做 | `src/lib/kitchen.test.ts` |
@@ -302,7 +303,7 @@
 | 各付各的 | 決定每一份有哪些餐點，同一道點了幾份也可以分給不同人；沒分完不能送出 | `TestSplitByItemsWithDiscountAndServiceCharge`、`src/lib/split.test.ts`、E2E `split-bill` |
 | 有折扣或服務費 | 依每一份的小計比例分攤，除不盡的從第一份起各補 1 元，加起來一定等於整桌的金額 | `TestSplitByItemsWithDiscountAndServiceCharge`、E2E `split-bill` |
 | 有人付現、有人刷卡 | 每一份是一張帳單，各有自己的付款方式與明細；清點現金只算付現的那幾份 | `TestSplitEvenlyAndPay`、`TestShareReceipts` |
-| 只有一部分的人付了 | 座位圖顯示「付了一部分」，還不能離席 | `TestSplitEvenlyAndPay`、`src/lib/floor.test.ts`、E2E `split-bill` |
+| 只有一部分的人付了 | 座位圖顯示「部分已付」，還不能離席 | `TestSplitEvenlyAndPay`、`src/lib/floor.test.ts`、E2E `split-bill` |
 | 有人付了之後才想加點、取消餐點、改折扣或重拆 | 拒絕；先作廢付過的帳單才能改 | `TestSplitEvenlyAndPay` |
 | 還沒有人付，又加點或改了折扣 | 拆帳自動取消，再拆一次，不會漏收新加的餐點 | `TestSplitDroppedByChanges`、E2E `split-bill` |
 | 收錢的同時又加點 | 只有一邊成功 | `TestSharePaidWhileOrdering` |
@@ -452,6 +453,7 @@
 | 情境 | 系統怎麼做 | 測試 |
 |---|---|---|
 | 某家門市賣完 | 只有那家標示售完，其他門市不受影響 | `TestAvailabilityAndShopMenu`、`TestListAvailability` |
+| 尖峰時要馬上停賣一道 | 每道菜旁邊直接有「供應中、售完、不供應」，按一下就儲存；沒有網路時變回原本的狀態並說明 | E2E `terminal-layout` |
 | 某家門市不賣某道餐點 | 顧客看不到 | `TestAvailabilityAndShopMenu` |
 | 很多餐點有同樣的選項（辣度、甜度） | 存成常用群組重複使用 | `TestOptionGroupPresets` |
 | 刪除還有餐點的分類 | 不能刪除 | `TestMenuEditing` |
@@ -492,6 +494,9 @@
 | 同一位店員在兩台裝置上 | 互不影響 | `TestTwoDevices` |
 | 忙的時候頻繁換人 | 點自己的名字、按 6 位 PIN 就進去；只列出在這台裝置上輸入過正確 PIN 的人，不會洩漏其他員工 | `src/lib/recent-operators.test.ts`、E2E `operator-switch` |
 | 店員走開，忘了換人 | 10 分鐘沒有人碰就要重新輸入 PIN，平板休眠後醒來也一樣；廚房的畫面不鎖定 | `src/lib/idle.test.ts`、E2E `operator-switch` |
+| 站著、隔一段距離看平板，或手忙腳亂時按 | 桌號、要做的菜名、份數與合計至少 20px，單品的價格 18px；座位圖的桌子小，狀態與時間是 14～16px，用顏色分辨。按鈕至少 44px。用滑鼠也一樣，因為櫃檯的觸控機有時會回報成滑鼠；後台維持一般大小 | E2E `terminal-layout` |
+| 平板橫拿，上方還有缺紙之類的提醒 | 現場、入座、換桌與訂位的座位圖縮放到剩下的高度，不用往下捲；來客頁的合計與結帳固定在右側 | E2E `terminal-layout`、`floor-states` |
+| 用手機當門市裝置 | 每一頁都不會左右超出畫面 | E2E `terminal-layout` |
 | 有人猜 PIN | 錯 5 次鎖 15 分鐘；同時送出也繞不過 | `TestPINLockout`、`TestGuessingTogether` |
 | 店員忘記 PIN | 店長重設，同時解除鎖定 | `TestPINLockout` |
 | 店長或管理者離職 | 立刻失去權限；7 天後不屬於任何品牌的話，刪除登入帳號 | `TestRemoveLogin`（`member`） |

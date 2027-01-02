@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 
 import type { components } from "@/lib/api/schema";
 import type { VisitState } from "@/lib/floor";
@@ -8,25 +8,21 @@ import { type Grid, position } from "@/lib/floor-plan";
 type Schemas = components["schemas"];
 
 // 座位圖的底：依格數決定比例。小螢幕上每格至少 2rem，放不下就左右捲動，桌子才按得到。
-// reserve 是畫面上其他東西的高度：有給的話整張圖會縮到剩下的高度裡，平板橫拿時不用上下捲動。
-export function FloorMap({
-  grid,
-  reserve,
-  children,
-  className,
-  style,
-  ...props
-}: ComponentProps<"div"> & { grid: Grid; reserve?: string }) {
-  const maxWidth =
-    reserve && `max(${grid.columns * 2}rem, calc((100dvh - ${reserve}) * ${grid.columns} / ${grid.rows}))`;
+// 在 data-fill 的頁面裡縮放到剩下的空間，平板橫拿時不用上下捲動。
+export function FloorMap({ grid, children, className, style, ...props }: ComponentProps<"div"> & { grid: Grid }) {
   return (
-    <div className="mx-auto w-full overflow-x-auto rounded-lg border bg-muted/40" style={{ maxWidth }}>
+    <div className="lg:in-fill:min-h-60 lg:in-fill:flex-1 lg:in-fill:[container-type:size]">
       <div
-        className={cn("relative", className)}
-        style={{ aspectRatio: `${grid.columns} / ${grid.rows}`, minWidth: `${grid.columns * 2}rem`, ...style }}
-        {...props}
+        className="mx-auto w-full overflow-x-auto rounded-lg border bg-muted/40 lg:in-fill:w-[min(100cqw,calc((100cqh-2px)*var(--ratio)))]"
+        style={{ "--ratio": grid.columns / grid.rows, "--narrowest": `${grid.columns * 2}rem` } as CSSProperties}
       >
-        {children}
+        <div
+          className={cn("relative min-w-(--narrowest) lg:in-fill:min-w-0", className)}
+          style={{ aspectRatio: `${grid.columns} / ${grid.rows}`, ...style }}
+          {...props}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -42,14 +38,17 @@ export function Fixtures({ plan }: { plan: Schemas["FloorPlan"] }) {
 }
 
 export const fixtureClass =
-  "flex size-full items-center justify-center overflow-hidden rounded-sm bg-foreground/10 text-center text-xs text-foreground";
+  "flex size-full items-center justify-center overflow-hidden rounded-sm bg-foreground/10 text-center text-xs text-foreground pos:text-base";
 
 // 桌子的外框，內容由各個畫面決定。
 export const tableClass = (placement: Schemas["TablePlacement"]) =>
   cn(
-    "flex size-full flex-col items-center justify-center overflow-hidden border text-center leading-tight",
+    "flex size-full flex-col items-center justify-center overflow-hidden border text-center leading-tight pos:@container",
     placement.shape === "round" ? "rounded-full" : "rounded-lg",
   );
+// 桌號最大，其次是這一桌需要什麼。門市裝置上再放大，站著看也清楚。
+export const tableNameClass = "max-w-full truncate text-sm font-semibold pos:text-xl/6 pos:font-bold pos:@[5.5rem]:text-2xl/7";
+export const tableTextClass = "max-w-full truncate text-xs pos:text-sm/4 pos:@[5.5rem]:text-base/5";
 
 // 有人的桌子現在需要什麼。顏色只是輔助，每張桌子上都有文字。
 export const visitColors: Record<VisitState, string> = {

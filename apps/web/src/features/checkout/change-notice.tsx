@@ -23,9 +23,9 @@ export function ChangeNotice({ children }: { children: ReactNode }) {
       {/* 外層一直都在，內容出現時螢幕閱讀器才會唸。 */}
       <div role="status" className="sticky top-[var(--sticky-top,0px)] z-20">
         {notice && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-emerald-700 px-4 py-3 text-white">
-            <p className="text-2xl font-bold tabular-nums">{t("change", { change: format.number(notice.change, twd) })}</p>
-            <p>{t("changeFrom", { where: notice.where, received: format.number(notice.received, twd) })}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-emerald-700 px-3 py-2 text-white">
+            <p className="text-4xl font-bold tabular-nums">{t("change", { change: format.number(notice.change, twd) })}</p>
+            <p className="text-lg">{t("changeFrom", { where: notice.where, received: format.number(notice.received, twd) })}</p>
             <Button variant="outline" size="lg" className="ml-auto text-foreground" onClick={() => setNotice(undefined)}>
               {t("changeDone")}
             </Button>

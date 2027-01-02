@@ -16,14 +16,14 @@ export function Records({ store, snapshot }: { store: OfflineStore; snapshot?: S
     return null;
   }
   return (
-    <section className="flex w-full flex-col gap-3">
+    <section className="flex w-full flex-col gap-2">
       <Alert variant="destructive">
         <AlertDescription>{halt ? t(`halt.${halt}`) : t("refused")}</AlertDescription>
       </Alert>
       <ul className="divide-y rounded-lg border">
         {records.map((record) => (
-          <li key={record.seq} className="flex flex-wrap items-center gap-2 p-3">
-            <p className="mr-auto min-w-0 break-words">
+          <li key={record.seq} className="flex flex-wrap items-center gap-2 py-1.5 pr-1.5 pl-3">
+            <p className="mr-auto min-w-0 text-lg/6 break-words">
               <RecordText record={record} />
             </p>
             <FormDialog
@@ -36,7 +36,7 @@ export function Records({ store, snapshot }: { store: OfflineStore; snapshot?: S
                 return { succeededAt: Date.now() };
               }}
             >
-              <p className="text-sm">{t("handledConfirm")}</p>
+              <p className="text-lg">{t("handledConfirm")}</p>
             </FormDialog>
           </li>
         ))}

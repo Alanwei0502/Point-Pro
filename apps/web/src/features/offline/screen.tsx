@@ -85,7 +85,7 @@ export function OfflineScreen() {
             </Button>
           )}
         </div>
-        {data && ready && <p className="text-sm text-muted-foreground">{t("practice.hint")}</p>}
+        {data && ready && <p className="text-base text-muted-foreground">{t("practice.hint")}</p>}
       </Message>
     );
   }
@@ -101,10 +101,10 @@ export function OfflineScreen() {
   const waiting = snapshot.records.filter((r) => r.status === "waiting").length;
   return (
     <ChangeNotice>
-      <div role="status" className="px-4 pt-4">
+      <div role="status" className="px-2 pt-2">
         {reconnected ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-            <p className="mr-auto font-medium">{waiting > 0 ? t("uploading", { count: waiting }) : t("reconnected")}</p>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border py-1 pr-1 pl-3">
+            <p className="mr-auto text-lg font-semibold">{waiting > 0 ? t("uploading", { count: waiting }) : t("reconnected")}</p>
             {back}
           </div>
         ) : (
@@ -116,7 +116,7 @@ export function OfflineScreen() {
         )}
       </div>
       <Register store={store} data={data} records={snapshot.records} />
-      <div className="px-4 pb-4">
+      <div className="px-2 pb-2">
         <Records store={store} snapshot={snapshot} />
       </div>
     </ChangeNotice>
@@ -125,8 +125,8 @@ export function OfflineScreen() {
 
 function Message({ title, text, children }: { title?: string; text: string; children?: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start gap-4 px-4 py-10">
-      {title && <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>}
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start gap-3 px-4 py-6 text-lg">
+      {title && <h1 className="text-2xl font-bold">{title}</h1>}
       <p className="text-muted-foreground">{text}</p>
       {children}
     </main>

@@ -24,7 +24,7 @@ export default async function PosPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-5 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 py-4">
       <OfflineKeeper register={device?.offlineRegister ?? false} />
       <div className="flex gap-2 self-end">
         <LocaleSwitcher />
@@ -33,13 +33,13 @@ export default async function PosPage() {
       {!device ? (
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">{t("unboundTitle")}</h1>
-          <p className="text-muted-foreground">{t("unboundHint")}</p>
+          <p className="text-lg text-muted-foreground">{t("unboundHint")}</p>
         </div>
       ) : (
         <>
           <header>
-            <p className="text-muted-foreground">{device.brand.name}</p>
-            <h1 className="text-3xl font-semibold tracking-tight">{device.location.name}</h1>
+            <p className="text-lg text-muted-foreground">{device.brand.name}</p>
+            <h1 className="text-4xl font-bold tracking-tight">{device.location.name}</h1>
           </header>
           <PinForm operators={operators} />
         </>

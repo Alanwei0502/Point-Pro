@@ -26,11 +26,11 @@ export function PinForm({ operators }: { operators: RecentOperator[] }) {
   if (operators.length > 0 && !chosen) {
     return (
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">{t("who")}</h2>
+        <h2 className="text-xl font-semibold">{t("who")}</h2>
         <ul className="grid grid-cols-2 gap-2">
           {operators.map((o) => (
             <li key={o.employeeNumber}>
-              <Button variant="outline" className="h-16 w-full text-lg pointer-coarse:h-16" onClick={() => setChosen(o)}>
+              <Button variant="outline" className="h-20 w-full text-2xl font-semibold" onClick={() => setChosen(o)}>
                 <span className="truncate">{o.name}</span>
               </Button>
             </li>
@@ -51,7 +51,7 @@ export function PinForm({ operators }: { operators: RecentOperator[] }) {
         setPin(""); // PIN 錯了要整個重按。
         return result;
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
     >
       {operators.length > 0 && (
         <div className="flex items-center gap-2">
@@ -67,7 +67,7 @@ export function PinForm({ operators }: { operators: RecentOperator[] }) {
           >
             <ArrowLeft aria-hidden />
           </Button>
-          <h2 className="truncate text-xl font-semibold">{known?.name ?? t("other")}</h2>
+          <h2 className="truncate text-3xl font-bold">{known?.name ?? t("other")}</h2>
         </div>
       )}
       {known ? (
@@ -97,7 +97,7 @@ export function PinForm({ operators }: { operators: RecentOperator[] }) {
         required
         value={pin}
         onChange={(event) => setPin(event.target.value)}
-        className="text-center text-xl tracking-[0.5em]"
+        className="h-14 text-center text-3xl tracking-[0.5em]"
       />
       <Keypad
         onDigit={(digit, form) => {
@@ -112,7 +112,7 @@ export function PinForm({ operators }: { operators: RecentOperator[] }) {
         }}
         onDelete={() => setPin(pin.slice(0, -1))}
       />
-      <SubmitButton size="lg" className="text-base">
+      <SubmitButton size="lg" className="text-2xl">
         {t("enter")}
       </SubmitButton>
     </ActionForm>
@@ -127,8 +127,7 @@ function Keypad({
   onDelete: () => void;
 }) {
   const t = useTranslations("Pos");
-  // 按鈕元件在觸控裝置上有自己的高度，要一起覆寫。
-  const key = "h-14 w-full text-2xl tabular-nums pointer-coarse:h-14";
+  const key = "h-16 w-full text-3xl font-semibold tabular-nums";
   const digit = (d: string) => (
     <Button key={d} type="button" variant="outline" className={key} onClick={(e) => onDigit(d, e.currentTarget.form)}>
       {d}

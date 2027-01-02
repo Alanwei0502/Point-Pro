@@ -56,6 +56,13 @@ export function urgency(minutes: number): Urgency {
   return minutes >= LATE_MINUTES ? "late" : "normal";
 }
 
+// 等太久時整條標題變色，遠遠看也知道先做哪一張。
+export const headerColors: Record<Urgency, string> = {
+  normal: "bg-muted",
+  late: "bg-amber-400 text-black",
+  overdue: "bg-red-600 text-white",
+};
+
 // 這幾項各上 count 份（沒有給就是剩下的全部），以及按錯時的復原。
 export function serveAll(lines: TicketLine[], count?: number): { changes: ServedChange[]; undo: ServedChange[] } {
   const todo = lines.filter((l) => l.remaining > 0);

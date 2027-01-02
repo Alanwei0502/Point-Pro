@@ -25,8 +25,8 @@ export function Practice({ snapshot, connected }: { snapshot: Snapshot; connecte
   }
   if (!connected) {
     return (
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start gap-4 px-4 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("outageTitle")}</h1>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start gap-3 px-4 py-6 text-lg">
+        <h1 className="text-2xl font-bold">{t("outageTitle")}</h1>
         <p>{t("outageHint")}</p>
         <Button size="lg" onClick={() => void practice.reset()}>
           {t("outageStart")}
@@ -36,8 +36,8 @@ export function Practice({ snapshot, connected }: { snapshot: Snapshot; connecte
   }
   return (
     <ChangeNotice>
-      <div role="status" className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-amber-300 px-4 py-2 text-black">
-        <p className="mr-auto font-semibold">{t("active")}</p>
+      <div role="status" className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-amber-300 px-2 py-1 text-black">
+        <p className="mr-auto text-lg font-semibold">{t("active")}</p>
         <Button variant="outline" size="lg" className="text-foreground" onClick={() => void finish(snapshot)}>
           {t("end")}
         </Button>

@@ -19,7 +19,7 @@ export function Field({
       <Label htmlFor={inputId}>{label}</Label>
       {children ?? <Input id={inputId} name={name} aria-describedby={hintId} {...input} />}
       {hint && (
-        <p id={hintId} className="text-xs text-muted-foreground">
+        <p id={hintId} className="text-xs text-muted-foreground pos:text-base">
           {hint}
         </p>
       )}

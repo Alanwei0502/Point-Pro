@@ -1,5 +1,5 @@
 import { expect, test } from "./record";
-import { addItem, addTable, addToCart, clockIn, createBrand, hydrated, seatAtA1, setUpCounter } from "./support";
+import { addItem, addTable, addToCart, clockIn, createBrand, hydrated, seatAtA1, setAvailability, setUpCounter } from "./support";
 
 // 尖峰時段店裡的網路斷掉：畫面不能默默停在舊的內容，恢復之後要自己跟上。
 test("斷線時廚房看得到提示，顧客的購物車還在，恢復後自動更新", async ({ page, browser }) => {
@@ -53,9 +53,7 @@ test("斷線時廚房看得到提示，顧客的購物車還在，恢復後自�
 
   await test.step("Then 顧客的頁面也繼續自動更新，看得到剛售完的餐點", async () => {
     await page.goto("/pos/menu");
-    const availability = page.getByLabel("「牛肉麵」的供應狀態");
-    await hydrated(availability);
-    await availability.selectOption("售完");
+    await setAvailability(page, "牛肉麵", "售完");
     await expect(guest.getByRole("button", { name: /牛肉麵.*售完/ })).toBeDisabled({ timeout: 30_000 });
   });
 });

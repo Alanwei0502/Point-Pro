@@ -39,7 +39,7 @@ export function ReservationDetail({
   return (
     <>
       <Badges reservation={r} now={now} />
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm [&_dt]:text-muted-foreground">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm pos:gap-y-1 pos:text-xl/7 [&_dt]:text-muted-foreground">
         <dt>{t("Reservations.time")}</dt>
         <dd className="tabular-nums">
           {clock(r.startsAt)}–{clock(r.endsAt)}
@@ -81,7 +81,7 @@ export function ReservationDetail({
       </dl>
       {r.status === "confirmed" && (
         <div className="flex flex-wrap gap-2">
-          {via === "operator" && <ButtonLink href={`/pos/seat?${seat}`}>{t("Floor.seat")}</ButtonLink>}
+          {via === "operator" && <ButtonLink href={`/pos/seat?${seat}`} size="lg" className="w-full text-2xl font-semibold">{t("Floor.seat")}</ButtonLink>}
           <Button variant={via === "operator" ? "outline" : "default"} onClick={onEdit}>
             {t("Reservations.edit")}
           </Button>
@@ -95,7 +95,7 @@ export function ReservationDetail({
               subject={subject}
               action={markNoShow.bind(null, via, brand, location, r.id)}
             >
-              <p className="text-sm">{t("Reservations.noShowConfirm", { name: r.name })}</p>
+              <p className="text-sm pos:text-lg">{t("Reservations.noShowConfirm", { name: r.name })}</p>
             </FormDialog>
           )}
           <FormDialog
@@ -107,7 +107,7 @@ export function ReservationDetail({
             subject={subject}
             action={cancelReservation.bind(null, via, brand, location, r.id)}
           >
-            <p className="text-sm">{t("Reservations.cancelConfirm", { name: r.name })}</p>
+            <p className="text-sm pos:text-lg">{t("Reservations.cancelConfirm", { name: r.name })}</p>
           </FormDialog>
         </div>
       )}

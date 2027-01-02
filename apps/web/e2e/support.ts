@@ -95,6 +95,16 @@ export async function quickAdd(page: Page, name: string) {
   await item.click();
 }
 
+// 在供應狀態按一下就儲存。
+export async function setAvailability(page: Page, name: string, value: "供應中" | "售完" | "不供應") {
+  const group = page.getByRole("group", { name: `「${name}」的供應狀態` });
+  const choice = group.getByRole("button", { name: value, exact: true });
+  await hydrated(choice);
+  await choice.click();
+  await expect(group).toHaveAttribute("aria-busy", "false");
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+}
+
 // 每天都營業。沒有指定就用預設的時間。
 export async function openEveryDay(page: Page, brand: string, hours?: { opens: string; closes: string }) {
   await page.goto(`/${brand}/main/settings`);

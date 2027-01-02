@@ -8,7 +8,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Cook } from "./illustrations";
 import { KitchenCard, TerminalHeader } from "./screen";
 import { PlayButton } from "./tablet-demo";
-import { type KitchenEvent, kitchenFrames } from "./timeline";
+import { type KitchenEvent, kitchenFrames, minuteOfDay } from "./timeline";
 import { usePlayback } from "./use-playback";
 
 // 內場示範：廚房牆上的畫面跟著訂單與出餐更新，左邊列出剛剛發生的事。
@@ -83,11 +83,6 @@ export function KitchenDemo() {
       </div>
     </div>
   );
-}
-
-function minuteOfDay(at: string) {
-  const [hour, minute] = at.split(":").map(Number);
-  return hour * 60 + minute;
 }
 
 function KitchenTickets({ frame }: { frame: (typeof kitchenFrames)[number] }) {

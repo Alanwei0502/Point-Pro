@@ -30,6 +30,8 @@ type Props = {
   staff?: boolean;
   // 送出之後接著付款。要填的欄位比較多，空間不夠時收起來，按「下一步」才顯示。
   prepay?: boolean;
+  // 固定在上方、和搜尋同一列的標題。
+  heading?: ReactNode;
   // 購物車的標題。店員同時服務很多桌，要寫明是哪一桌。
   cartTitle?: string;
 };
@@ -38,7 +40,7 @@ type Props = {
 const SEARCHABLE_ITEMS = 12;
 
 // 菜單與購物車。顧客掃 QR code 點餐與成員代點共用。
-export function Ordering({ menu, action, children, storageKey, staff = false, prepay, cartTitle }: Props) {
+export function Ordering({ menu, action, children, storageKey, staff = false, prepay, heading, cartTitle }: Props) {
   const t = useTranslations("Ordering");
   const shop = useTranslations("Shop");
   const [cart, setLines] = useCart(storageKey);
@@ -70,34 +72,39 @@ export function Ordering({ menu, action, children, storageKey, staff = false, pr
 
   return (
     <div className="@container">
-      <div className="flex flex-col gap-8 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:items-start @4xl:gap-6">
+      <div className="flex flex-col gap-8 pos:gap-2 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:items-start @4xl:gap-6 pos:@4xl:gap-2">
         <div
           ref={list}
           className={cn(
-            "flex min-w-0 scroll-mt-[var(--sticky-top,0px)] flex-col gap-6",
-            searchable && "[--category-nav:9.5rem]",
+            "flex min-w-0 scroll-mt-[var(--sticky-top,0px)] flex-col gap-6 pos:gap-3",
+            searchable && "[--category-nav:9.5rem] pos:[--category-nav:10.5rem]",
           )}
         >
           {all.length === 0 && <p className="text-muted-foreground">{shop("emptyMenu")}</p>}
-          <CategoryNav categories={categories}>
-            {searchable && all.length > 0 && (
-              <Input
-                type="search"
-                aria-label={t("search")}
-                placeholder={t("search")}
-                title={t("searchHint")}
-                autoComplete="off"
-                enterKeyHint="search"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  // 捲到一半才搜尋時，結果會變短而跑到畫面外。
-                  if (list.current && list.current.getBoundingClientRect().top < 0) {
-                    list.current.scrollIntoView();
-                  }
-                }}
-                className="@4xl:w-48 @4xl:shrink-0"
-              />
+          <CategoryNav categories={categories} stacked={staff}>
+            {(heading || (searchable && all.length > 0)) && (
+              <div className={staff ? "flex items-center gap-2" : "contents"}>
+                {heading}
+                {searchable && all.length > 0 && (
+                  <Input
+                    type="search"
+                    aria-label={t("search")}
+                    placeholder={t("search")}
+                    title={t("searchHint")}
+                    autoComplete="off"
+                    enterKeyHint="search"
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      // 捲到一半才搜尋時，結果會變短而跑到畫面外。
+                      if (list.current && list.current.getBoundingClientRect().top < 0) {
+                        list.current.scrollIntoView();
+                      }
+                    }}
+                    className={staff ? "ml-auto w-40 shrink-0 md:w-56" : "@4xl:w-48 @4xl:shrink-0"}
+                  />
+                )}
+              </div>
             )}
           </CategoryNav>
           <p role="status" className={query && categories.length === 0 ? "text-muted-foreground" : "sr-only"}>
@@ -105,11 +112,11 @@ export function Ordering({ menu, action, children, storageKey, staff = false, pr
           </p>
           {categories.map((c) => (
             <section key={c.id} {...categoryAnchor(c)}>
-              <h2 className={cn("font-semibold", staff ? "text-base" : "text-xl")}>{c.name}</h2>
+              <h2 className={cn("font-semibold", staff ? "text-lg" : "text-xl")}>{c.name}</h2>
               <ul
                 className={cn(
                   "grid",
-                  staff ? "grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2" : "gap-3 sm:grid-cols-2",
+                  staff ? "grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-1.5" : "gap-3 sm:grid-cols-2",
                 )}
               >
                 {c.items.map((item) => (
@@ -139,7 +146,7 @@ export function Ordering({ menu, action, children, storageKey, staff = false, pr
           role="status"
           className={
             notice && priced.lines.length === 0
-              ? "sticky bottom-0 -mx-4 border-t bg-background px-4 py-4 text-center font-medium @4xl:hidden"
+              ? "sticky bottom-0 -mx-[var(--page-x,1rem)] border-t bg-background px-[var(--page-x,1rem)] py-4 text-center font-medium pos:text-xl @4xl:hidden"
               : "sr-only"
           }
         >
@@ -169,7 +176,7 @@ export function Ordering({ menu, action, children, storageKey, staff = false, pr
       </div>
 
       <Dialog open={choosing !== undefined} onOpenChange={(open) => !open && setChoosing(undefined)}>
-        <DialogContent className={cn("max-h-[90dvh] overflow-y-auto", staff && "sm:max-w-md")}>
+        <DialogContent className={cn("max-h-[90dvh] overflow-y-auto", staff && (choosing?.item.setGroups.length ? "pos:sm:max-w-3xl" : "pos:sm:max-w-xl"))}>
           {choosing && (
             <ItemForm
               key={`${choosing.item.id}-${choosing.index}`}
@@ -217,22 +224,22 @@ function MenuButton({
       onClick={onClick}
       className={cn(
         "relative flex h-full w-full gap-3 rounded-lg border text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted disabled:opacity-60 disabled:hover:bg-transparent",
-        compact ? "min-h-16 items-center p-2" : "p-3",
+        compact ? "min-h-18 items-center gap-2 border-2 px-3 py-1.5" : "p-3",
         count > 0 && "border-primary",
       )}
     >
-      <MenuImage src={item.imageUrl} className={compact ? "size-12" : "size-20"} />
-      <span className={cn("flex min-w-0 flex-col", compact ? "pr-6" : "gap-1")}>
-        <span className="font-medium">
+      {(!compact || item.imageUrl) && <MenuImage src={item.imageUrl} className={compact ? "-ml-1.5 size-14" : "size-20"} />}
+      <span className={cn("flex min-w-0 flex-col", !compact && "gap-1")}>
+        <span className={compact ? "text-xl/6 font-semibold text-pretty" : "font-medium"}>
           {item.name} {soldOut && <Badge variant="secondary">{shop("soldOut")}</Badge>}
         </span>
         {!compact && item.description && (
           <span className="text-sm whitespace-pre-line text-muted-foreground">{item.description}</span>
         )}
-        <span className="mt-auto text-sm tabular-nums">{format.number(item.price, twd)}</span>
+        <span className={cn("mt-auto tabular-nums", compact ? "text-lg/6 text-muted-foreground" : "text-sm")}>{format.number(item.price, twd)}</span>
       </span>
       {count > 0 && (
-        <Badge className="absolute top-2 right-2 h-6 min-w-6 text-sm tabular-nums">
+        <Badge className="absolute right-2 bottom-2 h-6 min-w-6 text-sm tabular-nums pos:right-1 pos:bottom-1 pos:h-9 pos:min-w-9 pos:text-2xl pos:font-bold">
           <span aria-hidden>{count}</span>
           <span className="sr-only">{t("inCart", { count })}</span>
         </Badge>

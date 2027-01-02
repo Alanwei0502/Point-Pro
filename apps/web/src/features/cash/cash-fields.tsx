@@ -14,12 +14,12 @@ export function CashFields() {
   const [quantities, setQuantities] = useState<Partial<Record<number, string>>>({});
   const [other, setOther] = useState("");
   const total = countedTotal(quantities, other);
-  const input = { type: "number", inputMode: "numeric", min: 0, className: "h-10 w-24 text-right text-base tabular-nums" } as const;
-  const row = "flex items-center justify-between gap-3 text-base tabular-nums";
+  const input = { type: "number", inputMode: "numeric", min: 0, className: "w-28 text-right text-4xl font-bold tabular-nums" } as const;
+  const row = "flex items-center justify-between gap-3 text-xl font-medium tabular-nums";
 
   return (
     <>
-      <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
         {DENOMINATIONS.map((d) => (
           <label key={d} className={row}>
             {t("pieces", { amount: format.number(d, twd) })}
@@ -37,7 +37,7 @@ export function CashFields() {
         </label>
       </div>
       <input type="hidden" name="counted" value={total} />
-      <p className="text-right text-2xl font-semibold tabular-nums">{t("counted", { total: format.number(total, twd) })}</p>
+      <p className="text-right text-4xl font-bold tabular-nums">{t("counted", { total: format.number(total, twd) })}</p>
     </>
   );
 }

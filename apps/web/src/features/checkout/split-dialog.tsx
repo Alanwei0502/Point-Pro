@@ -32,7 +32,7 @@ type Props = {
 };
 
 const choiceClass =
-  "flex min-h-11 items-center justify-center rounded-lg border px-3 text-center text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
+  "flex min-h-14 items-center justify-center rounded-lg border px-3 text-center text-lg font-semibold has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
 
 // 拆帳：均分，或決定每一份包含哪些餐點。
 export function SplitDialog({ where, total, people, lines, adjusted, action }: Props) {
@@ -45,11 +45,11 @@ export function SplitDialog({ where, total, people, lines, adjusted, action }: P
   return (
     <FormDialog
       trigger={t("split")}
-      triggerProps={{ size: "lg", variant: "outline" }}
+      triggerProps={{ variant: "outline" }}
       subject={where}
       title={t("title")}
       submit={t("confirm", { count: mode === "evenly" ? parts : shares.length })}
-      submitProps={{ size: "lg", className: "text-base", disabled: !ready }}
+      submitProps={{ size: "lg", className: "h-16 text-2xl font-semibold", disabled: !ready }}
       action={action}
     >
       <input type="hidden" name="total" value={total} />
@@ -79,10 +79,10 @@ function Evenly({ total, parts, onChange }: { total: number; parts: number; onCh
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium">{t("parts")}</span>
+        <span className="text-xl font-semibold">{t("parts")}</span>
         <Quantity value={parts} min={minParts} max={maxParts} label={t("parts")} onChange={onChange} />
       </div>
-      <p role="status" className="text-2xl font-semibold tabular-nums">
+      <p role="status" className="text-3xl font-bold tabular-nums">
         {total < parts
           ? t("tooMany")
           : first === other
@@ -115,7 +115,7 @@ function ByItems({
   return (
     <>
       <fieldset className="flex flex-wrap gap-2">
-        <legend className="mb-1.5 text-sm">{t("choose")}</legend>
+        <legend className="mb-1 text-lg">{t("choose")}</legend>
         {shares.map((s, i) => (
           <label key={i} className={cn(choiceClass, "flex-col leading-tight")}>
             <input
@@ -133,7 +133,7 @@ function ByItems({
         {shares.length < maxParts && (
           <Button
             variant="outline"
-            className="min-h-11"
+            className="min-h-14"
             onClick={() => {
               onChange([...shares, {}]);
               setSelected(shares.length);
@@ -145,7 +145,7 @@ function ByItems({
         {shares.length > minParts && (
           <Button
             variant="ghost"
-            className="min-h-11"
+            className="min-h-14"
             onClick={() => {
               onChange(shares.filter((_, i) => i !== selected)); // 裡面的餐點回到還沒分
               setSelected(Math.max(selected - 1, 0));
@@ -160,9 +160,9 @@ function ByItems({
           const mine = current[l.id] ?? 0;
           const rest = unassigned(l, shares);
           return (
-            <li key={l.id} className="flex items-center gap-3 p-3">
-              <div className="mr-auto min-w-0 text-sm">
-                <p className="font-medium break-words">{l.name}</p>
+            <li key={l.id} className="flex items-center gap-3 py-2 pr-1 pl-3">
+              <div className="mr-auto min-w-0 text-base">
+                <p className="text-xl/7 font-semibold break-words">{l.name}</p>
                 {l.options && <p className="break-words text-muted-foreground">{l.options}</p>}
                 <p className={rest > 0 ? "font-medium" : "text-muted-foreground"}>
                   {format.number(l.unitPrice, twd)} · {rest > 0 ? t("left", { count: rest }) : t("assigned")}
@@ -176,13 +176,13 @@ function ByItems({
       {left > 0 && (
         <Button
           variant="outline"
-          className="min-h-11"
+          className="min-h-14"
           onClick={() => assign(Object.fromEntries(lines.map((l) => [l.id, (current[l.id] ?? 0) + unassigned(l, shares)])))}
         >
           {t("takeRest", { number: selected + 1 })}
         </Button>
       )}
-      <p role="status" className="text-sm text-muted-foreground">
+      <p role="status" className="text-lg text-muted-foreground">
         {left > 0 ? t("leftTotal", { count: left }) : isComplete(lines, shares) ? t("ready") : t("emptyShare")}
         {adjusted && ` ${t("adjusted")}`}
       </p>

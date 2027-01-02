@@ -13,6 +13,7 @@
 | [`infra/`](infra/) | AWS 基礎設施：Terraform |
 | [`docs/architecture.md`](docs/architecture.md) | **架構導覽**：AWS、資料庫、前後端與學習順序，想了解這個專案先讀這份 |
 | [`docs/outage.md`](docs/outage.md) | 店裡斷網時給店員的應變流程，可以印出來 |
+| [`docs/legal/`](docs/legal/) | 隱私權政策與服務條款的初稿，還沒有生效 |
 | [`docs/`](docs/) | Roadmap、架構決策紀錄（`docs/adr/`）、給 AI agent 的說明（`docs/agents/`） |
 | [`GLOSSARY.md`](GLOSSARY.md) | 領域名詞：程式碼、issue、PR 都用這裡的用語 |
 
