@@ -216,7 +216,9 @@ SELECT EXISTS (
 ) AS open_shares, EXISTS (
     SELECT 1 FROM line_payments
     WHERE status = 'confirming' AND (visit_id = $1::uuid OR order_id = $2::uuid)
-) AS confirming
+) AS confirming, EXISTS (
+    SELECT 1 FROM online_takeouts WHERE order_id = $2::uuid AND cancelled_at IS NOT NULL
+) AS cancelled
 `
 
 type GetPaymentStateParams struct {
@@ -228,6 +230,7 @@ type GetPaymentStateRow struct {
 	Charged    bool
 	OpenShares int64
 	Confirming bool
+	Cancelled  bool
 }
 
 // charged：有有效的帳單。open_shares：拆帳還沒付的份數。
@@ -235,7 +238,12 @@ type GetPaymentStateRow struct {
 func (q *Queries) GetPaymentState(ctx context.Context, arg GetPaymentStateParams) (GetPaymentStateRow, error) {
 	row := q.db.QueryRow(ctx, getPaymentState, arg.VisitID, arg.OrderID)
 	var i GetPaymentStateRow
-	err := row.Scan(&i.Charged, &i.OpenShares, &i.Confirming)
+	err := row.Scan(
+		&i.Charged,
+		&i.OpenShares,
+		&i.Confirming,
+		&i.Cancelled,
+	)
 	return i, err
 }
 
@@ -787,9 +795,11 @@ WITH voided AS (
     WHERE bills.id = $1 AND bills.location_id = $2 AND voided_at IS NULL
     RETURNING total, order_id, method
 ), unpaid_takeout AS (
+    -- 線上外帶作廢之後會退款，不會再收錢。
     UPDATE orders SET unpaid_takeout = true WHERE id = (SELECT order_id FROM voided)
+      AND NOT EXISTS (SELECT 1 FROM online_takeouts t WHERE t.order_id = orders.id)
 )
-SELECT total, method FROM voided
+SELECT total, method, order_id FROM voided
 `
 
 type VoidBillParams struct {
@@ -798,14 +808,15 @@ type VoidBillParams struct {
 }
 
 type VoidBillRow struct {
-	Total  int32
-	Method PaymentMethod
+	Total   int32
+	Method  PaymentMethod
+	OrderID *uuid.UUID
 }
 
 // 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
 func (q *Queries) VoidBill(ctx context.Context, arg VoidBillParams) (VoidBillRow, error) {
 	row := q.db.QueryRow(ctx, voidBill, arg.ID, arg.LocationID)
 	var i VoidBillRow
-	err := row.Scan(&i.Total, &i.Method)
+	err := row.Scan(&i.Total, &i.Method, &i.OrderID)
 	return i, err
 }

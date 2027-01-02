@@ -142,6 +142,9 @@
     "lost": "連線中斷，畫面停在 {time} 的內容。恢復連線後會自動更新。"
   },
   "Errors": {
+    "takeout_cancelled": "這張線上外帶已經取消，款項會退回顧客的 LINE Pay，不能再收款或修改。",
+    "takeout_started": "已經上了一部分，不能直接取消。要退款請店長作廢帳單。",
+    "takeout_cancelled_whole": "線上外帶已經付清，不能只取消其中一道，請取消整張訂單。",
     "order_not_ready": "還有餐點沒有上完，不能標示為已取餐。",
     "pickup_time_full": "這個取餐時間剛剛額滿了，請選擇其他時間。",
     "pickup_time_invalid": "這個取餐時間已經來不及準備，請選擇其他時間。",
@@ -293,6 +296,7 @@
       "plan_downgraded": "回到免費方案",
       "service_charge_set": "把{location}的服務費設為 {percent}%",
       "staff_calls_set": "{enabled, select, true {開放} other {關閉}}{location}的客人用手機呼叫店員",
+      "takeout_cancelled": "取消{location}的線上外帶 #{order}，退款 {total}。原因：{reason}",
       "takeout_set": "{enabled, select, true {開放} other {關閉}}{location}的線上外帶，最快 {lead} 分鐘取餐，每個時間 {perTime} 張",
       "discount_added": "在{location}新增折扣「{name}」",
       "discount_removed": "刪除{location}的折扣「{name}」",
@@ -753,6 +757,11 @@
     "placed": "訂單已送出。"
   },
   "Orders": {
+    "cancelTakeout": "取消並退款",
+    "cancelTakeoutOf": "取消{name}，退款 {total}",
+    "cancelTakeoutSubmit": "取消訂單並全額退款",
+    "cancelTakeoutHint": "款項會退回顧客的 LINE Pay，不能復原。",
+    "cancelReason": "給顧客看的原因（選填）",
     "pickedUp": "已取餐",
     "pickedUpOf": "{name}已取餐",
     "pickup": "{time} 取餐 · {phone}",
@@ -912,6 +921,7 @@
     "resumeConfirm": "品牌與顧客頁會立刻恢復正常。"
   },
   "Takeout": {
+    "cancelReason": "店家留言：{reason}",
     "title": "線上外帶",
     "mine": "我的外帶訂單",
     "hint": "付款之後訂單才成立。到店時告訴店員取餐號碼就可以取餐。",
@@ -936,7 +946,8 @@
       "accepted": "店家收到訂單了",
       "preparing": "正在準備",
       "ready": "可以取餐了",
-      "picked_up": "已經取餐"
+      "picked_up": "已經取餐",
+      "shop_cancelled": "店家取消了訂單"
     },
     "statusHint": {
       "unpaid": "取餐時間替你保留到 {time}，付款之後訂單才成立。",
@@ -945,7 +956,8 @@
       "accepted": "已經付款。請把這一頁留著，到店時告訴店員取餐號碼。",
       "preparing": "廚房開始做了，做好之後這一頁會自動更新。",
       "ready": "餐點做好了，請到店裡告訴店員取餐號碼。",
-      "picked_up": "謝謝光臨，歡迎再來。"
+      "picked_up": "謝謝光臨，歡迎再來。",
+      "shop_cancelled": "很抱歉，這張訂單不會製作。{refunded, select, true {{total} 已經退回你的 LINE Pay。} other {{total} 會全額退回你的 LINE Pay。}}"
     }
   },
   "Payment": {

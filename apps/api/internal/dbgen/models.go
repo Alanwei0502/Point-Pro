@@ -717,21 +717,23 @@ type MyMembership struct {
 }
 
 type OnlineTakeout struct {
-	ID         uuid.UUID
-	BrandID    uuid.UUID
-	LocationID uuid.UUID
-	TokenHash  []byte
-	Name       string
-	Phone      string
-	PickupAt   time.Time
-	HoldUntil  time.Time
-	Request    []byte
-	Quote      []byte
-	Total      int32
-	OrderID    *uuid.UUID
-	CreatedAt  time.Time
-	StartAt    time.Time
-	PrintedAt  *time.Time
+	ID           uuid.UUID
+	BrandID      uuid.UUID
+	LocationID   uuid.UUID
+	TokenHash    []byte
+	Name         string
+	Phone        string
+	PickupAt     time.Time
+	HoldUntil    time.Time
+	Request      []byte
+	Quote        []byte
+	Total        int32
+	OrderID      *uuid.UUID
+	CreatedAt    time.Time
+	StartAt      time.Time
+	PrintedAt    *time.Time
+	CancelledAt  *time.Time
+	CancelReason string
 }
 
 type OpeningHour struct {

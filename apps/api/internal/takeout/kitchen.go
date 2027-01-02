@@ -80,6 +80,8 @@ func (h *Handler) PickUpOrder(ctx context.Context, req apigen.PickUpOrderRequest
 			return apierr.NotFound("online takeout not found")
 		case err != nil:
 			return fmt.Errorf("查詢線上外帶失敗：%w", err)
+		case p.Cancelled:
+			return apierr.Conflict("takeout_cancelled", "the online takeout was cancelled and refunded")
 		case !p.AwaitingPickup: // 另一位店員剛剛按過了
 			return nil
 		case !p.Cooked:
@@ -94,4 +96,21 @@ func (h *Handler) PickUpOrder(ctx context.Context, req apigen.PickUpOrderRequest
 		return nil, err
 	}
 	return apigen.PickUpOrder204Response{}, nil
+}
+
+// Close 結束一張已經成立的線上外帶，用在店員取消或店長作廢帳單：不再出現在廚房與待出餐，取餐時間空出來。
+// 廚房已經拿到單子的，再印一張取消單。已經結束過就不做任何事。退款由呼叫的人處理。
+func Close(ctx context.Context, tx pgx.Tx, brandID, locationID, orderID uuid.UUID, reason string) error {
+	q := dbgen.New(tx)
+	printedAt, err := q.CancelTakeout(ctx, dbgen.CancelTakeoutParams{OrderID: orderID, Reason: reason})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("取消線上外帶失敗：%w", err)
+	}
+	if printedAt == nil {
+		return nil
+	}
+	return order.PrintCancelled(ctx, tx, brandID, locationID, orderID)
 }
