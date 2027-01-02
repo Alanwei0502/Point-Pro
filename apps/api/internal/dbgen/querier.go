@@ -16,6 +16,7 @@ type Querier interface {
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
 	AddBillShareItem(ctx context.Context, arg AddBillShareItemParams) error
 	AnonymizeOnlineTakeouts(ctx context.Context, createdBefore time.Time) (int64, error)
+	AnonymizeOrderNotes(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
 	// 結帳或離席之後，客人要的事都已經有人處理了。

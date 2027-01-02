@@ -14,9 +14,10 @@ import (
 )
 
 // Anonymized 是這次清除了幾筆。
-type Anonymized struct{ Reservations, Orders, OnlineTakeouts, Waitlist int64 }
+type Anonymized struct{ Reservations, Orders, OrderNotes, OnlineTakeouts, Waitlist int64 }
 
-// Anonymize 清除滿 12 個月的顧客個資：訂位的姓名與聯絡方式，外帶訂單的取餐稱呼，以及線上外帶的稱呼與電話。
+// Anonymize 清除滿 12 個月的顧客個資：訂位的姓名與聯絡方式，外帶訂單的取餐稱呼，
+// 線上外帶的稱呼與電話，以及可能寫到顧客的餐點備註與取消原因。
 // 候位結束時就已經清除，這裡只處理打烊時忘記移除的。重複執行沒有影響。
 func Anonymize(ctx context.Context, db database.Beginner, now time.Time) (Anonymized, error) {
 	var n Anonymized
@@ -28,6 +29,9 @@ func Anonymize(ctx context.Context, db database.Beginner, now time.Time) (Anonym
 		}
 		if n.Orders, err = q.AnonymizeOrders(ctx, before); err != nil {
 			return fmt.Errorf("清除外帶訂單個資失敗：%w", err)
+		}
+		if n.OrderNotes, err = q.AnonymizeOrderNotes(ctx, before); err != nil {
+			return fmt.Errorf("清除餐點備註失敗：%w", err)
 		}
 		if n.OnlineTakeouts, err = q.AnonymizeOnlineTakeouts(ctx, before); err != nil {
 			return fmt.Errorf("清除線上外帶個資失敗：%w", err)
@@ -56,7 +60,7 @@ func AnonymizeDaily(ctx context.Context, db database.Beginner, logger *slog.Logg
 		case err != nil:
 			logger.ErrorContext(ctx, "anonymize failed", "error", err)
 		default:
-			logger.InfoContext(ctx, "anonymized", "reservations", n.Reservations, "orders", n.Orders, "online_takeouts", n.OnlineTakeouts, "waitlist", n.Waitlist)
+			logger.InfoContext(ctx, "anonymized", "reservations", n.Reservations, "orders", n.Orders, "order_notes", n.OrderNotes, "online_takeouts", n.OnlineTakeouts, "waitlist", n.Waitlist)
 		}
 		select {
 		case <-ctx.Done():
