@@ -5,7 +5,7 @@ JOIN visits v ON v.brand_id = h.brand_id AND v.id = h.visit_id
 WHERE h.location_id = @location_id AND v.left_at IS NULL;
 
 -- name: ListNextReservations :many
--- 每張桌子現在或接下來的訂位。
+-- 每張桌子現在或接下來的訂位，不限今天：入座時要靠它決定桌子能坐到什麼時候，午夜後的訂位也算。
 SELECT table_id, min(lower(period))::timestamptz AS starts_at FROM table_holds
 WHERE location_id = @location_id AND reservation_id IS NOT NULL AND ends_at > @now::timestamptz
 GROUP BY table_id;

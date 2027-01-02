@@ -200,7 +200,7 @@ type Querier interface {
 	ListMenuItems(ctx context.Context) ([]MenuItem, error)
 	// 登入的人屬於哪些品牌。要在 database.AsUser 裡執行，不需要先設定目前的品牌。
 	ListMyMemberships(ctx context.Context) ([]MyMembership, error)
-	// 每張桌子現在或接下來的訂位。
+	// 每張桌子現在或接下來的訂位，不限今天：入座時要靠它決定桌子能坐到什麼時候，午夜後的訂位也算。
 	ListNextReservations(ctx context.Context, arg ListNextReservationsParams) ([]ListNextReservationsRow, error)
 	// 還在用餐的來客佔用的桌位。不看佔用時間：超過預計時間還沒離開，桌子一樣有人坐。
 	ListOccupiedTables(ctx context.Context, locationID uuid.UUID) ([]ListOccupiedTablesRow, error)
