@@ -1549,6 +1549,24 @@ paths:
           description: 成功
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/devices/{device}/kitchen-screen:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/DeviceId"
+    delete:
+      operationId: dismissKitchenScreen
+      summary: 不用再提醒這台裝置的廚房畫面沒有開著
+      description: 例如平板壞了，改用別台。這台裝置之後又打開「廚房」才重新開始算。
+      tags: [device]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/staff:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -1695,6 +1713,11 @@ paths:
               properties:
                 watching:
                   type: boolean
+                screen:
+                  type: string
+                  enum: [kitchen, other]
+                  x-enum-varnames: [PresenceKitchen, PresenceOther]
+                  description: 正在看「廚房」或其他頁面。輸入 PIN 的畫面不帶這一欄，原本在看「廚房」的裝置才會被當成沒有開著。
       responses:
         "204":
           description: 已記錄
@@ -4698,10 +4721,27 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/PrinterStatus"
+    KitchenScreen:
+      type: object
+      required: [deviceId, name, missing]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        missing:
+          type: boolean
+          description: 超過 60 秒沒有開著「廚房」，而且門市還有要做的餐點。
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended, printers, receiptPrinting, qrPrinting, pickupBoard]
+      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard]
       properties:
+        kitchenScreens:
+          type: array
+          description: 門市用來看「廚房」的裝置。
+          items:
+            $ref: "#/components/schemas/KitchenScreen"
         pickupBoard:
           type: boolean
           description: 使用外帶叫號，可以打開叫號看板。

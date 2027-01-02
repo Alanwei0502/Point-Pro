@@ -232,13 +232,14 @@ func TestWaitlistTogether(t *testing.T) {
 			t.Errorf("號碼預期 1、2：%+v", got)
 		}
 	})
+	both := f.names(t, main) // 同時登記的兩組，誰先拿到號碼不一定
 
 	t.Run("同一次登記同時送出兩次，只有一組", func(t *testing.T) {
 		r := join(main, "王先生", 4)
 		if got := f.Together(t, "locations", r, r); !slices.Equal(got, []int{201, 201}) {
 			t.Fatalf("兩次都要成功：%v", got)
 		}
-		f.wantNames(t, "陳小姐", "林先生", "王先生")
+		f.wantNames(t, both[0], both[1], "王先生")
 	})
 
 	oneWins := func(t *testing.T, won int, requests ...apitest.Request) {
@@ -254,7 +255,7 @@ func TestWaitlistTogether(t *testing.T) {
 		e := f.list(t, main)[0]
 		// 不同的桌子：擋下來的要是候位，不是桌子。第二個請求會停在門市的鎖。
 		oneWins(t, http.StatusCreated, seat(e.Id, 3, f.a1), seat(e.Id, 3, f.a2))
-		f.wantNames(t, "林先生", "王先生")
+		f.wantNames(t, both[1], "王先生")
 	})
 
 	t.Run("一台移除、另一台同時入座，只有一邊成功", func(t *testing.T) {

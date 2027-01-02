@@ -256,7 +256,7 @@ erDiagram
 | `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
 | `member_locations` | 成員可以進入哪些門市 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
-| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網（5.7） |
+| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網；`kitchen_seen_at` 是最後一次看著「廚房」的時間（都見 5.7） |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
 | `set_groups`、`set_choices` | 套餐的分組與可以選的餐點。有分組的 `menu_items` 就是套餐；外鍵讓還在套餐裡的餐點不能刪除 |
 | `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |
@@ -667,6 +667,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 - **按上一頁**：送出表單後，瀏覽器留著的頁面都會清掉，Next.js 按上一頁時找不到也不會自己讀取。骨架畫面裡的 [`RefreshMissing`](../apps/web/src/components/refresh-missing.tsx) 會在連得到時重新讀取。
 - **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到；點餐頁查詢版本時就知道了，不另外確認。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
 - **店裡斷網時不收顧客的訂單**：顧客用自己的行動網路，訂單仍然送得到，廚房卻看不到。所以門市裝置每 20 秒回報一次（[`presence.ts`](../apps/web/src/lib/presence.ts)），螢幕關掉或離開頁面之前回報「不看了」。最後一次回報是開著、又超過 60 秒沒有下一次，就回 `location_offline`。不用 SSE 的連線判斷：斷網時伺服器寫進已經失效的連線，還會成功好幾分鐘。
+- **廚房的畫面沒有開著**：回報時一起說明在看哪一頁，伺服器只記下最後一次看著「廚房」的時間（`devices.kitchen_seen_at`）。休眠、斷線與停在輸入 PIN 的畫面都會讓它不再更新，不用分別處理；主動換到其他頁面才清掉。和出單機一樣，沒有連線時不會有通知，所以畫面每分鐘讀取一次；恢復時則立刻通知。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
 
 ### 5.8 頁面在什麼時候產生

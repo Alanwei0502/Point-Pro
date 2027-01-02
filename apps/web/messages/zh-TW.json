@@ -628,6 +628,11 @@
     "cashFloatAmount": "留多少元",
     "cashFloatSave": "儲存零用金"
   },
+  "KitchenNotice": {
+    "missing": "還有餐點要做，但「{name}」的廚房畫面沒有開著，可能漏掉新訂單。請檢查平板的電源與網路，再打開「廚房」。",
+    "dismiss": "不用再提醒",
+    "dismissOf": "不用再提醒：{name}"
+  },
   "Printers": {
     "title": "出單機",
     "hint": "支援 Star CloudPRNT 的機種。出單機自己連到這裡取單，店裡不用裝程式。",

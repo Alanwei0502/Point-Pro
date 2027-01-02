@@ -4,10 +4,12 @@ import { Suspense } from "react";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { LiveUpdates } from "@/components/live-updates";
 import { NavLink } from "@/components/nav-link";
+import { RefreshEvery } from "@/components/refresh-every";
 import { SkipLink } from "@/components/skip-link";
 import { SuspendedNotice } from "@/components/suspended-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangeNotice } from "@/features/checkout/change-notice";
+import { KitchenNotice } from "@/features/kitchen/kitchen-notice";
 import { PauseNotice } from "@/features/pause/pause-notice";
 import { PrinterNotice } from "@/features/printers/printer-notice";
 import { getTerminal } from "@/lib/pos";
@@ -17,7 +19,7 @@ import { CallCount } from "./call-count";
 import { IdleLock } from "./idle-lock";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
-  const [{ brand, location, suspended, orderingPause, printers, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+  const [{ brand, location, suspended, orderingPause, printers, kitchenScreens, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
 
   return (
     // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
@@ -68,7 +70,10 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
       <LiveUpdates url="/pos/live" className="w-full px-4 pt-4" />
       {suspended && <SuspendedNotice />}
       {orderingPause && <PauseNotice brand={brand.slug} location={location.slug} pause={orderingPause} />}
+      {/* 出單機與廚房的平板沒有連線時不會有任何通知，只能定時看。 */}
+      {(printers.length > 0 || kitchenScreens.length > 0) && <RefreshEvery seconds={60} />}
       <PrinterNotice printers={printers} />
+      <KitchenNotice brand={brand.slug} location={location.slug} screens={kitchenScreens} />
       <ChangeNotice>
         <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none has-data-fill:flex has-data-fill:min-h-0 has-data-fill:flex-col">
           {children}
