@@ -26,6 +26,9 @@
 | 顧客與門市同時取消 | 只取消一次 | `TestCancelTogether` |
 | 客人打電話改時間、人數或桌子 | 店員修改；改不成時原本的桌子還在 | `TestUpdateReservation`、`TestUpdateReservationMail` |
 | 店員指定桌子（例如包廂） | 可以自己選桌 | `TestStaffChoosesTables` |
+| 熱門時段不想全部被線上訂走 | 店長在座位圖把桌子留給現場；顧客只訂得到其他桌子，併桌也是。全部都留給現場時提醒，但可以儲存 | `TestTablesKeptForWalkIns`、`TestCombiningWithKeptTable`、`TestEveryTableKeptForWalkIns`、`plan-layout.test.ts`、E2E `tables-for-walk-ins` |
+| 線上客滿，店員接到電話 | 先用開放線上訂位的桌子，坐不下才用留給現場的；也可以直接指定，座位圖會標示「留給現場」但不擋 | `TestTablesKeptForWalkIns`、`TestStaffPrefersLargerOpenTable`、E2E `tables-for-walk-ins` |
+| 已經有訂位的桌子改成留給現場 | 訂位保留在原桌，只改電話也不會換桌；顧客重送得到同一筆 | `TestKeepingTableWithReservation`、`TestResendAfterTableIsKept` |
 | 用電話或姓名找訂位 | 可以搜尋，也看得到過去的紀錄 | `TestSearchReservations`、`TestGuestHistory` |
 | 臨時公休 | 不能再訂；原本的訂位保留，由店員逐筆處理 | `TestOpeningHoursChange` |
 | 用餐時間改短 | 已經訂好的不變，新的照新規則 | `TestOpeningHoursChange` |

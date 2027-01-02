@@ -3469,6 +3469,8 @@ export interface components {
             id: string;
             name: components["schemas"]["Name"];
             capacity: number;
+            /** @description 顧客能不能線上訂到這張桌子；不能的就是留給現場。店員代訂與入座不受影響。 */
+            onlineBookable: boolean;
             placement: components["schemas"]["TablePlacement"];
         };
         /** @description 從左上角算起，第幾格開始（從 0 起算）。 */

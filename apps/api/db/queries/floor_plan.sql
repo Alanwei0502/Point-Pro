@@ -7,13 +7,13 @@ UPDATE dining_tables SET name = id::text WHERE location_id = @location_id AND ar
 
 -- name: UpdateTable :execrows
 UPDATE dining_tables
-SET name = @name, capacity = @capacity, shape = @shape,
+SET name = @name, capacity = @capacity, shape = @shape, online_bookable = @online_bookable,
     plan_x = @x::integer, plan_y = @y::integer, plan_width = @width::integer, plan_height = @height::integer, updated_at = now()
 WHERE id = @id AND location_id = @location_id AND archived_at IS NULL;
 
 -- name: CreateTable :exec
-INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, shape, plan_x, plan_y, plan_width, plan_height)
-VALUES (@id, @brand_id, @location_id, @name, @capacity, @shape, @x::integer, @y::integer, @width::integer, @height::integer);
+INSERT INTO dining_tables (id, brand_id, location_id, name, capacity, shape, online_bookable, plan_x, plan_y, plan_width, plan_height)
+VALUES (@id, @brand_id, @location_id, @name, @capacity, @shape, @online_bookable, @x::integer, @y::integer, @width::integer, @height::integer);
 
 -- name: ArchiveTable :exec
 UPDATE dining_tables SET archived_at = now(), updated_at = now()

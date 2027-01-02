@@ -13,7 +13,7 @@ import (
 )
 
 func at(id uuid.UUID, name string, x, y, size int) apigen.Table {
-	return apigen.Table{Id: id, Name: name, Capacity: 4, Placement: apigen.TablePlacement{
+	return apigen.Table{Id: id, Name: name, Capacity: 4, OnlineBookable: true, Placement: apigen.TablePlacement{
 		X: x, Y: y, Width: size, Height: size, Shape: apigen.ShapeRound,
 	}}
 }

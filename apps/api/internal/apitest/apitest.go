@@ -175,7 +175,7 @@ func (a *API) AddTable(t *testing.T, location, as, name string, capacity int) uu
 	plan := Want[apigen.FloorPlan](t, a, http.StatusOK, Request{Method: "GET", Path: location + "/floor-plan", As: as})
 	tables := Want[[]apigen.Table](t, a, http.StatusOK, Request{Method: "GET", Path: location + "/tables", As: as})
 	id, n := uuid.New(), len(tables)
-	tables = append(tables, apigen.Table{Id: id, Name: name, Capacity: capacity, Placement: apigen.TablePlacement{
+	tables = append(tables, apigen.Table{Id: id, Name: name, Capacity: capacity, OnlineBookable: true, Placement: apigen.TablePlacement{
 		X: n % plan.Columns, Y: n / plan.Columns, Width: 1, Height: 1, Shape: apigen.ShapeRectangle,
 	}})
 	Want[any](t, a, http.StatusNoContent, Request{Method: "PUT", Path: location + "/floor-plan", As: as, Body: apigen.FloorPlanInput{

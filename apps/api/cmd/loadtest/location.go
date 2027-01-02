@@ -54,7 +54,7 @@ func openLocation(ctx context.Context, c *client, owner string) (*location, erro
 	for n := range tables {
 		id := uuid.New()
 		l.tables = append(l.tables, id)
-		plan.Tables = append(plan.Tables, apigen.Table{Id: id, Name: fmt.Sprintf("A%d", n+1), Capacity: 4, Placement: apigen.TablePlacement{
+		plan.Tables = append(plan.Tables, apigen.Table{Id: id, Name: fmt.Sprintf("A%d", n+1), Capacity: 4, OnlineBookable: true, Placement: apigen.TablePlacement{
 			X: n % 8 * 3, Y: n / 8 * 3, Width: 2, Height: 2, Shape: apigen.ShapeRectangle,
 		}})
 	}

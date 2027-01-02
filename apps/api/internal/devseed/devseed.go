@@ -186,7 +186,7 @@ func (s *Seeder) createBrand(ctx context.Context, tx pgx.Tx) error {
 	} {
 		for n, at := range area.at {
 			plan.Tables = append(plan.Tables, apigen.Table{
-				Id: uuid.New(), Name: fmt.Sprintf("%s%d", area.name, n+1), Capacity: area.capacity,
+				Id: uuid.New(), Name: fmt.Sprintf("%s%d", area.name, n+1), Capacity: area.capacity, OnlineBookable: true,
 				Placement: apigen.TablePlacement{X: at[0], Y: at[1], Width: area.size, Height: area.size, Shape: area.shape},
 			})
 		}

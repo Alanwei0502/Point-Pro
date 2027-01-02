@@ -44,5 +44,5 @@ export async function book(
     // 時段剛被訂走，重新整理畫面上的時段。
     refreshPages();
   }
-  return result;
+  return result.error === "slot_full" ? { ...result, error: "slot_full_online" } : result;
 }

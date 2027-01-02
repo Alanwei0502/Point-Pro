@@ -9,12 +9,14 @@ import { fixtureClass, FloorMap, tableClass } from "@/components/floor-map";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { components } from "@/lib/api/schema";
 import { freeSpot, move, nextName, overlapping, position, putBack, resize, smallest } from "@/lib/floor-plan";
 
 import { saveFloorPlan } from "./actions";
-import { isTable, type Item, type Shape, toInput, toLayout } from "./plan-layout";
+import { isTable, type Item, onlineSeats, type Shape, toInput, toLayout } from "./plan-layout";
 import { Stepper } from "./stepper";
 import { useDrag } from "./use-drag";
 import { useLeaveWarning } from "./use-leave-warning";
@@ -98,6 +100,7 @@ export function Editor({
       key: crypto.randomUUID(),
       name: nextName(like?.name.trim(), names),
       capacity: like?.capacity ?? 4,
+      onlineBookable: true,
       shape: like?.shape ?? "rectangle",
     });
   }
@@ -143,6 +146,7 @@ export function Editor({
   }
 
   const min = smallest(items);
+  const online = onlineSeats(layout);
   const problem =
     crowded.size > 0
       ? t("overlap")
@@ -186,7 +190,13 @@ export function Editor({
         </ActionForm>
       </div>
 
-      {placed.length === 0 && <p className="text-muted-foreground">{t("noTables")}</p>}
+      {placed.length === 0 ? (
+        <p className="text-muted-foreground">{t("noTables")}</p>
+      ) : (
+        <p role="status" className={online.open === 0 ? "text-destructive" : "text-muted-foreground"}>
+          {online.open === 0 ? t("allKept") : t("onlineSeats", online)}
+        </p>
+      )}
 
       <section aria-label={t("add")} className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-medium">{t("add")}</h2>
@@ -250,6 +260,9 @@ export function Editor({
                   <span className="text-xs text-muted-foreground">
                     {t("seats", { count: item.capacity })}
                   </span>
+                )}
+                {isTable(item) && !item.onlineBookable && (
+                  <span className="max-w-full truncate text-xs text-muted-foreground">{t("kept")}</span>
                 )}
                 <span className="sr-only">{describe(item)}</span>
               </button>
@@ -319,6 +332,13 @@ export function Editor({
                   <NativeSelectOption value="round">{t("round")}</NativeSelectOption>
                 </NativeSelect>
               </Field>
+              <Label className="h-8">
+                <Checkbox
+                  checked={selected.onlineBookable}
+                  onCheckedChange={(onlineBookable) => replace({ ...selected, onlineBookable })}
+                />
+                {t("onlineBookable")}
+              </Label>
             </>
           )}
           <Stepper

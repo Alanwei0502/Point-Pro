@@ -67,7 +67,7 @@ func (h *Handler) UpdateReservation(ctx context.Context, req apigen.UpdateReserv
 				holdFrom = now
 			}
 		}
-		tables, err := pickTables(ctx, tx, l.ID, holdFrom, endsAt, now, r.dining, b.PartySize, tableIDs(b.TableIds), own)
+		tables, err := pickTables(ctx, tx, l.ID, holdFrom, endsAt, now, r.dining, b.PartySize, tableIDs(b.TableIds), own, false)
 		if err != nil {
 			return err
 		}
@@ -119,7 +119,7 @@ func (h *Handler) UpdateReservation(ctx context.Context, req apigen.UpdateReserv
 // pickTables 決定保留哪些桌子：有指定就檢查能不能用，沒有就由系統分配。呼叫前要先鎖門市。
 //
 // own 是這筆訂位原本就保留的桌子，一律可以用。上一組客人坐超時的話看起來有人，但只改電話時不能因此被換到別桌。
-func pickTables(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until, now time.Time, dining time.Duration, party int, wanted, own []uuid.UUID) ([]uuid.UUID, error) {
+func pickTables(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until, now time.Time, dining time.Duration, party int, wanted, own []uuid.UUID, onlineOnly bool) ([]uuid.UUID, error) {
 	f, err := loadFloor(ctx, tx, locationID, from, until, now, dining)
 	if err != nil {
 		return nil, err
@@ -132,7 +132,11 @@ func pickTables(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, unti
 		}
 	}
 	if len(wanted) == 0 {
-		tables := assign(free, party)
+		open := slices.DeleteFunc(slices.Clone(free), func(t table) bool { return !t.onlineBookable && !slices.Contains(own, t.id) })
+		tables := assign(open, party)
+		if tables == nil && !onlineOnly {
+			tables = assign(free, party)
+		}
 		if tables == nil {
 			return nil, apierr.Conflict("slot_full", "no table is available for this time")
 		}

@@ -133,12 +133,12 @@ func saveTables(ctx context.Context, q *dbgen.Queries, brand, location uuid.UUID
 	for _, t := range tables {
 		p := t.Placement
 		n, err := q.UpdateTable(ctx, dbgen.UpdateTableParams{
-			ID: t.Id, LocationID: location, Name: t.Name, Capacity: int32(t.Capacity), Shape: dbgen.TableShape(p.Shape),
+			ID: t.Id, LocationID: location, Name: t.Name, Capacity: int32(t.Capacity), Shape: dbgen.TableShape(p.Shape), OnlineBookable: t.OnlineBookable,
 			X: int32(p.X), Y: int32(p.Y), Width: int32(p.Width), Height: int32(p.Height),
 		})
 		if err == nil && n == 0 {
 			err = q.CreateTable(ctx, dbgen.CreateTableParams{
-				ID: t.Id, BrandID: brand, LocationID: location, Name: t.Name, Capacity: int32(t.Capacity), Shape: dbgen.TableShape(p.Shape),
+				ID: t.Id, BrandID: brand, LocationID: location, Name: t.Name, Capacity: int32(t.Capacity), Shape: dbgen.TableShape(p.Shape), OnlineBookable: t.OnlineBookable,
 				X: int32(p.X), Y: int32(p.Y), Width: int32(p.Width), Height: int32(p.Height),
 			})
 		}

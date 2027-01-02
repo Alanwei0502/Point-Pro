@@ -638,19 +638,20 @@ type Device struct {
 }
 
 type DiningTable struct {
-	ID         uuid.UUID
-	BrandID    uuid.UUID
-	LocationID uuid.UUID
-	Name       string
-	Capacity   int32
-	ArchivedAt *time.Time
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	Shape      TableShape
-	PlanX      *int32
-	PlanY      *int32
-	PlanWidth  *int32
-	PlanHeight *int32
+	ID             uuid.UUID
+	BrandID        uuid.UUID
+	LocationID     uuid.UUID
+	Name           string
+	Capacity       int32
+	ArchivedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Shape          TableShape
+	PlanX          *int32
+	PlanY          *int32
+	PlanWidth      *int32
+	PlanHeight     *int32
+	OnlineBookable bool
 }
 
 type Discount struct {

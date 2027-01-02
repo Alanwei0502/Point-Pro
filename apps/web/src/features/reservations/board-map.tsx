@@ -110,7 +110,10 @@ export function BoardMap({
                     </span>
                   </>
                 ) : (
-                  <span className={tableTextClass}>{t("capacity", { count: table.capacity })}</span>
+                  <>
+                    <span className={tableTextClass}>{t("capacity", { count: table.capacity })}</span>
+                    {choice && !table.onlineBookable && <span className={tableTextClass}>{t("kept")}</span>}
+                  </>
                 )}
               </button>
             </div>

@@ -9,6 +9,7 @@ const table = (id: string, capacity: number) => ({
   id,
   name: id,
   capacity,
+  onlineBookable: true,
   placement: { x: 0, y: 0, width: 1, height: 1, shape: "rectangle" as const },
 });
 

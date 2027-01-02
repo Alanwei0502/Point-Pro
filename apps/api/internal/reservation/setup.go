@@ -109,7 +109,7 @@ func (h *Handler) ListTables(ctx context.Context, req apigen.ListTablesRequestOb
 func toTables(rows []dbgen.ListTablesRow) []apigen.Table {
 	tables := make([]apigen.Table, 0, len(rows))
 	for _, r := range rows {
-		tables = append(tables, apigen.Table{Id: r.ID, Name: r.Name, Capacity: int(r.Capacity), Placement: Placement(r)})
+		tables = append(tables, apigen.Table{Id: r.ID, Name: r.Name, Capacity: int(r.Capacity), OnlineBookable: r.OnlineBookable, Placement: Placement(r)})
 	}
 	return tables
 }
@@ -172,6 +172,7 @@ func loadFloor(ctx context.Context, tx pgx.Tx, locationID uuid.UUID, from, until
 		p := Placement(r)
 		f.tables = append(f.tables, table{
 			id: r.ID, name: r.Name, capacity: int(r.Capacity), x: p.X, y: p.Y, width: p.Width, height: p.Height,
+			onlineBookable: r.OnlineBookable,
 		})
 	}
 	f.holds, err = q.ListHolds(ctx, dbgen.ListHoldsParams{LocationID: locationID, FromTime: from, UntilTime: until})

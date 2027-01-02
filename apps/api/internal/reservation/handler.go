@@ -98,7 +98,7 @@ func (h *Handler) GetBookingDay(ctx context.Context, req apigen.GetBookingDayReq
 		for _, s := range slots {
 			res.Slots = append(res.Slots, apigen.BookingSlot{
 				StartsAt:  s,
-				Available: r.onlineBookable(s, now) && totalSeats(f.free(s, s.Add(r.dining))) >= req.Params.PartySize,
+				Available: r.onlineBookable(s, now) && totalSeats(onlineBookableTables(f.free(s, s.Add(r.dining)))) >= req.Params.PartySize,
 			})
 		}
 		return nil
@@ -190,7 +190,7 @@ func (h *Handler) book(ctx context.Context, tx pgx.Tx, location dbgen.Location, 
 		}
 	}
 	endsAt := b.startsAt.Add(r.dining)
-	tables, err := pickTables(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining, b.party, b.tables, nil)
+	tables, err := pickTables(ctx, tx, location.ID, b.startsAt, endsAt, now, r.dining, b.party, b.tables, nil, b.allowedOnlineRules)
 	if err != nil {
 		return res, err
 	}

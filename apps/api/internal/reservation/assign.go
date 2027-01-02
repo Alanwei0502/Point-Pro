@@ -12,6 +12,11 @@ type table struct {
 	capacity int
 	// 在座位圖上的位置與大小，單位是格。
 	x, y, width, height int
+	onlineBookable      bool
+}
+
+func onlineBookableTables(tables []table) []table {
+	return slices.DeleteFunc(slices.Clone(tables), func(t table) bool { return !t.onlineBookable })
 }
 
 // totalSeats 是這些桌子一共有幾個座位。
