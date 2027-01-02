@@ -254,7 +254,7 @@ erDiagram
 | `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
 | `member_locations` | 成員可以進入哪些門市 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
-| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網（5.7） |
+| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網；`kitchen_seen_at` 是最後一次看著「廚房」的時間（都見 5.7） |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
 | `set_groups`、`set_choices` | 套餐的分組與可以選的餐點。有分組的 `menu_items` 就是套餐；外鍵讓還在套餐裡的餐點不能刪除 |
 | `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |
