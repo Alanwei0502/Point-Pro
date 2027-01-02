@@ -24,5 +24,7 @@ export function activityValues(detail: Record<string, string>, money: (amount: n
     amount: amount("amount"),
     counted: amount("counted"),
     difference: amount("difference"),
+    before: amount("before"),
+    after: amount("after"),
   };
 }

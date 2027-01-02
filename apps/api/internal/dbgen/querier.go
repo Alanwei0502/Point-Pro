@@ -172,9 +172,9 @@ type Querier interface {
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
 	// 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
-	// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
+	// 餐點目前的選項群組與選項，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
 	ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error)
-	// 套餐目前的分組與選擇的 ID，儲存時用來判斷哪些可以沿用。
+	// 套餐目前的分組與選擇，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
 	ListItemSetIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemSetIDsRow, error)
 	ListLocations(ctx context.Context) ([]Location, error)
 	// 用 Cognito 登入的成員（管理者與店長），以及被指派的門市代稱。
@@ -233,8 +233,8 @@ type Querier interface {
 	LockLocation(ctx context.Context, id uuid.UUID) error
 	// 鎖住這位成員：同時送出很多個 PIN 時要一個一個檢查，否則會來不及累計失敗次數。
 	LockMemberForPIN(ctx context.Context, arg LockMemberForPINParams) (LockMemberForPINRow, error)
-	// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
-	LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error)
+	// 修改或刪除之前先取得目前的內容，之後才知道哪一張圖片不再使用、價格改了多少。
+	LockMenuItem(ctx context.Context, id uuid.UUID) (MenuItem, error)
 	LockOrderItem(ctx context.Context, id uuid.UUID) error
 	LockPrinterByToken(ctx context.Context, tokenHash []byte) (LockPrinterByTokenRow, error)
 	// NO KEY：加入列印工作只確認出單機存在，送出訂單不用等出單機的請求結束。
