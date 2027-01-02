@@ -39,13 +39,18 @@ func setup(t *testing.T) fixture {
 
 func (f fixture) open(t *testing.T, opens, closes string) {
 	t.Helper()
+	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: main + "/booking-rules", As: amy, Body: apigen.BookingRulesInput{
+		SlotMinutes: 30, DiningMinutes: 90, BookingDays: 30, Hours: weekly(opens, closes),
+	}})
+}
+
+// weekly 是每天都一樣的營業時間。
+func weekly(opens, closes string) []apigen.OpeningHours {
 	hours := []apigen.OpeningHours{}
 	for d := range 7 {
 		hours = append(hours, apigen.OpeningHours{Weekday: d, OpensAt: opens, ClosesAt: closes})
 	}
-	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "PUT", Path: main + "/booking-rules", As: amy, Body: apigen.BookingRulesInput{
-		SlotMinutes: 30, DiningMinutes: 90, BookingDays: 30, Hours: hours,
-	}})
+	return hours
 }
 
 func (f fixture) setLinePay(t *testing.T) {

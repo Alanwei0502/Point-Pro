@@ -17,7 +17,7 @@ var reservedBrandSlugs = []string{
 
 // reservedLocationSlugs 是後台網址第二段已經有意義的字：/{brand}/members 是成員頁，不是門市。
 // 顧客網址的第一段也是：/pay/{token} 是付款頁。
-var reservedLocationSlugs = []string{"activity", "locations", "members", "menu", "new", "paused", "pay", "plan", "settings"}
+var reservedLocationSlugs = []string{"activity", "guest-data", "locations", "members", "menu", "new", "paused", "pay", "plan", "settings"}
 
 func checkBrandSlug(slug string) error { return checkReserved(slug, reservedBrandSlugs) }
 

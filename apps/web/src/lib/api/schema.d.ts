@@ -262,6 +262,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/guest-data/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 一位顧客留下的個資（管理者）
+         * @description 顧客要求查詢或刪除自己的資料時使用。找出整個品牌裡電話相同的訂位與線上外帶，新的在前。
+         *     電話只比對數字的最後九碼，寫法不同也找得到。已經清除的不會出現。
+         */
+        post: operations["searchGuestData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/guest-data/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 刪除一位顧客的個資（管理者）
+         * @description 清空姓名、聯絡方式與顧客寫的備註，不能復原。訂位、訂單、帳單與營業額都會留著。
+         *
+         *     - 有任何一筆還在進行就全部不刪（`guest_active`）：還沒結束的訂位、用餐中、等待付款、還沒取餐、退款處理中。
+         *     - 重複刪除會成功，筆數是 0。
+         */
+        post: operations["eraseGuestData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/preview": {
         parameters: {
             query?: never;
@@ -3178,6 +3228,33 @@ export interface components {
         ReservationSearch: {
             query: string;
         };
+        GuestPhone: {
+            phone: components["schemas"]["Phone"];
+        };
+        GuestRecord: {
+            /** @enum {string} */
+            kind: "reservation" | "takeout";
+            locationName: string;
+            timeZone: string;
+            /**
+             * Format: date-time
+             * @description 訂位的開始時間，或外帶的取餐時間。
+             */
+            at: string;
+            name: string;
+            phone: string;
+            email?: string;
+            /** @description 訂位的備註。 */
+            note: string;
+            /** @description 外帶的單號。還沒付款的沒有。 */
+            orderNumber?: number;
+            /** @description 還在進行，要先取消或完成才能刪除。 */
+            active: boolean;
+        };
+        GuestErasure: {
+            reservations: number;
+            takeouts: number;
+        };
         ReservationToken: {
             token: string;
         };
@@ -4427,6 +4504,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLog"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    searchGuestData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestPhone"];
+            };
+        };
+        responses: {
+            /** @description 訂位與線上外帶 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestRecord"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    eraseGuestData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestPhone"];
+            };
+        };
+        responses: {
+            /** @description 刪除了幾筆 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestErasure"];
                 };
             };
             default: components["responses"]["Error"];

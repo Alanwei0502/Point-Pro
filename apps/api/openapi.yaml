@@ -309,6 +309,64 @@ paths:
                   $ref: "#/components/schemas/AuditLog"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/guest-data/search:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: searchGuestData
+      summary: 一位顧客留下的個資（管理者）
+      description: |
+        顧客要求查詢或刪除自己的資料時使用。找出整個品牌裡電話相同的訂位與線上外帶，新的在前。
+        電話只比對數字的最後九碼，寫法不同也找得到。已經清除的不會出現。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestPhone"
+      responses:
+        "200":
+          description: 訂位與線上外帶
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GuestRecord"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/guest-data/erase:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+    post:
+      operationId: eraseGuestData
+      summary: 刪除一位顧客的個資（管理者）
+      description: |
+        清空姓名、聯絡方式與顧客寫的備註，不能復原。訂位、訂單、帳單與營業額都會留著。
+
+        - 有任何一筆還在進行就全部不刪（`guest_active`）：還沒結束的訂位、用餐中、等待付款、還沒取餐、退款處理中。
+        - 重複刪除會成功，筆數是 0。
+      tags: [reservation]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestPhone"
+      responses:
+        "200":
+          description: 刪除了幾筆
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestErasure"
+        default:
+          $ref: "#/components/responses/Error"
   /invitations/preview:
     post:
       operationId: previewInvitation
@@ -4154,6 +4212,50 @@ components:
           minLength: 1
           maxLength: 50
           pattern: \S
+    GuestPhone:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          $ref: "#/components/schemas/Phone"
+    GuestRecord:
+      type: object
+      required: [kind, locationName, timeZone, at, name, phone, note, active]
+      properties:
+        kind:
+          type: string
+          enum: [reservation, takeout]
+        locationName:
+          type: string
+        timeZone:
+          type: string
+        at:
+          type: string
+          format: date-time
+          description: 訂位的開始時間，或外帶的取餐時間。
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        note:
+          type: string
+          description: 訂位的備註。
+        orderNumber:
+          type: integer
+          description: 外帶的單號。還沒付款的沒有。
+        active:
+          type: boolean
+          description: 還在進行，要先取消或完成才能刪除。
+    GuestErasure:
+      type: object
+      required: [reservations, takeouts]
+      properties:
+        reservations:
+          type: integer
+        takeouts:
+          type: integer
     ReservationToken:
       type: object
       required: [token]

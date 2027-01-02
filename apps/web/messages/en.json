@@ -59,6 +59,7 @@
     "switchBrand": "Switch brand",
     "members": "Members",
     "activity": "Activity",
+    "guestData": "Guest data",
     "menu": "Menu",
     "plan": "Plan"
   },
@@ -142,6 +143,7 @@
     "lost": "Connection lost. This screen shows the state as of {time} and will update once the connection is back."
   },
   "Errors": {
+    "guest_active": "There is still an active reservation or online takeout. Cancel or finish it first.",
     "takeout_cancelled": "This online takeout was cancelled and is being refunded to the guest's LINE Pay. It can no longer be paid or changed.",
     "takeout_started": "Some items have been served, so this order cannot be cancelled. To refund it, ask a manager to void the bill.",
     "takeout_cancelled_whole": "This online takeout is already paid. Cancel the whole order instead of a single item.",
@@ -267,6 +269,29 @@
     "revoke": "Revoke",
     "revokeConfirm": "The link for {name} will stop working."
   },
+  "GuestData": {
+    "title": "Guest data",
+    "hint": "For guests who ask to see or delete their data. Finds reservations and online takeout under this phone number at every location.",
+    "deadline": "Under Taiwan’s Personal Data Protection Act, reply within 15 days to a request to see data, and within 30 days to a request to delete it. Check first that the request comes from the guest.",
+    "limits": "Dine-in orders and takeout entered by staff have no phone number, so they can’t be found here. Names on takeout entered by staff are erased after 12 months.",
+    "phone": "Phone",
+    "search": "Search",
+    "none": "No data under this phone number.",
+    "found": "{count, plural, one {# record} other {# records}} found",
+    "kind": "Source",
+    "reservation": "Reservation",
+    "takeout": "Online takeout",
+    "order": "#{number}",
+    "at": "Time",
+    "name": "Name",
+    "contact": "Contact",
+    "note": "Note",
+    "active": "Active",
+    "activeHint": "There is still an active reservation or online takeout. Cancel or finish it first.",
+    "erase": "Delete this guest’s data",
+    "eraseConfirm": "This clears the name, contact details and notes on {count, plural, one {# record} other {# records}} and can’t be undone. Orders, bills and sales are kept.",
+    "erased": "{count, plural, one {# record} other {# records}} deleted."
+  },
   "Activity": {
     "title": "Activity",
     "empty": "Nothing here yet.",
@@ -314,7 +339,8 @@
       "menu_item_removed": "Removed “{item}” from the menu, priced at {total}",
       "menu_item_renamed": "Renamed “{from}” to “{to}” on the menu",
       "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
-      "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}"
+      "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}",
+      "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts"
     }
   },
   "Invite": {
@@ -464,7 +490,7 @@
     "email": "Email",
     "emailHint": "We will send a confirmation with a link to cancel.",
     "note": "Notes",
-    "privacy": "Your name, phone and email are only used for this reservation and are erased 12 months after your visit.",
+    "privacy": "Your name, phone and email are used for your reservation and to show the restaurant how many times this phone number has visited or not shown up. They are erased 12 months after your visit. To delete them sooner, contact the restaurant.",
     "submit": "Confirm reservation",
     "cancel": "Cancel reservation",
     "cancelConfirm": "Cancel this reservation? You will need to book again if you change your mind.",
@@ -959,7 +985,7 @@
     "full": "{time} (full)",
     "name": "Name for pickup",
     "phone": "Phone",
-    "privacy": "Your name and phone are only used for this order and are erased after 12 months.",
+    "privacy": "Your name and phone are only used for this order and are erased after 12 months. To delete them sooner, contact the restaurant.",
     "number": "Number",
     "items": "Your order",
     "total": "Total {total}",

@@ -136,7 +136,7 @@ func (q *Queries) CreateOnlineTakeout(ctx context.Context, arg CreateOnlineTakeo
 }
 
 const findOnlineTakeout = `-- name: FindOnlineTakeout :one
-SELECT id, brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total, order_id, created_at, start_at, printed_at, cancelled_at, cancel_reason FROM online_takeouts WHERE token_hash = $1
+SELECT id, brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total, order_id, created_at, start_at, printed_at, cancelled_at, cancel_reason, phone_key FROM online_takeouts WHERE token_hash = $1
 `
 
 func (q *Queries) FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error) {
@@ -160,6 +160,7 @@ func (q *Queries) FindOnlineTakeout(ctx context.Context, tokenHash []byte) (Onli
 		&i.PrintedAt,
 		&i.CancelledAt,
 		&i.CancelReason,
+		&i.PhoneKey,
 	)
 	return i, err
 }
@@ -198,7 +199,7 @@ func (q *Queries) FindOrderTakeout(ctx context.Context, arg FindOrderTakeoutPara
 }
 
 const getOnlineTakeout = `-- name: GetOnlineTakeout :one
-SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, l.pickup_board_enabled, EXISTS (
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, t.phone_key, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, l.pickup_board_enabled, EXISTS (
     SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
 ) AS confirming
 FROM online_takeouts t
@@ -233,6 +234,7 @@ func (q *Queries) GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnline
 		&i.OnlineTakeout.PrintedAt,
 		&i.OnlineTakeout.CancelledAt,
 		&i.OnlineTakeout.CancelReason,
+		&i.OnlineTakeout.PhoneKey,
 		&i.Location.ID,
 		&i.Location.BrandID,
 		&i.Location.Slug,
@@ -263,7 +265,7 @@ func (q *Queries) GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnline
 }
 
 const getOnlineTakeoutByToken = `-- name: GetOnlineTakeoutByToken :one
-SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, l.slug AS location_slug, l.name AS location_name, l.timezone, b.slug AS brand_slug, b.name AS brand_name,
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, t.phone_key, l.slug AS location_slug, l.name AS location_name, l.timezone, b.slug AS brand_slug, b.name AS brand_name,
        (b.suspended_at IS NOT NULL)::boolean AS suspended, o.number, COALESCE(o.awaiting_pickup, false)::boolean AS awaiting_pickup,
        (t.order_id IS NOT NULL AND NOT EXISTS (
            SELECT 1 FROM order_items i
@@ -319,6 +321,7 @@ func (q *Queries) GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte)
 		&i.OnlineTakeout.PrintedAt,
 		&i.OnlineTakeout.CancelledAt,
 		&i.OnlineTakeout.CancelReason,
+		&i.OnlineTakeout.PhoneKey,
 		&i.LocationSlug,
 		&i.LocationName,
 		&i.Timezone,

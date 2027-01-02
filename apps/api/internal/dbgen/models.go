@@ -736,6 +736,7 @@ type OnlineTakeout struct {
 	PrintedAt    *time.Time
 	CancelledAt  *time.Time
 	CancelReason string
+	PhoneKey     string
 }
 
 type OpeningHour struct {
