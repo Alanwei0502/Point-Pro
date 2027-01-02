@@ -59,6 +59,9 @@ func (h *Handler) EraseGuestData(ctx context.Context, req apigen.EraseGuestDataR
 		if err != nil {
 			return fmt.Errorf("清除線上外帶個資失敗：%w", err)
 		}
+		if err := q.EraseCancelReasons(ctx); err != nil {
+			return fmt.Errorf("清除操作紀錄的取消原因失敗：%w", err)
+		}
 		res = apigen.EraseGuestData200JSONResponse{Reservations: int(reservations), Takeouts: int(takeouts)}
 		return audit.Record(ctx, tx, m, audit.GuestDataErased, audit.Detail{
 			"reservations": strconv.FormatInt(reservations, 10), "takeouts": strconv.FormatInt(takeouts, 10),
