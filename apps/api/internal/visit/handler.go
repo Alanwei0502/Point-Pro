@@ -55,7 +55,12 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		if err != nil {
 			return fmt.Errorf("查詢桌位失敗：%w", err)
 		}
-		s, err := loadSeating(ctx, q, l.ID, h.now())
+		now := h.now()
+		s, err := loadSeating(ctx, q, l.ID, now)
+		if err != nil {
+			return err
+		}
+		shownBefore, err := reservationsShownBefore(l, now)
 		if err != nil {
 			return err
 		}
@@ -83,7 +88,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 			if id, ok := s.occupied[t.ID]; ok {
 				table.VisitId = &id
 			}
-			if at, ok := s.next[t.ID]; ok {
+			if at, ok := s.next[t.ID]; ok && at.Before(shownBefore) {
 				table.NextReservationAt = &at
 			}
 			res.Tables = append(res.Tables, table)
@@ -103,7 +108,23 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 	return res, nil
 }
 
-// seating 是桌位目前的狀態：誰坐著，以及現在或接下來的訂位。
+// reservationsShownBefore 是座位圖只寫到什麼時候以前開始的訂位。畫面上只有時間、沒有日期，所以只寫門市當地今天的。
+//
+// 快到午夜時，還要寫出現在帶位會碰到的訂位：午夜後也營業的門市，現場客只能坐到那時候（見 freeUntil）。
+func reservationsShownBefore(l dbgen.Location, now time.Time) (time.Time, error) {
+	zone, err := time.LoadLocation(l.Timezone)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("門市的時區不正確：%w", err)
+	}
+	y, m, d := now.In(zone).Date()
+	midnight := time.Date(y, m, d+1, 0, 0, 0, 0, zone)
+	if end := expectedEnd(l, now); end.After(midnight) {
+		return end, nil
+	}
+	return midnight, nil
+}
+
+// seating 是桌位目前的狀態：誰坐著，以及現在或接下來的訂位，不限今天。
 type seating struct {
 	occupied map[uuid.UUID]uuid.UUID
 	next     map[uuid.UUID]time.Time
