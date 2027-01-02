@@ -18,15 +18,14 @@ const clientIPHeader = "X-Real-IP"
 
 // 線上訂位不用登入，而且會佔用桌位、寄信給填寫的信箱，所以限制每個 IP 的次數。
 // 同一家公司或電信業者的使用者可能共用 IP，不能訂得太緊。
-const (
-	guestBookingLimit  = 10
-	guestBookingWindow = time.Hour
-)
+const guestBookingWindow = time.Hour
 
-// 線上外帶在付款之前就會保留取餐時間，所以用同樣的限制，各自計算。
-var guestBookingPaths = []string{
-	"/shops/:brand/locations/:location/reservations",
-	"/shops/:brand/locations/:location/takeout-orders",
+var guestBookingLimits = map[string]int{
+	"/shops/:brand/locations/:location/reservations": 10,
+	// 付款之前就會保留取餐時間，所以用同樣的限制，各自計算。
+	"/shops/:brand/locations/:location/takeout-orders": 10,
+	// 候位的人都在店門口，可能共用店裡的 Wi-Fi；店員也看得到是誰，可以移除或停止開放。
+	"/shops/:brand/locations/:location/waitlist": 60,
 }
 
 // 不用登入的 API 任何人都能呼叫，所以限制每個 IP 的次數，一個人才不能占滿主機。
@@ -53,11 +52,11 @@ func limitPublic(logger *slog.Logger) gin.HandlerFunc {
 	}
 }
 
-// limitGuestBookings 擋下同一個 IP 太頻繁的線上訂位與線上外帶。
+// limitGuestBookings 擋下同一個 IP 太頻繁的線上訂位、線上外帶與候位。
 func limitGuestBookings(logger *slog.Logger) gin.HandlerFunc {
 	limiters := map[string]*rateLimiter{}
-	for _, p := range guestBookingPaths {
-		limiters[p] = newRateLimiter(guestBookingLimit, guestBookingWindow)
+	for path, limit := range guestBookingLimits {
+		limiters[path] = newRateLimiter(limit, guestBookingWindow)
 	}
 	return func(c *gin.Context) {
 		limiter := limiters[c.FullPath()]

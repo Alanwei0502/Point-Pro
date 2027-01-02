@@ -37,6 +37,7 @@ const (
 	LinePayRemoved         Action = "line_pay_removed"
 	ServiceChargeSet       Action = "service_charge_set"
 	StaffCallsSet          Action = "staff_calls_set"
+	GuestWaitlistSet       Action = "guest_waitlist_set"
 	PickupBoardSet         Action = "pickup_board_set"
 	TakeoutSet             Action = "takeout_set"
 	TakeoutCancelled       Action = "takeout_cancelled"

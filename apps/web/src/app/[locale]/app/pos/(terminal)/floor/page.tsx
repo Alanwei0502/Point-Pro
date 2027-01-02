@@ -49,7 +49,7 @@ export default async function FloorPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("visits")}</h1>
           <div className="flex gap-2">
             <ButtonLink href="/pos/waitlist" size="lg" variant="outline">
-              {t("waitlist", { count: waitlist.length })}
+              {t("waitlist", { count: waitlist.entries.length })}
             </ButtonLink>
             <ButtonLink href="/pos/seat" size="lg" className="min-w-20">
               {t("seat")}

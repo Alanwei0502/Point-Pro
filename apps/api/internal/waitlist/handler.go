@@ -46,6 +46,7 @@ func (h *Handler) ListWaitlist(ctx context.Context, req apigen.ListWaitlistReque
 		if err != nil {
 			return fmt.Errorf("查詢候位失敗：%w", err)
 		}
+		res.GuestsCanJoin = l.GuestWaitlistOpen
 		for _, r := range rows {
 			res.Entries = append(res.Entries, toEntry(r))
 		}
@@ -67,8 +68,15 @@ func (h *Handler) JoinWaitlist(ctx context.Context, req apigen.JoinWaitlistReque
 	}
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		e, _, err := h.join(ctx, dbgen.New(tx), l, p)
+		if err != nil {
+			return err
+		}
 		res = apigen.JoinWaitlist201JSONResponse(toEntry(e))
-		return err
+		// 默默沿用先前的內容，店員會以為人數改成功了。
+		if e.LocationID != l.ID || e.GuestName != p.name || e.GuestPhone != p.phone || int(e.PartySize) != p.size {
+			return apierr.Conflict("already_registered", "an earlier attempt was registered with different details")
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -81,6 +89,7 @@ type party struct {
 	request     uuid.UUID // 送出的識別碼，重送時相同
 	name, phone string
 	size        int
+	guest       bool // 顧客自己登記，要多檢查幾件事
 }
 
 // join 取號並加入候位；重送時回傳先前那一組。token 是顧客查看進度的憑證。
@@ -93,9 +102,17 @@ func (h *Handler) join(ctx context.Context, q *dbgen.Queries, l dbgen.Location, 
 	e, err = q.FindWaitlistEntry(ctx, hash)
 	switch {
 	case err == nil:
-		return e, tok, resent(e, l.ID, p)
+		if e.ClosedAt != nil && !p.guest {
+			return e, "", errClosed
+		}
+		return e, tok, nil // 顧客會看到進度頁，已經結束的話那裡會寫
 	case !errors.Is(err, pgx.ErrNoRows):
 		return e, "", fmt.Errorf("查詢先前的候位失敗：%w", err)
+	}
+	if p.guest {
+		if err := h.guestMayJoin(ctx, q, l, p.phone); err != nil {
+			return e, "", err
+		}
 	}
 	e, err = q.JoinWaitlist(ctx, dbgen.JoinWaitlistParams{
 		BrandID: l.BrandID, LocationID: l.ID, TokenHash: hash, PartySize: int32(p.size), GuestName: p.name, GuestPhone: p.phone,
@@ -105,17 +122,6 @@ func (h *Handler) join(ctx context.Context, q *dbgen.Queries, l dbgen.Location, 
 		return e, "", fmt.Errorf("加入候位失敗：%w", err)
 	}
 	return e, tok, live.Publish(ctx, q, l.ID)
-}
-
-// resent 確認重送的內容和先前相同。默默沿用舊的，店員會以為人數改成功了。
-func resent(e dbgen.WaitlistEntry, location uuid.UUID, p party) error {
-	switch {
-	case e.ClosedAt != nil:
-		return errClosed
-	case e.LocationID != location || e.GuestName != p.name || e.GuestPhone != p.phone || int(e.PartySize) != p.size:
-		return apierr.Conflict("already_waiting", "an earlier attempt was registered with different details")
-	}
-	return nil
 }
 
 // CallWaitlistEntry 是叫號。再叫一次會重新計算過了多久。

@@ -118,10 +118,12 @@ func TestWaitlist(t *testing.T) {
 		f.wantNames(t, "陳小姐", "林先生")
 	})
 
-	t.Run("重送前改了人數，不會默默沿用舊的", func(t *testing.T) {
-		changed := first
-		changed.PartySize = 5
-		apitest.WantError(t, f.API, http.StatusConflict, "already_waiting", post(main+"/waitlist", changed))
+	t.Run("重送前改了內容，不會默默沿用舊的", func(t *testing.T) {
+		name, size, number := first, first, first
+		name.Name, size.PartySize, number.Phone = "陳先生", 5, nil
+		for _, changed := range []apigen.WaitlistInput{name, size, number} {
+			apitest.WantError(t, f.API, http.StatusConflict, "already_registered", post(main+"/waitlist", changed))
+		}
 		f.wantNames(t, "陳小姐", "林先生")
 	})
 

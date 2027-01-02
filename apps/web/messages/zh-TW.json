@@ -245,7 +245,9 @@
     "bill_voided": "這張帳單已經作廢，不能補印。",
     "printer_not_found": "這台出單機已經被移除，請重新整理。",
     "waitlist_closed": "這一組已經入座或不再候位了。",
-    "already_waiting": "上一次送出的候位其實已經登記，這次修改的內容沒有儲存。請先看清單裡的那一組。"
+    "already_waiting": "這支電話已經在候位了。找不到先前的頁面的話，請找店員。",
+    "already_registered": "上一次送出的候位其實已經登記，這次修改的內容沒有儲存。請先看清單裡的那一組。",
+    "waitlist_unavailable": "店家剛剛停止讓客人自己登記，請直接找店員。"
   },
   "Members": {
     "title": "成員",
@@ -342,7 +344,8 @@
       "menu_item_renamed": "把餐點「{from}」改名為「{to}」",
       "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
       "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}",
-      "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆"
+      "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆",
+      "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位"
     }
   },
   "Invite": {
@@ -765,7 +768,44 @@
     "called": "已叫號 {minutes} 分鐘",
     "remove": "移除",
     "removeTitle": "移除 {name}",
-    "removeHint": "用在客人不等了，或叫了沒來。移除之後不能復原，客人要再等的話請重新登記。"
+    "removeHint": "用在客人不等了，或叫了沒來。移除之後不能復原，客人要再等的話請重新登記。",
+    "guestsCanJoin": "客人可以掃 QR code 自己候位。",
+    "guestsCannotJoin": "目前由店員登記，客人不能自己候位。",
+    "allowGuests": "開放客人自己候位",
+    "stopGuests": "停止",
+    "qr": "候位 QR code",
+    "qrTitle": "掃碼候位",
+    "qrHint": "請客人用手機掃描。網址固定，可以印出來貼在門口；停止開放時，客人會看到請找店員。"
+  },
+  "GuestWaitlist": {
+    "title": "現場候位",
+    "mine": "我的候位",
+    "waiting": "{count, plural, =0 {目前沒有人在等。} other {目前有 # 組在等。}}",
+    "unavailable": "目前沒有開放自己登記，請直接找店員。",
+    "partySize": "人數",
+    "people": "{count} 位",
+    "largeParty": "超過 {count} 位請直接找店員。",
+    "name": "稱呼",
+    "phone": "電話",
+    "privacy": "稱呼與電話只用來叫號，入座或取消之後馬上清除。",
+    "join": "開始候位",
+    "number": "號碼",
+    "status": {
+      "waiting": "{count, plural, =0 {下一組就是你} other {前面還有 # 組}}",
+      "called": "輪到你了",
+      "seated": "已經入座",
+      "closed": "候位已經結束"
+    },
+    "statusHint": {
+      "waiting": "店員會依空出來的桌子大小安排，不一定照號碼順序。",
+      "called": "請到門口找店員入座。",
+      "seated": "祝用餐愉快！",
+      "closed": "已經取消、叫號沒有回應，或店家已經打烊。"
+    },
+    "keepOpen": "請留在附近並保留這個頁面，會自動更新。不想等了可以取消。",
+    "cancel": "取消候位",
+    "cancelConfirm": "確定要取消嗎？取消之後要重新排隊。",
+    "again": "重新候位"
   },
   "Visit": {
     "qr": "點餐 QR code",

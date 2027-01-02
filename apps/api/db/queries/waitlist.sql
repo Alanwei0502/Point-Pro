@@ -31,3 +31,30 @@ SELECT EXISTS (SELECT 1 FROM waitlist_entries WHERE id = @id AND location_id = @
 
 -- name: CloseStaleWaitlist :one
 SELECT close_stale_waitlist(@created_before);
+
+-- name: PhoneIsWaiting :one
+-- 電話只有符號時 key 是空的，不能和沒留電話的人當成同一支。
+SELECT EXISTS (
+    SELECT 1 FROM waitlist_entries
+    WHERE location_id = @location_id AND created_at > @since AND closed_at IS NULL
+      AND phone_key <> '' AND phone_key = right(regexp_replace(@phone::text, '[^0-9]', '', 'g'), 9)
+);
+
+-- name: GetWaitlistProgress :one
+-- 客人自己的進度。ahead 是比自己早登記、還在等的組數。
+SELECT e.id, e.location_id, e.number, e.party_size, e.called_at, e.visit_id,
+       (e.closed_at IS NULL AND e.created_at > @since)::boolean AS waiting,
+       b.name AS brand_name, l.name AS location_name, l.slug AS location_slug,
+       (SELECT count(*) FROM waitlist_entries o
+        WHERE o.location_id = e.location_id AND o.created_at > @since AND o.closed_at IS NULL AND o.number < e.number) AS ahead
+FROM waitlist_entries e
+JOIN locations l ON l.brand_id = e.brand_id AND l.id = e.location_id
+JOIN brands b ON b.id = e.brand_id
+WHERE e.token_hash = @token_hash;
+
+-- name: CountWaitlist :one
+SELECT count(*) FROM waitlist_entries WHERE location_id = @location_id AND created_at > @since AND closed_at IS NULL;
+
+-- name: SetGuestWaitlist :execrows
+-- 沒有改變就是 0 筆，不用再寫一次操作紀錄。
+UPDATE locations SET guest_waitlist_open = @open, updated_at = now() WHERE id = @id AND guest_waitlist_open <> @open;

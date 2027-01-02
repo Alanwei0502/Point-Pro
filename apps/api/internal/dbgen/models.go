@@ -654,6 +654,7 @@ type Location struct {
 	TakeoutLeadMinutes   int32
 	TakeoutPerTime       int32
 	PickupBoardEnabled   bool
+	GuestWaitlistOpen    bool
 }
 
 type LocationMenuItem struct {
@@ -977,4 +978,5 @@ type WaitlistEntry struct {
 	ClosedAt   *time.Time
 	VisitID    *uuid.UUID
 	CreatedAt  time.Time
+	PhoneKey   string
 }

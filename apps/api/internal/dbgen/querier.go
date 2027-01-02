@@ -59,6 +59,7 @@ type Querier interface {
 	CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
+	CountWaitlist(ctx context.Context, arg CountWaitlistParams) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
 	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
@@ -167,6 +168,8 @@ type Querier interface {
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
 	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
+	// 客人自己的進度。ahead 是比自己早登記、還在等的組數。
+	GetWaitlistProgress(ctx context.Context, arg GetWaitlistProgressParams) (GetWaitlistProgressRow, error)
 	// 有沒有套餐包含另一個套餐。
 	HasNestedSet(ctx context.Context) (bool, error)
 	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
@@ -298,6 +301,8 @@ type Querier interface {
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
 	PauseOrdering(ctx context.Context, arg PauseOrderingParams) error
+	// 電話只有符號時 key 是空的，不能和沒留電話的人當成同一支。
+	PhoneIsWaiting(ctx context.Context, arg PhoneIsWaitingParams) (bool, error)
 	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
@@ -332,6 +337,8 @@ type Querier interface {
 	SetCashFloat(ctx context.Context, arg SetCashFloatParams) error
 	SetCounterPrinting(ctx context.Context, arg SetCounterPrintingParams) error
 	SetFloorSize(ctx context.Context, arg SetFloorSizeParams) error
+	// 沒有改變就是 0 筆，不用再寫一次操作紀錄。
+	SetGuestWaitlist(ctx context.Context, arg SetGuestWaitlistParams) (int64, error)
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
 	SetOperator(ctx context.Context, arg SetOperatorParams) error

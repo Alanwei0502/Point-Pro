@@ -199,7 +199,7 @@ func (q *Queries) FindOrderTakeout(ctx context.Context, arg FindOrderTakeoutPara
 }
 
 const getOnlineTakeout = `-- name: GetOnlineTakeout :one
-SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, t.phone_key, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, l.pickup_board_enabled, EXISTS (
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, t.phone_key, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, l.pickup_board_enabled, l.guest_waitlist_open, EXISTS (
     SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
 ) AS confirming
 FROM online_takeouts t
@@ -259,6 +259,7 @@ func (q *Queries) GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnline
 		&i.Location.TakeoutLeadMinutes,
 		&i.Location.TakeoutPerTime,
 		&i.Location.PickupBoardEnabled,
+		&i.Location.GuestWaitlistOpen,
 		&i.Confirming,
 	)
 	return i, err
