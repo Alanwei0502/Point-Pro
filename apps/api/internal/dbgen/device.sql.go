@@ -82,9 +82,27 @@ func (q *Queries) CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.
 	return id, err
 }
 
+const dismissKitchenScreen = `-- name: DismissKitchenScreen :execrows
+UPDATE devices SET kitchen_seen_at = NULL WHERE id = $1 AND location_id = $2 AND revoked_at IS NULL
+`
+
+type DismissKitchenScreenParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) DismissKitchenScreen(ctx context.Context, arg DismissKitchenScreenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dismissKitchenScreen, arg.ID, arg.LocationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getDevice = `-- name: GetDevice :one
 SELECT d.id, d.brand_id, d.name, d.location_id, l.slug AS location_slug, l.name AS location_name,
-       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled
+       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled,
+       COALESCE(d.kitchen_seen_at < now() - interval '60 seconds', false)::boolean AS kitchen_missing
 FROM devices d
 JOIN locations l ON l.brand_id = d.brand_id AND l.id = d.location_id
 JOIN brands b ON b.id = d.brand_id
@@ -102,6 +120,7 @@ type GetDeviceRow struct {
 	BrandName          string
 	Suspended          bool
 	PickupBoardEnabled bool
+	KitchenMissing     bool
 }
 
 func (q *Queries) GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error) {
@@ -118,6 +137,7 @@ func (q *Queries) GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow
 		&i.BrandName,
 		&i.Suspended,
 		&i.PickupBoardEnabled,
+		&i.KitchenMissing,
 	)
 	return i, err
 }
@@ -250,6 +270,48 @@ func (q *Queries) ListDevices(ctx context.Context, locationID uuid.UUID) ([]List
 	return items, nil
 }
 
+const listKitchenScreens = `-- name: ListKitchenScreens :many
+SELECT d.id, d.name, (d.kitchen_seen_at < now() - interval '60 seconds' AND EXISTS (
+    SELECT 1 FROM orders o
+    JOIN order_items i ON i.brand_id = o.brand_id AND i.order_id = o.id
+    WHERE o.location_id = d.location_id AND o.created_at > now() - interval '24 hours'
+      AND i.served_quantity + i.cancelled_quantity < i.quantity
+      AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL)
+      AND NOT EXISTS (SELECT 1 FROM online_takeouts n WHERE n.brand_id = o.brand_id AND n.order_id = o.id AND (n.start_at > now() OR n.cancelled_at IS NOT NULL))
+))::boolean AS missing
+FROM devices d
+WHERE d.location_id = $1 AND d.revoked_at IS NULL AND d.kitchen_seen_at IS NOT NULL
+ORDER BY d.id
+`
+
+type ListKitchenScreensRow struct {
+	ID      uuid.UUID
+	Name    string
+	Missing bool
+}
+
+// 和 IsLocationOffline 一樣，漏掉三次回報才算。沒有要做的餐點時不算，打烊後關掉平板是正常的；
+// 還沒到時間與已經取消的線上外帶，廚房本來就看不到。
+func (q *Queries) ListKitchenScreens(ctx context.Context, locationID uuid.UUID) ([]ListKitchenScreensRow, error) {
+	rows, err := q.db.Query(ctx, listKitchenScreens, locationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListKitchenScreensRow
+	for rows.Next() {
+		var i ListKitchenScreensRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Missing); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStaff = `-- name: ListStaff :many
 SELECT m.id, m.display_name, m.employee_number::text AS employee_number
 FROM members m
@@ -346,16 +408,25 @@ func (q *Queries) RecordPINFailure(ctx context.Context, arg RecordPINFailurePara
 }
 
 const reportPresence = `-- name: ReportPresence :exec
-UPDATE devices SET reported_at = now(), watching = $1 WHERE id = $2
+UPDATE devices
+SET reported_at = now(), watching = $1,
+    kitchen_seen_at = CASE
+        WHEN $2::text = 'kitchen' AND $1 THEN now()
+        WHEN $2::text = 'other' THEN NULL
+        ELSE kitchen_seen_at
+    END
+WHERE id = $3
 `
 
 type ReportPresenceParams struct {
 	Watching bool
+	Screen   *string
 	ID       uuid.UUID
 }
 
+// 沒有說明在看哪一頁時（輸入 PIN 的畫面），kitchen_seen_at 停在原本的時間。
 func (q *Queries) ReportPresence(ctx context.Context, arg ReportPresenceParams) error {
-	_, err := q.db.Exec(ctx, reportPresence, arg.Watching, arg.ID)
+	_, err := q.db.Exec(ctx, reportPresence, arg.Watching, arg.Screen, arg.ID)
 	return err
 }
 
