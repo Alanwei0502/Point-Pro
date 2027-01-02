@@ -10,9 +10,9 @@ import { getTerminal } from "@/lib/pos";
 
 export const generateMetadata = titled("Orders.title");
 
-// 還沒上完的訂單，以及還沒有人來拿的線上外帶。先點的在前面，外帶依取餐時間排列。
+// 還沒上完的訂單，以及還沒有人來拿的外帶。先點的在前面，外帶依取餐時間排列。
 export default async function OrdersPage() {
-  const { brand, location, orderingPause, receiptPrinting } = await getTerminal();
+  const { brand, location, orderingPause, receiptPrinting, pickupBoard } = await getTerminal();
   const api = await apiVia("operator");
   const path = { params: { path: { brand: brand.slug, location: location.slug } } };
   const [{ timeZone, orders, kitchenPrinting }, linePay, discounts, customMethods, t] = await Promise.all([
@@ -27,8 +27,13 @@ export default async function OrdersPage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {!orderingPause && <PauseDialog brand={brand.slug} location={location.slug} />}
+          {pickupBoard && (
+            <ButtonLink href="/pos/pickup" variant="outline">
+              {t("pickupBoard")}
+            </ButtonLink>
+          )}
           <ButtonLink href="/pos/takeout">{t("newTakeout")}</ButtonLink>
         </div>
       </div>

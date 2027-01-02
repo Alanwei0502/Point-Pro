@@ -117,6 +117,7 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		res = apigen.GetDevice200JSONResponse{
 			ReceiptPrinting: counter != nil,
 			QrPrinting:      qr != nil,
+			PickupBoard:     d.PickupBoardEnabled,
 			OrderingPause:   pause,
 			Printers:        printers,
 			Name:            d.Name,

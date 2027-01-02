@@ -45,6 +45,23 @@ export async function saveStaffCalls(
   });
 }
 
+export async function savePickupBoard(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/pickup-board", {
+        params: { path: { brand, location } },
+        body: { enabled: form.get("enabled") !== null },
+      }),
+    );
+  });
+}
+
 export async function saveServiceCharge(
   brand: string,
   location: string,

@@ -84,7 +84,7 @@ func (q *Queries) CreateStaff(ctx context.Context, arg CreateStaffParams) (uuid.
 
 const getDevice = `-- name: GetDevice :one
 SELECT d.id, d.brand_id, d.name, d.location_id, l.slug AS location_slug, l.name AS location_name,
-       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended
+       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled
 FROM devices d
 JOIN locations l ON l.brand_id = d.brand_id AND l.id = d.location_id
 JOIN brands b ON b.id = d.brand_id
@@ -92,15 +92,16 @@ WHERE d.token_hash = $1 AND d.revoked_at IS NULL
 `
 
 type GetDeviceRow struct {
-	ID           uuid.UUID
-	BrandID      uuid.UUID
-	Name         string
-	LocationID   uuid.UUID
-	LocationSlug string
-	LocationName string
-	BrandSlug    string
-	BrandName    string
-	Suspended    bool
+	ID                 uuid.UUID
+	BrandID            uuid.UUID
+	Name               string
+	LocationID         uuid.UUID
+	LocationSlug       string
+	LocationName       string
+	BrandSlug          string
+	BrandName          string
+	Suspended          bool
+	PickupBoardEnabled bool
 }
 
 func (q *Queries) GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow, error) {
@@ -116,6 +117,7 @@ func (q *Queries) GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow
 		&i.BrandSlug,
 		&i.BrandName,
 		&i.Suspended,
+		&i.PickupBoardEnabled,
 	)
 	return i, err
 }

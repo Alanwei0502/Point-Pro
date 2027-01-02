@@ -118,9 +118,13 @@ test("顧客線上點外帶，付款成功訂單才成立，做好後來取餐",
     await hydrated(kitchen.getByRole("button", { name: /提示音/ }));
     // 準備時間是 5 分鐘，快轉到該開始做之後 2 分鐘。
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date());
-    await kitchen.clock.fastForward(Date.parse(`${today}T${time}:00+08:00`) - 3 * 60_000 - Date.now());
+    const untilStarted = Date.parse(`${today}T${time}:00+08:00`) - 3 * 60_000 - Date.now();
     const ticket = kitchen.getByRole("article", { name: "#1 外帶 陳小姐" });
-    await expect(ticket.getByText(`${time} 取餐`)).toBeVisible();
+    // 畫面的計時器可能在快轉之後才啟動，那次快轉就不算，要再快轉一次。
+    await expect(async () => {
+      await kitchen.clock.fastForward(untilStarted);
+      await expect(ticket.getByText(`${time} 取餐`)).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(ticket.getByRole("button", { name: "牛肉麵 上菜" })).toBeVisible();
   });
 

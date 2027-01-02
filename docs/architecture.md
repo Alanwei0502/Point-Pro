@@ -250,7 +250,7 @@ erDiagram
 | 資料表 | 內容與值得注意的欄位 |
 |---|---|
 | `brands` | 品牌。`slug` 是網址代稱，全平台唯一；`suspended_at` 有值代表被停用 |
-| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機；`floor_columns`、`floor_rows` 是座位圖的大小（格）；`ordering_paused_until` 之前顧客不能自己送單，過了就恢復，不用清掉；`staff_calls_enabled` 是能不能用手機呼叫店員；`takeout_enabled`、`takeout_lead_minutes`、`takeout_per_time` 是線上外帶的設定，取餐時間由營業時間推導，不存進資料庫 |
+| `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機；`floor_columns`、`floor_rows` 是座位圖的大小（格）；`ordering_paused_until` 之前顧客不能自己送單，過了就恢復，不用清掉；`pickup_board_enabled` 是要不要使用外帶叫號；`staff_calls_enabled` 是能不能用手機呼叫店員；`takeout_enabled`、`takeout_lead_minutes`、`takeout_per_time` 是線上外帶的設定，取餐時間由營業時間推導，不存進資料庫 |
 | `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
 | `member_locations` | 成員可以進入哪些門市 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
@@ -267,7 +267,7 @@ erDiagram
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `staff_calls` | 客人用手機呼叫店員。`answered_at` 是空的代表還在等，部分唯一索引讓同一桌同一種只有一筆；結帳與離席時一起填上 |
-| `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新；`awaiting_pickup` 標出還沒有人來拿的線上外帶 |
+| `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新；`awaiting_pickup` 標出還沒有人來拿的外帶：線上外帶都有，店員點的要門市使用外帶叫號才有，成立時就決定 |
 | `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖。套餐是一列（`is_set`），裡面的每一道各是一列（`set_item_id` 指向套餐）：金額只在套餐那一列，出餐區與上菜在每一道；套餐的 `served_quantity` 是每一道的最小值，所以「還有沒有沒上完的」不用分開判斷 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
 | `bill_shares`、`bill_share_items` | 拆帳的每一份，以及依品項拆時包含哪些餐點（均分的沒有）。金額在拆的時候就算好；取消或重新拆是填 `removed_at`，作廢過的帳單還會參照。結帳後 `bills.share_id` 指向它 |

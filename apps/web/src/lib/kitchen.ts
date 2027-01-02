@@ -29,7 +29,7 @@ export function tickets(orders: Order[], now: number, shown: (dish: Dish) => boo
 }
 
 // 付款拖了一下才成立時，可能已經過了該開始做的時間，那就從成立算起。
-const cookFrom = ({ createdAt, online }: Order) =>
+export const cookFrom = ({ createdAt, online }: Order) =>
   online && Date.parse(online.startAt) > Date.parse(createdAt) ? online.startAt : createdAt;
 
 // 是不是一份套餐裡列出來的第一道：套餐的名稱與備註每一道都帶著，畫面上只在這裡寫一次。

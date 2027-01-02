@@ -22,6 +22,7 @@ import {
   removeLinePay,
   saveCashFloat,
   saveLinePay,
+  savePickupBoard,
   saveRules,
   saveServiceCharge,
   saveStaffCalls,
@@ -36,10 +37,11 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, staffCalls, takeout, serviceCharge, discounts, paymentMethods, cash, linePay, printers, kitchen, counter, t, format] = await Promise.all([
+  const [rules, staffCalls, takeout, pickupBoard, serviceCharge, discounts, paymentMethods, cash, linePay, printers, kitchen, counter, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/staff-calls", path)),
     load(api.GET("/brands/{brand}/locations/{location}/takeout", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/pickup-board", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
     load(api.GET("/brands/{brand}/locations/{location}/discounts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/payment-methods", path)),
@@ -153,6 +155,24 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
             required
           />
           <SubmitButton className="self-start">{t("Settings.takeoutSave")}</SubmitButton>
+        </ActionForm>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.pickupBoard")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.pickupBoardHint")}</p>
+        </div>
+        <ActionForm
+          action={savePickupBoard.bind(null, brand, location)}
+          successMessage={t("Common.saved")}
+          className="flex flex-col gap-4"
+        >
+          <Label>
+            <Checkbox name="enabled" defaultChecked={pickupBoard.enabled} />
+            {t("Settings.pickupBoardEnabled")}
+          </Label>
+          <SubmitButton className="self-start">{t("Settings.pickupBoardSave")}</SubmitButton>
         </ActionForm>
       </section>
 

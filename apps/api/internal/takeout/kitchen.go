@@ -70,19 +70,19 @@ func printTicket(ctx context.Context, tx pgx.Tx, brandID, id uuid.UUID) error {
 	return order.PrintNew(ctx, tx, brandID, t.LocationID, *t.OrderID)
 }
 
-// PickUpOrder 記錄顧客取走了線上外帶。
+// PickUpOrder 記錄顧客取走了外帶：線上外帶，以及使用外帶叫號時店員點的外帶。
 func (h *Handler) PickUpOrder(ctx context.Context, req apigen.PickUpOrderRequestObject) (apigen.PickUpOrderResponseObject, error) {
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
 		p, err := q.GetPickup(ctx, dbgen.GetPickupParams{ID: req.Order, LocationID: l.ID})
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			return apierr.NotFound("online takeout not found")
+			return apierr.NotFound("takeout not found")
 		case err != nil:
-			return fmt.Errorf("查詢線上外帶失敗：%w", err)
+			return fmt.Errorf("查詢外帶失敗：%w", err)
 		case p.Cancelled:
 			return apierr.Conflict("takeout_cancelled", "the online takeout was cancelled and refunded")
-		case !p.AwaitingPickup: // 另一位店員剛剛按過了
+		case !p.AwaitingPickup: // 另一位店員剛剛按過了，或沒有取餐這一步
 			return nil
 		case !p.Cooked:
 			return apierr.Conflict("order_not_ready", "some items are not served yet")
