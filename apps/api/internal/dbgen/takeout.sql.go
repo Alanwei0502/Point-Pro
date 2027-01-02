@@ -12,8 +12,36 @@ import (
 	"github.com/google/uuid"
 )
 
+const cancelTakeout = `-- name: CancelTakeout :one
+WITH cancelled AS (
+    UPDATE online_takeouts SET cancelled_at = now(), cancel_reason = $1
+    WHERE online_takeouts.order_id = $2::uuid AND cancelled_at IS NULL
+    RETURNING order_id, printed_at
+), outdated AS (
+    UPDATE order_items SET version = version + 1 WHERE order_items.order_id = (SELECT order_id FROM cancelled)
+), closed AS (
+    UPDATE orders SET awaiting_pickup = false, unpaid_takeout = false WHERE orders.id = (SELECT order_id FROM cancelled)
+)
+SELECT printed_at FROM cancelled
+`
+
+type CancelTakeoutParams struct {
+	Reason  string
+	OrderID uuid.UUID
+}
+
+// 後兩段只處理剛剛真的取消的那一張：WITH 裡的 UPDATE 一定會執行，
+// 不這樣寫，店長作廢一般外帶的帳單時也會清掉「還沒結帳」，訂單就從待出餐消失了。
+// 品項的版本加一：還停在舊畫面的廚房不能再上菜。
+func (q *Queries) CancelTakeout(ctx context.Context, arg CancelTakeoutParams) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, cancelTakeout, arg.Reason, arg.OrderID)
+	var printed_at *time.Time
+	err := row.Scan(&printed_at)
+	return printed_at, err
+}
+
 const claimTakeoutPrint = `-- name: ClaimTakeoutPrint :one
-UPDATE online_takeouts SET printed_at = now() WHERE id = $1 AND printed_at IS NULL RETURNING location_id, order_id
+UPDATE online_takeouts SET printed_at = now() WHERE id = $1 AND printed_at IS NULL AND cancelled_at IS NULL RETURNING location_id, order_id
 `
 
 type ClaimTakeoutPrintRow struct {
@@ -31,7 +59,7 @@ func (q *Queries) ClaimTakeoutPrint(ctx context.Context, id uuid.UUID) (ClaimTak
 
 const countTakeouts = `-- name: CountTakeouts :many
 SELECT t.pickup_at, count(*) AS orders FROM online_takeouts t
-WHERE t.location_id = $1 AND t.pickup_at > $2 AND t.id <> $3 AND (
+WHERE t.location_id = $1 AND t.pickup_at > $2 AND t.id <> $3 AND t.cancelled_at IS NULL AND (
     t.order_id IS NOT NULL OR t.hold_until > $2 OR EXISTS (
         SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
     )
@@ -50,7 +78,7 @@ type CountTakeoutsRow struct {
 	Orders   int64
 }
 
-// 每個取餐時間有幾張：已經成立的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
+// 每個取餐時間有幾張：已經成立而沒有取消的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
 func (q *Queries) CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error) {
 	rows, err := q.db.Query(ctx, countTakeouts, arg.LocationID, arg.Now, arg.Excluding)
 	if err != nil {
@@ -108,7 +136,7 @@ func (q *Queries) CreateOnlineTakeout(ctx context.Context, arg CreateOnlineTakeo
 }
 
 const findOnlineTakeout = `-- name: FindOnlineTakeout :one
-SELECT id, brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total, order_id, created_at, start_at, printed_at FROM online_takeouts WHERE token_hash = $1
+SELECT id, brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total, order_id, created_at, start_at, printed_at, cancelled_at, cancel_reason FROM online_takeouts WHERE token_hash = $1
 `
 
 func (q *Queries) FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error) {
@@ -130,12 +158,47 @@ func (q *Queries) FindOnlineTakeout(ctx context.Context, tokenHash []byte) (Onli
 		&i.CreatedAt,
 		&i.StartAt,
 		&i.PrintedAt,
+		&i.CancelledAt,
+		&i.CancelReason,
+	)
+	return i, err
+}
+
+const findOrderTakeout = `-- name: FindOrderTakeout :one
+SELECT t.id, o.number, (t.cancelled_at IS NOT NULL)::boolean AS cancelled, b.id AS bill_id
+FROM online_takeouts t
+JOIN orders o ON o.brand_id = t.brand_id AND o.id = t.order_id
+LEFT JOIN bills b ON b.brand_id = t.brand_id AND b.order_id = t.order_id AND b.voided_at IS NULL
+WHERE t.order_id = $1::uuid AND t.location_id = $2
+`
+
+type FindOrderTakeoutParams struct {
+	OrderID    uuid.UUID
+	LocationID uuid.UUID
+}
+
+type FindOrderTakeoutRow struct {
+	ID        uuid.UUID
+	Number    int32
+	Cancelled bool
+	BillID    *uuid.UUID
+}
+
+// 還有效的帳單最多一張，取消過的沒有。
+func (q *Queries) FindOrderTakeout(ctx context.Context, arg FindOrderTakeoutParams) (FindOrderTakeoutRow, error) {
+	row := q.db.QueryRow(ctx, findOrderTakeout, arg.OrderID, arg.LocationID)
+	var i FindOrderTakeoutRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.Cancelled,
+		&i.BillID,
 	)
 	return i, err
 }
 
 const getOnlineTakeout = `-- name: GetOnlineTakeout :one
-SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, EXISTS (
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, EXISTS (
     SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
 ) AS confirming
 FROM online_takeouts t
@@ -168,6 +231,8 @@ func (q *Queries) GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnline
 		&i.OnlineTakeout.CreatedAt,
 		&i.OnlineTakeout.StartAt,
 		&i.OnlineTakeout.PrintedAt,
+		&i.OnlineTakeout.CancelledAt,
+		&i.OnlineTakeout.CancelReason,
 		&i.Location.ID,
 		&i.Location.BrandID,
 		&i.Location.Slug,
@@ -197,12 +262,15 @@ func (q *Queries) GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnline
 }
 
 const getOnlineTakeoutByToken = `-- name: GetOnlineTakeoutByToken :one
-SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, l.slug AS location_slug, l.name AS location_name, l.timezone, b.slug AS brand_slug, b.name AS brand_name,
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, t.start_at, t.printed_at, t.cancelled_at, t.cancel_reason, l.slug AS location_slug, l.name AS location_name, l.timezone, b.slug AS brand_slug, b.name AS brand_name,
        (b.suspended_at IS NOT NULL)::boolean AS suspended, o.number, COALESCE(o.awaiting_pickup, false)::boolean AS awaiting_pickup,
        (t.order_id IS NOT NULL AND NOT EXISTS (
            SELECT 1 FROM order_items i
            WHERE i.brand_id = t.brand_id AND i.order_id = t.order_id AND i.served_quantity + i.cancelled_quantity < i.quantity
        ))::boolean AS cooked,
+       EXISTS (
+           SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'refunded'
+       ) AS refunded,
        EXISTS (
            SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
        ) AS confirming
@@ -224,6 +292,7 @@ type GetOnlineTakeoutByTokenRow struct {
 	Number         *int32
 	AwaitingPickup bool
 	Cooked         bool
+	Refunded       bool
 	Confirming     bool
 }
 
@@ -247,6 +316,8 @@ func (q *Queries) GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte)
 		&i.OnlineTakeout.CreatedAt,
 		&i.OnlineTakeout.StartAt,
 		&i.OnlineTakeout.PrintedAt,
+		&i.OnlineTakeout.CancelledAt,
+		&i.OnlineTakeout.CancelReason,
 		&i.LocationSlug,
 		&i.LocationName,
 		&i.Timezone,
@@ -256,13 +327,14 @@ func (q *Queries) GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte)
 		&i.Number,
 		&i.AwaitingPickup,
 		&i.Cooked,
+		&i.Refunded,
 		&i.Confirming,
 	)
 	return i, err
 }
 
 const getPickup = `-- name: GetPickup :one
-SELECT o.awaiting_pickup, (NOT EXISTS (
+SELECT o.awaiting_pickup, (t.cancelled_at IS NOT NULL)::boolean AS cancelled, (NOT EXISTS (
     SELECT 1 FROM order_items i
     WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND i.served_quantity + i.cancelled_quantity < i.quantity
 ))::boolean AS cooked
@@ -278,6 +350,7 @@ type GetPickupParams struct {
 
 type GetPickupRow struct {
 	AwaitingPickup bool
+	Cancelled      bool
 	Cooked         bool
 }
 
@@ -285,7 +358,7 @@ type GetPickupRow struct {
 func (q *Queries) GetPickup(ctx context.Context, arg GetPickupParams) (GetPickupRow, error) {
 	row := q.db.QueryRow(ctx, getPickup, arg.ID, arg.LocationID)
 	var i GetPickupRow
-	err := row.Scan(&i.AwaitingPickup, &i.Cooked)
+	err := row.Scan(&i.AwaitingPickup, &i.Cancelled, &i.Cooked)
 	return i, err
 }
 
@@ -316,6 +389,31 @@ func (q *Queries) ListShopLocations(ctx context.Context) ([]ListShopLocationsRow
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockOrderItems = `-- name: LockOrderItems :many
+SELECT served_quantity FROM order_items WHERE order_id = $1 ORDER BY id FOR UPDATE
+`
+
+// 上菜只鎖品項，不鎖門市。先鎖住才知道有沒有人正在上菜。
+func (q *Queries) LockOrderItems(ctx context.Context, orderID uuid.UUID) ([]int32, error) {
+	rows, err := q.db.Query(ctx, lockOrderItems, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int32
+	for rows.Next() {
+		var served_quantity int32
+		if err := rows.Scan(&served_quantity); err != nil {
+			return nil, err
+		}
+		items = append(items, served_quantity)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

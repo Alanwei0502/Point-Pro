@@ -231,6 +231,8 @@ func InTakeout(ctx context.Context, db database.Beginner, raw string, fn func(tx
 // progress 是成立之後做到哪裡。店員按錯退回一道時，會從可以取餐變回準備中。
 func (h *Handler) progress(r dbgen.GetOnlineTakeoutByTokenRow) apigen.OnlineTakeoutStatus {
 	switch {
+	case r.OnlineTakeout.CancelledAt != nil:
+		return apigen.ShopCancelled
 	case !r.AwaitingPickup:
 		return apigen.PickedUp
 	case r.Cooked:
@@ -250,6 +252,7 @@ func (h *Handler) LookupOnlineTakeout(ctx context.Context, req apigen.LookupOnli
 		res = apigen.LookupOnlineTakeout200JSONResponse{
 			BrandName: r.BrandName, Location: apigen.Location{Slug: r.LocationSlug, Name: r.LocationName}, TimeZone: r.Timezone,
 			PickupAt: t.PickupAt, HeldUntil: t.HoldUntil, Name: t.Name, Total: int(t.Total),
+			CancelReason: t.CancelReason, Refunded: r.Refunded,
 		}
 		if t.OrderID != nil {
 			number := int(*r.Number)

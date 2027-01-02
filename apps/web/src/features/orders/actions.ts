@@ -53,6 +53,24 @@ export async function reprintOrder(brand: string, location: string, order: strin
   }, "/pos");
 }
 
+export async function cancelTakeout(
+  brand: string,
+  location: string,
+  order: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await apiVia("operator");
+  return change(async () => {
+    unwrap(
+      await api.POST("/brands/{brand}/locations/{location}/orders/{order}/cancel", {
+        params: { path: { brand, location, order } },
+        body: { reason: text(form, "reason") },
+      }),
+    );
+  }, "/pos");
+}
+
 export async function pickUpOrder(brand: string, location: string, order: string): Promise<ActionState> {
   const api = await apiVia("operator");
   return change(async () => {

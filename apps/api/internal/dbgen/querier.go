@@ -29,6 +29,10 @@ type Querier interface {
 	CallStaff(ctx context.Context, arg CallStaffParams) error
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
 	CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error
+	// 後兩段只處理剛剛真的取消的那一張：WITH 裡的 UPDATE 一定會執行，
+	// 不這樣寫，店長作廢一般外帶的帳單時也會清掉「還沒結帳」，訂單就從待出餐消失了。
+	// 品項的版本加一：還停在舊畫面的廚房不能再上菜。
+	CancelTakeout(ctx context.Context, arg CancelTakeoutParams) (*time.Time, error)
 	// 同時有好幾個程式在跑時，只有一個拿得到，不會印兩張。
 	ClaimTakeoutPrint(ctx context.Context, id uuid.UUID) (ClaimTakeoutPrintRow, error)
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
@@ -47,7 +51,7 @@ type Querier interface {
 	CountLocations(ctx context.Context) (int32, error)
 	// 門市當地的每一天有幾組、幾位。取消與未到的不算。
 	CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error)
-	// 每個取餐時間有幾張：已經成立的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
+	// 每個取餐時間有幾張：已經成立而沒有取消的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
 	CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
@@ -102,6 +106,8 @@ type Querier interface {
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
+	// 還有效的帳單最多一張，取消過的沒有。
+	FindOrderTakeout(ctx context.Context, arg FindOrderTakeoutParams) (FindOrderTakeoutRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
 	// 代印取消後才回報的也要算數，所以也看是誰取走的。
@@ -241,6 +247,8 @@ type Querier interface {
 	// 修改或刪除之前先取得目前的內容，之後才知道哪一張圖片不再使用、價格改了多少。
 	LockMenuItem(ctx context.Context, id uuid.UUID) (MenuItem, error)
 	LockOrderItem(ctx context.Context, id uuid.UUID) error
+	// 上菜只鎖品項，不鎖門市。先鎖住才知道有沒有人正在上菜。
+	LockOrderItems(ctx context.Context, orderID uuid.UUID) ([]int32, error)
 	LockPrinterByToken(ctx context.Context, tokenHash []byte) (LockPrinterByTokenRow, error)
 	// NO KEY：加入列印工作只確認出單機存在，送出訂單不用等出單機的請求結束。
 	LockPrinters(ctx context.Context, locationID uuid.UUID) ([]LockPrintersRow, error)
