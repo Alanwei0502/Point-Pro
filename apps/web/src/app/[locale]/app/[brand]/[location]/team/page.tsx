@@ -1,13 +1,16 @@
+import { cn } from "cn";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Field, nameInput } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { Link } from "@/components/link";
+import { Badge } from "@/components/ui/badge";
 import { load } from "@/lib/api/load";
 import { sessionApi } from "@/lib/auth/session";
+import { needsPractice } from "@/lib/offline/practice";
 import { titled } from "@/lib/page-title";
 
-import { bindDevice, createStaff, removeStaff, revokeDevice, setMyPin, updateStaff } from "./actions";
+import { bindDevice, createStaff, removeStaff, revokeDevice, setMyPin, setOfflineRegister, updateStaff } from "./actions";
 
 const numberInput = { inputMode: "numeric", pattern: "[0-9]{1,6}", autoComplete: "off", required: true } as const;
 const pinInput = {
@@ -109,16 +112,41 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/app/[bra
             {t("Team.openPos")}
           </Link>
         </p>
+        {devices.length > 0 && !devices.some((d) => d.offlineRegister) && (
+          <p className="text-sm text-muted-foreground">{t("Team.offlineHint")}</p>
+        )}
         {devices.length > 0 && (
           <ul className="divide-y rounded-lg border">
             {devices.map((d) => (
-              <li key={d.id} className="flex items-center gap-2 p-3">
+              <li key={d.id} className="flex flex-wrap items-center gap-2 p-3">
                 <div className="mr-auto">
-                  <p className="font-medium">{d.name}</p>
+                  <p className="font-medium">
+                    {d.name} {d.offlineRegister && <Badge>{t("Team.offlineRegister")}</Badge>}
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {d.lastUsedAt ? t("Team.lastUsed", { at: date(d.lastUsedAt) }) : t("Team.neverUsed")}
                   </p>
+                  {d.offlineRegister && (
+                    <p className={cn("text-sm", needsPractice(d.practicedAt) ? "text-destructive" : "text-muted-foreground")}>
+                      {d.practicedAt ? t("Team.practiced", { at: date(d.practicedAt) }) : t("Team.neverPracticed")}
+                      {needsPractice(d.practicedAt) && ` ${t("Team.practiceHint")}`}
+                    </p>
+                  )}
                 </div>
+                <FormDialog
+                  trigger={d.offlineRegister ? t("Team.offlineUnset") : t("Team.offlineSet")}
+                  triggerProps={{ variant: "ghost", size: "sm" }}
+                  title={d.offlineRegister ? t("Team.offlineUnset") : t("Team.offlineSet")}
+                  submit={d.offlineRegister ? t("Team.offlineUnset") : t("Team.offlineSet")}
+                  subject={d.name}
+                  action={setOfflineRegister.bind(null, brand, location, d.offlineRegister ? undefined : d.id)}
+                >
+                  <p className="text-sm">
+                    {d.offlineRegister
+                      ? t("Team.offlineUnsetConfirm", { name: d.name })
+                      : t("Team.offlineSetConfirm", { name: d.name })}
+                  </p>
+                </FormDialog>
                 <FormDialog
                   trigger={t("Members.revoke")}
                   triggerProps={{ variant: "ghost", size: "sm" }}

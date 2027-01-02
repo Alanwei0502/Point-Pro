@@ -7,16 +7,17 @@ RETURNING last_order_number;
 SELECT id, visit_id FROM orders WHERE request_id = @request_id;
 
 -- name: CreateOrder :one
+-- id 與 created_at：離線收銀補傳時才有。那時客人已經在現場等餐，不用叫號。
 -- 有沒有「取餐」這一步，成立時就決定：店長之後改設定，不會影響已經成立的訂單。
-INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout, awaiting_pickup)
-VALUES (@brand_id, @location_id, @number, @visit_id, sqlc.narg(customer_name)::text, @placed_by, @request_id,
+INSERT INTO orders (id, created_at, brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout, awaiting_pickup)
+VALUES (COALESCE(sqlc.narg(id)::uuid, uuidv7()), COALESCE(sqlc.narg(created_at)::timestamptz, now()), @brand_id, @location_id, @number, @visit_id, sqlc.narg(customer_name)::text, @placed_by, @request_id,
         sqlc.narg(customer_name)::text IS NOT NULL,
-        sqlc.narg(customer_name)::text IS NOT NULL AND (SELECT l.pickup_board_enabled FROM locations l WHERE l.id = @location_id))
+        sqlc.narg(customer_name)::text IS NOT NULL AND sqlc.narg(id)::uuid IS NULL AND (SELECT l.pickup_board_enabled FROM locations l WHERE l.id = @location_id))
 RETURNING id;
 
 -- name: CreateOrderItem :one
-INSERT INTO order_items (brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, is_set, set_item_id, station_id)
-VALUES (@brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity, @is_set, sqlc.narg(set_item_id), (
+INSERT INTO order_items (id, brand_id, order_id, menu_item_id, name, options, unit_price, note, quantity, served_quantity, is_set, set_item_id, station_id)
+VALUES (COALESCE(sqlc.narg(id)::uuid, uuidv7()), @brand_id, @order_id, @menu_item_id, @name, @options, @unit_price, @note, @quantity, @served_quantity, @is_set, sqlc.narg(set_item_id), (
     SELECT c.station_id FROM menu_items i
     JOIN menu_categories c ON c.brand_id = i.brand_id AND c.id = i.category_id
     WHERE i.id = @menu_item_id

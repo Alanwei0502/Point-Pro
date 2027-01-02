@@ -96,6 +96,11 @@ func ViolatesForeignKey(err error, constraint string) bool {
 	return violates(err, "23503", constraint)
 }
 
+// ViolatesExclusion 回報 err 是否違反指定的排除限制，例如同一張桌子的時段重疊。
+func ViolatesExclusion(err error, constraint string) bool {
+	return violates(err, "23P01", constraint)
+}
+
 func violates(err error, code, constraint string) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == code && pgErr.ConstraintName == constraint

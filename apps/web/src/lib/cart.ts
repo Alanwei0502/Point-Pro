@@ -79,7 +79,7 @@ export function isComplete(item: MenuItem, { optionIds, picks = [] }: Chosen, it
 }
 
 // 套餐裡選的每一道，依分組的順序排列。菜單上已經沒有的不列。
-function picksOf(item: MenuItem, picks: SetPick[], items: Items) {
+export function picksOf(item: MenuItem, picks: SetPick[], items: Items) {
   return item.setGroups.flatMap((g) =>
     picks.flatMap(({ choiceId, optionIds }) => {
       const choice = g.choices.find((c) => c.id === choiceId);

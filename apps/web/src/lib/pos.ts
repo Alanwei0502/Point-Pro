@@ -32,8 +32,8 @@ export async function getTerminal() {
   if (!device || !operator) {
     redirect("/pos");
   }
-  const { brand, location, suspended, orderingPause, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard } = device;
-  return { brand, location, suspended, orderingPause, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard, operator };
+  const { brand, location, suspended, orderingPause, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard, offlineRegister, unconfirmed } = device;
+  return { brand, location, suspended, orderingPause, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard, offlineRegister, unconfirmed, operator };
 }
 
 // 現場的桌位與客人。頁首的呼叫人數與「現場」頁都要用，同一次產生畫面只讀取一次。
@@ -57,6 +57,17 @@ export const getWaitlist = cache(async () => {
     "/pos",
   );
 });
+
+// 對不上、還沒有人處理的離線紀錄，以及離線收銀機是不是還沒連回來。
+export async function getUnconfirmed() {
+  const [{ brand, location }, api] = await Promise.all([getTerminal(), apiVia("operator")]);
+  return load(
+    api.GET("/brands/{brand}/locations/{location}/offline-records", {
+      params: { path: { brand: brand.slug, location: location.slug } },
+    }),
+    "/pos",
+  );
+}
 
 async function valid<T>(request: Promise<Parameters<typeof unwrap<T>>[0]>): Promise<T | undefined> {
   try {

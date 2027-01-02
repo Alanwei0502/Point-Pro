@@ -84,6 +84,13 @@ type placement struct {
 	requestID           uuid.UUID
 	lines               []apigen.OrderLineInput
 	expectedTotal       int
+	past                *past // 離線收銀補傳時才有
+}
+
+// past 是已經在店裡發生過的訂單：編號由裝置產生，餐點也已經交給廚房。
+type past struct {
+	id uuid.UUID
+	at time.Time
 }
 
 // place 成立訂單。同一個 requestID 重送時回傳原本那一張，不會重複點餐。
@@ -169,20 +176,24 @@ func create(ctx context.Context, tx pgx.Tx, p placement, lines []line) (uuid.UUI
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("取得訂單號碼失敗：%w", err)
 	}
-	id, err := q.CreateOrder(ctx, dbgen.CreateOrderParams{
+	params := dbgen.CreateOrderParams{
 		BrandID: p.brandID, LocationID: p.locationID, Number: number, VisitID: p.visitID,
 		CustomerName: p.customerName, PlacedBy: p.placedBy, RequestID: p.requestID,
-	})
+	}
+	if p.past != nil {
+		params.ID, params.CreatedAt = &p.past.id, &p.past.at
+	}
+	id, err := q.CreateOrder(ctx, params)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("建立訂單失敗：%w", err)
 	}
 	for _, l := range lines {
-		item, err := createItem(ctx, q, p.brandID, id, nil, l)
+		item, err := createItem(ctx, q, p.brandID, id, nil, l, p.past != nil)
 		if err != nil {
 			return uuid.Nil, err
 		}
 		for _, part := range l.Parts {
-			if _, err := createItem(ctx, q, p.brandID, id, &item, part); err != nil {
+			if _, err := createItem(ctx, q, p.brandID, id, &item, part, p.past != nil); err != nil {
 				return uuid.Nil, err
 			}
 		}
@@ -190,16 +201,20 @@ func create(ctx context.Context, tx pgx.Tx, p placement, lines []line) (uuid.UUI
 	return id, live.Publish(ctx, q, p.locationID)
 }
 
-// createItem 存下訂單品項。set 是所屬的套餐。
-func createItem(ctx context.Context, q *dbgen.Queries, brandID, orderID uuid.UUID, set *uuid.UUID, l line) (uuid.UUID, error) {
+// createItem 存下訂單品項。set 是所屬的套餐，served 是已經上完了。
+func createItem(ctx context.Context, q *dbgen.Queries, brandID, orderID uuid.UUID, set *uuid.UUID, l line, served bool) (uuid.UUID, error) {
 	options, err := json.Marshal(l.Options)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("轉換選項失敗：%w", err)
 	}
-	id, err := q.CreateOrderItem(ctx, dbgen.CreateOrderItemParams{
-		BrandID: brandID, OrderID: orderID, MenuItemID: l.ItemID, Name: l.Name, Options: options,
+	params := dbgen.CreateOrderItemParams{
+		ID: l.id, BrandID: brandID, OrderID: orderID, MenuItemID: l.ItemID, Name: l.Name, Options: options,
 		UnitPrice: int32(l.UnitPrice), Note: l.Note, Quantity: int32(l.Quantity), IsSet: len(l.Parts) > 0, SetItemID: set,
-	})
+	}
+	if served {
+		params.ServedQuantity = params.Quantity
+	}
+	id, err := q.CreateOrderItem(ctx, params)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)
 	}
@@ -316,4 +331,19 @@ func withItems(ctx context.Context, tx pgx.Tx, orders []apigen.Order) error {
 		}
 	}
 	return nil
+}
+
+// Open 列出還在用餐的來客點的，以及還沒結帳的外帶，給離線收銀機存起來。
+// 一次查完所有桌，不會一桌查一次：離線收銀機每半分鐘就要一次。
+func Open(ctx context.Context, tx pgx.Tx, locationID uuid.UUID) ([]apigen.Order, map[uuid.UUID]Discount, error) {
+	rows, err := dbgen.New(tx).ListOpenOrders(ctx, locationID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("查詢還沒結束的訂單失敗：%w", err)
+	}
+	orders, discounts := make([]apigen.Order, 0, len(rows)), map[uuid.UUID]Discount{}
+	for _, r := range rows {
+		orders = append(orders, apigen.Order{Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, CreatedAt: r.CreatedAt})
+		discounts[r.ID] = Discount{Name: r.DiscountName, Percent: r.DiscountPercent, Amount: r.DiscountAmount}
+	}
+	return orders, discounts, withItems(ctx, tx, orders)
 }

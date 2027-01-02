@@ -257,7 +257,8 @@ erDiagram
 | `member_locations` | 成員可以進入哪些門市 |
 | `login_removals` | 離開品牌的人，以及什麼時候刪除他的登入帳號（4.8）。登入帳號不屬於任何品牌，所以沒有 `brand_id`；API 不能直接讀寫，只能經過函式 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
-| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網；`kitchen_seen_at` 是最後一次看著「廚房」的時間（都見 5.7） |
+| `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網；`kitchen_seen_at` 是最後一次看著「廚房」的時間（都見 5.7）。`offline_register` 是斷網時用來收銀的那一台，每家門市最多一台；`practiced_at` 是上次在那一台練習的時間 |
+| `offline_records` | 離線收銀補傳上來的每一筆（[ADR-0009](adr/0009-offline-register-event-log.md)）。`id` 由裝置產生，也是成立的來客、訂單或帳單的 `id`，重送時靠它認出來；`issue` 是對不上的原因，`resolved_at` 是主管標示處理好了的時間，其他欄位寫入後不能改。餐點內容與稱呼只在訂單上，不在這裡 |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
 | `set_groups`、`set_choices` | 套餐的分組與可以選的餐點。有分組的 `menu_items` 就是套餐；外鍵讓還在套餐裡的餐點不能刪除 |
 | `option_group_presets` | 常用選項群組的範本，套用時複製到餐點上，所以和 `option_groups` 之間沒有外鍵 |
@@ -286,7 +287,7 @@ erDiagram
 | `line_payments` | 每一次 LINE Pay 付款的狀態。對象是來客、外帶訂單或還沒成立的線上外帶，剛好一個 |
 | `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立。`phone_key` 和 `reservations.guest_phone_key` 相同，用來找出同一位顧客。`start_at` 是廚房開始做的時間，`printed_at` 之前還沒印廚房單。`cancelled_at` 之後帳單作廢並退款，不能再收錢 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
-| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
+| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉。取消線上外帶的原因可能寫到顧客，滿 12 個月由 `anonymize_online_takeouts()` 清空，其他內容不動 |
 
 **狀態欄位有哪些值**（PostgreSQL 的 enum，填別的值會被資料庫拒絕）：
 
@@ -337,7 +338,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `my_memberships` | 登入的人屬於哪些品牌 |
 | `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
-| `anonymize_reservations()`、`anonymize_orders()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、線上外帶的稱呼與電話 |
+| `anonymize_reservations()`、`anonymize_orders()`、`anonymize_order_notes()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、餐點備註與沒有印出來的單子、線上外帶的稱呼、電話、內容與取消原因（包含操作紀錄裡的原因） |
 | `close_stale_waitlist()` | 結束超過 12 小時還沒處理的候位，並清除稱呼與電話 |
 | `claim_login_removals()`、`finish_login_removal()` | 取出到期、不屬於任何品牌的登入帳號，以及回報刪除了 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
@@ -674,6 +675,8 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 - **店裡斷網時不收顧客的訂單**：顧客用自己的行動網路，訂單仍然送得到，廚房卻看不到。所以門市裝置每 20 秒回報一次（[`presence.ts`](../apps/web/src/lib/presence.ts)），螢幕關掉或離開頁面之前回報「不看了」。最後一次回報是開著、又超過 60 秒沒有下一次，就回 `location_offline`。不用 SSE 的連線判斷：斷網時伺服器寫進已經失效的連線，還會成功好幾分鐘。
 - **廚房的畫面沒有開著**：回報時一起說明在看哪一頁，伺服器只記下最後一次看著「廚房」的時間（`devices.kitchen_seen_at`）。休眠、斷線與停在輸入 PIN 的畫面都會讓它不再更新，不用分別處理；主動換到其他頁面才清掉。和出單機一樣，沒有連線時不會有通知，所以畫面每分鐘讀取一次；恢復時則立刻通知。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
+- **離線收銀機**（[ADR-0009](adr/0009-offline-register-event-log.md)）：店長指定的那一台，平常就由 [`keeper.tsx`](../apps/web/src/features/offline/keeper.tsx) 把 `/pos/offline` 這一頁連同程式、樣式存進 Cache Storage，把菜單與每一桌的金額存進 IndexedDB。[`pos-sw.js`](../apps/web/public/pos-sw.js) 這個 service worker 只在門市頁面連不上時轉到那一頁，不快取其他頁面，平常的行為完全不變。那一頁全部在瀏覽器產生，所以**不能加上跟著登入的人改變的內容，也不能用 `dynamic import`**：沒有出現在網頁裡的檔案不會存下來。
+  離線時的畫面是「最後一次存的資料」加上「還沒反映在裡面的紀錄」，每次重新算出來（[`board.ts`](../apps/web/src/lib/offline/board.ts)），不直接修改資料。恢復後由 [`sync.ts`](../apps/web/src/lib/offline/sync.ts) 依序上傳，全部傳完才換成新的資料，並在**同一個 IndexedDB 交易**裡刪掉已經反映的紀錄，所以中間任何一步斷線都不會多算或少算。
 
 ### 5.8 頁面在什麼時候產生
 

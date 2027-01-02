@@ -17,12 +17,12 @@ SELECT EXISTS (
 
 -- name: CreateBill :one
 -- 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
--- paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
+-- id：離線收銀補傳時由裝置產生。paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
 WITH paid_takeout AS (
     UPDATE orders SET unpaid_takeout = false WHERE id = @order_id
 )
-INSERT INTO bills (brand_id, location_id, visit_id, order_id, share_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
-VALUES (@brand_id, @location_id, @visit_id, @order_id, @share_id, @total, @discount_name, @discount, @service_charge, @method, @method_name, @cashier, clock_timestamp(), sqlc.narg(received_at)::timestamptz, COALESCE(sqlc.narg(received_at)::timestamptz, (
+INSERT INTO bills (id, brand_id, location_id, visit_id, order_id, share_id, total, discount_name, discount, service_charge, method, method_name, cashier, paid_at, received_at, sold_at)
+VALUES (COALESCE(sqlc.narg(id)::uuid, uuidv7()), @brand_id, @location_id, @visit_id, @order_id, @share_id, @total, @discount_name, @discount, @service_charge, @method, @method_name, @cashier, clock_timestamp(), sqlc.narg(received_at)::timestamptz, COALESCE(sqlc.narg(received_at)::timestamptz, (
     SELECT b.sold_at FROM bills b
     WHERE b.voided_at IS NOT NULL AND (b.visit_id = @visit_id OR b.order_id = @order_id)
     ORDER BY b.paid_at DESC LIMIT 1
@@ -32,6 +32,7 @@ RETURNING id;
 -- name: ListBills :many
 SELECT b.id, b.visit_id, b.total, b.discount_name, b.discount, b.service_charge, b.method, b.method_name, b.cashier, b.paid_at, b.received_at, b.sold_at, b.voided_at,
        s.number AS share_number, s.parts AS share_parts,
+       EXISTS (SELECT 1 FROM offline_records r WHERE r.brand_id = b.brand_id AND r.id = b.id) AS offline,
        COALESCE(p.status = 'refunding', false)::boolean AS refunding, o.number AS order_number, o.customer_name,
        ARRAY(
            SELECT t.name FROM table_holds h

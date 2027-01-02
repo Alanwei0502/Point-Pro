@@ -247,7 +247,8 @@
     "waitlist_closed": "This party has already been seated or is no longer waiting.",
     "already_waiting": "This phone number is already on the waitlist. If you cannot find your page, please talk to the staff.",
     "already_registered": "Your previous attempt was registered, so these changes were not saved. Check the party in the list first.",
-    "waitlist_unavailable": "The restaurant has just stopped letting guests join by themselves. Please talk to the staff."
+    "waitlist_unavailable": "The restaurant has just stopped letting guests join by themselves. Please talk to the staff.",
+    "offline_not_saved": "This was not saved on the device, so it did not happen. Try again; if it still fails, write it on paper."
   },
   "Members": {
     "title": "Members",
@@ -277,7 +278,7 @@
     "title": "Guest data",
     "hint": "For guests who ask to see or delete their data. Finds reservations and online takeout under this phone number at every location.",
     "deadline": "Under Taiwan’s Personal Data Protection Act, reply within 15 days to a request to see data, and within 30 days to a request to delete it. Check first that the request comes from the guest.",
-    "limits": "Dine-in orders and takeout entered by staff have no phone number, so they can’t be found here. Names on takeout entered by staff are erased after 12 months.",
+    "limits": "Dine-in orders and takeout entered by staff have no phone number, so they can’t be found here. Takeout names and item notes are erased after 12 months.",
     "phone": "Phone",
     "search": "Search",
     "none": "No data under this phone number.",
@@ -345,7 +346,10 @@
       "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
       "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}",
       "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts",
-      "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}"
+      "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}",
+      "offline_register_set": "Set “{device}” as the offline register of {location}",
+      "offline_register_unset": "Removed the offline register of {location}",
+      "offline_record_resolved": "Checked the offline entry for “{subject}” at {location}: {issue, select, already_paid {already paid} amount_differs {amount differs} table_taken {table taken} other {already left}}, approved by {approver}"
     }
   },
   "Invite": {
@@ -721,7 +725,16 @@
     "myPin": "My employee number and PIN",
     "myPinHint": "Not set. You need it to work or approve actions on a device.",
     "myNumber": "Your employee number is {number}.",
-    "setPin": "Set employee number and PIN"
+    "setPin": "Set employee number and PIN",
+    "offlineRegister": "Offline register",
+    "offlineSet": "Use as offline register",
+    "offlineUnset": "Stop using as offline register",
+    "offlineHint": "No offline register yet. Choose one device to take orders and cash when the shop loses its connection; everything is added automatically afterwards.",
+    "offlineSetConfirm": "When the shop loses its connection, use “{name}” to take orders and cash. Each location has only one; this replaces the current one. Afterwards, open the staff screen on that device so it can save what it needs.",
+    "offlineUnsetConfirm": "“{name}” will delete its saved data and cannot be used while the shop is offline.",
+    "practiced": "Last practised: {at}.",
+    "neverPracticed": "Offline sales have never been practised.",
+    "practiceHint": "Open /pos/offline on that device and press “Practise” so every staff member tries it."
   },
   "Floor": {
     "visits": "Seated",
@@ -1020,7 +1033,9 @@
     "serviceCharge": "Includes {amount} service charge",
     "receipt": "Print receipt",
     "receiptOf": "Print the receipt for {subject}",
-    "receiptSent": "Sent"
+    "receiptSent": "Sent",
+    "offline": "taken offline",
+    "uploaded": "uploaded {time}"
   },
   "Platform": {
     "title": "All brands",
@@ -1047,7 +1062,7 @@
     "full": "{time} (full)",
     "name": "Name for pickup",
     "phone": "Phone",
-    "privacy": "Your name and phone are only used for this order and are erased after 12 months. To delete them sooner, contact the restaurant.",
+    "privacy": "Your name, phone and item notes are only used for this order and are erased after 12 months. To delete them sooner, contact the restaurant.",
     "number": "Number",
     "items": "Your order",
     "total": "Total {total}",
@@ -1394,6 +1409,105 @@
     "records": "Cash count records",
     "recordsHint": "The latest 30. Staff count from the Bills page on the counter device.",
     "openDrawer": "Open drawer",
-    "drawerOpened": "Sent"
+    "drawerOpened": "Sent",
+    "registerMissing": "The offline register “{name}” has not reconnected and may hold cash that is not uploaded yet. Open its terminal screen and wait a few seconds before counting.",
+    "unbilled": "{amount} in the drawer was taken twice during the outage and is not part of the expected amount. Handle the offline entries before counting."
+  },
+  "Offline": {
+    "title": "Offline register",
+    "checking": "Checking the connection…",
+    "onlineTitle": "You are online, so the offline register is not needed",
+    "onlineHint": "When the shop loses its connection, every staff page on this device turns into the offline register.",
+    "ready": "This device is ready. Its data is from {at}.",
+    "notReady": "This device is not ready yet. Open the staff screen first and come back in a few seconds.",
+    "notRegister": "This device is not the offline register. A manager can choose one on the Team page.",
+    "back": "Back to the normal screen",
+    "reconnected": "You are back online.",
+    "emptyTitle": "No connection, and nothing is saved on this device",
+    "emptyHint": "Write orders and payments on paper, then enter them once the connection is back.",
+    "offlineNow": "The shop is offline. This is the data from {at}; anything ordered later may be missing.",
+    "tables": "Tables",
+    "takeouts": "Takeout",
+    "free": "Free",
+    "paid": "Paid",
+    "split": "Bill split",
+    "guests": "{count} guests",
+    "reserved": "Reserved at {at}",
+    "takeout": "{name} (#{number})",
+    "noItems": "Nothing ordered yet",
+    "who": "Who are you?",
+    "whoHint": "No PIN is needed while offline. Your name is written on orders and bills.",
+    "anyone": "Staff",
+    "switch": "Switch person",
+    "toBoard": "Back to tables",
+    "order": "Order",
+    "takeCash": "Take cash",
+    "cashHint": "Open the cash drawer with its key. Cards and LINE Pay do not work offline.",
+    "leave": "Guests left",
+    "leaveConfirm": "The guests at “{name}” have left and the table is free.",
+    "pickedUp": "Picked up",
+    "pickedUpConfirm": "“{name}” has been picked up.",
+    "splitHint": "This table's bill is being split, so it cannot be changed or paid offline. Write it on paper and finish once the connection is back.",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel {name}",
+    "cancelQuantity": "How many to cancel",
+    "offlineItem": "Ordered offline",
+    "noTable": "No table",
+    "seat": "Seat and order",
+    "seatAt": "Seat guests at {table}",
+    "newTakeout": "New takeout",
+    "customerName": "Name for pickup",
+    "slipTitle": "Tell the kitchen",
+    "slipHint": "The kitchen screen and printers cannot see this order now. Read it out or let them copy it.",
+    "slipDone": "The kitchen knows",
+    "limitsTitle": "What can't I do offline?",
+    "limits": "LINE Pay, cards, voiding, new discounts, splitting bills, moving tables, cancelling items ordered before the outage, reservations and cash counts all have to wait. If your card reader still works, write the payment on paper and enter it afterwards.",
+    "waiting": "{count} entries will upload automatically once you are back online.",
+    "uploading": "You are back online. Uploading {count} entries.",
+    "stuck": "Some offline entries could not be uploaded.",
+    "stuckLink": "See them and enter them by hand",
+    "refused": "The system did not accept the entries below. Enter them by hand on the normal screens, then press “Entered”.",
+    "halt": {
+      "unauthorized": "This device was revoked, so the entries below cannot be uploaded. Enter them on another device, or ask a manager to bind this one again.",
+      "suspended": "The brand is suspended, so the entries below cannot be uploaded. They will upload once it is active again."
+    },
+    "handled": "Entered",
+    "handledConfirm": "Has this been entered by hand? It will be deleted from this device and cannot be recovered.",
+    "did": {
+      "seat": "Seated {count}",
+      "order": "Ordered {items}",
+      "cancel": "Cancelled {count}",
+      "pay": "Took {total} in cash",
+      "close": "Left or picked up"
+    },
+    "start": "Start offline register",
+    "practice": {
+      "start": "Practise",
+      "hint": "Practice looks exactly like a real outage. Nothing is uploaded or counted as sales.",
+      "active": "Practice: nothing is uploaded or counted as sales",
+      "end": "End practice",
+      "outageTitle": "The shop really is offline",
+      "outageHint": "That was practice, and it will be cleared. Press the button to start taking real orders offline.",
+      "outageStart": "End practice and go offline"
+    }
+  },
+  "Unconfirmed": {
+    "title": "Offline entries to check",
+    "hint": "Everything done during the outage was accepted, but these do not match what the system has. Press “Handled” once each is sorted out.",
+    "empty": "Nothing to check.",
+    "notice": "{count} entries from the outage do not match. A manager needs to check them.",
+    "view": "See the list",
+    "open": "Go to these guests",
+    "resolve": "Handled",
+    "resolveConfirm": "This removes the entry from the list and records who handled it. It does not change any bill.",
+    "reason": {
+      "pay_already_paid": "These guests had already paid, and {total} in cash was taken again offline. That cash has no bill. Check Bills and refund what was overpaid.",
+      "pay_amount_differs": "{due} was due but {total} was taken offline. The bill uses the amount taken. Decide whether to collect or refund the difference.",
+      "order_already_paid": "More was ordered after paying, and it is not on the bill. Check whether it was paid for; if not, void the bill and check out again.",
+      "order_visit_ended": "These guests had already left in the system when this was ordered. Check which table it was for and whether it was paid.",
+      "cancel_already_paid": "An item was cancelled offline, but these guests had already paid and it is still on the bill. Decide whether to refund it.",
+      "close_amount_differs": "These guests left while offline, but {due} is still unpaid, so they remain seated. Check whether the money was taken.",
+      "seat_table_taken": "The table used offline was already taken or reserved, so these guests have no table. If they are still here, move them to one."
+    }
   }
 }

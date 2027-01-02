@@ -26,7 +26,7 @@ const (
 	bom = "\ufeff"
 )
 
-var exportHeader = []string{"門市", "營業日", "付款時間", "桌號或外帶", "小計", "折扣名稱", "折扣", "服務費", "總額", "付款方式", "收款人", "作廢"}
+var exportHeader = []string{"門市", "營業日", "付款時間", "桌號或外帶", "小計", "折扣名稱", "折扣", "服務費", "總額", "付款方式", "收款人", "作廢", "離線收銀"}
 
 // ExportSales 下載一段期間的帳單明細，給會計或自己分析。
 func (h *Handler) ExportSales(ctx context.Context, req apigen.ExportSalesRequestObject) (apigen.ExportSalesResponseObject, error) {
@@ -83,7 +83,7 @@ func exportRow(location string, zone *time.Location, b dbgen.ListBillsRow) []str
 	if b.ReceivedAt != nil {
 		paidAt = *b.ReceivedAt // 補登的用實際收款的時間
 	}
-	var discount, cashier, voided string
+	var discount, cashier, voided, offline string
 	if b.DiscountName != nil {
 		discount = *b.DiscountName
 	}
@@ -93,11 +93,14 @@ func exportRow(location string, zone *time.Location, b dbgen.ListBillsRow) []str
 	if b.VoidedAt != nil {
 		voided = "作廢"
 	}
+	if b.Offline {
+		offline = "離線"
+	}
 	amount := func(n int32) string { return strconv.Itoa(int(n)) }
 	return []string{
 		plain(location), b.SoldAt.In(zone).Format(time.DateOnly), paidAt.In(zone).Format("2006-01-02 15:04"), where,
 		amount(b.Total - b.ServiceCharge + b.Discount), plain(discount), amount(b.Discount), amount(b.ServiceCharge), amount(b.Total),
-		plain(methodText(b.Method, b.MethodName)), plain(cashier), voided,
+		plain(methodText(b.Method, b.MethodName)), plain(cashier), voided, offline,
 	}
 }
 

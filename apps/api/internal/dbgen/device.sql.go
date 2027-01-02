@@ -100,8 +100,8 @@ func (q *Queries) DismissKitchenScreen(ctx context.Context, arg DismissKitchenSc
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT d.id, d.brand_id, d.name, d.location_id, l.slug AS location_slug, l.name AS location_name,
-       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled,
+SELECT d.id, d.brand_id, d.name, d.location_id, d.created_at, l.slug AS location_slug, l.name AS location_name,
+       b.slug AS brand_slug, b.name AS brand_name, (b.suspended_at IS NOT NULL)::boolean AS suspended, l.pickup_board_enabled, d.offline_register,
        COALESCE(d.kitchen_seen_at < now() - interval '60 seconds', false)::boolean AS kitchen_missing
 FROM devices d
 JOIN locations l ON l.brand_id = d.brand_id AND l.id = d.location_id
@@ -114,12 +114,14 @@ type GetDeviceRow struct {
 	BrandID            uuid.UUID
 	Name               string
 	LocationID         uuid.UUID
+	CreatedAt          time.Time
 	LocationSlug       string
 	LocationName       string
 	BrandSlug          string
 	BrandName          string
 	Suspended          bool
 	PickupBoardEnabled bool
+	OfflineRegister    bool
 	KitchenMissing     bool
 }
 
@@ -131,12 +133,14 @@ func (q *Queries) GetDevice(ctx context.Context, tokenHash []byte) (GetDeviceRow
 		&i.BrandID,
 		&i.Name,
 		&i.LocationID,
+		&i.CreatedAt,
 		&i.LocationSlug,
 		&i.LocationName,
 		&i.BrandSlug,
 		&i.BrandName,
 		&i.Suspended,
 		&i.PickupBoardEnabled,
+		&i.OfflineRegister,
 		&i.KitchenMissing,
 	)
 	return i, err
@@ -233,16 +237,18 @@ func (q *Queries) IsLocationOffline(ctx context.Context, locationID uuid.UUID) (
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT id, name, created_at, last_used_at FROM devices
+SELECT id, name, created_at, last_used_at, offline_register, practiced_at FROM devices
 WHERE location_id = $1 AND revoked_at IS NULL
 ORDER BY id
 `
 
 type ListDevicesRow struct {
-	ID         uuid.UUID
-	Name       string
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
+	ID              uuid.UUID
+	Name            string
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+	OfflineRegister bool
+	PracticedAt     *time.Time
 }
 
 func (q *Queries) ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error) {
@@ -259,6 +265,8 @@ func (q *Queries) ListDevices(ctx context.Context, locationID uuid.UUID) ([]List
 			&i.Name,
 			&i.CreatedAt,
 			&i.LastUsedAt,
+			&i.OfflineRegister,
+			&i.PracticedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -440,7 +448,7 @@ func (q *Queries) ResetPINFailures(ctx context.Context, id uuid.UUID) error {
 }
 
 const revokeDevice = `-- name: RevokeDevice :one
-UPDATE devices SET revoked_at = now(), operator_id = NULL, operator_token_hash = NULL
+UPDATE devices SET revoked_at = now(), operator_id = NULL, operator_token_hash = NULL, offline_register = false
 WHERE id = $1 AND location_id = $2 AND revoked_at IS NULL
 RETURNING name
 `

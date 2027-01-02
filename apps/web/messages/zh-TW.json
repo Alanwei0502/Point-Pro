@@ -247,7 +247,8 @@
     "waitlist_closed": "這一組已經入座或不再候位了。",
     "already_waiting": "這支電話已經在候位了。找不到先前的頁面的話，請找店員。",
     "already_registered": "上一次送出的候位其實已經登記，這次修改的內容沒有儲存。請先看清單裡的那一組。",
-    "waitlist_unavailable": "店家剛剛停止讓客人自己登記，請直接找店員。"
+    "waitlist_unavailable": "店家剛剛停止讓客人自己登記，請直接找店員。",
+    "offline_not_saved": "沒有存到這台裝置，這件事沒有成立。請再試一次；還是不行就改用紙本記下來。"
   },
   "Members": {
     "title": "成員",
@@ -277,7 +278,7 @@
     "title": "顧客資料",
     "hint": "顧客要求查詢或刪除自己的資料時使用。會找出所有門市裡，用這支電話的訂位與線上外帶。",
     "deadline": "依個人資料保護法，查詢要在 15 天內回覆，刪除要在 30 天內回覆。請先確認是本人提出的。",
-    "limits": "店裡點餐與店員點的外帶沒有留電話，在這裡找不到；店員點的外帶稱呼滿 12 個月會自動清除。",
+    "limits": "店裡點餐與店員點的外帶沒有留電話，在這裡找不到；外帶的稱呼與餐點備註滿 12 個月會自動清除。",
     "phone": "電話",
     "search": "搜尋",
     "none": "沒有這支電話的資料。",
@@ -345,7 +346,10 @@
       "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
       "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}",
       "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆",
-      "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位"
+      "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位",
+      "offline_register_set": "把{location}的離線收銀機設為「{device}」",
+      "offline_register_unset": "取消{location}的離線收銀機",
+      "offline_record_resolved": "確認{location}「{subject}」的離線紀錄：{issue, select, already_paid {已經付過} amount_differs {金額不同} table_taken {桌子已經有人} other {已經離席}}，由 {approver} 核准"
     }
   },
   "Invite": {
@@ -721,7 +725,16 @@
     "myPin": "我的員工編號與 PIN",
     "myPinHint": "還沒設定。要在門市裝置上操作或核准時才需要。",
     "myNumber": "你的員工編號是 {number}。",
-    "setPin": "設定員工編號與 PIN"
+    "setPin": "設定員工編號與 PIN",
+    "offlineRegister": "離線收銀機",
+    "offlineSet": "設為離線收銀機",
+    "offlineUnset": "不再當離線收銀機",
+    "offlineHint": "還沒有指定離線收銀機。指定一台之後，店裡斷網時可以用它點餐、收現金，恢復後自動補上。",
+    "offlineSetConfirm": "店裡斷網時，用「{name}」點餐與收現金。一家門市只有一台，會取代原本的。指定之後，到那一台打開門市畫面，讓它把需要的資料存起來。",
+    "offlineUnsetConfirm": "「{name}」會把存起來的資料刪掉，店裡斷網時就不能使用。",
+    "practiced": "上次練習：{at}。",
+    "neverPracticed": "還沒有練習過離線收銀。",
+    "practiceHint": "請在那一台打開 /pos/offline 按「練習」，讓每一位店員都做一遍。"
   },
   "Floor": {
     "visits": "用餐中",
@@ -1020,7 +1033,9 @@
     "serviceCharge": "含服務費 {amount}",
     "receipt": "補印明細",
     "receiptOf": "補印 {subject} 的明細",
-    "receiptSent": "已送出"
+    "receiptSent": "已送出",
+    "offline": "離線收銀",
+    "uploaded": "{time} 補傳"
   },
   "Platform": {
     "title": "所有品牌",
@@ -1047,7 +1062,7 @@
     "full": "{time}（額滿）",
     "name": "取餐稱呼",
     "phone": "電話",
-    "privacy": "稱呼與電話只用來處理這張訂單，滿 12 個月後會清除，想提早刪除請聯絡店家。",
+    "privacy": "稱呼、電話與餐點備註只用來處理這張訂單，滿 12 個月後會清除，想提早刪除請聯絡店家。",
     "number": "取餐號碼",
     "items": "訂單內容",
     "total": "合計 {total}",
@@ -1394,6 +1409,105 @@
     "records": "現金清點紀錄",
     "recordsHint": "最近 30 次。店員在門市裝置的「帳單」頁清點。",
     "openDrawer": "開錢櫃",
-    "drawerOpened": "已送出"
+    "drawerOpened": "已送出",
+    "registerMissing": "離線收銀機「{name}」還沒有連回來，裡面可能有還沒上傳的現金。先打開它的門市畫面，等幾秒再清點。",
+    "unbilled": "錢櫃裡有 {amount} 是離線時重複收的，不會算在應有的金額裡。先處理待確認的離線紀錄再清點。"
+  },
+  "Offline": {
+    "title": "離線收銀",
+    "checking": "正在檢查連線…",
+    "onlineTitle": "現在連得上，不需要離線收銀",
+    "onlineHint": "店裡斷網時，這台裝置打開任何一個門市頁面都會變成離線收銀。",
+    "ready": "這台已經準備好了，資料是 {at} 的。",
+    "notReady": "這台還沒有準備好。請先打開門市畫面，過幾秒再回來看。",
+    "notRegister": "這台不是離線收銀機。店長可以在後台的「團隊」頁指定。",
+    "back": "回到平常的畫面",
+    "reconnected": "已經恢復連線。",
+    "emptyTitle": "連不上，這台也沒有準備好的資料",
+    "emptyHint": "請改用紙本記下點餐與收款，恢復後再補登。",
+    "offlineNow": "店裡連不上網路。下面是 {at} 的資料，之後的點餐可能不在裡面。",
+    "tables": "桌位",
+    "takeouts": "外帶",
+    "free": "空桌",
+    "paid": "已結帳",
+    "split": "拆帳中",
+    "guests": "{count} 位",
+    "reserved": "{at} 有訂位",
+    "takeout": "{name}（#{number}）",
+    "noItems": "還沒有點餐",
+    "who": "你是誰？",
+    "whoHint": "離線時不用輸入 PIN。選的名字會寫在訂單與帳單上。",
+    "anyone": "店員",
+    "switch": "換人",
+    "toBoard": "回到桌位",
+    "order": "點餐",
+    "takeCash": "收現金",
+    "cashHint": "錢櫃請用鑰匙開。刷卡與 LINE Pay 在離線時不能用。",
+    "leave": "離席",
+    "leaveConfirm": "「{name}」的客人離開了，桌子空出來。",
+    "pickedUp": "已取餐",
+    "pickedUpConfirm": "「{name}」的餐點已經拿走了。",
+    "splitHint": "這一桌正在拆帳，離線時不能加點或結帳。請先用紙本記下，恢復後再處理。",
+    "cancel": "取消",
+    "cancelTitle": "取消{name}",
+    "cancelQuantity": "取消幾份",
+    "offlineItem": "離線點的",
+    "noTable": "沒有桌子",
+    "seat": "入座並點餐",
+    "seatAt": "{table} 入座",
+    "newTakeout": "新增外帶",
+    "customerName": "取餐稱呼",
+    "slipTitle": "請告訴廚房",
+    "slipHint": "廚房的平板與出單機現在看不到這張單，用說的或拿給他們抄。",
+    "slipDone": "廚房知道了",
+    "limitsTitle": "離線時不能做什麼？",
+    "limits": "LINE Pay、刷卡、作廢、新的折扣、拆帳、換桌、取消斷網前點的餐、訂位與清點現金，都要等恢復連線。刷卡機如果還能用，先記在紙上，恢復後再補登。",
+    "waiting": "有 {count} 筆會在恢復後自動上傳。",
+    "uploading": "已經恢復連線，正在上傳 {count} 筆。",
+    "stuck": "有離線時的紀錄傳不上去。",
+    "stuckLink": "看內容並補登",
+    "refused": "下面的紀錄系統沒有收下。請照著內容在平常的畫面補登，補完再按「已經補登」。",
+    "halt": {
+      "unauthorized": "這台裝置被撤銷了，下面的紀錄傳不上去。請照著內容在別台補登，或由店長重新綁定這一台。",
+      "suspended": "品牌停用中，下面的紀錄傳不上去。重新啟用後會自動上傳。"
+    },
+    "handled": "已經補登",
+    "handledConfirm": "確定這一筆已經補登了嗎？按下之後會從這台裝置刪除，不能復原。",
+    "did": {
+      "seat": "入座 {count} 位",
+      "order": "點了 {items}",
+      "cancel": "取消 {count} 份",
+      "pay": "收現金 {total}",
+      "close": "離席或取餐"
+    },
+    "start": "開始離線收銀",
+    "practice": {
+      "start": "練習",
+      "hint": "練習的畫面和斷網時完全相同，不會上傳，也不算營業額。",
+      "active": "練習中：不會上傳，不算營業額",
+      "end": "結束練習",
+      "outageTitle": "店裡真的斷網了",
+      "outageHint": "剛才是練習，練習的內容會清掉。按下面的按鈕，開始真的離線收銀。",
+      "outageStart": "結束練習，開始離線收銀"
+    }
+  },
+  "Unconfirmed": {
+    "title": "待確認的離線紀錄",
+    "hint": "斷網時做的事都已經收下，但下面這些和系統上的資料對不上。處理完再按「處理好了」。",
+    "empty": "沒有待確認的。",
+    "notice": "有 {count} 筆斷網時的紀錄對不上，請店長處理。",
+    "view": "看清單",
+    "open": "到這一組客人",
+    "resolve": "處理好了",
+    "resolveConfirm": "按下之後會從清單移除，並留下操作紀錄。這裡只是標示，不會改變帳單。",
+    "reason": {
+      "pay_already_paid": "這一組已經付過了，離線時又收了現金 {total}。這筆現金沒有帳單，請核對「帳單」後把多收的退給客人。",
+      "pay_amount_differs": "應付 {due}，離線時收了 {total}。帳單照收到的金額成立，請確認要不要補收或退還差額。",
+      "order_already_paid": "付過之後又點了餐，這些不在帳單裡。請確認有沒有收錢；沒有的話，作廢帳單後重新結帳。",
+      "order_visit_ended": "點餐時，系統上這一組已經離席。請確認是哪一桌點的、有沒有收錢。",
+      "cancel_already_paid": "離線時取消了餐點，但這一組已經付過了，帳單裡仍然有那一道。請確認要不要退錢。",
+      "close_amount_differs": "離線時離席了，但系統上還有 {due} 沒付，所以還留在桌位上。請確認有沒有收錢。",
+      "seat_table_taken": "離線時坐的桌子，系統上已經有別組客人或訂位，所以這一組沒有桌子。還在用餐的話，請替他們換桌。"
+    }
   }
 }
