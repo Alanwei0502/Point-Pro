@@ -221,18 +221,3 @@ func TestPickUp(t *testing.T) {
 	// 沒收到回應再按一次也成功。
 	apitest.Want[any](t, f.API, http.StatusNoContent, pickUp(o.Id))
 }
-
-// 店員在櫃台點的外帶沒有取餐這一步，結帳與上完菜就離開清單。
-func TestCounterTakeoutIsNotPickedUp(t *testing.T) {
-	t.Parallel()
-	f := setupOpen(t, 5)
-	apitest.Want[any](t, f.API, http.StatusCreated, manage("POST", main+"/orders", apigen.TakeoutOrderInput{
-		RequestId: uuid.New(), CustomerName: "林先生", ExpectedTotal: 60,
-		Items: []apigen.OrderLineInput{{ItemId: f.salmon, OptionIds: []uuid.UUID{}, Quantity: 1}},
-	}))
-	o := f.orders(t)[0]
-	if o.Online != nil {
-		t.Errorf("櫃台點的不是線上外帶：%+v", o)
-	}
-	apitest.WantError(t, f.API, http.StatusNotFound, "not_found", pickUp(o.Id))
-}

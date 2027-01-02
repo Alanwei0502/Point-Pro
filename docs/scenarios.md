@@ -139,6 +139,27 @@
 | 外帶的客人沒來拿 | 全部取消後離開清單，不用付錢 | `TestTakeout` |
 | 外帶過了好幾天還沒結帳 | 一直留在清單並標出日期，可以收錢或取消 | `TestUnpaidTakeoutStays`、`src/lib/date.test.ts` |
 
+### 外帶叫號
+
+店長在門市設定打開後，門市裝置的「待出餐」可以打開叫號看板，放在店裡給客人看。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 沒有使用叫號的店 | 和之前一樣：店員點的外帶付清而且做完就離開待出餐 | `TestPickupBoard` |
+| 先付款的外帶做好了 | 從「準備中」移到「可以取餐」並發出提示音；留在待出餐，按「已取餐」才離開 | `TestPickupBoard`、`src/lib/pickup-board.test.ts`、E2E `pickup-board` |
+| 先取餐、後付款 | 號碼消失，訂單留在待出餐直到付清 | `TestPickupBoard` |
+| 客人看得到這個畫面 | 只有單號，沒有稱呼、電話與餐點，頁面的資料裡也沒有 | `src/lib/pickup-board.test.ts`、E2E `pickup-board` |
+| 有人走過去碰看板 | 沒有店員的選單；按「離開」要重新輸入 PIN | E2E `pickup-board` |
+| 內用的訂單 | 不叫號 | `src/lib/pickup-board.test.ts`、E2E `pickup-board` |
+| 好幾張同時好了 | 剛好的在最前面、字最大，其他的順序不變 | `src/lib/pickup-board.test.ts`、E2E `pickup-board` |
+| 按錯退回一份，之後又做好 | 回到「準備中」，做好時再叫一次 | `src/lib/pickup-board.test.ts`、E2E `pickup-board` |
+| 取消一份 | 剩下的做好仍然叫號；整張取消就消失 | `TestPickupBoard`、E2E `pickup-board` |
+| 線上外帶晚一點才要拿 | 到了該開始做的時間才出現；提早做好就馬上叫號 | `src/lib/pickup-board.test.ts` |
+| 忘了按「已取餐」 | 過了 12 小時不再叫號，待出餐仍然找得到 | `src/lib/pickup-board.test.ts` |
+| 營業中打開或關閉 | 只影響之後成立的訂單 | `TestPickupBoard` |
+| 兩位店員同時按「已取餐」 | 都成功，只算一次 | `TestPickupBoard` |
+| 看板斷線 | 和其他門市裝置相同，顯示畫面停在幾點；恢復後自動更新 | E2E `pickup-board` |
+
 ## 結帳與離席
 
 測試在 `bill`。

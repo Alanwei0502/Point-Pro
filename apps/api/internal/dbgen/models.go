@@ -652,6 +652,7 @@ type Location struct {
 	TakeoutEnabled       bool
 	TakeoutLeadMinutes   int32
 	TakeoutPerTime       int32
+	PickupBoardEnabled   bool
 }
 
 type LocationMenuItem struct {

@@ -71,8 +71,8 @@ SELECT o.awaiting_pickup, (t.cancelled_at IS NOT NULL)::boolean AS cancelled, (N
     WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND i.served_quantity + i.cancelled_quantity < i.quantity
 ))::boolean AS cooked
 FROM orders o
-JOIN online_takeouts t ON t.brand_id = o.brand_id AND t.order_id = o.id
-WHERE o.id = @id AND o.location_id = @location_id;
+LEFT JOIN online_takeouts t ON t.brand_id = o.brand_id AND t.order_id = o.id
+WHERE o.id = @id AND o.location_id = @location_id AND o.visit_id IS NULL;
 
 -- name: SetPickedUp :exec
 UPDATE orders SET awaiting_pickup = false WHERE id = @id;

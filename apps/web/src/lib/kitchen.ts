@@ -29,7 +29,7 @@ export function tickets(orders: Order[], now: number, shown: (dish: Dish) => boo
 }
 
 // 付款拖了一下才成立時，可能已經過了該開始做的時間，那就從成立算起。
-const cookFrom = ({ createdAt, online }: Order) =>
+export const cookFrom = ({ createdAt, online }: Order) =>
   online && Date.parse(online.startAt) > Date.parse(createdAt) ? online.startAt : createdAt;
 
 // 品項是不是在這個出餐區做。station 是空字串代表沒有分區的；下單之後才刪除的出餐區也算在裡面。

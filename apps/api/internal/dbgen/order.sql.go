@@ -64,9 +64,10 @@ func (q *Queries) CountGuestOrdersSince(ctx context.Context, arg CountGuestOrder
 }
 
 const createOrder = `-- name: CreateOrder :one
-INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout)
+INSERT INTO orders (brand_id, location_id, number, visit_id, customer_name, placed_by, request_id, unpaid_takeout, awaiting_pickup)
 VALUES ($1, $2, $3, $4, $5::text, $6, $7,
-        $5::text IS NOT NULL)
+        $5::text IS NOT NULL,
+        $5::text IS NOT NULL AND (SELECT l.pickup_board_enabled FROM locations l WHERE l.id = $2))
 RETURNING id
 `
 
@@ -80,6 +81,7 @@ type CreateOrderParams struct {
 	RequestID    uuid.UUID
 }
 
+// 有沒有「取餐」這一步，成立時就決定：店長之後改設定，不會影響已經成立的訂單。
 func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createOrder,
 		arg.BrandID,
@@ -134,6 +136,19 @@ func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const endPickupIfCancelled = `-- name: EndPickupIfCancelled :exec
+UPDATE orders o SET awaiting_pickup = false
+WHERE o.id = $1 AND o.awaiting_pickup AND NOT EXISTS (
+    SELECT 1 FROM order_items i WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND i.cancelled_quantity < i.quantity
+)
+`
+
+// 整張都取消了，沒有東西可以拿。
+func (q *Queries) EndPickupIfCancelled(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, endPickupIfCancelled, id)
+	return err
 }
 
 const findOrderByRequest = `-- name: FindOrderByRequest :one
@@ -295,7 +310,7 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o
        (visit_paid(o.brand_id, o.visit_id) OR EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND b.order_id = o.id
        ))::boolean AS paid,
-       n.pickup_at, n.start_at, n.phone,
+       o.awaiting_pickup, n.pickup_at, n.start_at, n.phone,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -327,13 +342,14 @@ type ListPendingOrdersRow struct {
 	DiscountPercent *int32
 	DiscountAmount  *int32
 	Paid            bool
+	AwaitingPickup  bool
 	PickupAt        *time.Time
 	StartAt         *time.Time
 	Phone           *string
 	TableNames      []string
 }
 
-// 還有品項沒上完、外帶還沒結帳，或線上外帶還沒有人來拿的訂單。
+// 還有品項沒上完、外帶還沒結帳，或外帶還沒有人來拿的訂單。
 // 先點的在前面；線上外帶依取餐時間排列，晚一點才要拿的在後面。
 // 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
 // 只看最近一天，歷史訂單再多也不會變慢；沒收到錢、沒人拿的外帶例外，不管過了幾天都要找得到。
@@ -357,6 +373,7 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 			&i.DiscountPercent,
 			&i.DiscountAmount,
 			&i.Paid,
+			&i.AwaitingPickup,
 			&i.PickupAt,
 			&i.StartAt,
 			&i.Phone,
@@ -478,6 +495,20 @@ func (q *Queries) SetItemServed(ctx context.Context, arg SetItemServedParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setPickupBoard = `-- name: SetPickupBoard :exec
+UPDATE locations SET pickup_board_enabled = $1, updated_at = now() WHERE id = $2
+`
+
+type SetPickupBoardParams struct {
+	Enabled bool
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetPickupBoard(ctx context.Context, arg SetPickupBoardParams) error {
+	_, err := q.db.Exec(ctx, setPickupBoard, arg.Enabled, arg.ID)
+	return err
 }
 
 const syncSetServed = `-- name: SyncSetServed :exec

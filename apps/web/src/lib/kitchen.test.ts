@@ -23,6 +23,7 @@ const order = (id: string, ...items: Order["items"]): Order => ({
   tables: ["A1"],
   items,
   paid: false,
+  awaitingPickup: false,
 });
 
 test("只列出還要做的餐點，取消的留著讓廚房知道不用做", () => {
