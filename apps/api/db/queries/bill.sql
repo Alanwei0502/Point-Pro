@@ -11,7 +11,9 @@ SELECT EXISTS (
 ) AS open_shares, EXISTS (
     SELECT 1 FROM line_payments
     WHERE status = 'confirming' AND (visit_id = sqlc.narg(visit_id)::uuid OR order_id = sqlc.narg(order_id)::uuid)
-) AS confirming;
+) AS confirming, EXISTS (
+    SELECT 1 FROM online_takeouts WHERE order_id = sqlc.narg(order_id)::uuid AND cancelled_at IS NOT NULL
+) AS cancelled;
 
 -- name: CreateBill :one
 -- 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
@@ -71,9 +73,11 @@ WITH voided AS (
     WHERE bills.id = @id AND bills.location_id = @location_id AND voided_at IS NULL
     RETURNING total, order_id, method
 ), unpaid_takeout AS (
+    -- 線上外帶作廢之後會退款，不會再收錢。
     UPDATE orders SET unpaid_takeout = true WHERE id = (SELECT order_id FROM voided)
+      AND NOT EXISTS (SELECT 1 FROM online_takeouts t WHERE t.order_id = orders.id)
 )
-SELECT total, method FROM voided;
+SELECT total, method, order_id FROM voided;
 
 -- name: SumSalesByDay :many
 -- 每一天、每種付款方式的實收。日期用門市當地的。
