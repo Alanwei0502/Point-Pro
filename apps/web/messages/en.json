@@ -929,6 +929,8 @@
     "on": "On",
     "off": "Off",
     "soundBlocked": "Tap anywhere on the screen to turn on the sound for new orders.",
+    "fresh": "New",
+    "soundRepeats": "New orders ring every 30 seconds until someone touches the screen.",
     "justNow": "New",
     "waited": "{minutes} min",
     "takeout": "Takeout",

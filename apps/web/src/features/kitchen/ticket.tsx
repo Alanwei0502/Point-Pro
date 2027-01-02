@@ -15,18 +15,21 @@ const borderColors: Record<Urgency, string> = {
   late: "border-amber-400",
   overdue: "border-red-600",
 };
+const freshColors = { header: "bg-blue-700 text-white", border: "border-blue-700" };
 
 // 廚房的一張訂單。按一整行就是上菜，戴手套也按得到。
 export function KitchenTicket({
   ticket,
   timeZone,
   now,
+  fresh,
   busy,
   onServe,
 }: {
   ticket: Ticket;
   timeZone: string;
   now: number;
+  fresh: boolean; // 新來的，還沒有人看。標示只換顏色與文字：碰一下就消失，版面移動會害人按到別張
   busy: string[]; // 已經按下、還在等伺服器回應的品項
   onServe: (where: string, lines: TicketLine[], count?: number) => void;
 }) {
@@ -38,19 +41,21 @@ export function KitchenTicket({
   const minutes = waitedMinutes(ticket.since, now);
   const level = urgency(minutes);
   const clock = (at: string) => format.dateTime(new Date(at), { ...clockFormat, timeZone });
+  const colors = fresh && level === "normal" ? freshColors : { header: headerColors[level], border: borderColors[level] };
   const waiting = ticket.lines.some((l) => busy.includes(l.id));
 
   return (
     <article
       aria-label={`#${ticket.number} ${where}`}
-      className={cn("overflow-hidden rounded-xl border-2 bg-background", borderColors[level])}
+      className={cn("overflow-hidden rounded-xl border-2 bg-background", colors.border)}
     >
-      <header className={cn("flex items-center gap-2 py-1 pr-1 pl-3", headerColors[level])}>
+      <header className={cn("flex items-center gap-2 py-1 pr-1 pl-3", colors.header)}>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[1.75rem]/8 font-bold">{ticket.customerName ?? where}</h2>
           <p className="truncate text-base/5 font-medium tabular-nums">
             #{ticket.number}
             {ticket.customerName && ` · ${ticket.online ? t("pickup", { time: clock(ticket.online.pickupAt) }) : t("takeout")}`}
+            {fresh && ` · ${t("fresh")}`}
           </p>
         </div>
         <p className="shrink-0 text-2xl font-bold tabular-nums">{minutes === 0 ? t("justNow") : t("waited", { minutes })}</p>
