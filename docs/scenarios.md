@@ -49,6 +49,8 @@
 | 有訂位的客人提早到，或人數不同 | 可以直接入座，用實際人數 | `TestReservationArrives` |
 | 訂位時間到了，上一組還沒走 | 換一張桌子坐，上一組不受影響 | `TestReservationArrives` |
 | 現場客想坐即將有訂位的桌子 | 只能坐到下一筆訂位開始；保留中的桌子不能坐 | `TestSeatingAroundReservations` |
+| 空桌接下來的訂位在明天以後 | 座位圖與選桌不寫，只寫門市當地今天的訂位與正在進行中的 | `TestFloorShowsTodaysReservations` |
+| 快到午夜，午夜後馬上有訂位（營業時間分成兩天設定的門市） | 一組客人的用餐時間內就要開始的也會寫；現場客只能坐到那時候 | `TestFloorShowsTodaysReservations` |
 | 點完餐後想換桌、加一張或還一張桌子 | 可以；訂單、帳單與點餐 QR code 跟著客人，預計離開的時間不變 | `TestMoveTables`、`TestMoveKeepsExpectedEnd`、E2E `moving-tables` |
 | 想換的桌子有人坐，或正保留給訂位 | 不能換，留在原本的桌子 | `TestMoveRejected` |
 | 兩組客人同時換到同一張桌子 | 只有一組成功 | `TestMovingTogether` |
