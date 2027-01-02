@@ -3,3 +3,9 @@
 SELECT brand_id, brand_slug, brand_name, member_id, role, display_name, suspended
 FROM my_memberships
 ORDER BY brand_name, brand_id;
+
+-- name: ClaimLoginRemovals :many
+SELECT claim_login_removals()::text AS cognito_sub;
+
+-- name: FinishLoginRemoval :exec
+SELECT finish_login_removal(@cognito_sub, @removed);

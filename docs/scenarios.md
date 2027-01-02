@@ -394,6 +394,11 @@
 | 店員走開，忘了換人 | 10 分鐘沒有人碰就要重新輸入 PIN，平板休眠後醒來也一樣；廚房的畫面不鎖定 | `src/lib/idle.test.ts`、E2E `operator-switch` |
 | 有人猜 PIN | 錯 5 次鎖 15 分鐘；同時送出也繞不過 | `TestPINLockout`、`TestGuessingTogether` |
 | 店員忘記 PIN | 店長重設，同時解除鎖定 | `TestPINLockout` |
+| 店長或管理者離職 | 立刻失去權限；7 天後不屬於任何品牌的話，刪除登入帳號 | `TestRemoveLogin`（`member`） |
+| 移除錯人 | 7 天內重新邀請就好，不必重新註冊 | `TestRemoveLogin`（`member`） |
+| 同一個人還在別的品牌，或是平台管理者 | 不刪除登入帳號 | `TestRemoveLogin`（`member`）、`TestRemove`（`platform/cognito`） |
+| 刪除登入帳號時 Cognito 連不上 | 隔天再試，不影響其他人 | `TestRemoveLogin`（`member`） |
+| 登入帳號已經刪除，還開著的頁面去接受邀請或建立品牌 | 要求重新登入，邀請不會被用掉；同時發生時只有一邊成功 | `TestRemovedLoginCannotJoin`、`TestJoinWhileRemovingLogin`（`member`） |
 | 店員離職、平板遺失 | 移除後立刻失效 | `TestOperatorSession` |
 | 店長調到別家門市 | 立刻不能操作原本的門市 | `TestManagerTransferred` |
 | 店員想改價格、座位圖或收款設定 | 不能 | `TestStaffWorksTheShift` |
@@ -520,6 +525,7 @@
 這些情況會發生，目前沒有特別處理：
 
 - **真正的 LINE Pay**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
+- **註冊了但從來沒有加入品牌的帳號**：不會自動刪除，因為可能正準備開店。
 - **有些個資用電話找不到**：店員點的外帶只有稱呼、沒有電話，滿 12 個月才自動清除；掃碼點餐的備註沒有連到某個人，不會清除。
 - **還不能真的收訂閱費**：Stripe 不支援台灣的商家，決定不使用，要換成台灣的金流。
 - **廚房的平板換到其他頁面就忘了換回來**：不會提醒，因為分不出來是不是只有一台平板、正在切換。
