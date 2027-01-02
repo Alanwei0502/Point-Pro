@@ -10,7 +10,7 @@ import { InView } from "@/features/site/in-view";
 import { KitchenDemo } from "@/features/site/kitchen-demo";
 import { SiteHeader } from "@/features/site/site-header";
 import { TabletDemo } from "@/features/site/tablet-demo";
-import { marketingHref, showcase, startHref } from "@/lib/marketing";
+import { demoHref, marketingHref, showcase, startHref } from "@/lib/marketing";
 
 import "@/features/site/site.css";
 
@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // 不能讀取執行期的設定（例如網域），所以後台的連結由 startHref 決定，通常是 /start，再由 proxy.ts 轉到正確的網址。
 // 這裡的連結都用 <a>：/start 會離開這個網域，切換語系則是另一份靜態頁面。
 export default async function HomePage() {
-  const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
+  const [t, demo, locale] = await Promise.all([getTranslations("Site"), getTranslations("Demo"), getLocale()]);
   const start = startHref(locale, showcase);
 
   return (
@@ -56,10 +56,16 @@ export default async function HomePage() {
             <p style={delay(100)} className="rise text-lg text-pretty text-muted-foreground">
               {t("lead")}
             </p>
-            <div style={delay(200)} className="rise">
+            <div style={delay(200)} className="rise flex flex-wrap gap-3">
               <StartLink href={start} size="lg">
                 {t("start")}
               </StartLink>
+              {/* 示範只發布在 GitHub Pages。 */}
+              {showcase.basePath && (
+                <a href={demoHref(locale, showcase.basePath)} className={buttonVariants({ variant: "outline", size: "lg" })}>
+                  {demo("open")}
+                </a>
+              )}
             </div>
           </div>
           <TabletDemo />

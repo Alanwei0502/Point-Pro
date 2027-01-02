@@ -998,7 +998,7 @@
     "logIn": "登入",
     "start": "免費開店",
     "soonTitle": "即將開放",
-    "soonHint": "章魚小二還在準備中，目前不能登入或開店。你可以先在首頁看門市的操作示範。",
+    "soonHint": "章魚小二還在準備中，目前不能登入或開店。你可以先逛逛示範餐廳。",
     "backHome": "回到首頁",
     "operator": "章魚小二是<company>章魚腦有限公司</company>的服務",
     "taxId": "統一編號 {id}",
@@ -1076,6 +1076,108 @@
         "new": "{table} 新訂單 #{number}",
         "served": "{table} {item}，已上 {served}/{ordered}",
         "done": "#{number} 全部上完"
+      }
+    }
+  },
+  "Demo": {
+    "title": "走進晚餐時間的 ABC熱炒",
+    "lead": "這些是系統真正的畫面：一家正在忙的熱炒店，每一桌的狀況都不一樣。餐廳、客人與訂單都是虛構的。",
+    "hint": "可以到處點、換頁、把餐點加進購物車。送出與結帳不會真的執行，也不會儲存。",
+    "open": "看示範",
+    "mainTitle": "從哪裡開始",
+    "scenariosTitle": "所有情境",
+    "main": {
+      "pos": {
+        "title": "門市裝置",
+        "text": "外場、櫃檯與廚房用的平板"
+      },
+      "guest": {
+        "title": "顧客的手機",
+        "text": "掃桌上的 QR code 點餐與付款"
+      },
+      "office": {
+        "title": "後台",
+        "text": "營業額、菜單、座位圖與設定"
+      }
+    },
+    "groups": {
+      "live": {
+        "title": "門市現場",
+        "items": {
+          "floor": "座位圖：一眼看出每一桌的狀況",
+          "empty": "剛入座，還沒點餐",
+          "calling": "客人用手機按了「要結帳」",
+          "warning": "客人按了「需要服務」，餐點也等了一陣子",
+          "company": "八人聚餐：加點、取消與服務費",
+          "tables": "換桌與併桌",
+          "seat": "帶現場的客人入座"
+        }
+      },
+      "ordering": {
+        "title": "點餐與出餐",
+        "items": {
+          "scan": "客人掃 QR code，第一次點餐",
+          "again": "客人看自己點過的餐點，再加點",
+          "staff": "店員替客人點餐",
+          "kitchen": "廚房：等太久的訂單變黃、變紅",
+          "orders": "待出餐：內用與外帶一起看",
+          "set": "雙人套餐：每一道分開上菜",
+          "soldOut": "今天賣完的餐點",
+          "paused": "廚房忙不過來，暫停客人點餐",
+          "ended": "離席之後，舊的 QR code 不能再點餐"
+        }
+      },
+      "payment": {
+        "title": "結帳",
+        "items": {
+          "split": "各付各的：付了一份，還剩一份",
+          "shares": "六個人分三份，付款方式都不同",
+          "discount": "熟客九折，又加點了飲料",
+          "linePay": "客人用 LINE Pay 付清",
+          "cancelled": "在 LINE Pay 按了取消",
+          "refunded": "作廢之後，LINE Pay 自動退款",
+          "bills": "今天的帳單：作廢重結、補登、招待",
+          "cash": "打烊清點錢櫃"
+        }
+      },
+      "reservations": {
+        "title": "訂位與線上外帶",
+        "items": {
+          "book": "線上訂位",
+          "confirmed": "客人查看自己的訂位",
+          "today": "今天的訂位：遲到、沒來、取消",
+          "takeout": "線上點外帶",
+          "unpaid": "外帶等待付款，先保留取餐時間",
+          "paying": "付款時斷線，正在確認有沒有扣款",
+          "accepted": "付清了，還沒到開始做的時間",
+          "preparing": "廚房正在準備",
+          "ready": "可以取餐",
+          "expired": "超過時間沒有付款",
+          "shopCancelled": "店家取消，款項全額退回",
+          "counter": "店員在櫃檯點外帶"
+        }
+      },
+      "locations": {
+        "title": "後台與多家門市",
+        "items": {
+          "sales": "營業額、熱銷餐點與付款方式",
+          "menu": "十四個分類的菜單",
+          "setMenu": "設定四人合菜",
+          "plan": "編輯座位圖",
+          "settings": "服務費、折扣、出單機與線上外帶",
+          "second": "剛開的第二家門市",
+          "publicMenu": "顧客看到的公開菜單"
+        }
+      },
+      "control": {
+        "title": "權限與紀錄",
+        "items": {
+          "pin": "換人操作：點名字，輸入 PIN",
+          "team": "店員與裝置",
+          "members": "管理者、店長與還沒接受的邀請",
+          "activity": "操作紀錄：誰作廢、誰打折、誰改價格",
+          "cashHistory": "最近的現金清點與差額"
+        }
       }
     }
   },

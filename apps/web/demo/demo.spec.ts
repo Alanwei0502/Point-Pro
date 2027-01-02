@@ -1,0 +1,114 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "../e2e/record";
+import { scenarios } from "../src/features/site/scenarios";
+
+const notRun = "這是示範，這個動作不會真的執行。";
+const notIncluded = "示範沒有收錄這一頁。";
+
+// 示範的提示在頁面最外層，和系統自己的訊息分開。
+const notice = (page: Page) => page.locator("html > div").getByRole("status");
+
+// 任何一頁都不該有錯誤：React 接手失敗、少了檔案，都會出現在這裡。
+function watch(page: Page) {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+  page.on("response", (response) => response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`));
+  return problems;
+}
+
+for (const [group, items] of Object.entries(scenarios)) {
+  for (const locale of ["", "en/"]) {
+    test(`入口頁的「${group}」${locale && "（英文）"}每個情境都打得開`, async ({ page }) => {
+      const problems = watch(page);
+      for (const [item, path] of Object.entries(items)) {
+        await test.step(item, async () => {
+          await page.goto(locale + path);
+          await page.waitForURL((url) => !url.pathname.includes("/go/"));
+          await expect(page.locator("html")).toHaveAttribute("lang", locale ? "en" : "zh-TW");
+          await expect(page.locator("h1, h2").first()).toBeVisible();
+          await page.waitForLoadState("networkidle");
+          expect(problems).toEqual([]);
+        });
+      }
+    });
+  }
+}
+
+test("從入口頁走進門市：換頁、換人、輸入 PIN", async ({ page }) => {
+  await test.step("從入口頁到座位圖，再打開一桌", async () => {
+    await page.goto("");
+    await page.getByRole("link", { name: /^門市裝置/ }).click();
+    await page.getByRole("link", { name: "B1", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "B1" })).toBeVisible();
+  });
+  await test.step("上一頁與選單都能用", async () => {
+    await page.goBack();
+    await page.getByRole("link", { name: "帳單" }).click();
+    await expect(page.getByRole("heading", { name: "帳單" })).toBeVisible();
+  });
+  await test.step("換人之後點名字、輸入 PIN，回到現場", async () => {
+    await page.getByRole("button", { name: "換人" }).click();
+    await page.getByRole("button", { name: "小美" }).click();
+    for (const digit of "123456") {
+      await page.getByRole("button", { name: digit, exact: true }).click();
+    }
+    await page.waitForURL(/pos\/floor\/$/);
+  });
+  await test.step("回到入口頁", async () => {
+    await page.getByRole("link", { name: "看所有情境" }).click();
+    await expect(page.getByRole("heading", { name: "所有情境" })).toBeVisible();
+  });
+});
+
+test("客人點餐：可以加進購物車，送出時說明這是示範", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(scenarios.ordering.again);
+  await test.step("選辣度，加進購物車", async () => {
+    await page.getByRole("button", { name: /三杯雞/ }).click();
+    await page.getByRole("dialog").getByText("小辣").click();
+    await page.getByRole("dialog").getByRole("button", { name: /加入/ }).click();
+  });
+  await test.step("送出", async () => {
+    await page.getByRole("button", { name: /送出訂單/ }).click();
+    await expect(notice(page)).toHaveText(notRun);
+    await expect(page.getByRole("alert").filter({ hasText: notRun })).toBeVisible();
+  });
+});
+
+test("結帳：看得到付款方式，確認收款不會執行", async ({ page }) => {
+  await page.goto(scenarios.live.calling);
+  await page.getByRole("button", { name: "結帳", exact: true }).click();
+  await page.getByRole("button", { name: /確認收到/ }).click();
+  await expect(notice(page)).toHaveText(notRun);
+});
+
+test("切換語系，留在同一頁", async ({ page }) => {
+  await page.goto(scenarios.locations.sales);
+  await page.getByRole("button", { name: "English" }).click();
+  await page.waitForURL(/en\/app\/abc\/zhongshan\/$/);
+  await page.getByRole("button", { name: "繁體中文" }).click();
+  await page.waitForURL(/demo\/app\/abc\/zhongshan\/$/);
+});
+
+test("查詢訂位：收錄的條件可以換，沒有收錄的會說明", async ({ page }) => {
+  await page.goto(scenarios.reservations.book);
+  await page.getByLabel("人數").selectOption("4");
+  await page.getByRole("button", { name: "查詢時段" }).click();
+  await page.waitForURL(/party=4/);
+  await expect(page.getByLabel("人數")).toHaveValue("4");
+
+  const last = await page.getByLabel("日期").getAttribute("max");
+  await page.getByLabel("日期").fill(last!);
+  await page.getByRole("button", { name: "查詢時段" }).click();
+  await expect(notice(page)).toHaveText(notIncluded);
+});
+
+test("登出與下載報表不會離開示範", async ({ page }) => {
+  await page.goto(scenarios.locations.sales);
+  await page.getByRole("button", { name: "下載 CSV" }).click();
+  await expect(notice(page)).toHaveText(notIncluded);
+  await page.getByRole("button", { name: "登出" }).click();
+  await expect(page).toHaveURL(/zhongshan\/$/);
+});

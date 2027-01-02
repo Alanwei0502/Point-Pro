@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 只有發布到 GitHub Pages 的首頁會設定：網址是 /takotable，不是網域的根目錄（見 make showcase）。
   basePath: process.env.SHOWCASE_BASE_PATH,
+  // 只有公開示範（make demo）會設定：頁面存成靜態檔後，JS 與 CSS 要從這個路徑讀取。
+  assetPrefix: process.env.DEMO_BASE_PATH,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

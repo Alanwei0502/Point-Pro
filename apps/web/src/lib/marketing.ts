@@ -30,6 +30,11 @@ export function startHref(locale: Locale, { basePath, appUrl }: { basePath?: str
   return appUrl || `${marketingHref(locale, basePath).replace(/\/$/, "")}/soon`;
 }
 
+// 公開示範的入口（見 demo/README.md），結尾是 /，後面可以直接接示範裡的路徑。
+export function demoHref(locale: Locale, basePath = ""): string {
+  return `${basePath}/demo/${locale === "en" ? "en/" : ""}`;
+}
+
 export function marketingUrls(siteUrl: string): { locale: Locale; url: string }[] {
   return [
     { locale: "zh-TW", url: marketingHref("zh-TW", siteUrl) },

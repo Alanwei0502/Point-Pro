@@ -13,7 +13,7 @@ export default defineConfig({
   test: {
     // 目前只測純 TypeScript 邏輯；之後要測 React 元件時再加 jsdom 與 Testing Library。
     environment: "node",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "demo/**/*.test.ts"],
     server: {
       deps: {
         // next-intl 的 ESM 寫 `import "next/server"` 沒有副檔名，Node 直接載入會找不到；
