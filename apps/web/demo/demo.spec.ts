@@ -51,6 +51,24 @@ test("轉址頁也指定了圖示，瀏覽器不會去網域的根目錄找", as
   expect((await request.get(icon!)).status()).toBe(200);
 });
 
+for (const { lang, home, name } of [
+  { lang: "中文", home: "/takotable/", name: "章魚小二" },
+  { lang: "英文", home: "/takotable/en", name: "Takotable" },
+]) {
+  test(`點左上角的 logo，回到${lang}的官網首頁`, async ({ page }) => {
+    const root = home.replace(/\/$/, "");
+    const entry = lang === "英文" ? "/takotable/demo/en/" : "/takotable/demo/";
+    for (const [from, path] of [["示範入口", entry], ["即將開放", `${root}/soon`], ["首頁", home]]) {
+      await test.step(`從${from}`, async () => {
+        await page.goto(path);
+        await page.getByRole("banner").getByRole("link", { name, exact: true }).click();
+        await expect(page).toHaveURL((url) => url.pathname === home);
+        await expect(page.getByRole("banner").getByRole("link", { name, exact: true })).toBeVisible();
+      });
+    }
+  });
+}
+
 test("從入口頁走進門市：換頁、換人、輸入 PIN", async ({ page }) => {
   await test.step("從入口頁到座位圖，再打開一桌", async () => {
     await page.goto("");
