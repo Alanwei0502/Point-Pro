@@ -43,6 +43,17 @@ func (q *Queries) ClearOfflineRegister(ctx context.Context, locationID uuid.UUID
 	return id, err
 }
 
+const countUnconfirmed = `-- name: CountUnconfirmed :one
+SELECT count(*) FROM offline_records WHERE location_id = $1 AND issue IS NOT NULL AND resolved_at IS NULL
+`
+
+func (q *Queries) CountUnconfirmed(ctx context.Context, locationID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnconfirmed, locationID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createOfflineRecord = `-- name: CreateOfflineRecord :exec
 INSERT INTO offline_records (id, brand_id, location_id, kind, visit_id, order_id, operator, happened_at, total, issue, due, tables)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -165,6 +176,24 @@ func (q *Queries) GetLocation(ctx context.Context, id uuid.UUID) (Location, erro
 		&i.PickupBoardEnabled,
 		&i.GuestWaitlistOpen,
 	)
+	return i, err
+}
+
+const getOfflineRegister = `-- name: GetOfflineRegister :one
+SELECT name, COALESCE(watching AND reported_at < now() - interval '60 seconds', false)::boolean AS missing
+FROM devices WHERE location_id = $1 AND offline_register
+`
+
+type GetOfflineRegisterRow struct {
+	Name    string
+	Missing bool
+}
+
+// missing：最後一次回報時還開著，之後就沒有消息，多半是斷網或當機。正常關掉螢幕的不算。
+func (q *Queries) GetOfflineRegister(ctx context.Context, locationID uuid.UUID) (GetOfflineRegisterRow, error) {
+	row := q.db.QueryRow(ctx, getOfflineRegister, locationID)
+	var i GetOfflineRegisterRow
+	err := row.Scan(&i.Name, &i.Missing)
 	return i, err
 }
 
@@ -328,6 +357,90 @@ func (q *Queries) ListTableNames(ctx context.Context, arg ListTableNamesParams) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const listUnconfirmed = `-- name: ListUnconfirmed :many
+SELECT r.id, r.kind, r.issue::offline_issue AS issue, r.happened_at, r.operator, r.total, r.due, r.visit_id, o.number AS order_number, o.customer_name,
+       (v.id IS NOT NULL AND v.left_at IS NULL)::boolean AS seated,
+       COALESCE((
+           SELECT array_agg(t.name ORDER BY t.name) FROM table_holds h
+           JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
+           WHERE h.brand_id = r.brand_id AND h.visit_id = r.visit_id
+       ), (
+           SELECT s.tables FROM offline_records s WHERE s.brand_id = r.brand_id AND s.id = r.visit_id
+       ), '{}')::text[] AS table_names
+FROM offline_records r
+LEFT JOIN orders o ON o.brand_id = r.brand_id AND o.id = r.order_id
+LEFT JOIN visits v ON v.brand_id = r.brand_id AND v.id = r.visit_id
+WHERE r.location_id = $1 AND r.issue IS NOT NULL AND r.resolved_at IS NULL
+ORDER BY r.happened_at, r.id
+`
+
+type ListUnconfirmedRow struct {
+	ID           uuid.UUID
+	Kind         OfflineRecordKind
+	Issue        OfflineIssue
+	HappenedAt   time.Time
+	Operator     string
+	Total        *int32
+	Due          *int32
+	VisitID      *uuid.UUID
+	OrderNumber  *int32
+	CustomerName *string
+	Seated       bool
+	TableNames   []string
+}
+
+// 對不上、還沒有人處理的。桌號用那一組目前或最後坐的，沒有桌子時用原本想坐的。
+func (q *Queries) ListUnconfirmed(ctx context.Context, locationID uuid.UUID) ([]ListUnconfirmedRow, error) {
+	rows, err := q.db.Query(ctx, listUnconfirmed, locationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnconfirmedRow
+	for rows.Next() {
+		var i ListUnconfirmedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Issue,
+			&i.HappenedAt,
+			&i.Operator,
+			&i.Total,
+			&i.Due,
+			&i.VisitID,
+			&i.OrderNumber,
+			&i.CustomerName,
+			&i.Seated,
+			&i.TableNames,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const resolveOfflineRecord = `-- name: ResolveOfflineRecord :one
+UPDATE offline_records SET resolved_at = now()
+WHERE id = $1 AND location_id = $2 AND issue IS NOT NULL AND resolved_at IS NULL
+RETURNING id
+`
+
+type ResolveOfflineRecordParams struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+}
+
+func (q *Queries) ResolveOfflineRecord(ctx context.Context, arg ResolveOfflineRecordParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, resolveOfflineRecord, arg.ID, arg.LocationID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const serveWholeOrder = `-- name: ServeWholeOrder :exec

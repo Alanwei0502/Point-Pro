@@ -271,6 +271,11 @@
 | 離席時系統上還有沒付的 | 不離席，待確認，由店員照平常的方式處理 | `TestUploadMismatches` |
 | 拆帳到一半斷網 | 還沒有人付就取消拆帳、整桌結帳；有人付過就是「已經付過」 | `TestUploadMismatches` |
 | LINE Pay 正在扣款 | 結果還不知道，稍後再傳 | `TestUploadRefused` |
+| 有對不上的紀錄 | 每一台門市裝置的每一頁上方都提醒。清單寫出哪一桌、誰、什麼時候、收了多少、該怎麼處理；那一組還在時可以直接過去換桌或結帳 | `TestReviewOfflineRecords`、E2E `offline-review` |
+| 處理完要從清單移除 | 要主管授權，店員不行。兩個人同時按只記錄一次；紀錄保留，操作紀錄寫出誰處理、誰核准 | `TestReviewOfflineRecords`、E2E `offline-review` |
+| 對帳時想知道哪幾張是離線收的 | 「帳單」與匯出的 CSV 都有標示 | `TestReviewOfflineRecords`、E2E `offline-review` |
+| 離線收銀機還沒連回來就要清點現金 | 提醒先讓它連上再清點，不擋住。平常關掉螢幕的不會提醒 | `TestMissingRegister` |
+| 重複收的現金還在錢櫃裡就要清點 | 寫出金額，說明不會算在應有的金額裡 | E2E `offline-review` |
 | 超過七天才恢復 | 仍然收下，算在收錢的那一天；現金算在下一次清點 | `TestUploadTiming` |
 | 平板的時鐘不準 | 用上傳當下的時間差修正。修正後仍然不合理時當作現在 | `TestUploadTiming`、`TestHappenedAt` |
 | 已經改用別台、裝置撤銷、品牌停用 | 改用別台仍然可以上傳；撤銷或停用時拒絕，紀錄留在平板上 | `TestUploadRefused` |

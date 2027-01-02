@@ -279,5 +279,14 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	announced("取消拆帳", ok(as("DELETE", path+"/split", nil)))
 	announced("結帳", func() { bill = create(path+"/checkout", apigen.CheckoutInput{ExpectedTotal: 120, Method: "cash"}) })
 	announced("作廢帳單", ok(as("POST", main+"/bills/"+bill.String()+"/void", pin)))
+	if _, err := api.DB.Admin.Exec(t.Context(), "UPDATE devices SET created_at = now() - interval '1 hour'"); err != nil {
+		t.Fatal(err)
+	}
+	// 還沒付錢就離席：對不上，要有人處理。
+	upload := apigen.OfflineRecordInput{Id: uuid.New(), At: time.Now(), SentAt: time.Now(), Operator: "小陳", Close: &apigen.OfflineSubject{VisitId: &visit}}
+	announced("補傳離線紀錄", func() {
+		apitest.Want[any](t, api, http.StatusOK, apitest.Request{Method: "POST", Path: "/device/offline-records", Device: device, Body: upload})
+	})
+	announced("離線紀錄處理好了", ok(as("POST", main+"/offline-records/"+upload.Id.String()+"/resolve", pin)))
 	announced("未付款離開", ok(as("POST", path+"/leave-unpaid", pin)))
 }

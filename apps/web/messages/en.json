@@ -348,7 +348,8 @@
       "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts",
       "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}",
       "offline_register_set": "Set “{device}” as the offline register of {location}",
-      "offline_register_unset": "Removed the offline register of {location}"
+      "offline_register_unset": "Removed the offline register of {location}",
+      "offline_record_resolved": "Checked the offline entry for “{subject}” at {location}: {issue, select, already_paid {already paid} amount_differs {amount differs} table_taken {table taken} other {already left}}, approved by {approver}"
     }
   },
   "Invite": {
@@ -1027,7 +1028,8 @@
     "serviceCharge": "Includes {amount} service charge",
     "receipt": "Print receipt",
     "receiptOf": "Print the receipt for {subject}",
-    "receiptSent": "Sent"
+    "receiptSent": "Sent",
+    "offline": "taken offline"
   },
   "Platform": {
     "title": "All brands",
@@ -1401,7 +1403,9 @@
     "records": "Cash count records",
     "recordsHint": "The latest 30. Staff count from the Bills page on the counter device.",
     "openDrawer": "Open drawer",
-    "drawerOpened": "Sent"
+    "drawerOpened": "Sent",
+    "registerMissing": "The offline register “{name}” has not reconnected and may hold cash that is not uploaded yet. Open its terminal screen and wait a few seconds before counting.",
+    "unbilled": "{amount} in the drawer was taken twice during the outage and is not part of the expected amount. Handle the offline entries before counting."
   },
   "Offline": {
     "title": "Offline register",
@@ -1471,5 +1475,24 @@
       "close": "Left or picked up"
     },
     "start": "Start offline register"
+  },
+  "Unconfirmed": {
+    "title": "Offline entries to check",
+    "hint": "Everything done during the outage was accepted, but these do not match what the system has. Press “Handled” once each is sorted out.",
+    "empty": "Nothing to check.",
+    "notice": "{count} entries from the outage do not match. A manager needs to check them.",
+    "view": "See the list",
+    "open": "Go to these guests",
+    "resolve": "Handled",
+    "resolveConfirm": "This removes the entry from the list and records who handled it. It does not change any bill.",
+    "reason": {
+      "pay_already_paid": "These guests had already paid, and {total} in cash was taken again offline. That cash has no bill. Check Bills and refund what was overpaid.",
+      "pay_amount_differs": "{due} was due but {total} was taken offline. The bill uses the amount taken. Decide whether to collect or refund the difference.",
+      "order_already_paid": "More was ordered after paying, and it is not on the bill. Check whether it was paid for; if not, void the bill and check out again.",
+      "order_visit_ended": "These guests had already left in the system when this was ordered. Check which table it was for and whether it was paid.",
+      "cancel_already_paid": "An item was cancelled offline, but these guests had already paid and it is still on the bill. Decide whether to refund it.",
+      "close_amount_differs": "These guests left while offline, but {due} is still unpaid, so they remain seated. Check whether the money was taken.",
+      "seat_table_taken": "The table used offline was already taken or reserved, so these guests have no table. If they are still here, move them to one."
+    }
   }
 }

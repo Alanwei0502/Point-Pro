@@ -1,16 +1,18 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import type { ComponentProps } from "react";
 
 import { Field } from "@/components/forms/field";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { countCash, saveNote } from "@/features/cash/actions";
 import { CashCountList } from "@/features/cash/cash-count-list";
 import { CashFields } from "@/features/cash/cash-fields";
 import { DrawerButton } from "@/features/cash/drawer-button";
 import { load } from "@/lib/api/load";
 import { apiVia } from "@/lib/auth/via";
+import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
-import { getTerminal } from "@/lib/pos";
+import { getTerminal, getUnconfirmed } from "@/lib/pos";
 
 export const generateMetadata = titled("Cash.title");
 
@@ -18,15 +20,19 @@ export const generateMetadata = titled("Cash.title");
 export default async function CashPage() {
   const { brand, location, receiptPrinting } = await getTerminal();
   const api = await apiVia("operator");
-  const [data, t] = await Promise.all([
+  const [data, { missingRegister, records }, t, format] = await Promise.all([
     load(
       api.GET("/brands/{brand}/locations/{location}/cash-counts", {
         params: { path: { brand: brand.slug, location: location.slug } },
       }),
       "/pos",
     ),
+    getUnconfirmed(),
     getTranslations(),
+    getFormatter(),
   ]);
+  // 已經付過又收的現金沒有帳單，錢櫃裡卻有。
+  const unbilled = records.filter((r) => r.kind === "pay" && r.issue === "already_paid").reduce((sum, r) => sum + (r.total ?? 0), 0);
   const latest = data.counts.at(0)?.id;
   const countDialog = (label: string, replace: boolean, triggerProps: ComponentProps<typeof FormDialog>["triggerProps"]) => (
     <FormDialog
@@ -54,6 +60,14 @@ export default async function CashPage() {
           {countDialog(t("Cash.count"), false, { size: "lg" })}
         </div>
       </div>
+      {(missingRegister !== undefined || unbilled > 0) && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {missingRegister !== undefined && <p>{t("Cash.registerMissing", { name: missingRegister })}</p>}
+            {unbilled > 0 && <p>{t("Cash.unbilled", { amount: format.number(unbilled, twd) })}</p>}
+          </AlertDescription>
+        </Alert>
+      )}
       <CashCountList
         data={data}
         actions={(c) =>

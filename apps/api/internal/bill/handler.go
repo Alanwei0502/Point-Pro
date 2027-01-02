@@ -192,7 +192,7 @@ func (h *Handler) ListBills(ctx context.Context, req apigen.ListBillsRequestObje
 		for _, r := range rows {
 			b := apigen.Bill{
 				Id: r.ID, VisitId: r.VisitID, Total: int(r.Total), ServiceCharge: int(r.ServiceCharge), Method: apigen.PaymentMethod(r.Method), MethodName: r.MethodName, Cashier: r.Cashier,
-				PaidAt: r.PaidAt, ReceivedAt: r.ReceivedAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName,
+				PaidAt: r.PaidAt, ReceivedAt: r.ReceivedAt, Refunding: r.Refunding, VoidedAt: r.VoidedAt, Tables: r.TableNames, CustomerName: r.CustomerName, Offline: r.Offline,
 			}
 			if r.DiscountName != nil {
 				b.Discount = &apigen.AppliedDiscount{Name: *r.DiscountName, Amount: int(r.Discount)}

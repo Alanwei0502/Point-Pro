@@ -1792,6 +1792,56 @@ paths:
                 $ref: "#/components/schemas/OfflineRecordResult"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/offline-records:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listUnconfirmed
+      summary: 待確認的離線紀錄
+      description: 補傳時對不上、還沒有人處理的，舊的在前面。
+      tags: [offline]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineReview"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/offline-records/{record}/resolve:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - name: record
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: resolveOfflineRecord
+      summary: 標示待確認的離線紀錄處理好了
+      description: 需要主管授權：店長以上的員工編號與 PIN。只是標示，不會改變帳單。
+      tags: [offline]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinCredential"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
   /device/operator:
     post:
       operationId: startOperator
@@ -4917,6 +4967,61 @@ components:
       properties:
         issue:
           $ref: "#/components/schemas/OfflineIssue"
+    OfflineReview:
+      type: object
+      required: [timeZone, records]
+      properties:
+        timeZone:
+          type: string
+        missingRegister:
+          type: string
+          description: 離線收銀機的名稱，在它還沒連回來時才有。裡面可能有還沒上傳的現金。
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnconfirmedRecord"
+    UnconfirmedRecord:
+      type: object
+      required: [id, kind, issue, at, operator, tables, seated]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [seat, order, cancel, pay, close]
+          x-enum-varnames: [OfflineKindSeat, OfflineKindOrder, OfflineKindCancel, OfflineKindPay, OfflineKindClose]
+        issue:
+          $ref: "#/components/schemas/OfflineIssue"
+        at:
+          type: string
+          format: date-time
+          description: 在店裡發生的時間。
+        operator:
+          type: string
+          description: 離線時選的名字。
+        total:
+          type: integer
+          description: 收了多少現金；kind 是 pay 才有。
+        due:
+          type: integer
+          description: 系統算的應付金額。
+        tables:
+          type: array
+          description: 桌號；沒有坐到的是原本想坐的。外帶是空的。
+          items:
+            type: string
+        visitId:
+          type: string
+          format: uuid
+        seated:
+          type: boolean
+          description: 那一組還沒離席，可以直接處理。
+        orderNumber:
+          type: integer
+          description: 外帶訂單的號碼。
+        customerName:
+          type: string
     OfflineIssue:
       type: string
       description: |
@@ -5067,8 +5172,11 @@ components:
           description: 超過 60 秒沒有開著「廚房」，而且門市還有要做的餐點。
     DeviceInfo:
       type: object
-      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard, offlineRegister]
+      required: [name, brand, location, suspended, printers, kitchenScreens, receiptPrinting, qrPrinting, pickupBoard, offlineRegister, unconfirmed]
       properties:
+        unconfirmed:
+          type: integer
+          description: 有幾筆離線紀錄對不上、還沒有人處理。
         offlineRegister:
           type: boolean
           description: 這台是斷網時用來收銀的裝置，平常要把需要的資料存起來。
@@ -5879,8 +5987,11 @@ components:
       description: other 是門市自訂的付款方式，名稱另外提供。
     Bill:
       type: object
-      required: [id, total, serviceCharge, method, paidAt, tables, refunding]
+      required: [id, total, serviceCharge, method, paidAt, tables, refunding, offline]
       properties:
+        offline:
+          type: boolean
+          description: 斷網時用離線收銀機收的。收款人是自己選的名字，沒有驗證過 PIN。
         id:
           type: string
           format: uuid

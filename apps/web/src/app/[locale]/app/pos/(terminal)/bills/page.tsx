@@ -90,6 +90,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[locale]/a
                       b.receivedAt && t("Bills.backdated", { time: stamp(b.paidAt) }),
                       b.methodName ?? t(`PaymentMethod.${b.method}`),
                       b.cashier,
+                      b.offline && t("Bills.offline"),
                       b.discount && `${b.discount.name} ${format.number(-b.discount.amount, twd)}`,
                       b.serviceCharge > 0 && t("Bills.serviceCharge", { amount: format.number(b.serviceCharge, twd) }),
                     ]

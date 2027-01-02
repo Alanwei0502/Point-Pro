@@ -51,7 +51,7 @@ func TestExportSales(t *testing.T) {
 	f := setup(t)
 	midnight := today(t)
 
-	header := []string{"門市", "營業日", "付款時間", "桌號或外帶", "小計", "折扣名稱", "折扣", "服務費", "總額", "付款方式", "收款人", "作廢"}
+	header := []string{"門市", "營業日", "付款時間", "桌號或外帶", "小計", "折扣名稱", "折扣", "服務費", "總額", "付款方式", "收款人", "作廢", "離線收銀"}
 	if rows := f.export(t, midnight, midnight); len(rows) != 1 || !slices.Equal(rows[0], header) {
 		t.Fatalf("沒有帳單時只有標題：%v", rows)
 	}

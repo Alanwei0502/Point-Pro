@@ -31,6 +31,7 @@ const (
 	DeviceRevoked          Action = "device_revoked"
 	OfflineRegisterSet     Action = "offline_register_set"
 	OfflineRegisterUnset   Action = "offline_register_unset"
+	OfflineRecordResolved  Action = "offline_record_resolved"
 	OrderItemCancelled     Action = "order_item_cancelled"
 	BillVoided             Action = "bill_voided"
 	BillBackdated          Action = "bill_backdated"

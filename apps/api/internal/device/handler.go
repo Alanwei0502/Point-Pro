@@ -119,11 +119,16 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		if err != nil {
 			return err
 		}
+		unconfirmed, err := dbgen.New(tx).CountUnconfirmed(ctx, d.LocationID)
+		if err != nil {
+			return fmt.Errorf("查詢待確認的離線紀錄失敗：%w", err)
+		}
 		res = apigen.GetDevice200JSONResponse{
 			ReceiptPrinting: counter != nil,
 			QrPrinting:      qr != nil,
 			PickupBoard:     d.PickupBoardEnabled,
 			OfflineRegister: d.OfflineRegister,
+			Unconfirmed:     int(unconfirmed),
 			OrderingPause:   pause,
 			Printers:        printers,
 			KitchenScreens:  screens,

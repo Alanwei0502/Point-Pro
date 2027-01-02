@@ -1,57 +1,6 @@
-import type { Page } from "@playwright/test";
-
 import { expect, test } from "./record";
-import { addItem, addTable, clockIn, createBrand, dialog, hydrated, quickAdd, seatAtA1, setUpCounter } from "./support";
-
-const UPLOADS = "**/pos/offline/records";
-
-// 櫃台的平板是離線收銀機，資料也已經存好。
-async function prepareRegister(page: Page, prefix: string) {
-  const brand = await createBrand(page, prefix);
-  await addItem(page, brand, "牛肉麵", "180");
-  await addTable(page, brand);
-  await addTable(page, brand, "A2");
-  await setUpCounter(page, brand);
-  await dialog(page, "設為離線收銀機：櫃台", {});
-  await clockIn(page);
-  return brand;
-}
-
-// 等這台把現在的內容存好，再切斷網路。
-async function goOffline(page: Page) {
-  await expect
-    .poll(async () => {
-      await page.goto("/pos/offline");
-      await expect(page.getByRole("heading", { name: "現在連得上，不需要離線收銀" })).toBeVisible();
-      return page.getByText("這台已經準備好了").isVisible();
-    }, { timeout: 30_000 })
-    .toBe(true);
-  await page.goto("/pos/floor");
-  await page.context().setOffline(true);
-  await page.reload();
-  await choose(page);
-}
-
-async function choose(page: Page) {
-  const me = page.getByRole("button", { name: "小陳" });
-  await hydrated(me);
-  await me.click();
-}
-
-async function orderNoodles(page: Page, count: number) {
-  for (let i = 0; i < count; i++) {
-    await quickAdd(page, "牛肉麵");
-  }
-  await page.getByRole("button", { name: /送出訂單/ }).click();
-  await expect(page.getByRole("heading", { name: "請告訴廚房" })).toBeVisible();
-  await expect(page.getByText(`牛肉麵 × ${count}`)).toBeVisible();
-}
-
-async function takeCash(page: Page, received: string) {
-  await page.getByRole("button", { name: "收現金" }).click();
-  await page.getByRole("dialog").getByLabel("收到的金額").fill(received);
-  await page.getByRole("dialog").getByRole("button", { name: /確認收到/ }).click();
-}
+import { choose, goOffline, orderNoodles, prepareRegister, takeCash, UPLOADS } from "./offline-support";
+import { dialog, quickAdd, seatAtA1 } from "./support";
 
 test("斷網時點餐、收現金，恢復後自己補上而且不會重複", async ({ page }) => {
   await test.step("Given 離線收銀機準備好了，A1 斷網前已經點了一碗", async () => {

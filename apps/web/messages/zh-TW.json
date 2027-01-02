@@ -348,7 +348,8 @@
       "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆",
       "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位",
       "offline_register_set": "把{location}的離線收銀機設為「{device}」",
-      "offline_register_unset": "取消{location}的離線收銀機"
+      "offline_register_unset": "取消{location}的離線收銀機",
+      "offline_record_resolved": "確認{location}「{subject}」的離線紀錄：{issue, select, already_paid {已經付過} amount_differs {金額不同} table_taken {桌子已經有人} other {已經離席}}，由 {approver} 核准"
     }
   },
   "Invite": {
@@ -1027,7 +1028,8 @@
     "serviceCharge": "含服務費 {amount}",
     "receipt": "補印明細",
     "receiptOf": "補印 {subject} 的明細",
-    "receiptSent": "已送出"
+    "receiptSent": "已送出",
+    "offline": "離線收銀"
   },
   "Platform": {
     "title": "所有品牌",
@@ -1401,7 +1403,9 @@
     "records": "現金清點紀錄",
     "recordsHint": "最近 30 次。店員在門市裝置的「帳單」頁清點。",
     "openDrawer": "開錢櫃",
-    "drawerOpened": "已送出"
+    "drawerOpened": "已送出",
+    "registerMissing": "離線收銀機「{name}」還沒有連回來，裡面可能有還沒上傳的現金。先打開它的門市畫面，等幾秒再清點。",
+    "unbilled": "錢櫃裡有 {amount} 是離線時重複收的，不會算在應有的金額裡。先處理待確認的離線紀錄再清點。"
   },
   "Offline": {
     "title": "離線收銀",
@@ -1471,5 +1475,24 @@
       "close": "離席或取餐"
     },
     "start": "開始離線收銀"
+  },
+  "Unconfirmed": {
+    "title": "待確認的離線紀錄",
+    "hint": "斷網時做的事都已經收下，但下面這些和系統上的資料對不上。處理完再按「處理好了」。",
+    "empty": "沒有待確認的。",
+    "notice": "有 {count} 筆斷網時的紀錄對不上，請店長處理。",
+    "view": "看清單",
+    "open": "到這一組客人",
+    "resolve": "處理好了",
+    "resolveConfirm": "按下之後會從清單移除，並留下操作紀錄。這裡只是標示，不會改變帳單。",
+    "reason": {
+      "pay_already_paid": "這一組已經付過了，離線時又收了現金 {total}。這筆現金沒有帳單，請核對「帳單」後把多收的退給客人。",
+      "pay_amount_differs": "應付 {due}，離線時收了 {total}。帳單照收到的金額成立，請確認要不要補收或退還差額。",
+      "order_already_paid": "付過之後又點了餐，這些不在帳單裡。請確認有沒有收錢；沒有的話，作廢帳單後重新結帳。",
+      "order_visit_ended": "點餐時，系統上這一組已經離席。請確認是哪一桌點的、有沒有收錢。",
+      "cancel_already_paid": "離線時取消了餐點，但這一組已經付過了，帳單裡仍然有那一道。請確認要不要退錢。",
+      "close_amount_differs": "離線時離席了，但系統上還有 {due} 沒付，所以還留在桌位上。請確認有沒有收錢。",
+      "seat_table_taken": "離線時坐的桌子，系統上已經有別組客人或訂位，所以這一組沒有桌子。還在用餐的話，請替他們換桌。"
+    }
   }
 }
