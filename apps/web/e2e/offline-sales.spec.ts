@@ -117,6 +117,7 @@ test("斷網時點餐、收現金，恢復後自己補上而且不會重複", as
 
   await test.step("When 再試一次並重新整理，Then 收過的錢還在", async () => {
     await page.getByRole("dialog").getByRole("button", { name: /確認收到/ }).click();
+    await expect(page.getByRole("dialog")).toBeHidden(); // 找零在對話框裡就看得到，關閉才是存好了
     await expect(page.getByText("找零 $40")).toBeVisible();
     await page.reload();
     await choose(page);
@@ -170,6 +171,7 @@ test("離線收了錢，裝置卻被撤銷時，寫出內容讓店長補登", as
     await orderNoodles(page, 1);
     await page.getByRole("button", { name: "廚房知道了" }).click();
     await takeCash(page, "200");
+    await expect(page.getByRole("dialog")).toBeHidden(); // 找零在對話框裡就看得到，關閉才是存好了
     await expect(page.getByText("找零 $20")).toBeVisible();
     return brand;
   });
