@@ -14,13 +14,16 @@ const overflowX = (page: Page) => page.evaluate(() => document.documentElement.s
 const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
 
 // 高度不到 44px 的按鈕、連結與輸入框。看不見的（給螢幕閱讀器的、藏起來的上一頁）不算。
-const tooSmall = (page: Page) =>
-  page.evaluate(() =>
+async function tooSmall(page: Page) {
+  const targets = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("main button, main a[data-slot=button], main input, main select, header button, header a")]
       .filter((el) => el.checkVisibility() && !el.matches(".sr-only, [type=checkbox], [type=radio]"))
       .map((el) => ({ what: el.getAttribute("aria-label") ?? el.textContent, height: el.getBoundingClientRect().height }))
-      .filter((x) => x.height > 0 && x.height < 44),
+      .filter((x) => x.height > 0),
   );
+  expect(targets.length).toBeGreaterThan(0); // 畫面還沒出現就量的話，什麼都量不到
+  return targets.filter((x) => x.height < 44);
+}
 
 test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找", async ({ page, browser }) => {
   const { brand, visit } = await test.step("Given A1 的客人點了 1 份，正在叫店員結帳", async () => {
@@ -106,7 +109,7 @@ test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找",
   await test.step("Then 每一頁的按鈕用滑鼠也至少 44px 高", async () => {
     for (const path of pages) {
       await page.goto(path);
-      await expect(page.locator("main h1").first()).toBeAttached();
+      await expect(page.locator("main h1").first()).toBeVisible();
       expect(await tooSmall(page), path).toEqual([]);
     }
   });
@@ -115,7 +118,7 @@ test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找",
     await page.setViewportSize(PHONE);
     for (const path of pages) {
       await page.goto(path);
-      await expect(page.locator("main h1").first()).toBeAttached();
+      await expect(page.locator("main h1").first()).toBeVisible();
       expect(await overflowX(page), path).toBeLessThanOrEqual(0);
     }
     await page.setViewportSize(TABLET);

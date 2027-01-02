@@ -129,7 +129,7 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
               <ul aria-label={t("partsOf", { name: item.name })} className="divide-y">
                 {item.parts.map((part) => (
                   <li key={part.id}>
-                    <DishRow brand={brand} location={location} dish={{ ...part, note: "" }} />
+                    <DishRow brand={brand} location={location} dish={{ ...part, note: "" }} inSet />
                   </li>
                 ))}
               </ul>
@@ -207,12 +207,14 @@ function DishRow({
   dish,
   price,
   cancel,
+  inSet = false,
 }: {
   brand: string;
   location: string;
   dish: Row;
   price?: string | false;
   cancel?: ReactNode;
+  inSet?: boolean; // 套餐裡的一道
 }) {
   const t = useTranslations("Orders");
   const left = remaining(dish);
@@ -237,7 +239,7 @@ function DishRow({
       )}
       {/* 上完的沒有上菜按鈕，直接接在同一排。 */}
       <div className={cn("flex items-center gap-1 empty:hidden", left > 0 && "col-span-full pl-11 @2xl:col-span-1 @2xl:pl-0")}>
-        <Progress dish={dish} />
+        <Progress dish={dish} inSet={inSet} />
         {price && <span className={cn("px-1 text-lg tabular-nums @2xl:order-last @2xl:mr-0", left > 0 && "mr-auto")}>{price}</span>}
         {dish.servedQuantity > 0 && (
           <ActionForm action={serve(-1)}>
@@ -269,13 +271,13 @@ function DishName({ dish, className }: { dish: Row; className: string }) {
   );
 }
 
-// 只在和點的時候不同時才寫：上了幾份、取消了幾份。
-function Progress({ dish }: { dish: Row }) {
+// 只在和點的時候不同時才寫：上了幾份、取消了幾份。套餐是整份取消，寫在套餐那一行就好。
+function Progress({ dish, inSet = false }: { dish: Row; inSet?: boolean }) {
   const t = useTranslations("Orders");
   const ordered = dish.quantity - dish.cancelledQuantity;
   return (
     <>
-      {dish.cancelledQuantity > 0 && <Badge variant="destructive">{t("cancelled", { count: dish.cancelledQuantity })}</Badge>}
+      {dish.cancelledQuantity > 0 && !inSet && <Badge variant="destructive">{t("cancelled", { count: dish.cancelledQuantity })}</Badge>}
       {dish.servedQuantity > 0 && (
         <Badge variant={dish.servedQuantity === ordered ? "secondary" : "default"}>
           {t("served", { served: dish.servedQuantity, ordered })}
