@@ -186,6 +186,7 @@ test("離線收了錢，裝置卻被撤銷時，寫出內容讓店長補登", as
     await page.goto("/pos");
     await page.getByRole("link", { name: "看內容並補登" }).click();
     await expect(page.getByText("這台裝置被撤銷了")).toBeVisible();
+    await expect(page.getByText("這台不是離線收銀機")).toBeVisible();
     await expect(page.getByText(/林小姐.*點了 牛肉麵 × 1.*小陳/)).toBeVisible();
     await expect(page.getByText(/林小姐.*收現金 \$180.*小陳/)).toBeVisible();
   });

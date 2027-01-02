@@ -68,7 +68,7 @@ export function OfflineScreen() {
   if (mode === "online") {
     return (
       <Message title={t("onlineTitle")} text={t("onlineHint")}>
-        <p>{synced === "not_register" ? t("notRegister") : at && ready ? t("ready", { at }) : t("notReady")}</p>
+        <p>{synced === "not_register" || synced === "unauthorized" ? t("notRegister") : at && ready ? t("ready", { at }) : t("notReady")}</p>
         <Records store={store} snapshot={snapshot} />
         {back}
       </Message>

@@ -1417,7 +1417,7 @@
     "emptyHint": "Write orders and payments on paper, then enter them once the connection is back.",
     "offlineNow": "The shop is offline. This is the data from {at}; anything ordered later may be missing.",
     "tables": "Tables",
-    "takeouts": "Unpaid takeout",
+    "takeouts": "Takeout",
     "free": "Free",
     "paid": "Paid",
     "split": "Bill split",
