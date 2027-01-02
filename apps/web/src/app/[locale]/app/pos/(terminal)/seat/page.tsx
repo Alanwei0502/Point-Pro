@@ -12,10 +12,11 @@ import { seat } from "../actions";
 
 export const generateMetadata = titled("Floor.seat");
 
-// 入座。從訂位過來時，網址帶著訂位的 ID、人數與保留的桌位；從座位圖過來時帶著桌位。
+// 入座。從訂位過來時，網址帶著訂位的 ID、人數與保留的桌位；從候位過來時帶著候位的 ID 與人數；從座位圖過來時帶著桌位。
 export default async function SeatPage({ searchParams }: PageProps<"/[locale]/app/pos/seat">) {
   const [{ brand, location }, search] = await Promise.all([getTerminal(), searchParams]);
-  const reservation = typeof search.reservation === "string" ? search.reservation : undefined;
+  const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
+  const from = { reservationId: one(search.reservation), waitlistId: one(search.waitlist) };
   const chosen = [search.table ?? []].flat();
   const api = await apiVia("operator");
   const [floor, t] = await Promise.all([
@@ -30,8 +31,8 @@ export default async function SeatPage({ searchParams }: PageProps<"/[locale]/ap
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{t(reservation ? "seatReservation" : "seat")}</h1>
-      <ActionForm action={seat.bind(null, brand.slug, location.slug, reservation)} className="flex flex-col gap-3">
+      <h1 className="text-2xl font-semibold tracking-tight">{t(from.reservationId ? "seatReservation" : from.waitlistId ? "seatWaiting" : "seat")}</h1>
+      <ActionForm action={seat.bind(null, brand.slug, location.slug, from)} className="flex flex-col gap-3">
         <PartySize initial={Number(search.party) || 2} />
         <TablePicker floor={floor} chosen={chosen} />
         {/* 座位圖比畫面高時（例如直拿的手機），按鈕仍然看得到。 */}

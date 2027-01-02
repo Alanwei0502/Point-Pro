@@ -34,6 +34,7 @@ import (
 	"github.com/Alanwei0502/takotable/apps/api/internal/subscription"
 	"github.com/Alanwei0502/takotable/apps/api/internal/takeout"
 	"github.com/Alanwei0502/takotable/apps/api/internal/visit"
+	"github.com/Alanwei0502/takotable/apps/api/internal/waitlist"
 )
 
 // 每個領域的型別都叫 Handler，直接嵌入會撞名，所以各取一個別名。
@@ -47,6 +48,7 @@ type (
 	shopHandler         = shop.Handler
 	reservationHandler  = reservation.Handler
 	deviceHandler       = device.Handler
+	waitlistHandler     = waitlist.Handler
 	visitHandler        = visit.Handler
 	orderHandler        = order.Handler
 	takeoutHandler      = takeout.Handler
@@ -69,6 +71,7 @@ type handlers struct {
 	*shopHandler
 	*reservationHandler
 	*deviceHandler
+	*waitlistHandler
 	*visitHandler
 	*orderHandler
 	*takeoutHandler
@@ -130,6 +133,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		shopHandler:         shop.NewHandler(deps.DB),
 		reservationHandler:  reservation.NewHandler(deps.DB, deps.Mailer, deps.SiteURL),
 		deviceHandler:       device.NewHandler(deps.DB),
+		waitlistHandler:     waitlist.NewHandler(deps.DB),
 		visitHandler:        visit.NewHandler(deps.DB, deps.Images, deps.SiteURL),
 		orderHandler:        order.NewHandler(deps.DB),
 		takeoutHandler:      takeout.NewHandler(deps.DB),

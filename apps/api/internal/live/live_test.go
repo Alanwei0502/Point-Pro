@@ -217,6 +217,12 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	})
 	announced("修改訂位", ok(as("PUT", main+"/reservations/"+reservation.String(), apigen.StaffReservationInput{StartsAt: at, PartySize: 3, Name: "林", Phone: "0912345678"})))
 	announced("取消訂位", ok(as("POST", main+"/reservations/"+reservation.String()+"/cancel", nil)))
+	var waiting uuid.UUID
+	announced("登記候位", func() {
+		waiting = apitest.Want[apigen.WaitlistEntry](t, api, http.StatusCreated, as("POST", main+"/waitlist", apigen.WaitlistInput{RequestId: uuid.New(), Name: "林", PartySize: 2})).Id
+	})
+	announced("叫號", ok(as("POST", main+"/waitlist/"+waiting.String()+"/call", nil)))
+	announced("移除候位", ok(as("POST", main+"/waitlist/"+waiting.String()+"/remove", nil)))
 	announced("入座", func() {
 		visit = create(main+"/visits", apigen.SeatInput{PartySize: 2, TableIds: []uuid.UUID{table}})
 	})

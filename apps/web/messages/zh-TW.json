@@ -243,7 +243,9 @@
     "date_range_too_long": "一次最多下載 92 天，請分成幾次下載。",
     "drawer_offline": "出單機沒有連線，開不了錢櫃。請用鑰匙打開。",
     "bill_voided": "這張帳單已經作廢，不能補印。",
-    "printer_not_found": "這台出單機已經被移除，請重新整理。"
+    "printer_not_found": "這台出單機已經被移除，請重新整理。",
+    "waitlist_closed": "這一組已經入座或不再候位了。",
+    "already_waiting": "上一次送出的候位其實已經登記，這次修改的內容沒有儲存。請先看清單裡的那一組。"
   },
   "Members": {
     "title": "成員",
@@ -740,7 +742,25 @@
       "served": "已上齊",
       "partlyPaid": "付了一部分",
       "paid": "已結帳"
-    }
+    },
+    "waitlist": "候位 {count, plural, =0 {} other {（# 組）}}",
+    "seatWaiting": "候位客人入座"
+  },
+  "Waitlist": {
+    "title": "候位",
+    "join": "登記候位",
+    "submit": "登記",
+    "name": "稱呼",
+    "phone": "電話",
+    "phoneHint": "選填。入座或移除之後馬上清除。",
+    "empty": "目前沒有人候位。",
+    "waited": "等了 {minutes} 分鐘",
+    "call": "叫號",
+    "callAgain": "再叫一次",
+    "called": "已叫號 {minutes} 分鐘",
+    "remove": "移除",
+    "removeTitle": "移除 {name}",
+    "removeHint": "用在客人不等了，或叫了沒來。移除之後不能復原，客人要再等的話請重新登記。"
   },
   "Visit": {
     "qr": "點餐 QR code",

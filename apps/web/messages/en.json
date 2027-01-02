@@ -243,7 +243,9 @@
     "date_range_too_long": "You can download up to 92 days at a time. Download it in parts.",
     "drawer_offline": "The printer is offline, so the drawer cannot be opened. Please use the key.",
     "bill_voided": "This bill has been voided and cannot be printed.",
-    "printer_not_found": "This printer was removed. Please reload."
+    "printer_not_found": "This printer was removed. Please reload.",
+    "waitlist_closed": "This party has already been seated or is no longer waiting.",
+    "already_waiting": "Your previous attempt was registered, so these changes were not saved. Check the party in the list first."
   },
   "Members": {
     "title": "Members",
@@ -740,7 +742,25 @@
       "served": "All served",
       "partlyPaid": "Partly paid",
       "paid": "Paid"
-    }
+    },
+    "waitlist": "Waitlist {count, plural, =0 {} other {(#)}}",
+    "seatWaiting": "Seat waiting party"
+  },
+  "Waitlist": {
+    "title": "Waitlist",
+    "join": "Add to waitlist",
+    "submit": "Add",
+    "name": "Name",
+    "phone": "Phone",
+    "phoneHint": "Optional. Erased as soon as the party is seated or removed.",
+    "empty": "Nobody is waiting.",
+    "waited": "waiting {minutes} min",
+    "call": "Call",
+    "callAgain": "Call again",
+    "called": "Called {minutes} min ago",
+    "remove": "Remove",
+    "removeTitle": "Remove {name}",
+    "removeHint": "Use this when the party gave up or did not come when called. This cannot be undone. If they still want to wait, add them again."
   },
   "Visit": {
     "qr": "Order QR code",

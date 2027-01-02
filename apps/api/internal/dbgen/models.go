@@ -955,3 +955,18 @@ type VisitToken struct {
 	VisitID   uuid.UUID
 	CreatedAt time.Time
 }
+
+type WaitlistEntry struct {
+	ID         uuid.UUID
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	TokenHash  []byte
+	Number     int32
+	PartySize  int32
+	GuestName  string
+	GuestPhone string
+	CalledAt   *time.Time
+	ClosedAt   *time.Time
+	VisitID    *uuid.UUID
+	CreatedAt  time.Time
+}

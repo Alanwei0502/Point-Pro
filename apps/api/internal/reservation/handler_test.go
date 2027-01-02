@@ -412,7 +412,16 @@ func TestAnonymize(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []reservation.Anonymized{{Reservations: 1, Orders: 1, OnlineTakeouts: 1}, {}} { // 第二次執行不會再處理同一筆
+	// 昨天打烊時忘了移除的，以及今天還在等的。
+	if _, err := f.DB.Admin.Exec(t.Context(), `
+		INSERT INTO waitlist_entries (brand_id, location_id, token_hash, number, party_size, guest_name, guest_phone, created_at)
+		SELECT l.brand_id, l.id, x.name::bytea, 1, 2, x.name, '0911', now() - x.age
+		FROM locations l JOIN brands b ON b.id = l.brand_id AND b.slug = 'sushi-go',
+		     (VALUES ('yesterday', interval '13 hours'), ('today', interval '11 hours')) x (name, age)`); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []reservation.Anonymized{{Reservations: 1, Orders: 1, OnlineTakeouts: 1, Waitlist: 1}, {}} { // 第二次執行不會再處理同一筆
 		n, err := reservation.Anonymize(t.Context(), f.DB.App, time.Now())
 		if err != nil || n != want {
 			t.Fatalf("預期處理 %+v，實際 %+v：%v", want, n, err)
@@ -431,6 +440,13 @@ func TestAnonymize(t *testing.T) {
 	}
 	if !slices.Equal(online, []string{"", "陳小姐0922"}) {
 		t.Errorf("只清除滿 12 個月的線上外帶：%q", online)
+	}
+	var waiting []string
+	if err := f.DB.Admin.QueryRow(t.Context(), "SELECT array_agg(guest_name || guest_phone || (closed_at IS NULL) ORDER BY created_at) FROM waitlist_entries").Scan(&waiting); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(waiting, []string{"false", "today0911true"}) {
+		t.Errorf("只結束超過 12 小時的候位：%q", waiting)
 	}
 	var name, phone string
 	var email *string
