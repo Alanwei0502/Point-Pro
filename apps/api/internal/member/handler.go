@@ -11,12 +11,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/access"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/audit"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
 )
 
 // Handler 處理成員與邀請的 API。

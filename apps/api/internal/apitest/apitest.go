@@ -25,21 +25,21 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/bill"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devlinepay"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devstripe"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/httpserver"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/bill"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devidp"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devlinepay"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devstripe"
+	"github.com/Alanwei0502/takotable/apps/api/internal/httpserver"
+	"github.com/Alanwei0502/takotable/apps/api/internal/live"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database/dbtest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/linepay"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/mailer"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/objectstore"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/secretbox"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/stripe"
 )
 
 // API 是測試用的完整 API。
@@ -96,7 +96,7 @@ func build(t *testing.T, db database.Beginner) *API {
 	var idp *devidp.Server
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { idp.ServeHTTP(w, r) }))
 	t.Cleanup(srv.Close)
-	idp, err := devidp.New(devidp.Config{Issuer: srv.URL, PublicURL: srv.URL, ClientID: "point-pro"})
+	idp, err := devidp.New(devidp.Config{Issuer: srv.URL, PublicURL: srv.URL, ClientID: "takotable"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func build(t *testing.T, db database.Beginner) *API {
 	if err != nil {
 		t.Fatal(err)
 	}
-	siteURL := url.URL{Scheme: "http", Host: "pointpro.test"}
+	siteURL := url.URL{Scheme: "http", Host: "takotable.test"}
 	payments := bill.NewLinePay(db, linepay.New(fakeSrv.URL), secrets, siteURL, slog.New(slog.DiscardHandler))
 
 	// Stripe 的通知要送回 API，但 API 還沒建立，同樣先放一個轉接的 handler。
@@ -131,7 +131,7 @@ func build(t *testing.T, db database.Beginner) *API {
 		Logger:   slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError})),
 		Version:  "test-version",
 		DB:       db,
-		Verifier: auth.NewVerifier(srv.URL, "point-pro"),
+		Verifier: auth.NewVerifier(srv.URL, "takotable"),
 		Images: objectstore.New(aws.Config{
 			Region: "test", Credentials: credentials.NewStaticCredentialsProvider("test", "test", ""),
 		}, objectstore.Config{Bucket: "images", PublicURL: "http://images.test", InternalEndpoint: imagesSrv.URL}),

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // ErrBrandSuspended 代表品牌已被平台管理者停用，不能修改資料。

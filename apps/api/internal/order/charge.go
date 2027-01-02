@@ -1,6 +1,6 @@
 package order
 
-import "github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+import "github.com/Alanwei0502/takotable/apps/api/internal/apigen"
 
 // Discount 是已經套用的折扣，欄位和資料表的相同。Name 是 nil 代表沒有折扣。
 type Discount struct {

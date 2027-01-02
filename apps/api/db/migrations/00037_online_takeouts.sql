@@ -35,9 +35,9 @@ CREATE INDEX online_takeouts_by_pickup ON online_takeouts (brand_id, location_id
 CREATE INDEX online_takeouts_to_anonymize ON online_takeouts (created_at) WHERE phone <> '';
 
 ALTER TABLE online_takeouts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON online_takeouts TO pointpro_app
+CREATE POLICY brand_isolation ON online_takeouts TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (quote, order_id) ON online_takeouts TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (quote, order_id) ON online_takeouts TO takotable_app;
 
 -- 付款的對象多了還沒成立訂單的線上外帶。
 ALTER TABLE line_payments
@@ -68,7 +68,7 @@ $$;
 -- +goose StatementEnd
 
 REVOKE EXECUTE ON FUNCTION anonymize_online_takeouts(timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION anonymize_online_takeouts(timestamptz) TO pointpro_app;
+GRANT EXECUTE ON FUNCTION anonymize_online_takeouts(timestamptz) TO takotable_app;
 
 -- +goose Down
 

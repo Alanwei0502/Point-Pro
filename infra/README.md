@@ -70,14 +70,14 @@ region 是 `ap-east-2`（台北）。
    echo 'export TF_VAR_domain=你的網域' >> ~/.bashrc && source ~/.bashrc
    ```
 
-3. 套用 `bootstrap/`（[步驟](bootstrap/README.md#三修改設定)）：舊的 `point-pro-github-actions-deploy` 會換成 `build`、`deploy-qa`、`deploy-prod` 三個 role。
+3. 套用 `bootstrap/`（[步驟](bootstrap/README.md#三修改設定)）：舊的部署 role 會換成 `takotable-github-actions-` 開頭的 `build`、`deploy-qa`、`deploy-prod` 三個 role。
 4. 套用 `shared/`：
 
    ```bash
    terraform -chdir=infra/shared init && terraform -chdir=infra/shared apply
    ```
 
-   這裡沿用以前 `persistent/` 的 state，所以已經建立過的 ECR 會保留。變更裡只該有新增與修改，如果出現刪除，先不要輸入 `yes`。
+   這裡沿用以前 `persistent/` 的 state，已經建立過的 ECR 會因為改名而刪除重建（裡面有映像檔時會刪除失敗，先到主控台清空）。除了 ECR 與它的規則，如果還出現其他刪除，先不要輸入 `yes`。
 
 5. 在 GitHub 的 Settings → Environments 建立兩個 environment，名稱要完全相同：
    - `qa`：Deployment branches 選 Selected branches，只允許 `main`。
@@ -134,7 +134,7 @@ QA 失敗就不會輪到 prod；QA 沒有在執行時直接進入第 4 步。切
 
 ## 操作環境
 
-都在 AWS CloudShell 執行，自己的電腦不用安裝 AWS CLI，也不用存憑證。先照 [bootstrap/README.md](bootstrap/README.md#二開啟-cloudshell) 開啟 CloudShell，接著在 `~/point-pro`：
+都在 AWS CloudShell 執行，自己的電腦不用安裝 AWS CLI，也不用存憑證。先照 [bootstrap/README.md](bootstrap/README.md#二開啟-cloudshell) 開啟 CloudShell，接著在 `~/takotable`：
 
 | 指令 | 做什麼 |
 |---|---|
@@ -154,7 +154,7 @@ CloudShell 閒置約 20–30 分鐘會中斷，`infra-up` 與 `infra-down` 執�
 aws ssm start-session --region ap-east-2 --target "$(terraform -chdir=infra/envs/qa/app output -raw instance_id)"
 ```
 
-資料庫主密碼由 Terraform 產生，只存在 SSM Parameter Store 的 `/point-pro/{環境}/database/master-password`，不會出現在 state 裡。
+資料庫主密碼由 Terraform 產生，只存在 SSM Parameter Store 的 `/takotable/{環境}/database/master-password`，不會出現在 state 裡。
 要更換時在 `envs/{環境}/app/main.tf` 的 `module "app"` 設定 `db_password_version = 2`（之後每次加 1），apply 之後重新部署。
 
 `make lint-infra` 檢查格式與語法，並測試兩個環境互相隔離（`modules/app/tests/`）。不需要 AWS 憑證，CI 也會跑。

@@ -1,4 +1,4 @@
-// Package devseed 建立本機與 QA 用的示範品牌「港都熱炒」，資料來自舊版 Point Pro。
+// Package devseed 建立本機與 QA 用的示範品牌「ABC熱炒」。
 //
 // 資料都經過 API 真正的 handler 寫入，不自己寫 INSERT：桌位分配、代稱與 PIN 的檢查都沿用同一份程式，
 // 不會出現實際操作不出來的資料。API 的映像檔不包含這個 package，QA 用另外的映像檔執行。
@@ -24,21 +24,21 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/brand"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/member"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/menu"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/mailer"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/brand"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/member"
+	"github.com/Alanwei0502/takotable/apps/api/internal/menu"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/auth"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/mailer"
+	"github.com/Alanwei0502/takotable/apps/api/internal/reservation"
 )
 
 // 示範品牌與門市的網址代稱。
 const (
-	Brand    = "gangdu"
+	Brand    = "abc"
 	Location = "zhongshan"
 )
 
@@ -52,7 +52,7 @@ var Staff = []struct{ Name, Number, PIN string }{
 	{"staff2", "102", "369014"},
 }
 
-//go:embed gangdu.json
+//go:embed abc.json
 var source []byte
 
 type data struct {
@@ -97,7 +97,7 @@ type Seeder struct {
 func (s *Seeder) Run(ctx context.Context) error {
 	var d data
 	if err := json.Unmarshal(source, &d); err != nil {
-		return fmt.Errorf("讀取 gangdu.json 失敗：%w", err)
+		return fmt.Errorf("讀取 abc.json 失敗：%w", err)
 	}
 	ctx = auth.WithIdentity(ctx, auth.Identity{Subject: s.AdminSubject})
 
@@ -109,7 +109,7 @@ func (s *Seeder) Run(ctx context.Context) error {
 	// 全部在同一個交易裡（handler 開的交易會變成 savepoint），中途失敗不會留下一半的資料。
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
 		if exists {
-			s.Log.Info("港都熱炒已經存在，保留原有的資料")
+			s.Log.Info("ABC熱炒已經存在，保留原有的資料")
 		} else {
 			if err := s.createBrand(ctx, tx); err != nil {
 				return err
@@ -141,7 +141,7 @@ func (s *Seeder) brandID(ctx context.Context) (id uuid.UUID, err error) {
 // createBrand 建立品牌、門市、營業時間、桌位與成員。
 func (s *Seeder) createBrand(ctx context.Context, tx pgx.Tx) error {
 	if _, err := brand.NewHandler(tx).CreateBrand(ctx, apigen.CreateBrandRequestObject{Body: &apigen.NewBrand{
-		Slug: Brand, Name: "港都熱炒", DisplayName: Staff[0].Name,
+		Slug: Brand, Name: "ABC熱炒", DisplayName: Staff[0].Name,
 		Location: apigen.Location{Slug: Location, Name: "中山旗艦店"},
 	}}); err != nil {
 		return fmt.Errorf("建立品牌失敗：%w", err)

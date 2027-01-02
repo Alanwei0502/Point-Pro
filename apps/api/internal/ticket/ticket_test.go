@@ -10,7 +10,7 @@ import (
 
 	"rsc.io/qr"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/ticket"
+	"github.com/Alanwei0502/takotable/apps/api/internal/ticket"
 )
 
 func draw(t *testing.T, lines ...ticket.Line) image.Image {

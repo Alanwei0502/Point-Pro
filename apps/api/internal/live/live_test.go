@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
 )
 
 const (
@@ -231,7 +231,7 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	}
 	announced("上菜", ok(item("served", "PUT", func(v int) any { return apigen.ServedInput{Version: v, ServedQuantity: 1} })))
 	announced("取消品項", ok(item("cancel", "POST", func(v int) any { return apigen.CancelInput{Version: v, Quantity: 1} })))
-	guest := strings.TrimPrefix(apitest.Want[apigen.OrderLink](t, api, http.StatusCreated, as("POST", path+"/order-link", nil)).Url, "http://sushi-go.pointpro.test/o/")
+	guest := strings.TrimPrefix(apitest.Want[apigen.OrderLink](t, api, http.StatusCreated, as("POST", path+"/order-link", nil)).Url, "http://sushi-go.takotable.test/o/")
 	announced("客人呼叫店員", ok(apitest.Request{Method: "POST", Path: "/visits/call", Body: apigen.StaffCallInput{Token: guest, Kind: apigen.Help}}))
 	announced("處理客人的呼叫", ok(as("DELETE", path+"/calls/help", nil)))
 	device := apitest.Want[apigen.DeviceCredential](t, api, http.StatusCreated, as("POST", main+"/devices", apigen.DeviceInput{Name: "廚房"})).Token

@@ -21,7 +21,7 @@ runs:
   steps:
     - uses: aws-actions/configure-aws-credentials@v6
       with:
-        role-to-assume: arn:aws:iam::662904412248:role/point-pro-github-actions-deploy-${{ inputs.environment }}
+        role-to-assume: arn:aws:iam::662904412248:role/takotable-github-actions-deploy-${{ inputs.environment }}
         aws-region: ${{ env.AWS_REGION }}
 
     - name: 更新主機

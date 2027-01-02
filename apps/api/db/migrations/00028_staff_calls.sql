@@ -19,9 +19,9 @@ CREATE TABLE staff_calls (
 CREATE UNIQUE INDEX staff_calls_waiting ON staff_calls (brand_id, visit_id, kind) WHERE answered_at IS NULL;
 
 ALTER TABLE staff_calls ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON staff_calls TO pointpro_app
+CREATE POLICY brand_isolation ON staff_calls TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (answered_at) ON staff_calls TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (answered_at) ON staff_calls TO takotable_app;
 
 -- 有些店不希望客人用手機叫人，可以關掉。
 ALTER TABLE locations ADD COLUMN staff_calls_enabled boolean NOT NULL DEFAULT true;

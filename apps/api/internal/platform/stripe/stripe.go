@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/telemetry"
 )
 
 // Version 固定 API 的版本，Stripe 改版時回應的格式才不會跟著變。

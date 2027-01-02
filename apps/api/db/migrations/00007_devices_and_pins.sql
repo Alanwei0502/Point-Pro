@@ -40,9 +40,9 @@ CREATE INDEX devices_by_location ON devices (brand_id, location_id);
 CREATE INDEX devices_by_operator ON devices (brand_id, operator_id);
 
 ALTER TABLE devices ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON devices TO pointpro_app
+CREATE POLICY brand_isolation ON devices TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE ON devices TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON devices TO takotable_app;
 
 -- +goose Down
 

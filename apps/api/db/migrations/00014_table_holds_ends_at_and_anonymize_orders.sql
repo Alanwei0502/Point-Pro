@@ -33,7 +33,7 @@ $$;
 -- +goose StatementEnd
 
 REVOKE EXECUTE ON FUNCTION anonymize_orders(timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION anonymize_orders(timestamptz) TO pointpro_app;
+GRANT EXECUTE ON FUNCTION anonymize_orders(timestamptz) TO takotable_app;
 
 -- 每天的排程用；內用與已經清除的不在索引裡。
 CREATE INDEX orders_to_anonymize ON orders (created_at) WHERE customer_name <> '';

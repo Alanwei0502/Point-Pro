@@ -31,7 +31,7 @@ override_data {
 variables {
   account_id   = "123456789012"
   region       = "ap-east-2"
-  root_domain  = "pointpro.test"
+  root_domain  = "takotable.test"
   line_pay_url = "https://linepay.test"
 }
 
@@ -40,7 +40,7 @@ run "qa" {
 
   variables {
     environment = "qa"
-    domain      = "qa.pointpro.test"
+    domain      = "qa.takotable.test"
     keep_data   = false
     demo        = true
   }
@@ -49,27 +49,27 @@ run "qa" {
     condition = contains([
       for s in jsondecode(data.aws_iam_policy_document.app_settings.json).Statement :
       try(s.NotResource, "") if s.Effect == "Deny" && contains(s.Action, "ssm:GetParameter")
-    ], "arn:aws:ssm:ap-east-2:123456789012:parameter/point-pro/qa/*")
+    ], "arn:aws:ssm:ap-east-2:123456789012:parameter/takotable/qa/*")
     error_message = "QA 的主機只能讀 QA 的參數，不能讀到 prod 的密碼。"
   }
 
   assert {
-    condition     = strcontains(data.aws_iam_policy_document.app_images.json, ":::point-pro-qa-images-") && !strcontains(data.aws_iam_policy_document.app_images.json, "prod")
+    condition     = strcontains(data.aws_iam_policy_document.app_images.json, ":::takotable-qa-images-") && !strcontains(data.aws_iam_policy_document.app_images.json, "prod")
     error_message = "QA 的主機只能改 QA 的圖片。"
   }
 
   assert {
-    condition     = strcontains(data.aws_iam_policy_document.app_mail.json, "no-reply@qa.pointpro.test")
+    condition     = strcontains(data.aws_iam_policy_document.app_mail.json, "no-reply@qa.takotable.test")
     error_message = "QA 的主機只能用 QA 的寄件人。"
   }
 
   assert {
-    condition     = aws_instance.app.tags.Name == "point-pro-qa-app"
+    condition     = aws_instance.app.tags.Name == "takotable-qa-app"
     error_message = "部署時用這個名稱找主機（.github/workflows/deploy.yml）。"
   }
 
   assert {
-    condition     = toset(aws_cloudfront_distribution.app.aliases) == toset(["qa.pointpro.test", "*.qa.pointpro.test"])
+    condition     = toset(aws_cloudfront_distribution.app.aliases) == toset(["qa.takotable.test", "*.qa.takotable.test"])
     error_message = "QA 只能使用 qa. 底下的網域。"
   }
 
@@ -89,7 +89,7 @@ run "prod" {
 
   variables {
     environment = "prod"
-    domain      = "pointpro.test"
+    domain      = "takotable.test"
     keep_data   = true
     demo        = false
   }

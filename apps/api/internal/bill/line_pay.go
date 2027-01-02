@@ -13,17 +13,17 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/metric"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/linepay"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/secretbox"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/token"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/takeout"
+	"github.com/Alanwei0502/takotable/apps/api/internal/access"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/live"
+	"github.com/Alanwei0502/takotable/apps/api/internal/order"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/linepay"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/secretbox"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/token"
+	"github.com/Alanwei0502/takotable/apps/api/internal/takeout"
 )
 
 // Gateway 是線上金流的 port，由 platform/linepay 實作（ADR-0002）。
@@ -51,7 +51,7 @@ func NewLinePay(db database.Beginner, gateway Gateway, secrets *secretbox.Box, s
 	return &LinePay{db: db, gateway: gateway, secrets: secrets, siteURL: siteURL, logger: logger}
 }
 
-var unsettled, _ = otel.Meter("bill").Int64Gauge("pointpro.line_pay.unsettled",
+var unsettled, _ = otel.Meter("bill").Int64Gauge("takotable.line_pay.unsettled",
 	metric.WithDescription("LINE Pay payments and refunds waiting for a result"))
 
 // inBrand 是能進入品牌交易的函式。顧客與成員的入口不同，付款流程相同。

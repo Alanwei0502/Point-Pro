@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // clientIPHeader 是顧客真正的 IP，由 Caddy 填入（會蓋掉使用者自己送的），

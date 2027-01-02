@@ -52,7 +52,7 @@ BEGIN
     WHERE id = target AND (suspended_at IS NOT NULL) <> suspend;
     IF FOUND THEN
         INSERT INTO audit_logs (brand_id, actor_name, action)
-        VALUES (target, 'Point Pro', CASE WHEN suspend THEN 'brand_suspended' ELSE 'brand_resumed' END);
+        VALUES (target, '章魚小二', CASE WHEN suspend THEN 'brand_suspended' ELSE 'brand_resumed' END);
     END IF;
     RETURN true;
 END;

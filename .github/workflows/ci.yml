@@ -152,6 +152,9 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.preview.yml up --detach --build --wait --wait-timeout 600
           make migrate
 
+      # runner 沒有中文字型，截圖裡的中文會全部變成方框，版面也和實際不同。
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
+
       # runner 已經內建 Chrome，不用下載瀏覽器。
       - run: make test-e2e
 

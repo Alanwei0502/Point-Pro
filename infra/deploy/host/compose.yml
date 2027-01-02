@@ -1,20 +1,20 @@
 # QA 與 prod 的服務。由 up.sh 啟動，ENVIRONMENT、REGISTRY 與 IMAGE_TAG 由它提供。
 # 和本機的 docker-compose.yml 相比：用建置好的映像檔，資料庫、圖片與登入都是 AWS 的服務。
-name: point-pro
+name: takotable
 
-# log 直接送到 CloudWatch 的 /point-pro/{環境}，主機上不留檔案（infra/modules/app/monitoring.tf）。
+# log 直接送到 CloudWatch 的 /takotable/{環境}，主機上不留檔案（infra/modules/app/monitoring.tf）。
 x-service: &service
   restart: unless-stopped # 主機重新開機時自動啟動
   logging: &logging
     driver: awslogs
     options: &log-options
       awslogs-region: ap-east-2
-      awslogs-group: /point-pro/${ENVIRONMENT}
+      awslogs-group: /takotable/${ENVIRONMENT}
 
 services:
   api:
     <<: *service
-    image: ${REGISTRY}/point-pro/api:${IMAGE_TAG}
+    image: ${REGISTRY}/takotable/api:${IMAGE_TAG}
     env_file: api.env
     logging:
       <<: *logging
@@ -22,7 +22,7 @@ services:
 
   web:
     <<: *service
-    image: ${REGISTRY}/point-pro/web:${IMAGE_TAG}
+    image: ${REGISTRY}/takotable/web:${IMAGE_TAG}
     env_file: web.env
     environment:
       API_URL: http://api:8080

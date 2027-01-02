@@ -20,10 +20,10 @@ CREATE TABLE subscriptions (
 );
 
 ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON subscriptions TO pointpro_app
+CREATE POLICY brand_isolation ON subscriptions TO takotable_app
     USING (brand_id = current_brand_id());
 -- 不能直接改方案，只能透過下面的 save_subscription。
-GRANT SELECT, INSERT (brand_id, customer_id) ON subscriptions TO pointpro_app;
+GRANT SELECT, INSERT (brand_id, customer_id) ON subscriptions TO takotable_app;
 
 -- 存下 Stripe 目前的訂閱狀態，方案改變時寫進該品牌的稽核紀錄。找不到客戶時回傳 false。
 -- Stripe 的通知只有客戶編號，不知道是哪個品牌；停用的品牌也要能更新，所以不經過 enter_brand。

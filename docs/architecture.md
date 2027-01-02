@@ -169,8 +169,8 @@ flowchart TB
 環境變數的流向：
 
 ```text
-Terraform ──寫入──► SSM  /point-pro/{qa 或 prod}/api/DATABASE_URL
-                         /point-pro/{qa 或 prod}/web/APP_URL ...
+Terraform ──寫入──► SSM  /takotable/{qa 或 prod}/api/DATABASE_URL
+                         /takotable/{qa 或 prod}/web/APP_URL ...
 部署時主機 ──讀出整個路徑──► api.env、web.env ──► 容器的環境變數
 ```
 
@@ -304,7 +304,7 @@ RLS（Row-Level Security）是 PostgreSQL 的功能，讓資料庫自動替每�
 
 ```sql
 CREATE POLICY brand_isolation ON orders
-    TO pointpro_app
+    TO takotable_app
     USING (brand_id = current_brand_id());
 ```
 
@@ -320,7 +320,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 幾個容易忽略的細節：
 
 - **忘記設定品牌時查不到任何資料**，而不是查到全部。出錯時往安全的方向倒。
-- **API 用 `pointpro_app` 這個角色連線**，它不是資料表的擁有者。擁有者不受 RLS 限制，所以只用來跑 migration。
+- **API 用 `takotable_app` 這個角色連線**，它不是資料表的擁有者。擁有者不受 RLS 限制，所以只用來跑 migration。
 - **外鍵是 `(brand_id, id)` 兩個欄位**。PostgreSQL 檢查外鍵時會略過 RLS，只用 `id` 的話，A 品牌的訂單可以指向 B 品牌的來客。
 - **不是每個條件都能用索引**。資料庫會先確認每一列屬於目前的品牌，才執行可能洩漏內容的運算，例如範圍重疊 `&&`；`=`、`>` 這類標記為 `LEAKPROOF` 的比較才能用索引。`table_holds.ends_at` 就是為此而加。
 - **連角色的權限也縮到最小**：`audit_logs` 只能新增與查詢；`orders`、`bills` 只能修改指定的欄位，API 有 bug 也改不了帳單的金額。
@@ -787,13 +787,13 @@ stateDiagram-v2
 
 ### 7.1 本機
 
-`make dev` 啟動所有服務，改程式會自動重新載入。第一次使用再執行 `make seed`，建立示範品牌「港都熱炒」（[`internal/devseed`](../apps/api/internal/devseed/devseed.go)，直接呼叫 API 的 handler，所以資料一定合法）。常用的網址：
+`make dev` 啟動所有服務，改程式會自動重新載入。第一次使用再執行 `make seed`，建立示範品牌「ABC熱炒」（[`internal/devseed`](../apps/api/internal/devseed/devseed.go)，直接呼叫 API 的 handler，所以資料一定合法）。常用的網址：
 
 | 網址 | 內容 |
 |---|---|
 | `http://app.localhost` | 後台 |
 | `http://app.localhost/pos` | 門市裝置，要先在後台綁定 |
-| `http://gangdu.localhost` | 示範品牌的顧客頁 |
+| `http://abc.localhost` | 示範品牌的顧客頁 |
 | `http://localhost:8025` | 寄出的信（Mailpit） |
 
 改了某個東西之後要執行什麼：
@@ -874,9 +874,9 @@ stateDiagram-v2
 
 | 順序 | 讀什麼 | 練習 |
 |---|---|---|
-| 1 | 執行 `make dev` 與 `make seed`，用「港都熱炒」從訂位走到結帳，再自己開一個品牌 | 用兩個瀏覽器視窗，看顧客點餐時門市畫面怎麼更新 |
+| 1 | 執行 `make dev` 與 `make seed`，用「ABC熱炒」從訂位走到結帳，再自己開一個品牌 | 用兩個瀏覽器視窗，看顧客點餐時門市畫面怎麼更新 |
 | 2 | 第 6.2 節與 `order.go` 的 `place()` | 在 `price.go` 故意拿掉「總額不同就拒絕」的檢查，先猜哪個測試會失敗，再執行看看 |
-| 3 | 第 3.3 節與 `00002_brands_locations_members.sql` | 用 `psql` 以 `pointpro_app` 登入，不設定品牌直接 `SELECT * FROM orders`，看看結果；再執行 `enter_brand` 試一次 |
+| 3 | 第 3.3 節與 `00002_brands_locations_members.sql` | 用 `psql` 以 `takotable_app` 登入，不設定品牌直接 `SELECT * FROM orders`，看看結果；再執行 `enter_brand` 試一次 |
 | 4 | 第 4.2、5.3 節 | 替餐點加一個「熱量」欄位，從 migration、`openapi.yaml`、API 一路做到畫面。這個練習會碰到整個專案的每一層 |
 | 5 | 第 4.4 節與 `table_holds` | 在 `book()` 暫時拿掉 `LockLocation`，執行 `reservation` 的測試，說明資料庫的限制怎麼接手、回傳的錯誤又差在哪裡 |
 | 6 | 第 4.7 節 | 執行 `make observe`，點一次餐，在 Jaeger 找出最慢的 SQL |

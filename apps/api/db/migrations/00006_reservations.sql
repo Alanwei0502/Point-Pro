@@ -38,9 +38,9 @@ CREATE TABLE opening_hours (
 CREATE INDEX opening_hours_by_location ON opening_hours (brand_id, location_id);
 
 ALTER TABLE opening_hours ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON opening_hours TO pointpro_app
+CREATE POLICY brand_isolation ON opening_hours TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, DELETE ON opening_hours TO pointpro_app;
+GRANT SELECT, INSERT, DELETE ON opening_hours TO takotable_app;
 
 -- ---- 桌位 ----
 
@@ -66,9 +66,9 @@ CREATE UNIQUE INDEX dining_tables_name_key ON dining_tables (brand_id, location_
     WHERE archived_at IS NULL;
 
 ALTER TABLE dining_tables ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON dining_tables TO pointpro_app
+CREATE POLICY brand_isolation ON dining_tables TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE ON dining_tables TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON dining_tables TO takotable_app;
 
 -- ---- 訂位 ----
 
@@ -103,9 +103,9 @@ CREATE INDEX reservations_by_time ON reservations (brand_id, location_id, starts
 CREATE INDEX reservations_to_anonymize ON reservations (ends_at) WHERE anonymized_at IS NULL;
 
 ALTER TABLE reservations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON reservations TO pointpro_app
+CREATE POLICY brand_isolation ON reservations TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE ON reservations TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE ON reservations TO takotable_app;
 
 -- 桌位在某段時間被誰佔用。取消或未到時刪除，桌位就會釋出。
 CREATE TABLE table_holds (
@@ -129,9 +129,9 @@ CREATE INDEX table_holds_by_location ON table_holds (brand_id, location_id);
 CREATE INDEX table_holds_by_reservation ON table_holds (brand_id, reservation_id);
 
 ALTER TABLE table_holds ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON table_holds TO pointpro_app
+CREATE POLICY brand_isolation ON table_holds TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON table_holds TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON table_holds TO takotable_app;
 
 -- 清除已經結束很久的訂位的個資。排程要處理所有品牌，但 API 的角色一次只看得到一個品牌，
 -- 所以用擁有者權限（SECURITY DEFINER）的函式：只能做這一件事，不用另外給 API 更大的權限。
@@ -160,7 +160,7 @@ $$;
 
 -- 函式預設所有角色都能執行。
 REVOKE EXECUTE ON FUNCTION anonymize_reservations(timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION anonymize_reservations(timestamptz) TO pointpro_app;
+GRANT EXECUTE ON FUNCTION anonymize_reservations(timestamptz) TO takotable_app;
 
 -- +goose Down
 

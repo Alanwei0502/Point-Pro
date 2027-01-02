@@ -33,10 +33,10 @@ CREATE UNIQUE INDEX bills_live_by_order ON bills (brand_id, order_id) WHERE void
 CREATE INDEX bills_by_day ON bills (brand_id, location_id, paid_at);
 
 ALTER TABLE bills ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON bills TO pointpro_app
+CREATE POLICY brand_isolation ON bills TO takotable_app
     USING (brand_id = current_brand_id());
 -- 帳單成立後只有作廢時間可以改，金額與付款方式在資料庫就改不了。
-GRANT SELECT, INSERT, UPDATE (voided_at) ON bills TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (voided_at) ON bills TO takotable_app;
 
 -- 出餐畫面改成只看最近的訂單，索引跟著改用時間。
 DROP INDEX orders_by_location;

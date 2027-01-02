@@ -9,7 +9,7 @@ import (
 var required = map[string]string{
 	"DATABASE_URL":   "postgres://localhost/test",
 	"OIDC_ISSUER":    "http://localhost:8090",
-	"OIDC_CLIENT_ID": "point-pro",
+	"OIDC_CLIENT_ID": "takotable",
 	"IMAGE_BUCKET":   "images",
 	"IMAGE_BASE_URL": "http://localhost:9090/images",
 	"MAIL_FROM":      "no-reply@example.com",
@@ -63,7 +63,7 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		"PORT 不是數字":  {"PORT": "abc"},
 		"PORT 超出範圍":  {"PORT": "70000"},
 		"未知的 log 等級": {"LOG_LEVEL": "verbose"},
-		"網址沒有協定":     {"SITE_URL": "pointpro.example"},
+		"網址沒有協定":     {"SITE_URL": "takotable.example"},
 	}
 	for name, env := range cases {
 		t.Run(name, func(t *testing.T) {

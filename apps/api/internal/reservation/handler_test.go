@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/reservation"
 )
 
 const (
@@ -118,7 +118,7 @@ func TestGuestReservation(t *testing.T) {
 	t.Run("確認信有連結，時間是門市的時區，不含顧客填的姓名", func(t *testing.T) {
 		mail := f.Mail.Take()
 		if len(mail) != 1 || mail[0].To != "guest@example.com" ||
-			!strings.Contains(mail[0].Text, "http://sushi-go.pointpro.test/r/"+tok) || !strings.Contains(mail[0].Text, "18:00") ||
+			!strings.Contains(mail[0].Text, "http://sushi-go.takotable.test/r/"+tok) || !strings.Contains(mail[0].Text, "18:00") ||
 			strings.Contains(mail[0].Text, "王小明") {
 			t.Errorf("確認信不正確：%+v", mail)
 		}

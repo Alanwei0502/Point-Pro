@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devprinter"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devprinter"
 )
 
 // 入座時列印點餐 QR code。情境見 https://github.com/Alanwei0502/takotable/issues/185。
@@ -71,7 +71,7 @@ func (f fixture) waiting(t *testing.T) (texts, tokens []string) {
 		if err := rows.Scan(&text, &link); err != nil {
 			t.Fatal(err)
 		}
-		token, ok := strings.CutPrefix(link, "http://sushi-go.pointpro.test/o/")
+		token, ok := strings.CutPrefix(link, "http://sushi-go.takotable.test/o/")
 		if !ok {
 			t.Fatalf("點餐網址不正確：%s", link)
 		}

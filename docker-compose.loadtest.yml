@@ -5,7 +5,7 @@
 #   核心 2、3：db（db.t4g.micro，2 vCPU、1 GB），以及產生流量的程式
 services:
   api:
-    image: point-pro-api-loadtest
+    image: takotable-api-loadtest
     build: !override
       context: apps/api
     user: !reset null

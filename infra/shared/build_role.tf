@@ -31,6 +31,6 @@ data "aws_iam_policy_document" "build" {
 
 resource "aws_iam_role_policy" "build" {
   name   = "build"
-  role   = "point-pro-github-actions-build"
+  role   = "takotable-github-actions-build"
   policy = data.aws_iam_policy_document.build.json
 }

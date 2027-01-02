@@ -34,9 +34,9 @@ CREATE TABLE cash_counts (
 CREATE INDEX cash_counts_by_location ON cash_counts (brand_id, location_id, counted_at);
 
 ALTER TABLE cash_counts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON cash_counts TO pointpro_app
+CREATE POLICY brand_isolation ON cash_counts TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (note, replaced_at) ON cash_counts TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE (note, replaced_at) ON cash_counts TO takotable_app;
 
 -- 統計一段時間內收與退的現金。
 CREATE INDEX bills_cash_paid ON bills (brand_id, location_id, paid_at) WHERE method = 'cash';
