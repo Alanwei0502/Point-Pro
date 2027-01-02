@@ -1,12 +1,24 @@
 import type { components } from "../api/schema";
 
-export type OfflineData = components["schemas"]["OfflineData"];
+type Schemas = components["schemas"];
+export type OfflineData = Schemas["OfflineData"];
 
-// 離線收銀存在平板上的東西。用 IndexedDB：重新整理、關掉分頁或重新開機都還在。
-const NAME = "takotable-offline";
-const VERSION = 1;
+// 離線時做的一件事。只新增，不修改內容。
+export type Action = Omit<Schemas["OfflineRecordInput"], "sentAt">;
+// waiting：還沒上傳。sent：伺服器收下了，但手上的資料還沒有反映。refused：伺服器不收，要照著內容補登。
+export type SavedRecord = Action & {
+  seq: number;
+  where: string; // 哪一桌或誰的外帶，當時的名稱
+  status: "waiting" | "sent" | "refused";
+  error?: string;
+};
+// 上傳不了的原因，不是單純連不上。
+export type Halt = "unauthorized" | "suspended";
+export type Snapshot = { data?: OfflineData; records: SavedRecord[]; halt?: Halt };
+
+const VERSION = 2;
 const STATE = "state";
-const DATA = "data";
+const RECORDS = "records";
 
 const done = <T>(request: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -14,30 +26,117 @@ const done = <T>(request: IDBRequest<T>) =>
     request.onerror = () => reject(request.error);
   });
 
-const open = () => {
-  const request = indexedDB.open(NAME, VERSION);
-  request.onupgradeneeded = () => request.result.createObjectStore(STATE);
-  return done(request);
-};
+// 離線收銀存在平板上的東西。用 IndexedDB：重新整理、關掉分頁或重新開機都還在。
+export class OfflineStore {
+  constructor(readonly name: string) {}
 
-// 執行一次交易。等到真的寫進去才算完成，空間滿了會在這裡失敗。
-async function run<T>(mode: IDBTransactionMode, work: (store: (name: string) => IDBObjectStore) => Promise<T>): Promise<T> {
-  const db = await open();
-  try {
-    const tx = db.transaction([STATE], mode, { durability: "strict" });
-    const finished = new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
+  private open() {
+    const request = indexedDB.open(this.name, VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      for (const [name, options] of [[STATE, undefined], [RECORDS, { keyPath: "seq", autoIncrement: true }]] as const) {
+        if (!db.objectStoreNames.contains(name)) {
+          db.createObjectStore(name, options);
+        }
+      }
+    };
+    return done(request);
+  }
+
+  // 執行一次交易。等到真的寫進去才算完成，空間滿了會在這裡失敗。
+  private async run<T>(mode: IDBTransactionMode, work: (state: IDBObjectStore, records: IDBObjectStore) => Promise<T>): Promise<T> {
+    const db = await this.open();
+    // 別的分頁要升級時讓開，否則它會一直等。
+    db.onversionchange = () => db.close();
+    try {
+      const tx = db.transaction([STATE, RECORDS], mode, { durability: "strict" });
+      const finished = new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+      finished.catch(() => undefined); // work 先失敗時，由下面丟出去
+      const result = await work(tx.objectStore(STATE), tx.objectStore(RECORDS));
+      await finished;
+      if (mode === "readwrite") {
+        this.notify();
+      }
+      return result;
+    } finally {
+      db.close();
+    }
+  }
+
+  read(): Promise<Snapshot> {
+    return this.run("readonly", snapshot);
+  }
+
+  // 新增一筆。check 在同一個交易裡看最新的內容，回傳不能做的原因：兩個分頁同時替同一桌收錢時，只有一邊成功。
+  append(action: Action, where: string, check: (now: Snapshot) => string | undefined): Promise<string | undefined> {
+    return this.run("readwrite", async (state, records) => {
+      const refused = check(await snapshot(state, records));
+      if (!refused) {
+        await done(records.add({ ...action, where, status: "waiting" }));
+      }
+      return refused;
     });
-    finished.catch(() => undefined); // work 先失敗時，由下面丟出去
-    const result = await work((name) => tx.objectStore(name));
-    await finished;
-    return result;
-  } finally {
-    db.close();
+  }
+
+  // 換成新的資料，並刪掉已經反映在裡面的紀錄。要在同一個交易裡，畫面才不會多算或少算。
+  // 拿資料的同時又有紀錄上傳完成時，分不出有沒有包含，這一次就不換。別的分頁已經換成更新的也不換。
+  saveData(data: OfflineData, reflected: number[]): Promise<void> {
+    return this.run("readwrite", async (state, records) => {
+      const { data: saved, records: current } = await snapshot(state, records);
+      const older = saved && Date.parse(data.takenAt) < Date.parse(saved.takenAt);
+      if (older || current.some((r) => r.status === "sent" && !reflected.includes(r.seq))) {
+        return;
+      }
+      await done(state.put(data, "data"));
+      await Promise.all(reflected.map((seq) => done(records.delete(seq))));
+    });
+  }
+
+  mark(record: SavedRecord, patch: Pick<SavedRecord, "status" | "error">): Promise<unknown> {
+    return this.run("readwrite", (_, records) => done(records.put({ ...record, ...patch })));
+  }
+
+  setHalt(halt: Halt | undefined): Promise<unknown> {
+    return this.run("readwrite", (state) => (halt ? done(state.put(halt, "halt")) : done(state.delete("halt"))));
+  }
+
+  remove(seq: number): Promise<unknown> {
+    return this.run("readwrite", (_, records) => done(records.delete(seq)));
+  }
+
+  // 刪掉資料。還沒上傳的與伺服器不收的留著，那是收過的錢。
+  forget(): Promise<void> {
+    return this.run("readwrite", async (state, records) => {
+      const { records: current } = await snapshot(state, records);
+      await done(state.delete("data"));
+      await Promise.all(current.filter((r) => r.status === "sent").map((r) => done(records.delete(r.seq))));
+    });
+  }
+
+  private notify() {
+    const channel = new BroadcastChannel(this.name);
+    channel.postMessage("changed");
+    channel.close();
+  }
+
+  // 這個分頁或其他分頁改了內容時執行，回傳停止的函式。
+  subscribe(onChange: () => void): () => void {
+    const channel = new BroadcastChannel(this.name);
+    channel.onmessage = onChange;
+    return () => channel.close();
   }
 }
 
-export const readData = () => run("readonly", (store) => done<OfflineData | undefined>(store(STATE).get(DATA)));
-export const writeData = (data: OfflineData) => run("readwrite", (store) => done(store(STATE).put(data, DATA)));
-export const clearData = () => run("readwrite", (store) => done(store(STATE).delete(DATA)));
+async function snapshot(state: IDBObjectStore, records: IDBObjectStore): Promise<Snapshot> {
+  const [data, halt, all] = await Promise.all([
+    done<OfflineData | undefined>(state.get("data")),
+    done<Halt | undefined>(state.get("halt")),
+    done<SavedRecord[]>(records.getAll()),
+  ]);
+  return { data, halt, records: all };
+}
+
+export const register = new OfflineStore("takotable-offline");

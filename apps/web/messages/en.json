@@ -247,7 +247,8 @@
     "waitlist_closed": "This party has already been seated or is no longer waiting.",
     "already_waiting": "This phone number is already on the waitlist. If you cannot find your page, please talk to the staff.",
     "already_registered": "Your previous attempt was registered, so these changes were not saved. Check the party in the list first.",
-    "waitlist_unavailable": "The restaurant has just stopped letting guests join by themselves. Please talk to the staff."
+    "waitlist_unavailable": "The restaurant has just stopped letting guests join by themselves. Please talk to the staff.",
+    "offline_not_saved": "This was not saved on the device, so it did not happen. Try again; if it still fails, write it on paper."
   },
   "Members": {
     "title": "Members",
@@ -1423,6 +1424,52 @@
     "guests": "{count} guests",
     "reserved": "Reserved at {at}",
     "takeout": "{name} (#{number})",
-    "noItems": "Nothing ordered yet"
+    "noItems": "Nothing ordered yet",
+    "who": "Who are you?",
+    "whoHint": "No PIN is needed while offline. Your name is written on orders and bills.",
+    "anyone": "Staff",
+    "switch": "Switch person",
+    "toBoard": "Back to tables",
+    "order": "Order",
+    "takeCash": "Take cash",
+    "cashHint": "Open the cash drawer with its key. Cards and LINE Pay do not work offline.",
+    "leave": "Guests left",
+    "leaveConfirm": "The guests at “{name}” have left and the table is free.",
+    "pickedUp": "Picked up",
+    "pickedUpConfirm": "“{name}” has been picked up.",
+    "splitHint": "This table's bill is being split, so it cannot be changed or paid offline. Write it on paper and finish once the connection is back.",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel {name}",
+    "cancelQuantity": "How many to cancel",
+    "offlineItem": "Ordered offline",
+    "noTable": "No table",
+    "seat": "Seat and order",
+    "seatAt": "Seat guests at {table}",
+    "newTakeout": "New takeout",
+    "customerName": "Name for pickup",
+    "slipTitle": "Tell the kitchen",
+    "slipHint": "The kitchen screen and printers cannot see this order now. Read it out or let them copy it.",
+    "slipDone": "The kitchen knows",
+    "limitsTitle": "What can't I do offline?",
+    "limits": "LINE Pay, cards, voiding, new discounts, splitting bills, moving tables, cancelling items ordered before the outage, reservations and cash counts all have to wait. If your card reader still works, write the payment on paper and enter it afterwards.",
+    "waiting": "{count} entries will upload automatically once you are back online.",
+    "uploading": "You are back online. Uploading {count} entries.",
+    "stuck": "Some offline entries could not be uploaded.",
+    "stuckLink": "See them and enter them by hand",
+    "refused": "The system did not accept the entries below. Enter them by hand on the normal screens, then press “Entered”.",
+    "halt": {
+      "unauthorized": "This device was revoked, so the entries below cannot be uploaded. Enter them on another device, or ask a manager to bind this one again.",
+      "suspended": "The brand is suspended, so the entries below cannot be uploaded. They will upload once it is active again."
+    },
+    "handled": "Entered",
+    "handledConfirm": "Has this been entered by hand? It will be deleted from this device and cannot be recovered.",
+    "did": {
+      "seat": "Seated {count}",
+      "order": "Ordered {items}",
+      "cancel": "Cancelled {count}",
+      "pay": "Took {total} in cash",
+      "close": "Left or picked up"
+    },
+    "start": "Start offline register"
   }
 }

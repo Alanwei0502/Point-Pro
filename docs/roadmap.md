@@ -462,7 +462,7 @@
 
 **目標**：店裡對外的網路斷掉時，仍然能點餐與收現金，恢復後自動補上。
 
-我們是純網頁，斷網時完全不能用，這是和 iCHEF、Cool-Bowl 相比**最大的弱點**。分三層處理，前兩層在試營運之前就要有：
+我們是純網頁，原本斷網時完全不能用，這是和 iCHEF、Cool-Bowl 相比**最大的弱點**。分三層處理，前兩層在試營運之前就要有：
 
 1. **備援網路**（S12-6，[應變流程](outage.md)）：有 4G／5G 備援的路由器，不用改程式就能處理大部分的情況。
 2. **斷網時不要出錯**，不需要離線模式：
@@ -472,9 +472,9 @@
 
 | Issue | 內容 |
 |---|---|
-| [S19-1](https://github.com/Alanwei0502/takotable/issues/259) | 指定離線收銀機，平常就備好畫面與資料 |
-| [S19-2](https://github.com/Alanwei0502/takotable/issues/260) | 補傳離線紀錄的 API |
-| [S19-3](https://github.com/Alanwei0502/takotable/issues/261) | 斷網時點餐、收現金，恢復後自動補上 |
+| [S19-1](https://github.com/Alanwei0502/takotable/issues/259) | 指定離線收銀機，平常就備好畫面與資料（已完成） |
+| [S19-2](https://github.com/Alanwei0502/takotable/issues/260) | 補傳離線紀錄的 API（已完成） |
+| [S19-3](https://github.com/Alanwei0502/takotable/issues/261) | 斷網時點餐、收現金，恢復後自動補上（已完成） |
 | [S19-4](https://github.com/Alanwei0502/takotable/issues/262) | 對不上的交給店長處理 |
 | [S19-5](https://github.com/Alanwei0502/takotable/issues/263) | 練習模式 |
 | [S19-6](https://github.com/Alanwei0502/takotable/issues/264) | 走店內網路出單（等出單機） |

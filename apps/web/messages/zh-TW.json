@@ -247,7 +247,8 @@
     "waitlist_closed": "這一組已經入座或不再候位了。",
     "already_waiting": "這支電話已經在候位了。找不到先前的頁面的話，請找店員。",
     "already_registered": "上一次送出的候位其實已經登記，這次修改的內容沒有儲存。請先看清單裡的那一組。",
-    "waitlist_unavailable": "店家剛剛停止讓客人自己登記，請直接找店員。"
+    "waitlist_unavailable": "店家剛剛停止讓客人自己登記，請直接找店員。",
+    "offline_not_saved": "沒有存到這台裝置，這件事沒有成立。請再試一次；還是不行就改用紙本記下來。"
   },
   "Members": {
     "title": "成員",
@@ -1423,6 +1424,52 @@
     "guests": "{count} 位",
     "reserved": "{at} 有訂位",
     "takeout": "{name}（#{number}）",
-    "noItems": "還沒有點餐"
+    "noItems": "還沒有點餐",
+    "who": "你是誰？",
+    "whoHint": "離線時不用輸入 PIN。選的名字會寫在訂單與帳單上。",
+    "anyone": "店員",
+    "switch": "換人",
+    "toBoard": "回到桌位",
+    "order": "點餐",
+    "takeCash": "收現金",
+    "cashHint": "錢櫃請用鑰匙開。刷卡與 LINE Pay 在離線時不能用。",
+    "leave": "離席",
+    "leaveConfirm": "「{name}」的客人離開了，桌子空出來。",
+    "pickedUp": "已取餐",
+    "pickedUpConfirm": "「{name}」的餐點已經拿走了。",
+    "splitHint": "這一桌正在拆帳，離線時不能加點或結帳。請先用紙本記下，恢復後再處理。",
+    "cancel": "取消",
+    "cancelTitle": "取消{name}",
+    "cancelQuantity": "取消幾份",
+    "offlineItem": "離線點的",
+    "noTable": "沒有桌子",
+    "seat": "入座並點餐",
+    "seatAt": "{table} 入座",
+    "newTakeout": "新增外帶",
+    "customerName": "取餐稱呼",
+    "slipTitle": "請告訴廚房",
+    "slipHint": "廚房的平板與出單機現在看不到這張單，用說的或拿給他們抄。",
+    "slipDone": "廚房知道了",
+    "limitsTitle": "離線時不能做什麼？",
+    "limits": "LINE Pay、刷卡、作廢、新的折扣、拆帳、換桌、取消斷網前點的餐、訂位與清點現金，都要等恢復連線。刷卡機如果還能用，先記在紙上，恢復後再補登。",
+    "waiting": "有 {count} 筆會在恢復後自動上傳。",
+    "uploading": "已經恢復連線，正在上傳 {count} 筆。",
+    "stuck": "有離線時的紀錄傳不上去。",
+    "stuckLink": "看內容並補登",
+    "refused": "下面的紀錄系統沒有收下。請照著內容在平常的畫面補登，補完再按「已經補登」。",
+    "halt": {
+      "unauthorized": "這台裝置被撤銷了，下面的紀錄傳不上去。請照著內容在別台補登，或由店長重新綁定這一台。",
+      "suspended": "品牌停用中，下面的紀錄傳不上去。重新啟用後會自動上傳。"
+    },
+    "handled": "已經補登",
+    "handledConfirm": "確定這一筆已經補登了嗎？按下之後會從這台裝置刪除，不能復原。",
+    "did": {
+      "seat": "入座 {count} 位",
+      "order": "點了 {items}",
+      "cancel": "取消 {count} 份",
+      "pay": "收現金 {total}",
+      "close": "離席或取餐"
+    },
+    "start": "開始離線收銀"
   }
 }

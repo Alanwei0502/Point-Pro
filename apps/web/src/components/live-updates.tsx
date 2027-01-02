@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { coalesce } from "@/lib/coalesce";
@@ -13,8 +13,8 @@ import { CHANGED, watchLive } from "@/lib/live";
 const REFRESH_MS = 1_000;
 
 // 門市的資料有變動時，重新讀取目前的畫面；連線中斷時，提示畫面停在什麼時候。
-// 放在 layout，切換分頁時連線不會中斷。className 是提示的留白，依放的位置而定。
-export function LiveUpdates({ url, className }: { url: string; className?: string }) {
+// 放在 layout，切換分頁時連線不會中斷。className 是提示的留白，依放的位置而定；children 是提示後面接著的內容。
+export function LiveUpdates({ url, className, children }: { url: string; className?: string; children?: ReactNode }) {
   const router = useRouter();
   const t = useTranslations("Live");
   const format = useFormatter();
@@ -37,7 +37,7 @@ export function LiveUpdates({ url, className }: { url: string; className?: strin
       <div className={cn("sticky top-[var(--sticky-top,0px)] z-30", className)}>
         <Alert variant="destructive">
           <AlertDescription>
-            {t("lost", { time: format.dateTime(lostSince, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })}
+            {t("lost", { time: format.dateTime(lostSince, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })} {children}
           </AlertDescription>
         </Alert>
       </div>
