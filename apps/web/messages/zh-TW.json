@@ -59,6 +59,7 @@
     "switchBrand": "切換品牌",
     "members": "成員",
     "activity": "操作紀錄",
+    "guestData": "顧客資料",
     "menu": "菜單",
     "plan": "方案"
   },
@@ -142,6 +143,7 @@
     "lost": "連線中斷，畫面停在 {time} 的內容。恢復連線後會自動更新。"
   },
   "Errors": {
+    "guest_active": "還有進行中的訂位或線上外帶，要先取消或完成才能刪除。",
     "takeout_cancelled": "這張線上外帶已經取消，款項會退回顧客的 LINE Pay，不能再收款或修改。",
     "takeout_started": "已經上了一部分，不能直接取消。要退款請店長作廢帳單。",
     "takeout_cancelled_whole": "線上外帶已經付清，不能只取消其中一道，請取消整張訂單。",
@@ -267,6 +269,29 @@
     "revoke": "撤銷",
     "revokeConfirm": "撤銷後，給 {name} 的連結就不能使用。"
   },
+  "GuestData": {
+    "title": "顧客資料",
+    "hint": "顧客要求查詢或刪除自己的資料時使用。會找出所有門市裡，用這支電話的訂位與線上外帶。",
+    "deadline": "依個人資料保護法，查詢要在 15 天內回覆，刪除要在 30 天內回覆。請先確認是本人提出的。",
+    "limits": "店裡點餐與店員點的外帶沒有留電話，在這裡找不到；店員點的外帶稱呼滿 12 個月會自動清除。",
+    "phone": "電話",
+    "search": "搜尋",
+    "none": "沒有這支電話的資料。",
+    "found": "找到 {count} 筆",
+    "kind": "來源",
+    "reservation": "訂位",
+    "takeout": "線上外帶",
+    "order": "#{number}",
+    "at": "時間",
+    "name": "姓名",
+    "contact": "聯絡方式",
+    "note": "備註",
+    "active": "進行中",
+    "activeHint": "還有進行中的訂位或線上外帶，要先取消或完成才能刪除。",
+    "erase": "刪除這位顧客的資料",
+    "eraseConfirm": "會清空這 {count} 筆的姓名、聯絡方式與備註，無法復原。訂單、帳單與營業額會保留。",
+    "erased": "已刪除 {count} 筆資料。"
+  },
   "Activity": {
     "title": "操作紀錄",
     "empty": "還沒有紀錄。",
@@ -314,7 +339,8 @@
       "menu_item_removed": "刪除餐點「{item}」，當時的價格是 {total}",
       "menu_item_renamed": "把餐點「{from}」改名為「{to}」",
       "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
-      "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}"
+      "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}",
+      "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆"
     }
   },
   "Invite": {
@@ -464,7 +490,7 @@
     "email": "Email",
     "emailHint": "確認信會寄到這裡，信裡有取消訂位的連結。",
     "note": "備註",
-    "privacy": "姓名、電話與 email 只用來處理這次訂位，用餐滿 12 個月後會清除。",
+    "privacy": "姓名、電話與 email 用來處理訂位，也會讓店家知道這支電話先前來過幾次、幾次沒有到。用餐滿 12 個月後會清除，想提早刪除請聯絡店家。",
     "submit": "確認訂位",
     "cancel": "取消訂位",
     "cancelConfirm": "確定要取消這筆訂位嗎？取消之後要重新訂位。",
@@ -954,7 +980,7 @@
     "full": "{time}（額滿）",
     "name": "取餐稱呼",
     "phone": "電話",
-    "privacy": "稱呼與電話只用來處理這張訂單，滿 12 個月後會清除。",
+    "privacy": "稱呼與電話只用來處理這張訂單，滿 12 個月後會清除，想提早刪除請聯絡店家。",
     "number": "取餐號碼",
     "items": "訂單內容",
     "total": "合計 {total}",

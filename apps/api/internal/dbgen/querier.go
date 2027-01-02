@@ -106,6 +106,9 @@ type Querier interface {
 	// 整張都取消了，沒有東西可以拿。
 	EndPickupIfCancelled(ctx context.Context, id uuid.UUID) error
 	EndVisit(ctx context.Context, arg EndVisitParams) error
+	EraseGuestReservations(ctx context.Context, phoneKey string) (int64, error)
+	// request 與 quote 也有顧客寫的餐點備註。成立訂單之後就用不到了；沒付款的清空之後，也不會再成立。
+	EraseGuestTakeouts(ctx context.Context, phoneKey string) (int64, error)
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
@@ -183,6 +186,10 @@ type Querier interface {
 	ListDevices(ctx context.Context, locationID uuid.UUID) ([]ListDevicesRow, error)
 	ListDiscounts(ctx context.Context, locationID uuid.UUID) ([]ListDiscountsRow, error)
 	ListFloorFixtures(ctx context.Context, locationID uuid.UUID) ([]ListFloorFixturesRow, error)
+	// active：還沒結束的訂位，或入座後還沒離席。
+	ListGuestReservations(ctx context.Context, arg ListGuestReservationsParams) ([]ListGuestReservationsRow, error)
+	// active：還在保留取餐時間、還沒取餐，或扣款與退款的結果還沒確定。
+	ListGuestTakeouts(ctx context.Context, arg ListGuestTakeoutsParams) ([]ListGuestTakeoutsRow, error)
 	// 和指定時間範圍重疊的桌位佔用。ends_at 的條件看似多餘，但只有它能用索引（migration 00014）。
 	ListHolds(ctx context.Context, arg ListHoldsParams) ([]ListHoldsRow, error)
 	// 餐點目前的選項群組與選項，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
@@ -243,6 +250,8 @@ type Querier interface {
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。新增門市檢查數量上限時也一樣。
 	LockBrand(ctx context.Context, id uuid.UUID) error
+	LockGuestReservations(ctx context.Context, phoneKey string) error
+	LockGuestTakeouts(ctx context.Context, phoneKey string) error
 	// 讓同一家門市的桌位分配排隊執行：後面的人等前面的 commit，看到的才是最新的空桌。
 	LockLocation(ctx context.Context, id uuid.UUID) error
 	// 鎖住這位成員：同時送出很多個 PIN 時要一個一個檢查，否則會來不及累計失敗次數。
