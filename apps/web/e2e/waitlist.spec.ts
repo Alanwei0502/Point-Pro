@@ -73,7 +73,8 @@ test("客滿時登記候位，空出桌子後叫號入座，不一定照順序",
 // 情境見 https://github.com/Alanwei0502/takotable/issues/249。
 test("客人掃碼自己候位，用手機看到輪到自己", async ({ page, browser }) => {
   const list = page.getByRole("list", { name: "候位" });
-  const guest = await (await browser.newContext({ locale: "zh-TW" })).newPage();
+  const phone = { locale: "zh-TW", viewport: { width: 390, height: 844 } };
+  const guest = await (await browser.newContext(phone)).newPage();
   let joinUrl = "";
 
   await test.step("Given 店員登記了一組客人，還沒有開放客人自己候位", async () => {
@@ -112,14 +113,14 @@ test("客人掃碼自己候位，用手機看到輪到自己", async ({ page, br
     await expect(list.getByRole("listitem")).toHaveText([/先到的客人/, /#2陳小姐2 位/]);
   });
 
+  const again = await guest.context().newPage();
   await test.step("When 同一支電話再登記，Then 說明已經在候位", async () => {
-    const again = await guest.context().newPage();
     await again.goto(joinUrl);
     await fill(again.locator("main"), { name: "陳先生", phone: "0912345678" });
     await again.getByRole("button", { name: "開始候位" }).click();
     await expect(again.getByText("這支電話已經在候位了。")).toBeVisible();
-    await again.close();
   });
+  await again.close();
 
   await test.step("When 店員叫號，Then 客人的手機顯示輪到你了", async () => {
     const call = page.getByRole("button", { name: "叫號：#2 陳小姐" });
