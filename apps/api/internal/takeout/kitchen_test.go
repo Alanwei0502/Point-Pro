@@ -126,9 +126,12 @@ func TestKitchenStartsInTime(t *testing.T) {
 		payment, _ := f.authorize(t, token)
 		f.start(t) // 付款拖了一下
 		f.confirm(t, payment, apigen.Paid)
+		if got := f.tickets(t); len(got) != 1 {
+			t.Errorf("不用等背景工作就要印：%v", got)
+		}
 		f.printDue(t, time.Now())
 		if got := f.tickets(t); len(got) != 1 {
-			t.Errorf("預期剛好一張廚房單：%v", got)
+			t.Errorf("背景工作不能再印一張：%v", got)
 		}
 		f.lookup(t, token, apigen.Preparing)
 	})
