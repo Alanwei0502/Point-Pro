@@ -99,7 +99,11 @@ func printKitchen(ctx context.Context, tx pgx.Tx, k kitchenTicket) (int, error) 
 			t.Lines = append(t.Lines, ticket.Line{Text: "【" + k.heading + "】", Size: ticket.Large})
 		}
 		t.Lines = append(t.Lines, ticket.Line{Text: where, Size: ticket.Large},
-			ticket.Line{Text: strings.TrimSpace(fmt.Sprintf("#%d　%s　%s", head.Number, head.LocalTime, s.Name))}, ticket.Line{Rule: true})
+			ticket.Line{Text: strings.TrimSpace(fmt.Sprintf("#%d　%s　%s", head.Number, head.LocalTime, s.Name))})
+		if head.PickupTime != "" { // 線上外帶：要在這之前做好
+			t.Lines = append(t.Lines, ticket.Line{Text: head.PickupTime + " 取餐", Size: ticket.Large})
+		}
+		t.Lines = append(t.Lines, ticket.Line{Rule: true})
 		t.Lines = append(t.Lines, lines[s.Id]...)
 		if err := printer.Enqueue(ctx, q, k.brandID, target, t); err != nil {
 			return 0, err

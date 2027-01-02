@@ -141,6 +141,7 @@
     "lost": "連線中斷，畫面停在 {time} 的內容。恢復連線後會自動更新。"
   },
   "Errors": {
+    "order_not_ready": "還有餐點沒有上完，不能標示為已取餐。",
     "pickup_time_full": "這個取餐時間剛剛額滿了，請選擇其他時間。",
     "pickup_time_invalid": "這個取餐時間已經來不及準備，請選擇其他時間。",
     "takeout_closed": "這家門市目前沒有開放線上外帶，請直接聯絡店家。",
@@ -751,6 +752,8 @@
     "placed": "訂單已送出。"
   },
   "Orders": {
+    "pickedUp": "已取餐",
+    "pickedUpOf": "{name}已取餐",
     "pickup": "{time} 取餐 · {phone}",
     "partsOf": "{name}的內容",
     "title": "待出餐",
@@ -776,6 +779,7 @@
     "reprinted": "已送出"
   },
   "Kitchen": {
+    "pickup": "{time} 取餐",
     "title": "廚房",
     "summary": "{orders} 張訂單，{portions} 份",
     "empty": "目前沒有要做的餐點。",
@@ -923,13 +927,19 @@
       "unpaid": "還沒付款",
       "expired": "訂單沒有成立",
       "paying": "正在確認付款",
-      "accepted": "店家收到訂單了"
+      "accepted": "店家收到訂單了",
+      "preparing": "正在準備",
+      "ready": "可以取餐了",
+      "picked_up": "已經取餐"
     },
     "statusHint": {
       "unpaid": "取餐時間替你保留到 {time}，付款之後訂單才成立。",
       "expired": "超過保留時間還沒付款。沒有扣款，請重新點餐。",
       "paying": "正在向 LINE Pay 確認結果，請稍候。請不要重複付款。",
-      "accepted": "已經付款。請把這一頁留著，到店時告訴店員取餐號碼。"
+      "accepted": "已經付款。請把這一頁留著，到店時告訴店員取餐號碼。",
+      "preparing": "廚房開始做了，做好之後這一頁會自動更新。",
+      "ready": "餐點做好了，請到店裡告訴店員取餐號碼。",
+      "picked_up": "謝謝光臨，歡迎再來。"
     }
   },
   "Payment": {

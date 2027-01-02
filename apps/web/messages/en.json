@@ -141,6 +141,7 @@
     "lost": "Connection lost. This screen shows the state as of {time} and will update once the connection is back."
   },
   "Errors": {
+    "order_not_ready": "Some items are not ready yet, so this order cannot be marked as picked up.",
     "pickup_time_full": "That pickup time has just filled up. Please pick another time.",
     "pickup_time_invalid": "There is not enough time left to prepare for that pickup time. Please pick another time.",
     "takeout_closed": "This location is not taking online takeout orders right now. Please contact the restaurant.",
@@ -751,6 +752,8 @@
     "placed": "Order sent."
   },
   "Orders": {
+    "pickedUp": "Picked up",
+    "pickedUpOf": "{name} picked up",
     "pickup": "Pickup {time} · {phone}",
     "partsOf": "Items in {name}",
     "title": "Orders to serve",
@@ -776,6 +779,7 @@
     "reprinted": "Sent"
   },
   "Kitchen": {
+    "pickup": "Pickup {time}",
     "title": "Kitchen",
     "summary": "{orders, plural, one {# order} other {# orders}}, {portions, plural, one {# portion} other {# portions}}",
     "empty": "Nothing to cook right now.",
@@ -923,13 +927,19 @@
       "unpaid": "Not paid yet",
       "expired": "Order not placed",
       "paying": "Checking your payment",
-      "accepted": "The restaurant has your order"
+      "accepted": "The restaurant has your order",
+      "preparing": "Being prepared",
+      "ready": "Ready for pickup",
+      "picked_up": "Picked up"
     },
     "statusHint": {
       "unpaid": "We are holding your pickup time until {time}. Your order is placed once you have paid.",
       "expired": "The hold ran out before you paid. You have not been charged. Please order again.",
       "paying": "We are checking the result with LINE Pay. Please wait and do not pay again.",
-      "accepted": "Paid. Keep this page and give the staff your number when you arrive."
+      "accepted": "Paid. Keep this page and give the staff your number when you arrive.",
+      "preparing": "The kitchen has started. This page updates by itself when your order is ready.",
+      "ready": "Your order is ready. Give the staff your number when you pick it up.",
+      "picked_up": "Thank you. We hope to see you again."
     }
   },
   "Payment": {

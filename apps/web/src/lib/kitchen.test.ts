@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 
 import { arrivals, inStation, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
 
+const NOW = Date.parse("2026-12-30T18:05:00+08:00");
+
 const line = (id: string, quantity: number, served = 0, cancelled = 0): Order["items"][number] => ({
   id,
   name: id,
@@ -24,7 +26,7 @@ const order = (id: string, ...items: Order["items"]): Order => ({
 });
 
 test("只列出還要做的餐點，取消的留著讓廚房知道不用做", () => {
-  const [ticket] = tickets([order("o1", line("上完了", 1, 1), line("剩兩份", 3, 1), line("取消一份", 2, 0, 1), line("全取消", 1, 0, 1))]);
+  const [ticket] = tickets([order("o1", line("上完了", 1, 1), line("剩兩份", 3, 1), line("取消一份", 2, 0, 1), line("全取消", 1, 0, 1))], NOW);
   expect(ticket.lines.map((l) => [l.name, l.remaining, l.cancelledQuantity])).toEqual([
     ["剩兩份", 2, 0],
     ["取消一份", 1, 1],
@@ -33,7 +35,7 @@ test("只列出還要做的餐點，取消的留著讓廚房知道不用做", ()
 });
 
 test("上完但還沒結帳的外帶，不是廚房的事", () => {
-  expect(tickets([order("o1", line("牛肉麵", 1, 1), line("取消", 1, 0, 1))])).toEqual([]);
+  expect(tickets([order("o1", line("牛肉麵", 1, 1), line("取消", 1, 0, 1))], NOW)).toEqual([]);
 });
 
 test("等候時間以伺服器的時間為準，不到一分鐘算 0", () => {
@@ -61,7 +63,7 @@ test("只有沒看過的訂單才算新來的，剛打開畫面時不算", () =>
 });
 
 test("全部上菜後可以復原：寫回原本的份數，版本要接著剛剛那一次", () => {
-  const [ticket] = tickets([order("o1", line("剩兩份", 3, 1), line("全取消", 1, 0, 1))]);
+  const [ticket] = tickets([order("o1", line("剩兩份", 3, 1), line("全取消", 1, 0, 1))], NOW);
   expect(serveAll(ticket.lines)).toEqual({
     changes: [{ item: "剩兩份", version: 3, servedQuantity: 3 }],
     undo: [{ item: "剩兩份", version: 4, servedQuantity: 1 }],
@@ -72,7 +74,7 @@ test("只看一個出餐區時，沒有那一區餐點的訂單不出現；刪�
   const at = (id: string, stationId?: string) => ({ ...line(id, 1), stationId });
   const orders = [order("o1", at("牛排", "hot"), at("紅茶", "bar")), order("o2", at("鮭魚"), at("舊的", "deleted"))];
   const stations = [{ id: "hot" }, { id: "bar" }];
-  const names = (station: string) => tickets(orders, inStation(station, stations)).map((t) => t.lines.map((l) => l.name));
+  const names = (station: string) => tickets(orders, NOW, inStation(station, stations)).map((t) => t.lines.map((l) => l.name));
   expect(names("hot")).toEqual([["牛排"]]);
   expect(names("")).toEqual([["鮭魚", "舊的"]]);
 });
@@ -86,6 +88,27 @@ test("套餐分成裡面的每一道，各自出現在自己的出餐區", () =>
       { ...line("紅茶", 1), stationId: "bar" },
     ],
   };
-  const [ticket] = tickets([order("o1", set)], inStation("bar", [{ id: "hot" }, { id: "bar" }]));
+  const [ticket] = tickets([order("o1", set)], NOW, inStation("bar", [{ id: "hot" }, { id: "bar" }]));
   expect(ticket.lines.map((l) => [l.name, l.set, l.note, l.remaining])).toEqual([["紅茶", "雙人套餐", "分開裝", 1]]);
+});
+
+test("線上外帶到了該開始做的時間才出現，等候時間也從那時候算起", () => {
+  const online = (id: string, startAt: string, createdAt = "2026-12-30T11:00:00+08:00"): Order => ({
+    ...order(id, line("牛肉麵", 1)),
+    createdAt,
+    online: { startAt, pickupAt: "2026-12-30T18:30:00+08:00", phone: "0912-345-678" },
+  });
+  const orders = [
+    order("內用", line("紅茶", 1)),
+    online("還沒到", "2026-12-30T18:05:01+08:00"),
+    online("剛好到", "2026-12-30T18:05:00+08:00"),
+    online("早該做了", "2026-12-30T17:55:00+08:00"),
+    online("付款拖了一下", "2026-12-30T17:50:00+08:00", "2026-12-30T18:02:00+08:00"),
+  ];
+  expect(tickets(orders, NOW).map((t) => [t.id, waitedMinutes(t.since, NOW)])).toEqual([
+    ["早該做了", 10],
+    ["內用", 5],
+    ["付款拖了一下", 3],
+    ["剛好到", 0],
+  ]);
 });

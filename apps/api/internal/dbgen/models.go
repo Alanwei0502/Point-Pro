@@ -730,6 +730,8 @@ type OnlineTakeout struct {
 	Total      int32
 	OrderID    *uuid.UUID
 	CreatedAt  time.Time
+	StartAt    time.Time
+	PrintedAt  *time.Time
 }
 
 type OpeningHour struct {
@@ -785,6 +787,7 @@ type Order struct {
 	DiscountName    *string
 	DiscountPercent *int32
 	DiscountAmount  *int32
+	AwaitingPickup  bool
 }
 
 type OrderItem struct {

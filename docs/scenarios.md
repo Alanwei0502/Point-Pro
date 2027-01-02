@@ -294,6 +294,17 @@
 | 送出時斷線，再送一次 | 得到同一張。內容改了就拒絕，不會默默成立舊的 | `TestResentTakeout` |
 | 在 LINE 裡付款，回來時換了瀏覽器 | 付款的連結也看得到訂單 | `TestOrderStandsOncePaid` |
 | 有人一直點但不付款，想佔滿取餐時間 | 每個 IP 每小時最多 10 次 | `TestTakeoutLimitPerAddress` |
+| 付款花了幾分鐘，選的時間已經來不及準備 | 還在保留期間就照常成立 | `TestPayingAfterTheHold` |
+| 早上點、傍晚才要拿 | 待出餐馬上看得到；廚房到了「取餐時間減準備時間」才出現、印單並發出提示音 | `TestKitchenStartsInTime`、`kitchen.test.ts`、E2E `online-takeout` |
+| 成立時已經該開始做了 | 馬上出現並印單 | `TestKitchenStartsInTime` |
+| 店長改了準備時間 | 已經收的單不受影響 | `TestKitchenStartsInTime` |
+| 伺服器在該印單的時候重新啟動 | 恢復後補印，不會重複；超過一天的不印 | `TestKitchenStartsInTime` |
+| 廚房畫面的等候時間 | 從該開始做的時間算起，不是點餐的時間 | `kitchen.test.ts` |
+| 全部上菜 | 顧客的訂單頁顯示可以取餐，訂單留在待出餐 | `TestPickUp`、E2E `online-takeout` |
+| 按錯退回一道 | 顧客的訂單頁回到準備中 | `TestPickUp` |
+| 還沒做完就按已取餐 | 拒絕 | `TestPickUp` |
+| 兩位店員同時按已取餐 | 都成功，只算一次 | `TestPickUp` |
+| 一直沒有人來拿 | 留在待出餐，並標出日期 | `TestPickUp` |
 
 ## 菜單與供應狀態
 

@@ -1852,6 +1852,25 @@ paths:
           description: 已加入列印工作
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/orders/{order}/pickup:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      operationId: pickUpOrder
+      summary: 顧客取走線上外帶
+      description: |
+        之後不再列在待出餐。還沒全部上菜回傳 409 `order_not_ready`；已經取餐的再送一次也會成功。
+      tags: [order]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 已取餐
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/order-items/{item}/served:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -4540,9 +4559,10 @@ components:
           maxLength: 200
     OnlineTakeoutStatus:
       type: string
-      enum: [unpaid, expired, paying, accepted]
+      enum: [unpaid, expired, paying, accepted, preparing, ready, picked_up]
       description: |
-        unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立。
+        unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立，
+        還沒到開始做的時間、preparing 準備中、ready 可以取餐、picked_up 已經取餐。
     OnlineTakeout:
       type: object
       required: [brandName, location, timeZone, status, pickupAt, heldUntil, name, total, items]
@@ -4741,11 +4761,15 @@ components:
     OnlineOrder:
       type: object
       description: 顧客在網站上點的外帶才有。
-      required: [pickupAt, phone]
+      required: [pickupAt, startAt, phone]
       properties:
         pickupAt:
           type: string
           format: date-time
+        startAt:
+          type: string
+          format: date-time
+          description: 廚房從這時候開始做，之前不用出現在廚房的畫面。
         phone:
           type: string
     PendingOrders:
