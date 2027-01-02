@@ -50,7 +50,8 @@ test("管理者依顧客的要求，用電話找出個資並刪除", async ({ pa
 
   await test.step("When 取消那筆訂位之後刪除，Then 說明刪除了幾筆", async () => {
     await page.goto(`/${brand}/main/reservations?date=${date}`);
-    const booking = page.getByRole("button", { name: /王小明/ });
+    // 座位圖上也有這筆訂位，這裡點清單上的。
+    const booking = page.getByRole("button", { name: /王小明，2 位/ });
     await hydrated(booking);
     await booking.click();
     await page.getByRole("button", { name: "取消訂位" }).click();
