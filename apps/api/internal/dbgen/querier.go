@@ -122,6 +122,8 @@ type Querier interface {
 	// 整張都取消了，沒有東西可以拿。
 	EndPickupIfCancelled(ctx context.Context, id uuid.UUID) error
 	EndVisit(ctx context.Context, arg EndVisitParams) error
+	// 操作紀錄另外存了一份取消原因。要在 EraseGuestTakeouts 之後執行，它靠清空的電話找到是哪幾張。
+	EraseCancelReasons(ctx context.Context) error
 	EraseGuestReservations(ctx context.Context, phoneKey string) (int64, error)
 	// request 與 quote 也有顧客寫的餐點備註。成立訂單之後就用不到了；沒付款的清空之後，也不會再成立。
 	EraseGuestTakeouts(ctx context.Context, phoneKey string) (int64, error)

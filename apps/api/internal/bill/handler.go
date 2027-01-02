@@ -318,8 +318,9 @@ func (h *Handler) CancelTakeout(ctx context.Context, req apigen.CancelTakeoutReq
 		if err := live.Publish(ctx, q, l.ID); err != nil {
 			return err
 		}
+		// order_id：刪除顧客的個資時，靠它找到要清空哪幾筆的原因（erase_cancel_reasons）。
 		return audit.Record(ctx, tx, m, audit.TakeoutCancelled, audit.Detail{
-			"order": strconv.Itoa(int(t.Number)), "total": strconv.Itoa(int(voided.Total)), "reason": req.Body.Reason, "location": l.Name,
+			"order_id": req.Order.String(), "order": strconv.Itoa(int(t.Number)), "total": strconv.Itoa(int(voided.Total)), "reason": req.Body.Reason, "location": l.Name,
 		})
 	})
 	if err != nil {

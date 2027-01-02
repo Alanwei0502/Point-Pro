@@ -10,6 +10,16 @@ import (
 	"time"
 )
 
+const eraseCancelReasons = `-- name: EraseCancelReasons :exec
+SELECT erase_cancel_reasons()
+`
+
+// 操作紀錄另外存了一份取消原因。要在 EraseGuestTakeouts 之後執行，它靠清空的電話找到是哪幾張。
+func (q *Queries) EraseCancelReasons(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, eraseCancelReasons)
+	return err
+}
+
 const eraseGuestReservations = `-- name: EraseGuestReservations :execrows
 UPDATE reservations
 SET guest_name = '', guest_phone = '', guest_email = NULL, note = '', anonymized_at = now(), updated_at = now()

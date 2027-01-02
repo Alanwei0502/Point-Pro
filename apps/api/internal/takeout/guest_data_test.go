@@ -2,12 +2,14 @@ package takeout_test
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
 	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
@@ -214,6 +216,70 @@ func TestEraseGuestData(t *testing.T) {
 			t.Errorf("新的訂位是新的資料：%+v", got)
 		}
 	})
+}
+
+// cancelledFor 是一位顧客付清之後，被店家取消並退款的線上外帶。
+func (f openShop) cancelledFor(t *testing.T, name, phone, reason string) {
+	t.Helper()
+	req := f.order(f.pickups(t)[1].At)
+	input := req.Body.(apigen.OnlineTakeoutInput)
+	input.Name, input.Phone = name, phone
+	req.Body = input
+	payment, _ := f.authorize(t, apitest.Want[apigen.TakeoutToken](t, f.API, http.StatusCreated, req).Token)
+	f.confirm(t, payment, apigen.Paid)
+	apitest.Want[any](t, f.API, http.StatusNoContent, cancel(f.orders(t)[0].Id, reason))
+}
+
+// wantReasons 核對操作紀錄裡每一張取消的外帶（依單號）留著什麼原因。
+func (f openShop) wantReasons(t *testing.T, want map[string]string) {
+	t.Helper()
+	got := map[string]string{}
+	for _, l := range apitest.Want[[]apigen.AuditLog](t, f.API, http.StatusOK, manage("GET", "/brands/sushi-go/audit-logs", nil)) {
+		if l.Action == "takeout_cancelled" {
+			if l.Detail["total"] != "120" || l.Actor == "" {
+				t.Errorf("仍然要看得出誰取消的、退款多少：%+v", l)
+			}
+			got[l.Detail["order"]] = l.Detail["reason"]
+		}
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("操作紀錄裡的取消原因：預期 %v，實際 %v", want, got)
+	}
+}
+
+// 情境見 https://github.com/Alanwei0502/takotable/issues/274。
+func TestEraseCancelReasons(t *testing.T) {
+	t.Parallel()
+	f := setupOpen(t, 5)
+	f.cancelledFor(t, "陳小姐", chen, "陳小姐來電取消")
+	f.cancelledFor(t, "王先生", wang, "王先生改天再來")
+
+	// 直接呼叫資料庫的函式，也清不掉還沒有刪除個資的，或是其他品牌的。
+	erase := func(brand string) {
+		t.Helper()
+		err := pgx.BeginFunc(t.Context(), f.DB.App, func(tx pgx.Tx) error {
+			_, err := tx.Exec(t.Context(), "SELECT set_config('app.brand_id', $1, true), erase_cancel_reasons()", brand)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	both := map[string]string{"1": "陳小姐來電取消", "2": "王先生改天再來"}
+	var brand string
+	if err := f.DB.Admin.QueryRow(t.Context(), "SELECT id FROM brands WHERE slug = 'sushi-go'").Scan(&brand); err != nil {
+		t.Fatal(err)
+	}
+	erase(brand)
+	f.wantReasons(t, both)
+
+	f.erased(t, chen, 0, 1)
+	f.wantReasons(t, map[string]string{"1": "", "2": "王先生改天再來"})
+
+	f.exec(t, "UPDATE online_takeouts SET phone = ''")
+	erase(uuid.NewString())
+	erase("")
+	f.wantReasons(t, map[string]string{"1": "", "2": "王先生改天再來"})
 }
 
 func TestEraseGuestDataTogether(t *testing.T) {
