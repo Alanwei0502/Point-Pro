@@ -267,7 +267,7 @@
     "me": "你",
     "edit": "編輯成員",
     "remove": "移除",
-    "removeConfirm": "{name} 會立刻失去這個品牌的權限。",
+    "removeConfirm": "{name} 會立刻失去這個品牌的權限。沒有加入其他品牌的話，登入帳號會在 7 天後刪除，在那之前可以重新邀請。",
     "pending": "還沒使用的邀請",
     "expiresAt": "有效期限",
     "revoke": "撤銷",

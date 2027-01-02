@@ -255,6 +255,7 @@ erDiagram
 | `locations` | 門市，也存營業規則：`timezone`、`slot_minutes`（時段間隔）、`dining_minutes`（用餐時間）、`booking_days`（最遠可訂幾天後）。`last_order_number` 是取號機；`floor_columns`、`floor_rows` 是座位圖的大小（格）；`ordering_paused_until` 之前顧客不能自己送單，過了就恢復，不用清掉；`pickup_board_enabled` 是要不要使用外帶叫號；`staff_calls_enabled` 是能不能用手機呼叫店員；`takeout_enabled`、`takeout_lead_minutes`、`takeout_per_time` 是線上外帶的設定；`guest_waitlist_open` 是客人能不能掃碼自己候位，取餐時間由營業時間推導，不存進資料庫 |
 | `members` | 某人在某品牌的身分與角色。管理者、店長有 `cognito_sub`（登入帳號），店員沒有；`pin_hash`、`pin_failures`、`pin_locked_until` 用在門市裝置 |
 | `member_locations` | 成員可以進入哪些門市 |
+| `login_removals` | 離開品牌的人，以及什麼時候刪除他的登入帳號（4.8）。登入帳號不屬於任何品牌，所以沒有 `brand_id`；API 不能直接讀寫，只能經過函式 |
 | `invitations`、`invitation_locations` | 邀請連結與加入後指派的門市 |
 | `devices` | 綁定的平板，以及目前輸入 PIN 的人（`operator_id`、`operator_expires_at`）。`reported_at` 與 `watching` 是最後一次回報，用來判斷店裡有沒有斷網；`kitchen_seen_at` 是最後一次看著「廚房」的時間（都見 5.7） |
 | `menu_categories`、`menu_items`、`option_groups`、`options` | 品牌共用的菜單 |
@@ -338,6 +339,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
 | `anonymize_reservations()`、`anonymize_orders()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、線上外帶的稱呼與電話 |
 | `close_stale_waitlist()` | 結束超過 12 小時還沒處理的候位，並清除稱呼與電話 |
+| `claim_login_removals()`、`finish_login_removal()` | 取出到期、不屬於任何品牌的登入帳號，以及回報刪除了 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
 | `takeouts_to_print()` | 找出該開始做、還沒印廚房單的線上外帶 |
 | `save_subscription()` | 寫入 Stripe 的訂閱結果 |
@@ -543,11 +545,14 @@ sequenceDiagram
 | 工作 | 多久一次 | 做什麼 |
 |---|---|---|
 | `AnonymizeDaily` | 啟動時，之後每 24 小時 | 清除滿 12 個月的個資；結束忘記處理的候位 |
+| `RemoveLoginsDaily` | 啟動時，之後每 24 小時 | 刪除離開所有品牌滿 7 天的人的 Cognito 帳號；本機不執行 |
 | `SettleLoop` | 30 秒 | 處理結果不明的 LINE Pay 付款與還沒成功的退款 |
 | `takeout.PrintLoop` | 15 秒 | 印出該開始做的線上外帶 |
 | `hub.Listen` | 持續 | 接收資料庫的變動通知 |
 
 重複執行都沒有影響，所以部署時新舊兩個程序同時存在也沒關係。
+
+刪除登入帳號要改兩個系統，所以先在資料庫提交「開始刪除」，再呼叫 Cognito，失敗就下一次再試。開始刪除之後，`members` 的 trigger 不讓這個人加入品牌：access token 在帳號刪除之後還能用一小時，這時加入的話，成員資料會對應到一個不能登入的帳號。平台管理者只在 Cognito 的群組裡，不一定屬於哪個品牌，所以刪除前先查群組。
 
 ---
 

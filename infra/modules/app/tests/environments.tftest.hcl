@@ -64,6 +64,11 @@ run "qa" {
   }
 
   assert {
+    condition     = jsondecode(data.aws_iam_policy_document.app_logins.json).Statement[0].Condition.StringEquals["aws:ResourceTag/Environment"] == "qa"
+    error_message = "QA 的主機只能刪除 QA 的登入帳號。"
+  }
+
+  assert {
     condition     = aws_instance.app.tags.Name == "takotable-qa-app"
     error_message = "部署時用這個名稱找主機（.github/workflows/deploy.yml）。"
   }

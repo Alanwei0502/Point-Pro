@@ -665,6 +665,13 @@ type LocationMenuItem struct {
 	UpdatedAt    time.Time
 }
 
+type LoginRemoval struct {
+	CognitoSub string
+	DueAt      time.Time
+	ClaimedAt  *time.Time
+	DeletedAt  *time.Time
+}
+
 type Member struct {
 	ID             uuid.UUID
 	BrandID        uuid.UUID

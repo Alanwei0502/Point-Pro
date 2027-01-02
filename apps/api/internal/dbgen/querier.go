@@ -34,6 +34,7 @@ type Querier interface {
 	// 不這樣寫，店長作廢一般外帶的帳單時也會清掉「還沒結帳」，訂單就從待出餐消失了。
 	// 品項的版本加一：還停在舊畫面的廚房不能再上菜。
 	CancelTakeout(ctx context.Context, arg CancelTakeoutParams) (*time.Time, error)
+	ClaimLoginRemovals(ctx context.Context) ([]string, error)
 	// 同時有好幾個程式在跑時，只有一個拿得到，不會印兩張。
 	ClaimTakeoutPrint(ctx context.Context, id uuid.UUID) (ClaimTakeoutPrintRow, error)
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
@@ -122,6 +123,7 @@ type Querier interface {
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
 	FindWaitlistEntry(ctx context.Context, tokenHash []byte) (WaitlistEntry, error)
+	FinishLoginRemoval(ctx context.Context, arg FinishLoginRemovalParams) error
 	// 代印取消後才回報的也要算數，所以也看是誰取走的。
 	FinishPrintJob(ctx context.Context, arg FinishPrintJobParams) (int64, error)
 	GetBrandSlug(ctx context.Context, id uuid.UUID) (string, error)
