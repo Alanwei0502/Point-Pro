@@ -543,6 +543,7 @@ type Device struct {
 	OperatorExpiresAt *time.Time
 	ReportedAt        *time.Time
 	Watching          bool
+	KitchenSeenAt     *time.Time
 }
 
 type DiningTable struct {

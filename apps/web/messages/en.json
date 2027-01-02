@@ -623,6 +623,11 @@
     "cashFloatAmount": "Amount to leave (NT$)",
     "cashFloatSave": "Save cash float"
   },
+  "KitchenNotice": {
+    "missing": "There are dishes to cook, but the kitchen screen on “{name}” is not open, so new orders may be missed. Check its power and network, then open Kitchen.",
+    "dismiss": "Stop reminding",
+    "dismissOf": "Stop reminding about {name}"
+  },
   "Printers": {
     "title": "Printers",
     "hint": "For models that support Star CloudPRNT. The printer fetches its own jobs, so nothing needs to be installed.",

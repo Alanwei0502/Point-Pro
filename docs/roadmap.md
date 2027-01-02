@@ -347,6 +347,7 @@
 | [S12-11](https://github.com/Alanwei0502/takotable/issues/196) | 開店前的設定檢查清單（已完成） |
 | [S12-12](https://github.com/Alanwei0502/takotable/issues/199) | 客人用手機呼叫店員或要求結帳（已完成） |
 | [S12-13](https://github.com/Alanwei0502/takotable/issues/232) | 菜單與價格的修改寫進操作紀錄（已完成） |
+| [S12-14](https://github.com/Alanwei0502/takotable/issues/229) | 廚房的畫面沒有開著時提醒櫃台（已完成） |
 | [S12-15](https://github.com/Alanwei0502/takotable/issues/244) | 依顧客的要求查詢與刪除個資（已完成） |
 | [S12-16](https://github.com/Alanwei0502/takotable/issues/247) | 成員離開所有品牌後刪除登入帳號（已完成） |
 
