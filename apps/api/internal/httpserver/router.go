@@ -21,6 +21,7 @@ import (
 	"github.com/Alanwei0502/takotable/apps/api/internal/live"
 	"github.com/Alanwei0502/takotable/apps/api/internal/member"
 	"github.com/Alanwei0502/takotable/apps/api/internal/menu"
+	"github.com/Alanwei0502/takotable/apps/api/internal/offline"
 	"github.com/Alanwei0502/takotable/apps/api/internal/order"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/auth"
@@ -51,6 +52,7 @@ type (
 	waitlistHandler     = waitlist.Handler
 	visitHandler        = visit.Handler
 	orderHandler        = order.Handler
+	offlineHandler      = offline.Handler
 	takeoutHandler      = takeout.Handler
 	billHandler         = bill.Handler
 	liveHandler         = live.Handler
@@ -74,6 +76,7 @@ type handlers struct {
 	*waitlistHandler
 	*visitHandler
 	*orderHandler
+	*offlineHandler
 	*takeoutHandler
 	*billHandler
 	*liveHandler
@@ -136,6 +139,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		waitlistHandler:     waitlist.NewHandler(deps.DB),
 		visitHandler:        visit.NewHandler(deps.DB, deps.Images, deps.SiteURL),
 		orderHandler:        order.NewHandler(deps.DB),
+		offlineHandler:      offline.NewHandler(deps.DB, deps.Images),
 		takeoutHandler:      takeout.NewHandler(deps.DB),
 		billHandler:         bill.NewHandler(deps.DB, deps.LinePay),
 		liveHandler:         live.NewHandler(deps.DB, deps.Live),

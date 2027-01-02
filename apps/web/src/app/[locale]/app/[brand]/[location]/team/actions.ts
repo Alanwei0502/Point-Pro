@@ -106,3 +106,16 @@ export async function revokeDevice(brand: string, location: string, device: stri
     );
   });
 }
+
+// device 是 undefined 就是不使用離線收銀。
+export async function setOfflineRegister(brand: string, location: string, deviceId: string | undefined): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/offline-register", {
+        params: { path: { brand, location } },
+        body: { deviceId },
+      }),
+    );
+  });
+}

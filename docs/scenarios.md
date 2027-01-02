@@ -217,6 +217,23 @@
 | 收銀的店員離職 | 帳單仍然看得到是誰收的 | `TestDailyBills` |
 | 店員想自己核准作廢，或找別家店長 | 只有這家門市的店長以上可以 | `TestApproval` |
 
+## 離線收銀
+
+店裡對外的網路斷掉時，用店長指定的那一台裝置看帳。為什麼這樣做見 [ADR-0009](adr/0009-offline-register-event-log.md)。測試在 `offline`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 斷網時重新整理，或打開任何一個門市頁面 | 變成離線收銀的畫面，看得到每一桌點了什麼、要付多少，以及資料是幾點的。我們的網站故障時也一樣 | E2E `offline-register` |
+| 店裡剛有新的訂單就斷網 | 店裡有變動時幾秒內就存起來，沒有變動時每 30 秒存一次 | E2E `offline-register` |
+| 剛指定、還沒準備好就斷網 | 說明沒有準備好的資料，請改用紙本 | E2E `offline-register` |
+| 平常想確認準備好了沒有 | 在那一台打開 `/pos/offline`，寫出準備好了沒有、資料是幾點的 | E2E `offline-register` |
+| 改用另一台，或兩個人同時指定不同的裝置 | 一家門市永遠只有一台，後面的取代前面的；舊的那一台把資料刪掉 | `TestChooseOfflineRegister`、E2E `offline-register` |
+| 那一台壞了、遺失而撤銷 | 回到沒有指定，可以再指定別台 | `TestChooseOfflineRegister` |
+| 店員想自己指定 | 不能，要店長在後台指定 | `TestChooseOfflineRegister` |
+| 套用了折扣、改過服務費、拆帳或已經付清 | 和平常的金額相同，並標示拆帳中或已結帳 | `TestOfflineData`、`src/lib/offline/charge.test.ts` |
+| 平板上存了客人的資料 | 只有外帶的取餐稱呼；訂位與線上外帶的姓名、電話都不存 | `TestOfflineData` |
+| 網站更新過 | 畫面整份換成新的；換到一半斷線時，留下的仍然是完整的舊版 | `src/lib/offline/shell.test.ts` |
+
 ## 拆帳
 
 內用的客人要分開付時，店員在這一桌按「拆帳」。測試在 `bill` 的 `split_test.go`，金額怎麼分在 `order`。

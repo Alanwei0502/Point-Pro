@@ -1,3 +1,6 @@
+// 門市的資料有變動時在 window 上發出的事件，離線收銀機靠它馬上更新存起來的資料。
+export const CHANGED = "takotable:changed";
+
 const RETRY_MS = 5_000;
 // 伺服器每 15 秒送一次 ping（apps/api/internal/live/handler.go）。連續漏掉兩次，就當作連線已經失效。
 const SILENCE_MS = 40_000;

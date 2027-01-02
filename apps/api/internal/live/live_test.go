@@ -261,6 +261,9 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	announced("廚房的畫面恢復", inKitchen)
 	deviceID := apitest.Want[[]apigen.Device](t, api, http.StatusOK, as("GET", main+"/devices", nil))[0].Id.String()
 	announced("不用再提醒廚房的畫面", ok(as("DELETE", main+"/devices/"+deviceID+"/kitchen-screen", nil)))
+	registerID := uuid.MustParse(deviceID)
+	announced("指定離線收銀機", ok(as("PUT", main+"/offline-register", apigen.OfflineRegisterInput{DeviceId: &registerID})))
+	announced("取消離線收銀機", ok(as("PUT", main+"/offline-register", apigen.OfflineRegisterInput{})))
 	announced("暫停點餐", ok(as("PUT", main+"/ordering-pause", apigen.OrderingPauseInput{Minutes: 15})))
 	announced("恢復點餐", ok(as("DELETE", main+"/ordering-pause", nil)))
 	announced("新增出單機", func() {

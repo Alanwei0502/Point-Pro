@@ -317,3 +317,18 @@ func withItems(ctx context.Context, tx pgx.Tx, orders []apigen.Order) error {
 	}
 	return nil
 }
+
+// Open 列出還在用餐的來客點的，以及還沒結帳的外帶，給離線收銀機存起來。
+// 一次查完所有桌，不會一桌查一次：離線收銀機每半分鐘就要一次。
+func Open(ctx context.Context, tx pgx.Tx, locationID uuid.UUID) ([]apigen.Order, map[uuid.UUID]Discount, error) {
+	rows, err := dbgen.New(tx).ListOpenOrders(ctx, locationID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("查詢還沒結束的訂單失敗：%w", err)
+	}
+	orders, discounts := make([]apigen.Order, 0, len(rows)), map[uuid.UUID]Discount{}
+	for _, r := range rows {
+		orders = append(orders, apigen.Order{Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, CreatedAt: r.CreatedAt})
+		discounts[r.ID] = Discount{Name: r.DiscountName, Percent: r.DiscountPercent, Amount: r.DiscountAmount}
+	}
+	return orders, discounts, withItems(ctx, tx, orders)
+}
