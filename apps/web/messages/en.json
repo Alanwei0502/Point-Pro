@@ -308,7 +308,12 @@
       "cash_float_set": "Set the cash float at {location} to {amount}",
       "printer_added": "Added the printer “{name}” at {location}",
       "printer_removed": "Removed the printer “{name}” at {location}",
-      "drawer_opened": "Opened the cash drawer at {location} without a checkout"
+      "drawer_opened": "Opened the cash drawer at {location} without a checkout",
+      "menu_item_added": "Added “{item}” to the menu at {total}",
+      "menu_item_removed": "Removed “{item}” from the menu, priced at {total}",
+      "menu_item_renamed": "Renamed “{from}” to “{to}” on the menu",
+      "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
+      "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}"
     }
   },
   "Invite": {

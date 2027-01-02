@@ -329,6 +329,7 @@
 | 某家門市不賣某道餐點 | 顧客看不到 | `TestAvailabilityAndShopMenu` |
 | 很多餐點有同樣的選項（辣度、甜度） | 存成常用群組重複使用 | `TestOptionGroupPresets` |
 | 刪除還有餐點的分類 | 不能刪除 | `TestMenuEditing` |
+| 事後想查誰改了價格 | 操作紀錄寫出餐點、選項或套餐裡的加價由多少改成多少，以及新增、刪除與改名；沒有變的不記 | `TestMenuChangesAreLogged` |
 | 換掉餐點照片 | 舊的照片自動刪除 | `TestUnusedImagesAreDeleted` |
 | 改價、售完、改名或停用品牌之後，顧客打開公開菜單 | 馬上看到新的內容；公開菜單平常用快取 | E2E `public-menu`、`team-and-suspension` |
 | 上傳手機拍的大照片 | 上傳前先縮小，顧客開菜單時不用下載原檔 | `src/lib/shrink-image.test.ts`、E2E `menu-image` |

@@ -61,53 +61,59 @@ func loadSets(ctx context.Context, q *dbgen.Queries) (map[uuid.UUID][]apigen.Men
 }
 
 // saveSet 以送來的內容整組取代套餐的分組。和選項一樣沿用原有的 ID，顧客購物車裡的套餐才會繼續有效。
-func saveSet(ctx context.Context, q *dbgen.Queries, brandID, itemID uuid.UUID, groups []apigen.MenuSetGroupInput) error {
+// 回傳加價有改的選擇。
+func saveSet(ctx context.Context, q *dbgen.Queries, brandID, itemID uuid.UUID, groups []apigen.MenuSetGroupInput) ([]priceChange, error) {
 	rows, err := q.ListItemSetIDs(ctx, itemID)
 	if err != nil {
-		return fmt.Errorf("查詢原有的套餐分組失敗：%w", err)
+		return nil, fmt.Errorf("查詢原有的套餐分組失敗：%w", err)
 	}
-	knownGroups, knownChoices := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
+	knownGroups, knownChoices, before := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}, map[uuid.UUID]dbgen.ListItemSetIDsRow{}
 	for _, r := range rows {
-		knownGroups[r.GroupID], knownChoices[r.ChoiceID] = true, true
+		knownGroups[r.GroupID], knownChoices[r.ChoiceID], before[r.ChoiceID] = true, true, r
 	}
+	var changes []priceChange
 	if err := q.DeleteItemSetGroups(ctx, itemID); err != nil {
-		return fmt.Errorf("清除套餐分組失敗：%w", err)
+		return nil, fmt.Errorf("清除套餐分組失敗：%w", err)
 	}
 	for i, g := range groups {
 		groupID, err := keepKnown(knownGroups, g.Id)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if err := q.CreateSetGroup(ctx, dbgen.CreateSetGroupParams{
 			ID: groupID, BrandID: brandID, MenuItemID: itemID, Name: g.Name, PickCount: int32(g.Count), Position: int32(i),
 		}); err != nil {
-			return fmt.Errorf("儲存套餐分組失敗：%w", err)
+			return nil, fmt.Errorf("儲存套餐分組失敗：%w", err)
 		}
 		for j, c := range g.Choices {
 			choiceID, err := keepKnown(knownChoices, c.Id)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			err = q.CreateSetChoice(ctx, dbgen.CreateSetChoiceParams{
 				ID: choiceID, BrandID: brandID, SetGroupID: groupID, MenuItemID: c.ItemId, PriceDelta: int32(c.PriceDelta), Position: int32(j),
 			})
 			if database.ViolatesForeignKey(err, "set_choices_item_fkey") {
-				return apierr.Conflict("menu_changed", "an item in the set meal no longer exists")
+				return nil, apierr.Conflict("menu_changed", "an item in the set meal no longer exists")
 			}
 			if err != nil {
-				return fmt.Errorf("儲存套餐的選擇失敗：%w", err)
+				return nil, fmt.Errorf("儲存套餐的選擇失敗：%w", err)
+			}
+			// 換成別的餐點不算改價。
+			if old, ok := before[choiceID]; ok && old.MenuItemID == c.ItemId && int(old.PriceDelta) != c.PriceDelta {
+				changes = append(changes, priceChange{old.Name, int(old.PriceDelta), c.PriceDelta})
 			}
 		}
 	}
 	// 寫入之後才檢查：外鍵會鎖住被選的餐點，同時把它改成套餐的人要等這裡結束，反過來也一樣。
 	nested, err := q.HasNestedSet(ctx)
 	if err != nil {
-		return fmt.Errorf("檢查套餐失敗：%w", err)
+		return nil, fmt.Errorf("檢查套餐失敗：%w", err)
 	}
 	if nested {
-		return apierr.Invalid("set_nested", "a set meal cannot contain another set meal")
+		return nil, apierr.Invalid("set_nested", "a set meal cannot contain another set meal")
 	}
-	return nil
+	return changes, nil
 }
 
 // requireNotInSet 在刪除餐點之前確認沒有套餐還在用。餐點已經鎖住，檢查之後不會有新的套餐加進來。

@@ -308,7 +308,12 @@
       "cash_float_set": "把{location}的零用金設為 {amount}",
       "printer_added": "新增{location}的出單機「{name}」",
       "printer_removed": "移除{location}的出單機「{name}」",
-      "drawer_opened": "在{location}打開錢櫃，沒有結帳"
+      "drawer_opened": "在{location}打開錢櫃，沒有結帳",
+      "menu_item_added": "新增餐點「{item}」，{total}",
+      "menu_item_removed": "刪除餐點「{item}」，當時的價格是 {total}",
+      "menu_item_renamed": "把餐點「{from}」改名為「{to}」",
+      "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
+      "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}"
     }
   },
   "Invite": {

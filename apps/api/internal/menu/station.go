@@ -30,7 +30,7 @@ func (h *Handler) ListStations(ctx context.Context, req apigen.ListStationsReque
 // CreateStation 新增出餐區。
 func (h *Handler) CreateStation(ctx context.Context, req apigen.CreateStationRequestObject) (apigen.CreateStationResponseObject, error) {
 	var id uuid.UUID
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) (err error) {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, m access.Member) (err error) {
 		id, err = q.CreateStation(ctx, dbgen.CreateStationParams{BrandID: m.BrandID, Name: req.Body.Name})
 		return err
 	})
@@ -42,7 +42,7 @@ func (h *Handler) CreateStation(ctx context.Context, req apigen.CreateStationReq
 
 // RenameStation 修改出餐區的名稱。
 func (h *Handler) RenameStation(ctx context.Context, req apigen.RenameStationRequestObject) (apigen.RenameStationResponseObject, error) {
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		n, err := q.RenameStation(ctx, dbgen.RenameStationParams{ID: req.Station, Name: req.Body.Name})
 		return mustAffect(n, err, "station not found")
 	})
@@ -54,7 +54,7 @@ func (h *Handler) RenameStation(ctx context.Context, req apigen.RenameStationReq
 
 // DeleteStation 刪除出餐區，它的分類改成不分區，門市的出單機設定也一起移除。
 func (h *Handler) DeleteStation(ctx context.Context, req apigen.DeleteStationRequestObject) (apigen.DeleteStationResponseObject, error) {
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		n, err := q.DeleteStation(ctx, req.Station)
 		return mustAffect(n, err, "station not found")
 	})

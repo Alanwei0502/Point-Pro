@@ -321,18 +321,19 @@ func (q *Queries) ListAvailability(ctx context.Context, locationID uuid.UUID) ([
 }
 
 const listItemOptionIDs = `-- name: ListItemOptionIDs :many
-SELECT g.id AS group_id, o.id AS option_id
+SELECT g.id AS group_id, o.id AS option_id, o.price_delta
 FROM option_groups g
 JOIN options o ON o.brand_id = g.brand_id AND o.option_group_id = g.id
 WHERE g.menu_item_id = $1
 `
 
 type ListItemOptionIDsRow struct {
-	GroupID  uuid.UUID
-	OptionID uuid.UUID
+	GroupID    uuid.UUID
+	OptionID   uuid.UUID
+	PriceDelta int32
 }
 
-// 餐點目前的選項群組與選項的 ID，儲存時用來判斷哪些可以沿用。
+// 餐點目前的選項群組與選項，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
 func (q *Queries) ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemOptionIDsRow, error) {
 	rows, err := q.db.Query(ctx, listItemOptionIDs, menuItemID)
 	if err != nil {
@@ -342,7 +343,7 @@ func (q *Queries) ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) (
 	var items []ListItemOptionIDsRow
 	for rows.Next() {
 		var i ListItemOptionIDsRow
-		if err := rows.Scan(&i.GroupID, &i.OptionID); err != nil {
+		if err := rows.Scan(&i.GroupID, &i.OptionID, &i.PriceDelta); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -354,18 +355,22 @@ func (q *Queries) ListItemOptionIDs(ctx context.Context, menuItemID uuid.UUID) (
 }
 
 const listItemSetIDs = `-- name: ListItemSetIDs :many
-SELECT g.id AS group_id, c.id AS choice_id
+SELECT g.id AS group_id, c.id AS choice_id, c.menu_item_id, c.price_delta, i.name
 FROM set_groups g
 JOIN set_choices c ON c.brand_id = g.brand_id AND c.set_group_id = g.id
+JOIN menu_items i ON i.brand_id = c.brand_id AND i.id = c.menu_item_id
 WHERE g.menu_item_id = $1
 `
 
 type ListItemSetIDsRow struct {
-	GroupID  uuid.UUID
-	ChoiceID uuid.UUID
+	GroupID    uuid.UUID
+	ChoiceID   uuid.UUID
+	MenuItemID uuid.UUID
+	PriceDelta int32
+	Name       string
 }
 
-// 套餐目前的分組與選擇的 ID，儲存時用來判斷哪些可以沿用。
+// 套餐目前的分組與選擇，儲存時用來判斷哪些 ID 可以沿用、加價有沒有改。
 func (q *Queries) ListItemSetIDs(ctx context.Context, menuItemID uuid.UUID) ([]ListItemSetIDsRow, error) {
 	rows, err := q.db.Query(ctx, listItemSetIDs, menuItemID)
 	if err != nil {
@@ -375,7 +380,13 @@ func (q *Queries) ListItemSetIDs(ctx context.Context, menuItemID uuid.UUID) ([]L
 	var items []ListItemSetIDsRow
 	for rows.Next() {
 		var i ListItemSetIDsRow
-		if err := rows.Scan(&i.GroupID, &i.ChoiceID); err != nil {
+		if err := rows.Scan(
+			&i.GroupID,
+			&i.ChoiceID,
+			&i.MenuItemID,
+			&i.PriceDelta,
+			&i.Name,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -640,16 +651,27 @@ func (q *Queries) ListSetsWithItem(ctx context.Context, menuItemID uuid.UUID) ([
 	return items, nil
 }
 
-const lockMenuItemImage = `-- name: LockMenuItemImage :one
-SELECT image_key FROM menu_items WHERE id = $1 FOR UPDATE
+const lockMenuItem = `-- name: LockMenuItem :one
+SELECT id, brand_id, category_id, name, description, price, image_key, position, created_at, updated_at FROM menu_items WHERE id = $1 FOR UPDATE
 `
 
-// 修改或刪除之前先取得目前的圖片，之後才知道哪一張不再使用。
-func (q *Queries) LockMenuItemImage(ctx context.Context, id uuid.UUID) (*string, error) {
-	row := q.db.QueryRow(ctx, lockMenuItemImage, id)
-	var image_key *string
-	err := row.Scan(&image_key)
-	return image_key, err
+// 修改或刪除之前先取得目前的內容，之後才知道哪一張圖片不再使用、價格改了多少。
+func (q *Queries) LockMenuItem(ctx context.Context, id uuid.UUID) (MenuItem, error) {
+	row := q.db.QueryRow(ctx, lockMenuItem, id)
+	var i MenuItem
+	err := row.Scan(
+		&i.ID,
+		&i.BrandID,
+		&i.CategoryID,
+		&i.Name,
+		&i.Description,
+		&i.Price,
+		&i.ImageKey,
+		&i.Position,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const orderMenuCategories = `-- name: OrderMenuCategories :execrows
