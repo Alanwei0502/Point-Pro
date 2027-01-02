@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
@@ -29,19 +31,19 @@ func NewHandler(db database.Beginner, images Images) *Handler {
 	return &Handler{db: db, images: images}
 }
 
-func (h *Handler) asAdmin(ctx context.Context, brandSlug string, fn func(q *dbgen.Queries, m access.Member) error) error {
+func (h *Handler) asAdmin(ctx context.Context, brandSlug string, fn func(tx pgx.Tx, q *dbgen.Queries, m access.Member) error) error {
 	return access.InBrand(ctx, h.db, brandSlug, func(tx pgx.Tx, m access.Member) error {
 		if err := m.RequireAdmin(); err != nil {
 			return err
 		}
-		return fn(dbgen.New(tx), m)
+		return fn(tx, dbgen.New(tx), m)
 	})
 }
 
 // changeMenu 修改菜單，並通知品牌的每一家門市：店員代點的畫面要馬上看到新的價格。
-func (h *Handler) changeMenu(ctx context.Context, brandSlug string, fn func(q *dbgen.Queries, m access.Member) error) error {
-	return h.asAdmin(ctx, brandSlug, func(q *dbgen.Queries, m access.Member) error {
-		if err := fn(q, m); err != nil {
+func (h *Handler) changeMenu(ctx context.Context, brandSlug string, fn func(tx pgx.Tx, q *dbgen.Queries, m access.Member) error) error {
+	return h.asAdmin(ctx, brandSlug, func(tx pgx.Tx, q *dbgen.Queries, m access.Member) error {
+		if err := fn(tx, q, m); err != nil {
 			return err
 		}
 		return live.PublishBrand(ctx, q, m.BrandID)
@@ -64,7 +66,7 @@ func (h *Handler) GetMenu(ctx context.Context, req apigen.GetMenuRequestObject) 
 // CreateMenuCategory 新增分類。
 func (h *Handler) CreateMenuCategory(ctx context.Context, req apigen.CreateMenuCategoryRequestObject) (apigen.CreateMenuCategoryResponseObject, error) {
 	var id uuid.UUID
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) (err error) {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, m access.Member) (err error) {
 		id, err = q.CreateMenuCategory(ctx, dbgen.CreateMenuCategoryParams{BrandID: m.BrandID, Name: req.Body.Name, StationID: req.Body.StationId})
 		return stationError(err)
 	})
@@ -76,7 +78,7 @@ func (h *Handler) CreateMenuCategory(ctx context.Context, req apigen.CreateMenuC
 
 // UpdateMenuCategory 修改分類的名稱與出餐區。
 func (h *Handler) UpdateMenuCategory(ctx context.Context, req apigen.UpdateMenuCategoryRequestObject) (apigen.UpdateMenuCategoryResponseObject, error) {
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		n, err := q.UpdateMenuCategory(ctx, dbgen.UpdateMenuCategoryParams{ID: req.Category, Name: req.Body.Name, StationID: req.Body.StationId})
 		return mustAffect(n, stationError(err), "category not found")
 	})
@@ -88,7 +90,7 @@ func (h *Handler) UpdateMenuCategory(ctx context.Context, req apigen.UpdateMenuC
 
 // DeleteMenuCategory 刪除沒有餐點的分類。
 func (h *Handler) DeleteMenuCategory(ctx context.Context, req apigen.DeleteMenuCategoryRequestObject) (apigen.DeleteMenuCategoryResponseObject, error) {
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		n, err := q.DeleteMenuCategory(ctx, req.Category)
 		if database.ViolatesForeignKey(err, "menu_items_category_fkey") {
 			return apierr.Conflict("category_not_empty", "category still has items")
@@ -103,7 +105,7 @@ func (h *Handler) DeleteMenuCategory(ctx context.Context, req apigen.DeleteMenuC
 
 // OrderMenu 調整分類，或某個分類底下餐點的順序。
 func (h *Handler) OrderMenu(ctx context.Context, req apigen.OrderMenuRequestObject) (apigen.OrderMenuResponseObject, error) {
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(_ pgx.Tx, q *dbgen.Queries, _ access.Member) error {
 		var n int64
 		var err error
 		if req.Body.CategoryId == nil {
@@ -129,7 +131,7 @@ func (h *Handler) OrderMenu(ctx context.Context, req apigen.OrderMenuRequestObje
 // CreateMenuItem 新增餐點。
 func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemRequestObject) (apigen.CreateMenuItemResponseObject, error) {
 	var id uuid.UUID
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(tx pgx.Tx, q *dbgen.Queries, m access.Member) error {
 		if err := checkItem(m.BrandID, req.Body); err != nil {
 			return err
 		}
@@ -141,10 +143,13 @@ func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemR
 		if err != nil {
 			return categoryError(err)
 		}
-		if err := saveOptions(ctx, q, m.BrandID, id, req.Body.OptionGroups); err != nil {
+		if _, err := saveOptions(ctx, q, m.BrandID, id, req.Body.OptionGroups); err != nil {
 			return err
 		}
-		return saveSet(ctx, q, m.BrandID, id, req.Body.SetGroups)
+		if _, err := saveSet(ctx, q, m.BrandID, id, req.Body.SetGroups); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, m, audit.MenuItemAdded, audit.Detail{"item": req.Body.Name, "total": strconv.Itoa(req.Body.Price)})
 	})
 	if err != nil {
 		return nil, err
@@ -155,11 +160,11 @@ func (h *Handler) CreateMenuItem(ctx context.Context, req apigen.CreateMenuItemR
 // UpdateMenuItem 儲存餐點，選項群組以送來的內容整組取代。
 func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemRequestObject) (apigen.UpdateMenuItemResponseObject, error) {
 	var unused string
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, m access.Member) error {
+	err := h.changeMenu(ctx, req.Brand, func(tx pgx.Tx, q *dbgen.Queries, m access.Member) error {
 		if err := checkItem(m.BrandID, req.Body); err != nil {
 			return err
 		}
-		before, err := lockImage(ctx, q, req.Item)
+		before, err := lockItem(ctx, q, req.Item)
 		if err != nil {
 			return err
 		}
@@ -170,13 +175,18 @@ func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemR
 		if err := mustAffect(n, categoryError(err), "item not found"); err != nil {
 			return err
 		}
-		if unused, err = unusedImage(ctx, q, before); err != nil {
+		if unused, err = unusedImage(ctx, q, before.ImageKey); err != nil {
 			return err
 		}
-		if err := saveOptions(ctx, q, m.BrandID, req.Item, req.Body.OptionGroups); err != nil {
+		options, err := saveOptions(ctx, q, m.BrandID, req.Item, req.Body.OptionGroups)
+		if err != nil {
 			return err
 		}
-		return saveSet(ctx, q, m.BrandID, req.Item, req.Body.SetGroups)
+		choices, err := saveSet(ctx, q, m.BrandID, req.Item, req.Body.SetGroups)
+		if err != nil {
+			return err
+		}
+		return recordChanges(ctx, tx, m, before, req.Body, append(options, choices...))
 	})
 	if err != nil {
 		return nil, err
@@ -188,8 +198,8 @@ func (h *Handler) UpdateMenuItem(ctx context.Context, req apigen.UpdateMenuItemR
 // DeleteMenuItem 刪除餐點。已經成立的訂單存的是當時的品名與價格，不受影響。
 func (h *Handler) DeleteMenuItem(ctx context.Context, req apigen.DeleteMenuItemRequestObject) (apigen.DeleteMenuItemResponseObject, error) {
 	var unused string
-	err := h.changeMenu(ctx, req.Brand, func(q *dbgen.Queries, _ access.Member) error {
-		image, err := lockImage(ctx, q, req.Item)
+	err := h.changeMenu(ctx, req.Brand, func(tx pgx.Tx, q *dbgen.Queries, m access.Member) error {
+		before, err := lockItem(ctx, q, req.Item)
 		if err != nil {
 			return err
 		}
@@ -200,8 +210,10 @@ func (h *Handler) DeleteMenuItem(ctx context.Context, req apigen.DeleteMenuItemR
 		if err := mustAffect(n, err, "item not found"); err != nil {
 			return err
 		}
-		unused, err = unusedImage(ctx, q, image)
-		return err
+		if unused, err = unusedImage(ctx, q, before.ImageKey); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, m, audit.MenuItemRemoved, audit.Detail{"item": before.Name, "total": strconv.Itoa(int(before.Price))})
 	})
 	if err != nil {
 		return nil, err
@@ -210,15 +222,45 @@ func (h *Handler) DeleteMenuItem(ctx context.Context, req apigen.DeleteMenuItemR
 	return apigen.DeleteMenuItem204Response{}, nil
 }
 
-func lockImage(ctx context.Context, q *dbgen.Queries, item uuid.UUID) (*string, error) {
-	key, err := q.LockMenuItemImage(ctx, item)
+func lockItem(ctx context.Context, q *dbgen.Queries, id uuid.UUID) (dbgen.MenuItem, error) {
+	item, err := q.LockMenuItem(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, apierr.NotFound("item not found")
+		return dbgen.MenuItem{}, apierr.NotFound("item not found")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("查詢餐點圖片失敗：%w", err)
+		return dbgen.MenuItem{}, fmt.Errorf("查詢餐點失敗：%w", err)
 	}
-	return key, nil
+	return item, nil
+}
+
+// priceChange 是餐點裡的一個加價由多少改成多少。
+type priceChange struct {
+	name          string
+	before, after int
+}
+
+// recordChanges 把改名與改價寫進操作紀錄，沒有變的不記。改價的紀錄用新的名稱。
+func recordChanges(ctx context.Context, tx pgx.Tx, m access.Member, before dbgen.MenuItem, after *apigen.MenuItemInput, extras []priceChange) error {
+	if before.Name != after.Name {
+		if err := audit.Record(ctx, tx, m, audit.MenuItemRenamed, audit.Detail{"from": before.Name, "to": after.Name}); err != nil {
+			return err
+		}
+	}
+	if int(before.Price) != after.Price {
+		if err := audit.Record(ctx, tx, m, audit.MenuItemPriceChanged, audit.Detail{
+			"item": after.Name, "before": strconv.Itoa(int(before.Price)), "after": strconv.Itoa(after.Price),
+		}); err != nil {
+			return err
+		}
+	}
+	for _, e := range extras {
+		if err := audit.Record(ctx, tx, m, audit.MenuOptionPriceChanged, audit.Detail{
+			"item": after.Name, "name": e.name, "before": strconv.Itoa(e.before), "after": strconv.Itoa(e.after),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // unusedImage 在修改之後確認原本的圖片還有沒有餐點在用，沒有的話回傳它的 key。
@@ -251,7 +293,7 @@ func (h *Handler) deleteImage(ctx context.Context, key string) {
 // CreateImageUpload 產生餐點圖片的上傳網址。
 func (h *Handler) CreateImageUpload(ctx context.Context, req apigen.CreateImageUploadRequestObject) (apigen.CreateImageUploadResponseObject, error) {
 	var res apigen.CreateImageUpload200JSONResponse
-	err := h.asAdmin(ctx, req.Brand, func(_ *dbgen.Queries, m access.Member) error {
+	err := h.asAdmin(ctx, req.Brand, func(_ pgx.Tx, _ *dbgen.Queries, m access.Member) error {
 		id, err := uuid.NewV7()
 		if err != nil {
 			return fmt.Errorf("產生圖片 ID 失敗：%w", err)
@@ -345,43 +387,48 @@ func checkItem(brandID uuid.UUID, item *apigen.MenuItemInput) error {
 	return checkOptionGroups(item.OptionGroups)
 }
 
-func saveOptions(ctx context.Context, q *dbgen.Queries, brandID, itemID uuid.UUID, groups []apigen.MenuOptionGroupInput) error {
+// saveOptions 以送來的內容整組取代選項群組，回傳加價有改的選項。
+func saveOptions(ctx context.Context, q *dbgen.Queries, brandID, itemID uuid.UUID, groups []apigen.MenuOptionGroupInput) ([]priceChange, error) {
 	rows, err := q.ListItemOptionIDs(ctx, itemID)
 	if err != nil {
-		return fmt.Errorf("查詢原有的選項失敗：%w", err)
+		return nil, fmt.Errorf("查詢原有的選項失敗：%w", err)
 	}
-	knownGroups, knownOptions := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
+	knownGroups, knownOptions, before := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}, map[uuid.UUID]int{}
 	for _, r := range rows {
-		knownGroups[r.GroupID], knownOptions[r.OptionID] = true, true
+		knownGroups[r.GroupID], knownOptions[r.OptionID], before[r.OptionID] = true, true, int(r.PriceDelta)
 	}
+	var changes []priceChange
 	if err := q.DeleteItemOptionGroups(ctx, itemID); err != nil {
-		return fmt.Errorf("清除選項群組失敗：%w", err)
+		return nil, fmt.Errorf("清除選項群組失敗：%w", err)
 	}
 	for i, g := range groups {
 		groupID, err := keepKnown(knownGroups, g.Id)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if err := q.CreateOptionGroup(ctx, dbgen.CreateOptionGroupParams{
 			ID: groupID, BrandID: brandID, MenuItemID: itemID, Name: g.Name,
 			MinSelect: int32(g.MinSelect), MaxSelect: int32(g.MaxSelect), Position: int32(i),
 		}); err != nil {
-			return fmt.Errorf("儲存選項群組失敗：%w", err)
+			return nil, fmt.Errorf("儲存選項群組失敗：%w", err)
 		}
 		for j, o := range g.Options {
 			optionID, err := keepKnown(knownOptions, o.Id)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			if err := q.CreateOption(ctx, dbgen.CreateOptionParams{
 				ID: optionID, BrandID: brandID, OptionGroupID: groupID, Name: o.Name,
 				PriceDelta: int32(o.PriceDelta), Position: int32(j),
 			}); err != nil {
-				return fmt.Errorf("儲存選項失敗：%w", err)
+				return nil, fmt.Errorf("儲存選項失敗：%w", err)
+			}
+			if old, ok := before[optionID]; ok && old != o.PriceDelta {
+				changes = append(changes, priceChange{o.Name, old, o.PriceDelta})
 			}
 		}
 	}
-	return nil
+	return changes, nil
 }
 
 func categoryError(err error) error {

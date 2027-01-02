@@ -308,7 +308,12 @@
       "cash_float_set": "Set the cash float at {location} to {amount}",
       "printer_added": "Added the printer “{name}” at {location}",
       "printer_removed": "Removed the printer “{name}” at {location}",
-      "drawer_opened": "Opened the cash drawer at {location} without a checkout"
+      "drawer_opened": "Opened the cash drawer at {location} without a checkout",
+      "menu_item_added": "Added “{item}” to the menu at {total}",
+      "menu_item_removed": "Removed “{item}” from the menu, priced at {total}",
+      "menu_item_renamed": "Renamed “{from}” to “{to}” on the menu",
+      "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
+      "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}"
     }
   },
   "Invite": {
@@ -797,6 +802,10 @@
     "pickup": "Pickup {time}",
     "title": "Kitchen",
     "summary": "{orders, plural, one {# order} other {# orders}}, {portions, plural, one {# portion} other {# portions}}",
+    "before": "{count} earlier",
+    "after": "{count} more",
+    "moreBefore": "{count, plural, one {# earlier order} other {# earlier orders}}",
+    "moreAfter": "{count, plural, one {# more order} other {# more orders}}",
     "empty": "Nothing to cook right now.",
     "sound": "Sound",
     "on": "On",
@@ -804,6 +813,7 @@
     "soundBlocked": "Tap anywhere on the screen to turn on the sound for new orders.",
     "justNow": "New",
     "waited": "{minutes} min",
+    "takeout": "Takeout",
     "serveAll": "Serve all",
     "serveAllOf": "Serve all for {where}",
     "servedOne": "{where}: {name} × {count} served",

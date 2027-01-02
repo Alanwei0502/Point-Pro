@@ -100,7 +100,8 @@ test("店長設定套餐，客人選好內容，廚房一道一道做，整份�
   await test.step("Then 廚房看到的是裡面的每一道", async () => {
     await page.goto("/pos/kitchen");
     const ticket = page.getByRole("article", { name: /A1/ });
-    await expect(ticket.getByRole("button", { name: "咖啡 上菜" })).toContainText("商業午餐");
+    await expect(ticket.getByText("商業午餐")).toHaveCount(1); // 裡面有兩道，套餐名稱只寫一次
+    await expect(ticket.getByRole("button", { name: "咖啡 上菜" })).toHaveAccessibleDescription(/商業午餐/);
     const noodles = ticket.getByRole("button", { name: "牛肉麵 上菜" });
     await hydrated(noodles);
     await noodles.click();

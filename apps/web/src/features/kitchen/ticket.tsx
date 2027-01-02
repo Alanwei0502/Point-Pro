@@ -1,16 +1,21 @@
 import { cn } from "cn";
 import { useFormatter, useTranslations } from "next-intl";
+import { Fragment } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { clockFormat } from "@/lib/date";
-import { type Ticket, type TicketLine, type Urgency, urgency, waitedMinutes } from "@/lib/kitchen";
+import { opensSet, type Ticket, type TicketLine, type Urgency, urgency, waitedMinutes } from "@/lib/kitchen";
 
-const waitColors: Record<Urgency, string> = {
-  normal: "bg-muted text-foreground",
+// 等太久時整條標題變色，遠遠看也知道先做哪一張。
+export const headerColors: Record<Urgency, string> = {
+  normal: "bg-muted",
   late: "bg-amber-400 text-black",
   overdue: "bg-red-600 text-white",
 };
+const noteStyle = "text-xl/6 font-semibold text-red-700 dark:text-red-400";
+// 左邊的線標出套餐有哪幾道，後面接著單點的才分得出來。
+const setStyle = "border-l-4 border-l-muted-foreground";
 const borderColors: Record<Urgency, string> = {
   normal: "",
   late: "border-amber-400",
@@ -42,76 +47,84 @@ export function KitchenTicket({
   const waiting = ticket.lines.some((l) => busy.includes(l.id));
 
   return (
-    <article aria-label={`#${ticket.number} ${where}`} className={cn("rounded-xl border-2 bg-background", borderColors[level])}>
-      <header className="flex items-center gap-3 border-b px-4 py-2">
-        <div className="min-w-0">
-          <h2 className="truncate text-2xl font-bold">{where}</h2>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            #{ticket.number} · {clock(ticket.createdAt)}
+    <article
+      aria-label={`#${ticket.number} ${where}`}
+      className={cn("overflow-hidden rounded-xl border-2 bg-background", borderColors[level])}
+    >
+      <header className={cn("flex items-center gap-2 py-1 pr-1 pl-3", headerColors[level])}>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[1.75rem]/8 font-bold">{ticket.customerName ?? where}</h2>
+          <p className="truncate text-base/5 font-medium tabular-nums">
+            #{ticket.number}
+            {ticket.customerName && ` · ${ticket.online ? t("pickup", { time: clock(ticket.online.pickupAt) }) : t("takeout")}`}
           </p>
-          {ticket.online && <p className="text-lg font-semibold tabular-nums">{t("pickup", { time: clock(ticket.online.pickupAt) })}</p>}
         </div>
-        <p className={cn("ml-auto shrink-0 rounded-lg px-3 py-1.5 text-xl font-bold tabular-nums", waitColors[level])}>
-          {minutes === 0 ? t("justNow") : t("waited", { minutes })}
-        </p>
-      </header>
-      <ul className="divide-y">
-        {ticket.lines.map((line) => {
-          const details = [...line.options.map((o) => o.name), line.note].filter(Boolean).join("、");
-          return (
-            <li key={line.id} className={cn("flex items-stretch transition-opacity", busy.includes(line.id) && "opacity-40")}>
-              <button
-                type="button"
-                disabled={line.remaining === 0 || waiting}
-                aria-label={orders("serveOf", { name: line.name })}
-                aria-describedby={details ? `${line.id}-details` : undefined}
-                onClick={() => onServe(where, [line])}
-                className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted disabled:hover:bg-transparent"
-              >
-                <span className="w-9 shrink-0 text-3xl font-bold tabular-nums">{line.remaining}</span>
-                <span className="min-w-0">
-                  <span className={cn("block text-xl font-semibold", line.remaining === 0 && "text-muted-foreground line-through")}>
-                    {line.name}
-                  </span>
-                  {line.set && <span className="block text-sm text-muted-foreground">{line.set}</span>}
-                  {details && (
-                    <span id={`${line.id}-details`} className="block text-lg font-medium text-red-700 dark:text-red-400">
-                      {details}
-                    </span>
-                  )}
-                  {line.cancelledQuantity > 0 && (
-                    <Badge variant="destructive" className="h-7 text-sm">
-                      {orders("cancelled", { count: line.cancelledQuantity })}
-                    </Badge>
-                  )}
-                </span>
-              </button>
-              {line.remaining > 1 && (
-                <button
-                  type="button"
-                  disabled={waiting}
-                  aria-label={orders("serveOneOf", { name: line.name })}
-                  onClick={() => onServe(where, [line], 1)}
-                  className="shrink-0 border-l px-4 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted"
-                >
-                  {orders("serveOne")}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <footer className="border-t p-2">
+        <p className="shrink-0 text-2xl font-bold tabular-nums">{minutes === 0 ? t("justNow") : t("waited", { minutes })}</p>
         <Button
-          size="lg"
           disabled={waiting}
-          className="h-12 w-full text-lg"
+          className="h-14 w-16 px-2 text-lg/5 font-semibold whitespace-normal pointer-coarse:h-14"
           aria-label={t("serveAllOf", { where })}
           onClick={() => onServe(where, ticket.lines)}
         >
           {t("serveAll")}
         </Button>
-      </footer>
+      </header>
+      <ul className="divide-y">
+        {ticket.lines.map((line, i) => {
+          const details = [...line.options.map((o) => o.name), !line.set && line.note].filter(Boolean).join("、");
+          const opener = line.set && ticket.lines.findLast((l, j) => j <= i && opensSet(l, ticket.lines[j - 1]));
+          const describedBy = [opener && `${opener.id}-set`, details && `${line.id}-details`].filter(Boolean).join(" ");
+          return (
+            <Fragment key={line.id}>
+              {opener === line && (
+                <li id={`${line.id}-set`} className={cn("bg-muted px-3 py-1 text-pretty", setStyle)}>
+                  <span className="mr-2 text-lg/6 font-medium">{line.set}</span>
+                  {line.note && <span className={cn("inline-block", noteStyle)}>{line.note}</span>}
+                </li>
+              )}
+              <li className={cn("flex items-stretch transition-opacity", line.set && setStyle, busy.includes(line.id) && "opacity-40")}>
+                <button
+                  type="button"
+                  disabled={line.remaining === 0 || waiting}
+                  aria-label={orders("serveOf", { name: line.name })}
+                  aria-describedby={describedBy || undefined}
+                  onClick={() => onServe(where, [line])}
+                  className="flex min-h-14 min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 pl-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted disabled:hover:bg-transparent"
+                >
+                  {/* 全部取消的不寫 0 份，只留劃掉的名稱與「取消」。 */}
+                  <span className="w-9 shrink-0 text-3xl font-bold tabular-nums">{line.remaining > 0 && line.remaining}</span>
+                  <span className="min-w-0 text-pretty">
+                    <span className={cn("text-2xl/7 font-semibold", line.remaining === 0 && "text-muted-foreground line-through")}>
+                      {line.name}
+                    </span>
+                    {line.cancelledQuantity > 0 && (
+                      <Badge className="ml-2 h-7 bg-red-600 align-text-bottom text-base font-semibold text-white">
+                        {orders("cancelled", { count: line.cancelledQuantity })}
+                      </Badge>
+                    )}
+                    {details && (
+                      <span id={`${line.id}-details`} className={cn("block", noteStyle)}>
+                        {details}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                {line.remaining > 1 && (
+                  <button
+                    type="button"
+                    disabled={waiting}
+                    aria-label={orders("serveOneOf", { name: line.name })}
+                    onClick={() => onServe(where, [line], 1)}
+                    className="shrink-0 border-l px-2 text-lg font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted"
+                  >
+                    {orders("serveOne")}
+                  </button>
+                )}
+              </li>
+            </Fragment>
+          );
+        })}
+      </ul>
     </article>
   );
 }

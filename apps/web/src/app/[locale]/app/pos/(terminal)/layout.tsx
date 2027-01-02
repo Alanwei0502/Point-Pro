@@ -23,7 +23,8 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
 
   return (
     // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
-    <div className="flex flex-1 flex-col lg:[--sticky-top:3.5rem]">
+    // 有 data-fill 的頁面（廚房）剛好一個畫面高，由頁面自己決定怎麼捲動；手機放不下，照常往下捲。
+    <div className="flex flex-1 flex-col lg:[--sticky-top:3.5rem] md:has-data-fill:h-dvh md:has-data-fill:flex-none">
       <SkipLink />
       <IdleLock />
       <header className="z-20 border-b bg-background lg:sticky lg:top-0">
@@ -74,7 +75,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
       <PrinterNotice printers={printers} />
       <KitchenNotice brand={brand.slug} location={location.slug} screens={kitchenScreens} />
       <ChangeNotice>
-        <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none">
+        <main id="main" tabIndex={-1} className="w-full flex-1 px-4 py-4 outline-none has-data-fill:flex has-data-fill:min-h-0 has-data-fill:flex-col">
           {children}
         </main>
       </ChangeNotice>

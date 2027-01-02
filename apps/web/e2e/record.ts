@@ -19,6 +19,8 @@ export const test = base.extend<{ record: void }>({
       if (shots === 0 && !page.isClosed()) {
         await shoot(base.info()); // 沒有分步驟的測試，留下最後的畫面
       }
+      // 測試自己開的視窗 Playwright 不會關，留著會被截進下一個測試的紀錄。
+      await Promise.all(current.contexts().filter((c) => c !== page.context()).map((c) => c.close()));
     },
     { auto: true },
   ],
