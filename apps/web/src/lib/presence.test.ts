@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { watchPresence } from "./presence";
+import { parseReport, screenOf, watchPresence } from "./presence";
 
 let target: EventTarget;
 let visible: boolean;
@@ -65,4 +65,24 @@ test("離開門市的畫面時也說不看了，之後不再回報", () => {
   setVisible(false);
   setVisible(true);
   expect(reports).toEqual([true, false]);
+});
+
+test.each([
+  [["(terminal)", "kitchen"], "kitchen"],
+  [["(terminal)", "floor"], "other"],
+  [["(terminal)", "visits", "abc", "order"], "other"],
+  [[], undefined], // 輸入 PIN 的畫面
+])("%j 是 %s", (segments, screen) => {
+  expect(screenOf(segments)).toBe(screen);
+});
+
+test.each([
+  ['{"watching":true,"screen":"kitchen"}', { watching: true, screen: "kitchen" }],
+  ['{"watching":false}', { watching: false }],
+  ['{"watching":true,"screen":"x"}', { watching: true }],
+  ["true", { watching: true }], // 網站更新前就開著的平板
+  ["false", { watching: false }],
+  ["", { watching: false }],
+])("回報 %s", (text, expected) => {
+  expect(parseReport(text)).toEqual(expected);
 });

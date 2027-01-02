@@ -234,6 +234,19 @@ func TestEveryOperationIsAnnounced(t *testing.T) {
 	guest := strings.TrimPrefix(apitest.Want[apigen.OrderLink](t, api, http.StatusCreated, as("POST", path+"/order-link", nil)).Url, "http://sushi-go.pointpro.test/o/")
 	announced("客人呼叫店員", ok(apitest.Request{Method: "POST", Path: "/visits/call", Body: apigen.StaffCallInput{Token: guest, Kind: apigen.Help}}))
 	announced("處理客人的呼叫", ok(as("DELETE", path+"/calls/help", nil)))
+	device := apitest.Want[apigen.DeviceCredential](t, api, http.StatusCreated, as("POST", main+"/devices", apigen.DeviceInput{Name: "廚房"})).Token
+	inKitchen := func() {
+		screen := apigen.PresenceKitchen
+		apitest.Want[any](t, api, http.StatusNoContent, apitest.Request{Method: "PUT", Path: "/device/presence", Device: device, Body: apigen.ReportPresenceJSONBody{Watching: true, Screen: &screen}})
+	}
+	inKitchen()
+	settle(events)
+	if _, err := api.DB.Admin.Exec(t.Context(), "UPDATE devices SET kitchen_seen_at = now() - interval '2 minutes'"); err != nil {
+		t.Fatal(err)
+	}
+	announced("廚房的畫面恢復", inKitchen)
+	deviceID := apitest.Want[[]apigen.Device](t, api, http.StatusOK, as("GET", main+"/devices", nil))[0].Id.String()
+	announced("不用再提醒廚房的畫面", ok(as("DELETE", main+"/devices/"+deviceID+"/kitchen-screen", nil)))
 	announced("暫停點餐", ok(as("PUT", main+"/ordering-pause", apigen.OrderingPauseInput{Minutes: 15})))
 	announced("恢復點餐", ok(as("DELETE", main+"/ordering-pause", nil)))
 	announced("新增出單機", func() {

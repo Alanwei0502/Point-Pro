@@ -14,6 +14,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/auth"
@@ -114,11 +115,16 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 		if err != nil {
 			return err
 		}
+		screens, err := kitchenScreens(ctx, dbgen.New(tx), d.LocationID)
+		if err != nil {
+			return err
+		}
 		res = apigen.GetDevice200JSONResponse{
 			ReceiptPrinting: counter != nil,
 			QrPrinting:      qr != nil,
 			OrderingPause:   pause,
 			Printers:        printers,
+			KitchenScreens:  screens,
 			Name:            d.Name,
 			Brand:           apigen.Location{Slug: d.BrandSlug, Name: d.BrandName},
 			Location:        apigen.Location{Slug: d.LocationSlug, Name: d.LocationName},
@@ -132,11 +138,32 @@ func (h *Handler) GetDevice(ctx context.Context, _ apigen.GetDeviceRequestObject
 	return res, nil
 }
 
-// ReportPresence 記錄裝置的畫面是不是開著，用來判斷店裡有沒有斷網（order 的 location_offline）。
+// kitchenScreens 列出門市用來看「廚房」的裝置，以及是不是沒有開著。
+func kitchenScreens(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID) ([]apigen.KitchenScreen, error) {
+	rows, err := q.ListKitchenScreens(ctx, locationID)
+	if err != nil {
+		return nil, fmt.Errorf("查詢廚房的畫面失敗：%w", err)
+	}
+	screens := []apigen.KitchenScreen{}
+	for _, r := range rows {
+		screens = append(screens, apigen.KitchenScreen{DeviceId: r.ID, Name: r.Name, Missing: r.Missing})
+	}
+	return screens, nil
+}
+
+// ReportPresence 記錄裝置的畫面是不是開著、在看哪一頁。
+// 用來判斷店裡有沒有斷網（order 的 location_offline），以及廚房的畫面是不是沒有開著。
 func (h *Handler) ReportPresence(ctx context.Context, req apigen.ReportPresenceRequestObject) (apigen.ReportPresenceResponseObject, error) {
 	err := h.inDevice(ctx, func(tx pgx.Tx, d dbgen.GetDeviceRow) error {
-		if err := dbgen.New(tx).ReportPresence(ctx, dbgen.ReportPresenceParams{ID: d.ID, Watching: req.Body.Watching}); err != nil {
+		q := dbgen.New(tx)
+		if err := q.ReportPresence(ctx, dbgen.ReportPresenceParams{
+			ID: d.ID, Watching: req.Body.Watching, Screen: (*string)(req.Body.Screen),
+		}); err != nil {
 			return fmt.Errorf("記錄裝置的回報失敗：%w", err)
+		}
+		// 其他裝置可能正在提醒，恢復時讓提醒消失。平常的回報不通知，否則每 20 秒每一台都會重新讀取。
+		if d.KitchenMissing && req.Body.Screen != nil {
+			return live.Publish(ctx, q, d.LocationID)
 		}
 		return nil
 	})
@@ -144,6 +171,25 @@ func (h *Handler) ReportPresence(ctx context.Context, req apigen.ReportPresenceR
 		return nil, err
 	}
 	return apigen.ReportPresence204Response{}, nil
+}
+
+// DismissKitchenScreen 不再提醒這台裝置的廚房畫面沒有開著，直到它又打開「廚房」。
+func (h *Handler) DismissKitchenScreen(ctx context.Context, req apigen.DismissKitchenScreenRequestObject) (apigen.DismissKitchenScreenResponseObject, error) {
+	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
+		q := dbgen.New(tx)
+		n, err := q.DismissKitchenScreen(ctx, dbgen.DismissKitchenScreenParams{ID: req.Device, LocationID: l.ID})
+		if err != nil {
+			return fmt.Errorf("取消提醒廚房的畫面失敗：%w", err)
+		}
+		if n == 0 {
+			return apierr.NotFound("device not found")
+		}
+		return live.Publish(ctx, q, l.ID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return apigen.DismissKitchenScreen204Response{}, nil
 }
 
 // StartOperator 用員工編號與 PIN 換一張操作憑證，取代裝置上前一位操作的人。

@@ -62,7 +62,7 @@ export async function clockIn(page: Page) {
   await page.goto("/pos");
   await fill(page.locator("main"), staff);
   await page.getByRole("button", { name: "開始操作" }).click();
-  await expect(page.getByRole("link", { name: "入座" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "入座", exact: true })).toBeVisible(); // 有客人的桌子也寫著幾點入座
 }
 
 // 讓客人坐到 A1，停在這組客人的頁面，回傳點餐 QR code 的網址。

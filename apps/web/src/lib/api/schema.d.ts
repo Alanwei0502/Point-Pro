@@ -1197,6 +1197,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/devices/{device}/kitchen-screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                device: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 不用再提醒這台裝置的廚房畫面沒有開著
+         * @description 例如平板壞了，改用別台。這台裝置之後又打開「廚房」才重新開始算。
+         */
+        delete: operations["dismissKitchenScreen"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/staff": {
         parameters: {
             query?: never;
@@ -3237,7 +3263,16 @@ export interface components {
             name: string;
             status: components["schemas"]["PrinterStatus"];
         };
+        KitchenScreen: {
+            /** Format: uuid */
+            deviceId: string;
+            name: string;
+            /** @description 超過 60 秒沒有開著「廚房」，而且門市還有要做的餐點。 */
+            missing: boolean;
+        };
         DeviceInfo: {
+            /** @description 門市用來看「廚房」的裝置。 */
+            kitchenScreens: components["schemas"]["KitchenScreen"][];
             /** @description 可以印點餐 QR code。 */
             qrPrinting: boolean;
             /** @description 可以印結帳明細與開錢櫃。 */
@@ -5727,6 +5762,31 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    dismissKitchenScreen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                device: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listStaff: {
         parameters: {
             query?: never;
@@ -5919,6 +5979,11 @@ export interface operations {
             content: {
                 "application/json": {
                     watching: boolean;
+                    /**
+                     * @description 正在看「廚房」或其他頁面。輸入 PIN 的畫面不帶這一欄，原本在看「廚房」的裝置才會被當成沒有開著。
+                     * @enum {string}
+                     */
+                    screen?: "kitchen" | "other";
                 };
             };
         };
