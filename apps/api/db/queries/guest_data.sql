@@ -43,3 +43,7 @@ WITH erased AS (
     UPDATE order_items SET note = '' WHERE order_items.order_id IN (SELECT order_id FROM erased) AND note <> ''
 )
 SELECT count(*) FROM erased;
+
+-- name: EraseCancelReasons :exec
+-- 操作紀錄另外存了一份取消原因。要在 EraseGuestTakeouts 之後執行，它靠清空的電話找到是哪幾張。
+SELECT erase_cancel_reasons();
