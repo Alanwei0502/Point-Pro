@@ -63,6 +63,11 @@ describe("目前的桌況", () => {
     expect(again.parties.get("t1")?.charges.total).toBe(50);
   });
 
+  test("資料裡已經有的來客，再套用一次入座不會清掉點過的餐", () => {
+    const again = record({ id: "v1", seat: { tableIds: ["a1"], partySize: 2, serviceChargePercent: 10 } });
+    expect(party([again], "v1")?.charges.total).toBe(110);
+  });
+
   test("伺服器不收的不算在畫面上", () => {
     expect(party([record({ pay: { visitId: "v1", total: 110, serviceCharge: 10 } }, "refused")], "v1")?.paid).toBe(false);
   });

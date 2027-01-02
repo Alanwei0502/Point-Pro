@@ -1032,7 +1032,8 @@
     "receipt": "Print receipt",
     "receiptOf": "Print the receipt for {subject}",
     "receiptSent": "Sent",
-    "offline": "taken offline"
+    "offline": "taken offline",
+    "uploaded": "uploaded {time}"
   },
   "Platform": {
     "title": "All brands",

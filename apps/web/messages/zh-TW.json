@@ -1032,7 +1032,8 @@
     "receipt": "補印明細",
     "receiptOf": "補印 {subject} 的明細",
     "receiptSent": "已送出",
-    "offline": "離線收銀"
+    "offline": "離線收銀",
+    "uploaded": "{time} 補傳"
   },
   "Platform": {
     "title": "所有品牌",
