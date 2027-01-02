@@ -9,7 +9,7 @@ test("指定離線收銀機之後，斷網時仍然看得到每一桌要付多�
     await addTable(page, brand);
     await setUpCounter(page, brand);
     await expect(page.getByText("還沒有指定離線收銀機")).toBeVisible();
-    await dialog(page, "設為離線收銀機", {});
+    await dialog(page, "設為離線收銀機：櫃台", {});
     await expect(page.getByText("離線收銀機", { exact: true })).toBeVisible();
     return brand;
   });
@@ -66,7 +66,7 @@ test("指定離線收銀機之後，斷網時仍然看得到每一桌要付多�
 
   await test.step("When 店長取消，Then 這台存的資料都刪掉，斷網時也不會再出現", async () => {
     await page.goto(`/${brand}/main/team`);
-    await dialog(page, "不再當離線收銀機", {});
+    await dialog(page, "不再當離線收銀機：櫃台", {});
     await page.goto("/pos");
     await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([]);
     await page.goto("/pos/offline");
