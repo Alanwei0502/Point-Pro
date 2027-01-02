@@ -1311,6 +1311,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/offline-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 指定斷網時用來收銀的裝置
+         * @description 每家門市最多一台，會取代原本的。不帶 `deviceId` 就是不使用。
+         */
+        put: operations["setOfflineRegister"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/devices/{device}/kitchen-screen": {
         parameters: {
             query?: never;
@@ -1441,6 +1466,27 @@ export interface paths {
          * @description 畫面開著時定期回報 watching 為 true，螢幕關掉或離開頁面之前回報 false。沒有先回報 false 就沒有訊號，代表店裡離線，顧客不能自己送單。
          */
         put: operations["reportPresence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device/offline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 斷網時需要的資料
+         * @description 離線收銀機平常就定時取得並存起來。不含訂位與線上外帶客人的姓名、電話。
+         *     這台不是離線收銀機時回傳 409 `not_offline_register`，裝置要把存起來的資料刪掉。
+         */
+        get: operations["getOfflineData"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3541,7 +3587,58 @@ export interface components {
         DeviceCredential: {
             token: string;
         };
+        OfflineRegisterInput: {
+            /** Format: uuid */
+            deviceId?: string;
+        };
+        OfflineData: {
+            /** Format: date-time */
+            takenAt: string;
+            timeZone: string;
+            /** @description 離線時入座的客人要收的服務費百分比。 */
+            serviceChargePercent: number;
+            /** @description 能在這家門市操作的人。離線時不驗證 PIN，從裡面選自己。 */
+            operators: string[];
+            menu: components["schemas"]["ShopMenu"];
+            tables: components["schemas"]["FloorTable"][];
+            /** @description 還在用餐的來客。 */
+            visits: components["schemas"]["OfflineVisit"][];
+            /** @description 還沒結帳的外帶。 */
+            takeouts: components["schemas"]["OfflineTakeout"][];
+        };
+        OfflineVisit: {
+            /** Format: uuid */
+            id: string;
+            partySize: number;
+            /** Format: date-time */
+            seatedAt: string;
+            serviceChargePercent: number;
+            discount?: components["schemas"]["OfflineDiscount"];
+            paid: boolean;
+            /** @description 拆過帳。還沒付清時，離線不能替整桌結帳。 */
+            split: boolean;
+            /** @description 所有訂單的品項，先點的在前面。 */
+            items: components["schemas"]["OrderItem"][];
+        };
+        OfflineTakeout: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            customerName: string;
+            /** Format: date-time */
+            createdAt: string;
+            discount?: components["schemas"]["OfflineDiscount"];
+            items: components["schemas"]["OrderItem"][];
+        };
+        /** @description 已經套用的折扣，`percent` 與 `amount` 剛好有一個。離線時加點，要用它重新計算。 */
+        OfflineDiscount: {
+            name: string;
+            percent?: number;
+            amount?: number;
+        };
         Device: {
+            /** @description 斷網時用來收銀的裝置。 */
+            offlineRegister: boolean;
             /** Format: uuid */
             id: string;
             name: string;
@@ -3598,6 +3695,8 @@ export interface components {
             missing: boolean;
         };
         DeviceInfo: {
+            /** @description 這台是斷網時用來收銀的裝置，平常要把需要的資料存起來。 */
+            offlineRegister: boolean;
             /** @description 門市用來看「廚房」的裝置。 */
             kitchenScreens: components["schemas"]["KitchenScreen"][];
             /** @description 使用外帶叫號，可以打開叫號看板。 */
@@ -6338,6 +6437,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    setOfflineRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineRegisterInput"];
+            };
+        };
+        responses: {
+            /** @description 已儲存 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     dismissKitchenScreen: {
         parameters: {
             query?: never;
@@ -6570,6 +6697,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOfflineData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 目前的資料 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineData"];
+                };
             };
             default: components["responses"]["Error"];
         };

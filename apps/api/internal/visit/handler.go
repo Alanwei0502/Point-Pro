@@ -52,16 +52,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 	var res apigen.GetFloor200JSONResponse
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, _ access.Member, l dbgen.Location) error {
 		q := dbgen.New(tx)
-		tables, err := q.ListTables(ctx, l.ID)
-		if err != nil {
-			return fmt.Errorf("查詢桌位失敗：%w", err)
-		}
-		now := h.now()
-		s, err := loadSeating(ctx, q, l.ID, now)
-		if err != nil {
-			return err
-		}
-		shownBefore, err := reservationsShownBefore(l, now)
+		tables, err := FloorTables(ctx, q, l, h.now())
 		if err != nil {
 			return err
 		}
@@ -82,17 +73,7 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 			return err
 		}
 		res = apigen.GetFloor200JSONResponse{
-			TimeZone: l.Timezone, Plan: plan, Tables: make([]apigen.FloorTable, 0, len(tables)), Visits: make([]apigen.VisitSummary, 0, len(visits)),
-		}
-		for _, t := range tables {
-			table := apigen.FloorTable{Id: t.ID, Name: t.Name, Capacity: int(t.Capacity), Placement: reservation.Placement(t)}
-			if id, ok := s.occupied[t.ID]; ok {
-				table.VisitId = &id
-			}
-			if at, ok := s.next[t.ID]; ok && at.Before(shownBefore) {
-				table.NextReservationAt = &at
-			}
-			res.Tables = append(res.Tables, table)
+			TimeZone: l.Timezone, Plan: plan, Tables: tables, Visits: make([]apigen.VisitSummary, 0, len(visits)),
 		}
 		for _, v := range visits {
 			res.Visits = append(res.Visits, apigen.VisitSummary{
@@ -107,6 +88,34 @@ func (h *Handler) GetFloor(ctx context.Context, req apigen.GetFloorRequestObject
 		return nil, err
 	}
 	return res, nil
+}
+
+// FloorTables 列出門市的桌位、現在坐著誰，以及接下來的訂位時間。
+func FloorTables(ctx context.Context, q *dbgen.Queries, l dbgen.Location, now time.Time) ([]apigen.FloorTable, error) {
+	rows, err := q.ListTables(ctx, l.ID)
+	if err != nil {
+		return nil, fmt.Errorf("查詢桌位失敗：%w", err)
+	}
+	s, err := loadSeating(ctx, q, l.ID, now)
+	if err != nil {
+		return nil, err
+	}
+	shownBefore, err := reservationsShownBefore(l, now)
+	if err != nil {
+		return nil, err
+	}
+	tables := make([]apigen.FloorTable, 0, len(rows))
+	for _, t := range rows {
+		table := apigen.FloorTable{Id: t.ID, Name: t.Name, Capacity: int(t.Capacity), Placement: reservation.Placement(t)}
+		if id, ok := s.occupied[t.ID]; ok {
+			table.VisitId = &id
+		}
+		if at, ok := s.next[t.ID]; ok && at.Before(shownBefore) {
+			table.NextReservationAt = &at
+		}
+		tables = append(tables, table)
+	}
+	return tables, nil
 }
 
 // reservationsShownBefore 是座位圖只寫到什麼時候以前開始的訂位。畫面上只有時間、沒有日期，所以只寫門市當地今天的。

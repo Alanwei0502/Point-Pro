@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { coalesce } from "@/lib/coalesce";
-import { watchLive } from "@/lib/live";
+import { CHANGED, watchLive } from "@/lib/live";
 
 // 忙的時候一秒內可能有好幾筆變動，合併成一次重新讀取。
 const REFRESH_MS = 1_000;
@@ -21,7 +21,10 @@ export function LiveUpdates({ url, className }: { url: string; className?: strin
   const [lostSince, setLostSince] = useState<Date>();
 
   useEffect(() => {
-    const refresh = coalesce(() => router.refresh(), REFRESH_MS);
+    const refresh = coalesce(() => {
+      router.refresh();
+      window.dispatchEvent(new Event(CHANGED));
+    }, REFRESH_MS);
     const stop = watchLive(() => new EventSource(url), { onChange: refresh.trigger, onLost: setLostSince });
     return () => {
       stop();

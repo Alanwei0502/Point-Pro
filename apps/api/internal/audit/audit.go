@@ -29,6 +29,8 @@ const (
 	StaffPINReset          Action = "staff_pin_reset"
 	DeviceBound            Action = "device_bound"
 	DeviceRevoked          Action = "device_revoked"
+	OfflineRegisterSet     Action = "offline_register_set"
+	OfflineRegisterUnset   Action = "offline_register_unset"
 	OrderItemCancelled     Action = "order_item_cancelled"
 	BillVoided             Action = "bill_voided"
 	BillBackdated          Action = "bill_backdated"

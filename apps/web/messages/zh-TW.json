@@ -345,7 +345,9 @@
       "menu_item_price_changed": "把「{item}」的價格從 {before} 改成 {after}",
       "menu_option_price_changed": "把「{item}」裡「{name}」的加價從 {before} 改成 {after}",
       "guest_data_erased": "依顧客要求刪除個資：訂位 {reservations} 筆、線上外帶 {takeouts} 筆",
-      "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位"
+      "guest_waitlist_set": "{enabled, select, true {開放} other {停止}}{location}的客人自己候位",
+      "offline_register_set": "把{location}的離線收銀機設為「{device}」",
+      "offline_register_unset": "取消{location}的離線收銀機"
     }
   },
   "Invite": {
@@ -721,7 +723,13 @@
     "myPin": "我的員工編號與 PIN",
     "myPinHint": "還沒設定。要在門市裝置上操作或核准時才需要。",
     "myNumber": "你的員工編號是 {number}。",
-    "setPin": "設定員工編號與 PIN"
+    "setPin": "設定員工編號與 PIN",
+    "offlineRegister": "離線收銀機",
+    "offlineSet": "設為離線收銀機",
+    "offlineUnset": "不再當離線收銀機",
+    "offlineHint": "還沒有指定離線收銀機。指定一台之後，店裡斷網時可以用它看每一桌點了什麼、要收多少錢。",
+    "offlineSetConfirm": "店裡斷網時，用「{name}」看每一桌的點餐與金額。一家門市只有一台，會取代原本的。指定之後，到那一台打開門市畫面，讓它把需要的資料存起來。",
+    "offlineUnsetConfirm": "「{name}」會把存起來的資料刪掉，店裡斷網時就不能使用。"
   },
   "Floor": {
     "visits": "用餐中",
@@ -1393,5 +1401,28 @@
     "recordsHint": "最近 30 次。店員在門市裝置的「帳單」頁清點。",
     "openDrawer": "開錢櫃",
     "drawerOpened": "已送出"
+  },
+  "Offline": {
+    "title": "離線收銀",
+    "checking": "正在檢查連線…",
+    "onlineTitle": "現在連得上，不需要離線收銀",
+    "onlineHint": "店裡斷網時，這台裝置打開任何一個門市頁面都會變成離線收銀。",
+    "ready": "這台已經準備好了，資料是 {at} 的。",
+    "notReady": "這台還沒有準備好。請先打開門市畫面，過幾秒再回來看。",
+    "notRegister": "這台不是離線收銀機。店長可以在後台的「團隊」頁指定。",
+    "back": "回到平常的畫面",
+    "reconnected": "已經恢復連線。",
+    "emptyTitle": "連不上，這台也沒有準備好的資料",
+    "emptyHint": "請改用紙本記下點餐與收款，恢復後再補登。",
+    "offlineNow": "店裡連不上網路。下面是 {at} 的資料，之後的點餐可能不在裡面。",
+    "tables": "桌位",
+    "takeouts": "還沒結帳的外帶",
+    "free": "空桌",
+    "paid": "已結帳",
+    "split": "拆帳中",
+    "guests": "{count} 位",
+    "reserved": "{at} 有訂位",
+    "takeout": "{name}（#{number}）",
+    "noItems": "還沒有點餐"
   }
 }

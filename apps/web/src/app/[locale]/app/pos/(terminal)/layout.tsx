@@ -10,6 +10,7 @@ import { SuspendedNotice } from "@/components/suspended-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangeNotice } from "@/features/checkout/change-notice";
 import { KitchenNotice } from "@/features/kitchen/kitchen-notice";
+import { OfflineKeeper } from "@/features/offline/keeper";
 import { PauseNotice } from "@/features/pause/pause-notice";
 import { PrinterNotice } from "@/features/printers/printer-notice";
 import { getTerminal } from "@/lib/pos";
@@ -19,7 +20,7 @@ import { CallCount } from "./call-count";
 import { IdleLock } from "./idle-lock";
 
 export default async function TerminalLayout({ children }: LayoutProps<"/[locale]/app/pos">) {
-  const [{ brand, location, suspended, orderingPause, printers, kitchenScreens, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
+  const [{ brand, location, suspended, orderingPause, printers, kitchenScreens, offlineRegister, operator }, t] = await Promise.all([getTerminal(), getTranslations()]);
 
   return (
     // 平板橫拿以上時，頁首固定在上方；--sticky-top 讓頁面裡其他固定的列接在它下面。
@@ -27,6 +28,7 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
     <div className="flex flex-1 flex-col lg:[--sticky-top:3.5rem] md:has-data-fill:h-dvh md:has-data-fill:flex-none">
       <SkipLink />
       <IdleLock />
+      <OfflineKeeper register={offlineRegister} />
       <header className="z-20 border-b bg-background lg:sticky lg:top-0">
         <div className="flex flex-wrap items-center gap-x-4 px-4 lg:h-14 lg:flex-nowrap">
           <div className="flex min-w-0 items-baseline gap-x-2 py-2">

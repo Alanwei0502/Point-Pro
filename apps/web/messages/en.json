@@ -345,7 +345,9 @@
       "menu_item_price_changed": "Changed the price of “{item}” from {before} to {after}",
       "menu_option_price_changed": "Changed the extra charge for “{name}” in “{item}” from {before} to {after}",
       "guest_data_erased": "Deleted a guest’s data on request: {reservations} reservations, {takeouts} online takeouts",
-      "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}"
+      "guest_waitlist_set": "{enabled, select, true {Let} other {Stopped letting}} guests join the waitlist by themselves at {location}",
+      "offline_register_set": "Set “{device}” as the offline register of {location}",
+      "offline_register_unset": "Removed the offline register of {location}"
     }
   },
   "Invite": {
@@ -721,7 +723,13 @@
     "myPin": "My employee number and PIN",
     "myPinHint": "Not set. You need it to work or approve actions on a device.",
     "myNumber": "Your employee number is {number}.",
-    "setPin": "Set employee number and PIN"
+    "setPin": "Set employee number and PIN",
+    "offlineRegister": "Offline register",
+    "offlineSet": "Use as offline register",
+    "offlineUnset": "Stop using as offline register",
+    "offlineHint": "No offline register yet. Choose one device to see what each table ordered and owes when the shop loses its connection.",
+    "offlineSetConfirm": "When the shop loses its connection, “{name}” shows each table's orders and amounts. Each location has only one; this replaces the current one. Afterwards, open the staff screen on that device so it can save what it needs.",
+    "offlineUnsetConfirm": "“{name}” will delete its saved data and cannot be used while the shop is offline."
   },
   "Floor": {
     "visits": "Seated",
@@ -1393,5 +1401,28 @@
     "recordsHint": "The latest 30. Staff count from the Bills page on the counter device.",
     "openDrawer": "Open drawer",
     "drawerOpened": "Sent"
+  },
+  "Offline": {
+    "title": "Offline register",
+    "checking": "Checking the connection…",
+    "onlineTitle": "You are online, so the offline register is not needed",
+    "onlineHint": "When the shop loses its connection, every staff page on this device turns into the offline register.",
+    "ready": "This device is ready. Its data is from {at}.",
+    "notReady": "This device is not ready yet. Open the staff screen first and come back in a few seconds.",
+    "notRegister": "This device is not the offline register. A manager can choose one on the Team page.",
+    "back": "Back to the normal screen",
+    "reconnected": "You are back online.",
+    "emptyTitle": "No connection, and nothing is saved on this device",
+    "emptyHint": "Write orders and payments on paper, then enter them once the connection is back.",
+    "offlineNow": "The shop is offline. This is the data from {at}; anything ordered later may be missing.",
+    "tables": "Tables",
+    "takeouts": "Unpaid takeout",
+    "free": "Free",
+    "paid": "Paid",
+    "split": "Bill split",
+    "guests": "{count} guests",
+    "reserved": "Reserved at {at}",
+    "takeout": "{name} (#{number})",
+    "noItems": "Nothing ordered yet"
   }
 }

@@ -40,6 +40,9 @@ type Querier interface {
 	ClaimTakeoutPrint(ctx context.Context, id uuid.UUID) (ClaimTakeoutPrintRow, error)
 	ClearFloorFixtures(ctx context.Context, locationID uuid.UUID) error
 	ClearMemberLocations(ctx context.Context, memberID uuid.UUID) error
+	// 離線收銀（ADR-0009）。
+	// 取消門市目前的離線收銀機，回傳原本是哪一台；沒有指定時查不到。
+	ClearOfflineRegister(ctx context.Context, locationID uuid.UUID) (uuid.UUID, error)
 	ClearOpeningHours(ctx context.Context, locationID uuid.UUID) error
 	ClearOperator(ctx context.Context, id uuid.UUID) error
 	ClearStationPrinters(ctx context.Context, locationID uuid.UUID) error
@@ -138,6 +141,7 @@ type Querier interface {
 	// 門市目前使用的商家帳戶。
 	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
 	GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaymentRow, error)
+	GetLocation(ctx context.Context, id uuid.UUID) (Location, error)
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
 	GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnlineTakeoutRow, error)
 	// 顧客送出後拿到的連結，或從 LINE Pay 回來的付款連結：在 LINE 裡付款的人可能換了瀏覽器，只有後者。
@@ -223,7 +227,13 @@ type Querier interface {
 	ListNextReservations(ctx context.Context, arg ListNextReservationsParams) ([]ListNextReservationsRow, error)
 	// 還在用餐的來客佔用的桌位。不看佔用時間：超過預計時間還沒離開，桌子一樣有人坐。
 	ListOccupiedTables(ctx context.Context, locationID uuid.UUID) ([]ListOccupiedTablesRow, error)
+	// 還在用餐的來客點的，以及還沒結帳的外帶。
+	ListOpenOrders(ctx context.Context, locationID uuid.UUID) ([]ListOpenOrdersRow, error)
+	// 還在用餐的來客，給離線收銀機存起來。split：拆過帳，離線時不能替整桌結帳。
+	ListOpenVisits(ctx context.Context, locationID uuid.UUID) ([]ListOpenVisitsRow, error)
 	ListOpeningHours(ctx context.Context, locationID uuid.UUID) ([]ListOpeningHoursRow, error)
+	// 能在這家門市的裝置上操作的人。離線時從裡面選自己。
+	ListOperatorNames(ctx context.Context, locationID uuid.UUID) ([]string, error)
 	ListOptionGroupPresets(ctx context.Context) ([]OptionGroupPreset, error)
 	ListOptionGroups(ctx context.Context) ([]OptionGroup, error)
 	ListOptions(ctx context.Context) ([]Option, error)
@@ -342,6 +352,7 @@ type Querier interface {
 	SetGuestWaitlist(ctx context.Context, arg SetGuestWaitlistParams) (int64, error)
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
+	SetOfflineRegister(ctx context.Context, arg SetOfflineRegisterParams) (string, error)
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
 	SetOrderDiscount(ctx context.Context, arg SetOrderDiscountParams) error
 	// 重設 PIN 也會解除鎖定。
