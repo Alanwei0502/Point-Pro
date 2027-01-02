@@ -1,0 +1,49 @@
+import { getTranslations } from "next-intl/server";
+
+import { Field, nameInput } from "@/components/forms/field";
+import { FormDialog } from "@/components/forms/form-dialog";
+import { RefreshEvery } from "@/components/refresh-every";
+import { PartySize } from "@/features/seating/party-size";
+import { joinWaitlist } from "@/features/waitlist/actions";
+import { WaitingParty } from "@/features/waitlist/waiting-party";
+import { titled } from "@/lib/page-title";
+import { getTerminal, getWaitlist } from "@/lib/pos";
+
+export const generateMetadata = titled("Waitlist.title");
+
+// 客滿時在等空桌的客人，先登記的排前面。店員可以先帶後面的：空出來的桌子不一定坐得下第一組。
+export default async function WaitlistPage() {
+  const [{ brand, location }, entries, t] = await Promise.all([getTerminal(), getWaitlist(), getTranslations("Waitlist")]);
+  const now = new Date().getTime();
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      {/* 等了多久會自己改變，不是有人改了資料才更新。 */}
+      <RefreshEvery seconds={60} />
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+        <FormDialog
+          trigger={t("join")}
+          triggerProps={{ size: "lg" }}
+          title={t("join")}
+          submit={t("submit")}
+          action={joinWaitlist.bind(null, brand.slug, location.slug)}
+          withRequestId
+        >
+          <PartySize initial={2} />
+          <Field name="name" label={t("name")} autoComplete="off" {...nameInput} />
+          <Field name="phone" label={t("phone")} hint={t("phoneHint")} type="tel" autoComplete="off" pattern="[0-9+\(\) \-]{6,20}" />
+        </FormDialog>
+      </div>
+      {entries.length === 0 ? (
+        <p className="text-muted-foreground">{t("empty")}</p>
+      ) : (
+        <ul aria-label={t("title")} className="divide-y rounded-lg border">
+          {entries.map((e) => (
+            <WaitingParty key={e.id} brand={brand.slug} location={location.slug} entry={e} now={now} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -14,15 +14,16 @@ import { position } from "@/lib/floor-plan";
 import { waitedMinutes } from "@/lib/kitchen";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
-import { getFloor, getTerminal } from "@/lib/pos";
+import { getFloor, getTerminal, getWaitlist } from "@/lib/pos";
 
 export const generateMetadata = titled("Pos.floor");
 
 // 門市現場：哪些桌子有人、哪些來客還在等餐。
 export default async function FloorPage() {
   const { brand, location } = await getTerminal();
-  const [floor, t, tCall, format] = await Promise.all([
+  const [floor, waitlist, t, tCall, format] = await Promise.all([
     getFloor(),
+    getWaitlist(),
     getTranslations("Floor"),
     getTranslations("StaffCall"),
     getFormatter(),
@@ -46,9 +47,14 @@ export default async function FloorPage() {
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">{t("visits")}</h1>
-          <ButtonLink href="/pos/seat" size="lg" className="min-w-20">
-            {t("seat")}
-          </ButtonLink>
+          <div className="flex gap-2">
+            <ButtonLink href="/pos/waitlist" size="lg" variant="outline">
+              {t("waitlist", { count: waitlist.length })}
+            </ButtonLink>
+            <ButtonLink href="/pos/seat" size="lg" className="min-w-20">
+              {t("seat")}
+            </ButtonLink>
+          </div>
         </div>
         <WaitingCalls brand={brand.slug} location={location.slug} calls={waitingCalls(floor)} now={now} />
         {floor.tables.length === 0 ? (

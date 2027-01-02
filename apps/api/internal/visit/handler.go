@@ -31,6 +31,7 @@ import (
 	"github.com/Alanwei0502/takotable/apps/api/internal/printer"
 	"github.com/Alanwei0502/takotable/apps/api/internal/reservation"
 	"github.com/Alanwei0502/takotable/apps/api/internal/ticket"
+	"github.com/Alanwei0502/takotable/apps/api/internal/waitlist"
 )
 
 // Handler 處理來客的 API。
@@ -149,10 +150,13 @@ func loadSeating(ctx context.Context, q *dbgen.Queries, locationID uuid.UUID, no
 	return s, nil
 }
 
-// SeatVisit 讓客人入座，可以是現場客或已經訂位的客人。
+// SeatVisit 讓客人入座，可以是剛到的現場客、候位中或已經訂位的客人。
 func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObject) (apigen.SeatVisitResponseObject, error) {
 	var id uuid.UUID
 	b := req.Body
+	if b.ReservationId != nil && b.WaitlistId != nil {
+		return nil, apierr.Invalid("invalid_request", "a party is either reserved or waiting, not both")
+	}
 	err := access.InLocation(ctx, h.db, req.Brand, req.Location, func(tx pgx.Tx, m access.Member, l dbgen.Location) (err error) {
 		q := dbgen.New(tx)
 		// 和訂位用同一個鎖，桌位的分配全部排隊。
@@ -165,6 +169,12 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 			}
 		}
 		now := h.now()
+		if b.WaitlistId != nil {
+			// 後面的步驟失敗時一起復原，這一組仍然在候位。
+			if err := waitlist.Close(ctx, q, l.ID, *b.WaitlistId, now); err != nil {
+				return err
+			}
+		}
 		periods, err := freeUntil(ctx, q, l.ID, b.TableIds, now, expectedEnd(l, now))
 		if err != nil {
 			return err
@@ -175,6 +185,11 @@ func (h *Handler) SeatVisit(ctx context.Context, req apigen.SeatVisitRequestObje
 		})
 		if err != nil {
 			return fmt.Errorf("建立來客失敗：%w", err)
+		}
+		if b.WaitlistId != nil {
+			if err := q.SetWaitlistVisit(ctx, dbgen.SetWaitlistVisitParams{ID: *b.WaitlistId, VisitID: id}); err != nil {
+				return fmt.Errorf("記錄候位的來客失敗：%w", err)
+			}
 		}
 		if err := hold(ctx, q, l, id, now, periods); err != nil {
 			return err

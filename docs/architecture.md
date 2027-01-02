@@ -230,6 +230,8 @@ erDiagram
     reservations |o--o{ table_holds : "預先保留"
     visits |o--o{ table_holds : "正在使用"
     reservations |o--o| visits : "入座後成為"
+    locations ||--o{ waitlist_entries : "候位"
+    waitlist_entries |o--o| visits : "入座後成為"
     visits ||--o{ visit_tokens : "點餐 QR code"
     visits |o--o{ orders : "內用"
     orders ||--|{ order_items : "品項"
@@ -267,6 +269,7 @@ erDiagram
 | `table_holds` | **哪張桌子在哪段時間被佔用**，訂位與來客共用。`ends_at` 由 `period` 自動算出，讓查詢能用索引跳過歷史資料 |
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
+| `waitlist_entries` | 候位的客人。`closed_at` 是空的代表還在等；結束時一起清空稱呼與電話，由 `CHECK` 保證。入座的記下 `visit_id`。超過 12 小時的當作已經結束，`number` 也以這段時間取號，所以不用每天歸零 |
 | `staff_calls` | 客人用手機呼叫店員。`answered_at` 是空的代表還在等，部分唯一索引讓同一桌同一種只有一筆；結帳與離席時一起填上 |
 | `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新；`awaiting_pickup` 標出還沒有人來拿的外帶：線上外帶都有，店員點的要門市使用外帶叫號才有，成立時就決定 |
 | `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖。套餐是一列（`is_set`），裡面的每一道各是一列（`set_item_id` 指向套餐）：金額只在套餐那一列，出餐區與上菜在每一道；套餐的 `served_quantity` 是每一道的最小值，所以「還有沒有沒上完的」不用分開判斷 |
@@ -335,6 +338,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `public_brands` | 由網址代稱找到品牌（只有名稱與是否停用） |
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
 | `anonymize_reservations()`、`anonymize_orders()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、線上外帶的稱呼與電話 |
+| `close_stale_waitlist()` | 結束超過 12 小時還沒處理的候位，並清除稱呼與電話 |
 | `claim_login_removals()`、`finish_login_removal()` | 取出到期、不屬於任何品牌的登入帳號，以及回報刪除了 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
 | `takeouts_to_print()` | 找出該開始做、還沒印廚房單的線上外帶 |
@@ -540,7 +544,7 @@ sequenceDiagram
 
 | 工作 | 多久一次 | 做什麼 |
 |---|---|---|
-| `AnonymizeDaily` | 啟動時，之後每 24 小時 | 清除滿 12 個月的個資 |
+| `AnonymizeDaily` | 啟動時，之後每 24 小時 | 清除滿 12 個月的個資；結束忘記處理的候位 |
 | `RemoveLoginsDaily` | 啟動時，之後每 24 小時 | 刪除離開所有品牌滿 7 天的人的 Cognito 帳號；本機不執行 |
 | `SettleLoop` | 30 秒 | 處理結果不明的 LINE Pay 付款與還沒成功的退款 |
 | `takeout.PrintLoop` | 15 秒 | 印出該開始做的線上外帶 |
