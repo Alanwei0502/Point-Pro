@@ -996,6 +996,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{brand}/locations/{location}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 顧客查看有沒有開放候位 */
+        get: operations["getShopWaitlist"];
+        put?: never;
+        /**
+         * 顧客自己登記候位
+         * @description 同一個 `requestId` 再送一次會得到同一個 token，內容以第一次的為準。
+         *     沒有開放回傳 409 `waitlist_unavailable`，這支電話已經在候位回傳 409 `already_waiting`，店裡離線回傳 409 `location_offline`。
+         */
+        post: operations["joinShopWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/waitlist/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 顧客查看自己的候位進度 */
+        post: operations["lookupWaitlistEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/waitlist/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客取消自己的候位
+         * @description 已經不在候位也算成功。已經入座回傳 409 `waitlist_closed`。
+         */
+        post: operations["cancelWaitlistEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/takeouts/lookup": {
         parameters: {
             query?: never;
@@ -1428,6 +1492,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 正在候位的客人
+         * @description 依登記的先後排列。超過 12 小時還沒處理的不列。
+         */
+        get: operations["listWaitlist"];
+        put?: never;
+        /**
+         * 店員登記候位
+         * @description 同一個 `requestId` 再送一次會得到同一組。內容改過回傳 409 `already_registered`，已經結束候位回傳 409 `waitlist_closed`。
+         */
+        post: operations["joinWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/guest-waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 開放或停止顧客自己登記候位
+         * @description 停止之後，已經在候位的不受影響。
+         */
+        put: operations["setGuestWaitlist"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/waitlist/{entry}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                entry: components["parameters"]["WaitlistEntryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 叫號
+         * @description 只是通知，不會保留桌子。可以再叫一次。已經結束候位回傳 409 `waitlist_closed`。
+         */
+        post: operations["callWaitlistEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/waitlist/{entry}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                entry: components["parameters"]["WaitlistEntryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 移除不等了或叫了沒來的客人
+         * @description 同時清除稱呼與電話。已經結束候位回傳 409 `waitlist_closed`。
+         */
+        post: operations["removeWaitlistEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/visits": {
         parameters: {
             query?: never;
@@ -1444,7 +1614,8 @@ export interface paths {
         put?: never;
         /**
          * 入座
-         * @description 現場客不帶 `reservationId`。
+         * @description 訂位的客人帶 `reservationId`，候位的客人帶 `waitlistId`，不能同時帶；都沒有就是剛到的現場客。
+         *     候位已經結束回傳 409 `waitlist_closed`。
          */
         post: operations["seatVisit"];
         delete?: never;
@@ -3612,11 +3783,77 @@ export interface components {
             tables: components["schemas"]["FloorTable"][];
             visits: components["schemas"]["VisitSummary"][];
         };
+        ShopWaitlist: {
+            brandName: string;
+            locationName: string;
+            open: boolean;
+            /** @description 目前有幾組在等。 */
+            waiting: number;
+            maxPartySize: number;
+        };
+        GuestWaitlistInput: {
+            requestId: components["schemas"]["BookingRequestId"];
+            name: components["schemas"]["Name"];
+            phone: components["schemas"]["Phone"];
+            partySize: number;
+        };
+        WaitlistToken: {
+            token: string;
+        };
+        WaitlistProgress: {
+            brandName: string;
+            locationName: string;
+            locationSlug: string;
+            number: number;
+            partySize: number;
+            /**
+             * @description - `waiting`：還在等
+             *     - `called`：店員已經叫號
+             *     - `seated`：已經入座
+             *     - `closed`：取消、被移除，或太久沒有處理
+             * @enum {string}
+             */
+            status: "waiting" | "called" | "seated" | "closed";
+            /** @description 前面還有幾組。店員不一定照順序帶位。 */
+            ahead: number;
+        };
+        GuestWaitlistSetting: {
+            open: boolean;
+        };
+        Waitlist: {
+            /** @description 顧客可以掃 QR code 自己登記。 */
+            guestsCanJoin: boolean;
+            entries: components["schemas"]["WaitlistEntry"][];
+        };
+        WaitlistEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @description 候位的號碼，每家門市各自計算。 */
+            number: number;
+            name: string;
+            phone?: string;
+            partySize: number;
+            /** Format: date-time */
+            joinedAt: string;
+            /**
+             * Format: date-time
+             * @description 最近一次叫號。還沒叫過就沒有。
+             */
+            calledAt?: string;
+        };
+        WaitlistInput: {
+            requestId: components["schemas"]["BookingRequestId"];
+            name: components["schemas"]["Name"];
+            phone?: components["schemas"]["Phone"];
+            partySize: number;
+        };
         SeatInput: {
             partySize: number;
             tableIds: components["schemas"]["VisitTables"];
             /** Format: uuid */
             reservationId?: string;
+            /** Format: uuid */
+            waitlistId?: string;
         };
         VisitTablesInput: {
             tableIds: components["schemas"]["VisitTables"];
@@ -4144,6 +4381,7 @@ export interface components {
         };
     };
     parameters: {
+        WaitlistEntryId: string;
         OrderId: string;
         BillId: string;
         VisitId: string;
@@ -5574,6 +5812,110 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getShopWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopWaitlist"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    joinShopWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestWaitlistInput"];
+            };
+        };
+        responses: {
+            /** @description 已登記。token 用來查看進度與取消。 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistToken"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    lookupWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistToken"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistProgress"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistToken"];
+            };
+        };
+        responses: {
+            /** @description 已取消 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     lookupOnlineTakeout: {
         parameters: {
             query?: never;
@@ -6319,6 +6661,140 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Floor"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Waitlist"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    joinWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistInput"];
+            };
+        };
+        responses: {
+            /** @description 已登記 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntry"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setGuestWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestWaitlistSetting"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    callWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                entry: components["parameters"]["WaitlistEntryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已叫號 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removeWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                entry: components["parameters"]["WaitlistEntryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已移除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

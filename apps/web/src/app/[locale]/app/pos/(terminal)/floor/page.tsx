@@ -14,15 +14,16 @@ import { position } from "@/lib/floor-plan";
 import { waitedMinutes } from "@/lib/kitchen";
 import { twd } from "@/lib/money";
 import { titled } from "@/lib/page-title";
-import { getFloor, getTerminal } from "@/lib/pos";
+import { getFloor, getTerminal, getWaitlist } from "@/lib/pos";
 
 export const generateMetadata = titled("Pos.floor");
 
 // 門市現場：哪些桌子有人、哪些來客還在等餐。
 export default async function FloorPage() {
   const { brand, location } = await getTerminal();
-  const [floor, t, tCall, format] = await Promise.all([
+  const [floor, waitlist, t, tCall, format] = await Promise.all([
     getFloor(),
+    getWaitlist(),
     getTranslations("Floor"),
     getTranslations("StaffCall"),
     getFormatter(),
@@ -48,9 +49,14 @@ export default async function FloorPage() {
           <span className="sr-only">{t("visits")} </span>
           {t("summary", { visits: visits.length, free: floor.tables.filter((table) => !table.visitId).length })}
         </h1>
-        <ButtonLink href="/pos/seat" size="lg" className="min-w-40 text-2xl font-semibold">
-          {t("seat")}
-        </ButtonLink>
+        <div className="flex shrink-0 gap-2">
+          <ButtonLink href="/pos/waitlist" size="lg" variant="outline" className="text-xl font-semibold">
+            {t("waitlist", { count: waitlist.entries.length })}
+          </ButtonLink>
+          <ButtonLink href="/pos/seat" size="lg" className="text-2xl font-semibold sm:min-w-40">
+            {t("seat")}
+          </ButtonLink>
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 lg:min-h-0 lg:flex-row">
         <section className="flex min-w-0 flex-col gap-1.5 max-lg:contents lg:flex-1">

@@ -27,6 +27,7 @@ type Querier interface {
 	AssignMemberLocations(ctx context.Context, arg AssignMemberLocationsParams) (int64, error)
 	// 已經在等同一種時什麼都不做，才會從第一次按的時間開始算等了多久。
 	CallStaff(ctx context.Context, arg CallStaffParams) error
+	CallWaitlistEntry(ctx context.Context, arg CallWaitlistEntryParams) (int64, error)
 	CancelItem(ctx context.Context, arg CancelItemParams) (int64, error)
 	CancelSetParts(ctx context.Context, arg CancelSetPartsParams) error
 	// 後兩段只處理剛剛真的取消的那一張：WITH 裡的 UPDATE 一定會執行，
@@ -45,6 +46,8 @@ type Querier interface {
 	ClearTableNames(ctx context.Context, locationID uuid.UUID) error
 	// 只有還在等待的訂位可以入座、取消或標記未到；重複操作不會影響任何資料。
 	CloseReservation(ctx context.Context, arg CloseReservationParams) (uuid.UUID, error)
+	CloseStaleWaitlist(ctx context.Context, createdBefore time.Time) (int64, error)
+	CloseWaitlistEntry(ctx context.Context, arg CloseWaitlistEntryParams) (int64, error)
 	CopyInvitationLocations(ctx context.Context, arg CopyInvitationLocationsParams) error
 	CountAdmins(ctx context.Context) (int64, error)
 	// 顧客自己送的，不含店員代點。
@@ -56,6 +59,7 @@ type Querier interface {
 	CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
+	CountWaitlist(ctx context.Context, arg CountWaitlistParams) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	// 算在哪一天：補登時用填寫的時間，重新結帳時沿用最近作廢的那一張，其他是現在。
 	// paid_at 要在鎖住門市之後記，原因見 00023_cash_counts.sql。
@@ -118,6 +122,7 @@ type Querier interface {
 	FindOrderTakeout(ctx context.Context, arg FindOrderTakeoutParams) (FindOrderTakeoutRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
+	FindWaitlistEntry(ctx context.Context, tokenHash []byte) (WaitlistEntry, error)
 	FinishLoginRemoval(ctx context.Context, arg FinishLoginRemovalParams) error
 	// 代印取消後才回報的也要算數，所以也看是誰取走的。
 	FinishPrintJob(ctx context.Context, arg FinishPrintJobParams) (int64, error)
@@ -163,6 +168,8 @@ type Querier interface {
 	GetValidInvitation(ctx context.Context, tokenHash []byte) (GetValidInvitationRow, error)
 	GetVisit(ctx context.Context, arg GetVisitParams) (GetVisitRow, error)
 	GetVisitByToken(ctx context.Context, tokenHash []byte) (GetVisitByTokenRow, error)
+	// 客人自己的進度。ahead 是比自己早登記、還在等的組數。
+	GetWaitlistProgress(ctx context.Context, arg GetWaitlistProgressParams) (GetWaitlistProgressRow, error)
 	// 有沒有套餐包含另一個套餐。
 	HasNestedSet(ctx context.Context) (bool, error)
 	HoldTableForVisit(ctx context.Context, arg HoldTableForVisitParams) error
@@ -172,6 +179,8 @@ type Querier interface {
 	// 只看最近回報的那一台：它的畫面開著，卻超過 60 秒沒有下一次回報。
 	// 裝置每 20 秒回報一次（網頁的 src/lib/presence.ts），漏掉三次才算。從來沒有回報過的門市不算離線。
 	IsLocationOffline(ctx context.Context, locationID uuid.UUID) (bool, error)
+	// 要先用 LockLocation 鎖住門市，號碼才不會重複。
+	JoinWaitlist(ctx context.Context, arg JoinWaitlistParams) (WaitlistEntry, error)
 	// pending：還要上幾道，套餐算裡面的每一道。
 	// charged：收過錢而且沒有作廢。charged 但沒有 paid，就是拆帳付了一部分。
 	ListActiveVisits(ctx context.Context, locationID uuid.UUID) ([]ListActiveVisitsRow, error)
@@ -253,6 +262,8 @@ type Querier interface {
 	ListVisitTables(ctx context.Context, visitID uuid.UUID) ([]uuid.UUID, error)
 	// 門市裡還在用餐的客人，還沒處理的呼叫。
 	ListWaitingCalls(ctx context.Context, locationID uuid.UUID) ([]ListWaitingCallsRow, error)
+	// 每個查詢的 since 都是 waitlist.Expiry 之前：更早的是打烊時忘了處理的，當作已經結束。
+	ListWaitlist(ctx context.Context, arg ListWaitlistParams) ([]WaitlistEntry, error)
 	// 讓同一個品牌的成員異動排隊執行。檢查「至少一位管理者」之前要先呼叫，
 	// 否則兩位管理者同時把對方降級時，各自都會以為還有另一位。新增門市檢查數量上限時也一樣。
 	LockBrand(ctx context.Context, id uuid.UUID) error
@@ -290,6 +301,8 @@ type Querier interface {
 	OrderMenuCategories(ctx context.Context, ids []uuid.UUID) (int64, error)
 	OrderMenuItems(ctx context.Context, arg OrderMenuItemsParams) (int64, error)
 	PauseOrdering(ctx context.Context, arg PauseOrderingParams) error
+	// 電話只有符號時 key 是空的，不能和沒留電話的人當成同一支。
+	PhoneIsWaiting(ctx context.Context, arg PhoneIsWaitingParams) (bool, error)
 	// /readyz 用來確認資料庫連得上。
 	Ping(ctx context.Context) (int32, error)
 	RecordPINFailure(ctx context.Context, arg RecordPINFailureParams) error
@@ -324,6 +337,8 @@ type Querier interface {
 	SetCashFloat(ctx context.Context, arg SetCashFloatParams) error
 	SetCounterPrinting(ctx context.Context, arg SetCounterPrintingParams) error
 	SetFloorSize(ctx context.Context, arg SetFloorSizeParams) error
+	// 沒有改變就是 0 筆，不用再寫一次操作紀錄。
+	SetGuestWaitlist(ctx context.Context, arg SetGuestWaitlistParams) (int64, error)
 	SetItemServed(ctx context.Context, arg SetItemServedParams) (int64, error)
 	SetLinePaymentStatus(ctx context.Context, arg SetLinePaymentStatusParams) error
 	SetOperator(ctx context.Context, arg SetOperatorParams) error
@@ -339,6 +354,7 @@ type Querier interface {
 	SetTakeoutQuote(ctx context.Context, arg SetTakeoutQuoteParams) error
 	SetTakeoutSetting(ctx context.Context, arg SetTakeoutSettingParams) error
 	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
+	SetWaitlistVisit(ctx context.Context, arg SetWaitlistVisitParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
 	// 真正收到與退還的現金，用收款與作廢的時間，不是帳單算在哪一天。
@@ -365,6 +381,7 @@ type Querier interface {
 	UpdateTable(ctx context.Context, arg UpdateTableParams) (int64, error)
 	// 要先用 LockLocation 鎖住門市，原因見 00023_cash_counts.sql。
 	VoidBill(ctx context.Context, arg VoidBillParams) (VoidBillRow, error)
+	WaitlistEntryExists(ctx context.Context, arg WaitlistEntryExistsParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

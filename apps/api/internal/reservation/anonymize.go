@@ -10,12 +10,14 @@ import (
 
 	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
 	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database"
+	"github.com/Alanwei0502/takotable/apps/api/internal/waitlist"
 )
 
 // Anonymized 是這次清除了幾筆。
-type Anonymized struct{ Reservations, Orders, OnlineTakeouts int64 }
+type Anonymized struct{ Reservations, Orders, OnlineTakeouts, Waitlist int64 }
 
-// Anonymize 清除滿 12 個月的顧客個資：訂位的姓名與聯絡方式，外帶訂單的取餐稱呼，以及線上外帶的稱呼與電話。重複執行沒有影響。
+// Anonymize 清除滿 12 個月的顧客個資：訂位的姓名與聯絡方式，外帶訂單的取餐稱呼，以及線上外帶的稱呼與電話。
+// 候位結束時就已經清除，這裡只處理打烊時忘記移除的。重複執行沒有影響。
 func Anonymize(ctx context.Context, db database.Beginner, now time.Time) (Anonymized, error) {
 	var n Anonymized
 	before := now.AddDate(-1, 0, 0)
@@ -29,6 +31,9 @@ func Anonymize(ctx context.Context, db database.Beginner, now time.Time) (Anonym
 		}
 		if n.OnlineTakeouts, err = q.AnonymizeOnlineTakeouts(ctx, before); err != nil {
 			return fmt.Errorf("清除線上外帶個資失敗：%w", err)
+		}
+		if n.Waitlist, err = q.CloseStaleWaitlist(ctx, now.Add(-waitlist.Expiry)); err != nil {
+			return fmt.Errorf("結束忘記處理的候位失敗：%w", err)
 		}
 		return nil
 	})
@@ -51,7 +56,7 @@ func AnonymizeDaily(ctx context.Context, db database.Beginner, logger *slog.Logg
 		case err != nil:
 			logger.ErrorContext(ctx, "anonymize failed", "error", err)
 		default:
-			logger.InfoContext(ctx, "anonymized", "reservations", n.Reservations, "orders", n.Orders, "online_takeouts", n.OnlineTakeouts)
+			logger.InfoContext(ctx, "anonymized", "reservations", n.Reservations, "orders", n.Orders, "online_takeouts", n.OnlineTakeouts, "waitlist", n.Waitlist)
 		}
 		select {
 		case <-ctx.Done():

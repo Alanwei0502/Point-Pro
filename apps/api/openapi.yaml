@@ -29,6 +29,8 @@ tags:
     description: 門市裝置、店員與 PIN
   - name: printer
     description: 出單機
+  - name: waitlist
+    description: 候位
   - name: visit
     description: 來客：入座、點餐 QR code 與離席
   - name: order
@@ -1167,6 +1169,82 @@ paths:
                 $ref: "#/components/schemas/TakeoutToken"
         default:
           $ref: "#/components/responses/Error"
+  /shops/{brand}/locations/{location}/waitlist:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getShopWaitlist
+      summary: 顧客查看有沒有開放候位
+      tags: [waitlist]
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopWaitlist"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: joinShopWaitlist
+      summary: 顧客自己登記候位
+      description: |
+        同一個 `requestId` 再送一次會得到同一個 token，內容以第一次的為準。
+        沒有開放回傳 409 `waitlist_unavailable`，這支電話已經在候位回傳 409 `already_waiting`，店裡離線回傳 409 `location_offline`。
+      tags: [waitlist]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestWaitlistInput"
+      responses:
+        "201":
+          description: 已登記。token 用來查看進度與取消。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistToken"
+        default:
+          $ref: "#/components/responses/Error"
+  /waitlist/lookup:
+    post:
+      operationId: lookupWaitlistEntry
+      summary: 顧客查看自己的候位進度
+      tags: [waitlist]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistToken"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistProgress"
+        default:
+          $ref: "#/components/responses/Error"
+  /waitlist/cancel:
+    post:
+      operationId: cancelWaitlistEntry
+      summary: 顧客取消自己的候位
+      description: 已經不在候位也算成功。已經入座回傳 409 `waitlist_closed`。
+      tags: [waitlist]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistToken"
+      responses:
+        "204":
+          description: 已取消
+        default:
+          $ref: "#/components/responses/Error"
   /takeouts/lookup:
     post:
       operationId: lookupOnlineTakeout
@@ -1714,6 +1792,110 @@ paths:
                 $ref: "#/components/schemas/Floor"
         default:
           $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/waitlist:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: listWaitlist
+      summary: 正在候位的客人
+      description: 依登記的先後排列。超過 12 小時還沒處理的不列。
+      tags: [waitlist]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Waitlist"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: joinWaitlist
+      summary: 店員登記候位
+      description: |
+        同一個 `requestId` 再送一次會得到同一組。內容改過回傳 409 `already_registered`，已經結束候位回傳 409 `waitlist_closed`。
+      tags: [waitlist]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistInput"
+      responses:
+        "201":
+          description: 已登記
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistEntry"
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/guest-waitlist:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    put:
+      operationId: setGuestWaitlist
+      summary: 開放或停止顧客自己登記候位
+      description: 停止之後，已經在候位的不受影響。
+      tags: [waitlist]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestWaitlistSetting"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/waitlist/{entry}/call:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/WaitlistEntryId"
+    post:
+      operationId: callWaitlistEntry
+      summary: 叫號
+      description: 只是通知，不會保留桌子。可以再叫一次。已經結束候位回傳 409 `waitlist_closed`。
+      tags: [waitlist]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 已叫號
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/waitlist/{entry}/remove:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+      - $ref: "#/components/parameters/WaitlistEntryId"
+    post:
+      operationId: removeWaitlistEntry
+      summary: 移除不等了或叫了沒來的客人
+      description: 同時清除稱呼與電話。已經結束候位回傳 409 `waitlist_closed`。
+      tags: [waitlist]
+      security:
+        - bearerAuth: []
+        - operatorAuth: []
+      responses:
+        "204":
+          description: 已移除
+        default:
+          $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/visits:
     parameters:
       - $ref: "#/components/parameters/BrandSlug"
@@ -1721,7 +1903,9 @@ paths:
     post:
       operationId: seatVisit
       summary: 入座
-      description: 現場客不帶 `reservationId`。
+      description: |
+        訂位的客人帶 `reservationId`，候位的客人帶 `waitlistId`，不能同時帶；都沒有就是剛到的現場客。
+        候位已經結束回傳 409 `waitlist_closed`。
       tags: [visit]
       security:
         - bearerAuth: []
@@ -3139,6 +3323,13 @@ paths:
           $ref: "#/components/responses/Error"
 components:
   parameters:
+    WaitlistEntryId:
+      name: entry
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     OrderId:
       name: order
       in: path
@@ -4869,6 +5060,122 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/VisitSummary"
+    ShopWaitlist:
+      type: object
+      required: [brandName, locationName, open, waiting, maxPartySize]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        open:
+          type: boolean
+        waiting:
+          type: integer
+          description: 目前有幾組在等。
+        maxPartySize:
+          type: integer
+    GuestWaitlistInput:
+      type: object
+      required: [requestId, name, phone, partySize]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/BookingRequestId"
+        name:
+          $ref: "#/components/schemas/Name"
+        phone:
+          $ref: "#/components/schemas/Phone"
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 12
+    WaitlistToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+    WaitlistProgress:
+      type: object
+      required: [brandName, locationName, locationSlug, number, partySize, status, ahead]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        locationSlug:
+          type: string
+        number:
+          type: integer
+        partySize:
+          type: integer
+        status:
+          type: string
+          enum: [waiting, called, seated, closed]
+          x-enum-varnames: [WaitlistWaiting, WaitlistCalled, WaitlistSeated, WaitlistClosed]
+          description: |
+            - `waiting`：還在等
+            - `called`：店員已經叫號
+            - `seated`：已經入座
+            - `closed`：取消、被移除，或太久沒有處理
+        ahead:
+          type: integer
+          description: 前面還有幾組。店員不一定照順序帶位。
+    GuestWaitlistSetting:
+      type: object
+      required: [open]
+      properties:
+        open:
+          type: boolean
+    Waitlist:
+      type: object
+      required: [guestsCanJoin, entries]
+      properties:
+        guestsCanJoin:
+          type: boolean
+          description: 顧客可以掃 QR code 自己登記。
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaitlistEntry"
+    WaitlistEntry:
+      type: object
+      required: [id, number, name, partySize, joinedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          description: 候位的號碼，每家門市各自計算。
+        name:
+          type: string
+        phone:
+          type: string
+        partySize:
+          type: integer
+        joinedAt:
+          type: string
+          format: date-time
+        calledAt:
+          type: string
+          format: date-time
+          description: 最近一次叫號。還沒叫過就沒有。
+    WaitlistInput:
+      type: object
+      required: [requestId, name, partySize]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/BookingRequestId"
+        name:
+          $ref: "#/components/schemas/Name"
+        phone:
+          $ref: "#/components/schemas/Phone"
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 50
     SeatInput:
       type: object
       required: [partySize, tableIds]
@@ -4880,6 +5187,9 @@ components:
         tableIds:
           $ref: "#/components/schemas/VisitTables"
         reservationId:
+          type: string
+          format: uuid
+        waitlistId:
           type: string
           format: uuid
     VisitTablesInput:

@@ -11,7 +11,8 @@ import { apiVia } from "@/lib/auth/via";
 export async function seat(
   brand: string,
   location: string,
-  reservationId: string | undefined,
+  // 訂位或候位的客人；都沒有就是剛到的現場客。
+  from: { reservationId?: string; waitlistId?: string },
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
@@ -23,7 +24,7 @@ export async function seat(
         body: {
           partySize: Number(text(form, "partySize")),
           tableIds: form.getAll("table").map(String),
-          reservationId,
+          ...from,
         },
       }),
     );

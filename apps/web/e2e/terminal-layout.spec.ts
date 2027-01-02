@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./record";
-import { addItem, addTable, clockIn, createBrand, hydrated, quickAdd, seatAtA1, setAvailability, setUpCounter } from "./support";
+import { addItem, addTable, clockIn, createBrand, dialog, hydrated, quickAdd, seatAtA1, setAvailability, setUpCounter } from "./support";
 
 const TABLET = { width: 1180, height: 820 }; // iPad 橫拿時瀏覽器可以用的大小
 const PHONE = { width: 390, height: 844 };
@@ -45,6 +45,10 @@ test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找",
     await hydrated(ask);
     await ask.click();
     await expect(guest.getByText("已經通知店員：要結帳")).toBeVisible();
+
+    await page.goto("/pos/waitlist");
+    await dialog(page, "登記候位", { name: "陳小姐", phone: "0912-345-678" });
+    await expect(page.getByRole("list", { name: "候位" })).toContainText("陳小姐");
     return { brand, visit };
   });
 
@@ -63,6 +67,13 @@ test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找",
     await expect(page.getByRole("group", { name: /桌位/ })).toBeInViewport({ ratio: 1 });
     await expect(page.locator("main").getByRole("button", { name: "入座" })).toBeInViewport({ ratio: 1 });
     expect(await pageHeight(page)).toBeLessThanOrEqual(TABLET.height);
+  });
+
+  await test.step("When 打開候位，Then 號碼與稱呼至少 20px", async () => {
+    await page.goto("/pos/waitlist");
+    const party = page.getByRole("list", { name: "候位" }).getByRole("listitem");
+    expect(await fontSize(party.getByText("#1", { exact: true }))).toBeGreaterThanOrEqual(20);
+    expect(await fontSize(party.getByText("陳小姐"))).toBeGreaterThanOrEqual(20);
   });
 
   await test.step("When 打開待出餐，Then 桌號、菜名至少 20px，寫出等了多久", async () => {
@@ -103,7 +114,7 @@ test("門市裝置的每一頁重點夠大、按得到，不用往下捲去找",
     expect(columns).toBeGreaterThanOrEqual(4);
   });
 
-  const pages = ["floor", "seat", "orders", "kitchen", "bills", "cash", "reservations", "menu", "takeout"].map((p) => `/pos/${p}`);
+  const pages = ["floor", "seat", "orders", "kitchen", "bills", "cash", "reservations", "menu", "takeout", "waitlist"].map((p) => `/pos/${p}`);
   pages.push(visit, `${visit}/order`, `${visit}/tables`);
 
   await test.step("Then 每一頁的按鈕用滑鼠也至少 44px 高", async () => {

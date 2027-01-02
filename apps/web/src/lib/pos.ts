@@ -47,6 +47,17 @@ export const getFloor = cache(async () => {
   );
 });
 
+// 正在候位的客人，以及有沒有開放顧客自己登記。「現場」與「候位」頁都要用。
+export const getWaitlist = cache(async () => {
+  const [{ brand, location }, api] = await Promise.all([getTerminal(), apiVia("operator")]);
+  return load(
+    api.GET("/brands/{brand}/locations/{location}/waitlist", {
+      params: { path: { brand: brand.slug, location: location.slug } },
+    }),
+    "/pos",
+  );
+});
+
 async function valid<T>(request: Promise<Parameters<typeof unwrap<T>>[0]>): Promise<T | undefined> {
   try {
     return unwrap(await request);
