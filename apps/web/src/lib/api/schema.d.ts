@@ -921,6 +921,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{brand}/locations/{location}/takeout-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客在網站上點外帶
+         * @description 保留取餐時間 15 分鐘讓顧客付款。付清之後訂單才成立，在那之前店家看不到。
+         */
+        post: operations["placeOnlineTakeout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/takeouts/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客查看自己的線上外帶
+         * @description token 是送出時拿到的，或從 LINE Pay 回來時付款連結裡的。
+         */
+        post: operations["lookupOnlineTakeout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/takeouts/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 顧客用 LINE Pay 付線上外帶 */
+        post: operations["payOnlineTakeout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reservations/lookup": {
         parameters: {
             query?: never;
@@ -2879,7 +2941,13 @@ export interface components {
         };
         Shop: {
             name: string;
-            locations: components["schemas"]["Location"][];
+            locations: components["schemas"]["ShopLocation"][];
+        };
+        ShopLocation: {
+            slug: components["schemas"]["Slug"];
+            name: components["schemas"]["Name"];
+            /** @description 可以在網站上點外帶。 */
+            takeout: boolean;
         };
         ShopMenu: {
             brandName: string;
@@ -3263,8 +3331,56 @@ export interface components {
             brandName: string;
             locationName: string;
             timeZone: string;
-            /** @description 今天還可以選的取餐時間，由早到晚。空的代表今天已經不接單。 */
-            times: string[];
+            /** @description 今天的取餐時間，由早到晚。空的代表今天已經不接單。 */
+            times: components["schemas"]["PickupTime"][];
+            orderingPause?: components["schemas"]["OrderingPause"];
+        };
+        PickupTime: {
+            /** Format: date-time */
+            at: string;
+            /** @description 額滿時是 false。 */
+            available: boolean;
+        };
+        OnlineTakeoutInput: {
+            /**
+             * Format: uuid
+             * @description 每次送出產生一個亂數。沒有收到回應時用同一個重送，會得到同一張。
+             *     訂單頁的連結由它推導出來，所以不能重複使用，也不能讓別人知道。
+             */
+            requestId: string;
+            /** Format: date-time */
+            pickupAt: string;
+            name: components["schemas"]["Name"];
+            phone: components["schemas"]["Phone"];
+            /** @description 畫面上顯示的總額。和菜單目前的價格不同時會拒絕。 */
+            expectedTotal: number;
+            items: components["schemas"]["OrderLineInput"][];
+        };
+        TakeoutToken: {
+            token: string;
+        };
+        /**
+         * @description unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立。
+         * @enum {string}
+         */
+        OnlineTakeoutStatus: "unpaid" | "expired" | "paying" | "accepted";
+        OnlineTakeout: {
+            /**
+             * Format: date-time
+             * @description 付款之前，取餐時間保留到什麼時候。
+             */
+            heldUntil: string;
+            brandName: string;
+            location: components["schemas"]["Location"];
+            timeZone: string;
+            status: components["schemas"]["OnlineTakeoutStatus"];
+            /** @description 取餐號碼，成立之後才有。 */
+            number?: number;
+            /** Format: date-time */
+            pickupAt: string;
+            name: string;
+            total: number;
+            items: components["schemas"]["OrderItem"][];
         };
         StaffCallSetting: {
             enabled: boolean;
@@ -3349,6 +3465,13 @@ export interface components {
             /** @description 成員的名稱；顧客自己點的沒有。 */
             placedBy?: string;
             charges?: components["schemas"]["Charges"];
+            online?: components["schemas"]["OnlineOrder"];
+        };
+        /** @description 顧客在網站上點的外帶才有。 */
+        OnlineOrder: {
+            /** Format: date-time */
+            pickupAt: string;
+            phone: string;
         };
         PendingOrders: {
             stations: components["schemas"]["Station"][];
@@ -3733,6 +3856,8 @@ export interface components {
          */
         LinePaymentStatus: "pending" | "confirming" | "paid" | "failed" | "refunding" | "refunded";
         GuestPayment: {
+            /** @description 付的是線上外帶，可以用同一個 token 查看訂單。 */
+            takeout: boolean;
             brandName: string;
             locationName: string;
             total: number;
@@ -5145,6 +5270,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReservationToken"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    placeOnlineTakeout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnlineTakeoutInput"];
+            };
+        };
+        responses: {
+            /** @description 已經保留取餐時間，等待付款 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeoutToken"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    lookupOnlineTakeout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeoutToken"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineTakeout"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    payOnlineTakeout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestPayInput"];
+            };
+        };
+        responses: {
+            /** @description 已建立付款，還沒有扣款 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
                 };
             };
             default: components["responses"]["Error"];

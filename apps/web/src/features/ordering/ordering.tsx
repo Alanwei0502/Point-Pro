@@ -28,6 +28,8 @@ type Props = {
   storageKey?: string;
   // 店員代點：已經熟悉菜單，要的是一次看到很多道、按一下就加入。顧客則慢慢看照片與說明。
   staff?: boolean;
+  // 送出之後接著付款。要填的欄位比較多，空間不夠時收起來，按「下一步」才顯示。
+  prepay?: boolean;
   // 購物車的標題。店員同時服務很多桌，要寫明是哪一桌。
   cartTitle?: string;
 };
@@ -36,7 +38,7 @@ type Props = {
 const SEARCHABLE_ITEMS = 12;
 
 // 菜單與購物車。顧客掃 QR code 點餐與成員代點共用。
-export function Ordering({ menu, action, children, storageKey, staff = false, cartTitle }: Props) {
+export function Ordering({ menu, action, children, storageKey, staff = false, prepay, cartTitle }: Props) {
   const t = useTranslations("Ordering");
   const shop = useTranslations("Shop");
   const [cart, setLines] = useCart(storageKey);
@@ -149,6 +151,7 @@ export function Ordering({ menu, action, children, storageKey, staff = false, ca
           cart={cart}
           priced={priced}
           action={action}
+          prepay={prepay}
           onPlaced={() => {
             setLines([]);
             setNotice(t("placed"));

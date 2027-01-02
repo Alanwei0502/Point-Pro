@@ -15,6 +15,7 @@ type Querier interface {
 	// 檢查與標記在同一個 UPDATE 完成，兩個人同時使用同一個連結時只有一個會成功。
 	AcceptInvitation(ctx context.Context, tokenHash []byte) (Invitation, error)
 	AddBillShareItem(ctx context.Context, arg AddBillShareItemParams) error
+	AnonymizeOnlineTakeouts(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeOrders(ctx context.Context, createdBefore time.Time) (int64, error)
 	AnonymizeReservations(ctx context.Context, endedBefore time.Time) (int64, error)
 	// 結帳或離席之後，客人要的事都已經有人處理了。
@@ -44,6 +45,8 @@ type Querier interface {
 	CountLocations(ctx context.Context) (int32, error)
 	// 門市當地的每一天有幾組、幾位。取消與未到的不算。
 	CountReservationsByDay(ctx context.Context, arg CountReservationsByDayParams) ([]CountReservationsByDayRow, error)
+	// 每個取餐時間有幾張：已經成立的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
+	CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error)
 	// 同一個 email 在這家門市還沒到的訂位。total 包含已經取消的。
 	CountUpcomingReservations(ctx context.Context, arg CountUpcomingReservationsParams) (CountUpcomingReservationsRow, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
@@ -65,6 +68,7 @@ type Querier interface {
 	// 新的分類排在最後。
 	CreateMenuCategory(ctx context.Context, arg CreateMenuCategoryParams) (uuid.UUID, error)
 	CreateMenuItem(ctx context.Context, arg CreateMenuItemParams) (uuid.UUID, error)
+	CreateOnlineTakeout(ctx context.Context, arg CreateOnlineTakeoutParams) error
 	CreateOpeningHours(ctx context.Context, arg CreateOpeningHoursParams) error
 	CreateOption(ctx context.Context, arg CreateOptionParams) error
 	CreateOptionGroup(ctx context.Context, arg CreateOptionGroupParams) error
@@ -94,6 +98,7 @@ type Querier interface {
 	DeleteStation(ctx context.Context, id uuid.UUID) (int64, error)
 	EndVisit(ctx context.Context, arg EndVisitParams) error
 	FindLinePayment(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error)
 	FindOrderByRequest(ctx context.Context, requestID uuid.UUID) (FindOrderByRequestRow, error)
 	FindPublicBrand(ctx context.Context, slug string) (PublicBrand, error)
 	FindReservationByToken(ctx context.Context, tokenHash []byte) (FindReservationByTokenRow, error)
@@ -111,6 +116,9 @@ type Querier interface {
 	GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (GetLinePayAccountRow, error)
 	GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaymentRow, error)
 	GetLocationBySlug(ctx context.Context, slug string) (Location, error)
+	GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnlineTakeoutRow, error)
+	// 顧客送出後拿到的連結，或從 LINE Pay 回來的付款連結：在 LINE 裡付款的人可能換了瀏覽器，只有後者。
+	GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte) (GetOnlineTakeoutByTokenRow, error)
 	// 操作憑證對應的成員與裝置。裝置被撤銷、過期或換人之後就查不到。
 	GetOperator(ctx context.Context, operatorTokenHash []byte) (GetOperatorRow, error)
 	// started_quantity：已經開始上的份數，不能取消。套餐只要上了其中一道就算。
@@ -202,6 +210,8 @@ type Querier interface {
 	ListSetGroups(ctx context.Context) ([]SetGroup, error)
 	// 哪些套餐可以選到這道餐點。
 	ListSetsWithItem(ctx context.Context, menuItemID uuid.UUID) ([]string, error)
+	// 顧客看到的門市。線上外帶一律先付款，沒有 LINE Pay 就當作沒有開放。
+	ListShopLocations(ctx context.Context) ([]ListShopLocationsRow, error)
 	ListStaff(ctx context.Context, locationID uuid.UUID) ([]ListStaffRow, error)
 	// 已經移除的出單機不算，那一區就不印。
 	ListStationPrinters(ctx context.Context, locationID uuid.UUID) ([]ListStationPrintersRow, error)
@@ -291,6 +301,8 @@ type Querier interface {
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error
+	SetTakeoutOrder(ctx context.Context, arg SetTakeoutOrderParams) error
+	SetTakeoutQuote(ctx context.Context, arg SetTakeoutQuoteParams) error
 	SetTakeoutSetting(ctx context.Context, arg SetTakeoutSettingParams) error
 	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。

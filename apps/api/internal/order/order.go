@@ -125,7 +125,7 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 		if err := RequireOnline(ctx, q, p.locationID); err != nil {
 			return uuid.Nil, err
 		}
-		if err := requireAccepting(ctx, q, p.locationID); err != nil {
+		if err := RequireAccepting(ctx, q, p.locationID); err != nil {
 			return uuid.Nil, err
 		}
 		// 已經鎖住來客，同時送出的也會一張一張計算。
@@ -148,6 +148,12 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	if err != nil {
 		return uuid.Nil, err
 	}
+	return create(ctx, tx, p, lines)
+}
+
+// create 取號、寫入訂單並印廚房單。要先鎖住門市。
+func create(ctx context.Context, tx pgx.Tx, p placement, lines []line) (uuid.UUID, error) {
+	q := dbgen.New(tx)
 	// 確定要成立才取號：重送的訂單在前面就回傳了，不會用掉號碼。
 	number, err := q.NextOrderNumber(ctx, p.locationID)
 	if err != nil {
@@ -165,7 +171,7 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 		if err != nil {
 			return uuid.Nil, err
 		}
-		for _, part := range l.parts {
+		for _, part := range l.Parts {
 			if _, err := createItem(ctx, q, p.brandID, id, &item, part); err != nil {
 				return uuid.Nil, err
 			}
@@ -179,13 +185,13 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 
 // createItem 存下訂單品項。set 是所屬的套餐。
 func createItem(ctx context.Context, q *dbgen.Queries, brandID, orderID uuid.UUID, set *uuid.UUID, l line) (uuid.UUID, error) {
-	options, err := json.Marshal(l.options)
+	options, err := json.Marshal(l.Options)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("轉換選項失敗：%w", err)
 	}
 	id, err := q.CreateOrderItem(ctx, dbgen.CreateOrderItemParams{
-		BrandID: brandID, OrderID: orderID, MenuItemID: l.itemID, Name: l.name, Options: options,
-		UnitPrice: int32(l.unitPrice), Note: l.note, Quantity: int32(l.quantity), IsSet: len(l.parts) > 0, SetItemID: set,
+		BrandID: brandID, OrderID: orderID, MenuItemID: l.ItemID, Name: l.Name, Options: options,
+		UnitPrice: int32(l.UnitPrice), Note: l.Note, Quantity: int32(l.Quantity), IsSet: len(l.Parts) > 0, SetItemID: set,
 	})
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("建立訂單品項失敗：%w", err)

@@ -20,14 +20,15 @@ type catalog struct {
 }
 
 // line 是檢查過、算好價格的一行，內容都是下單當時的快照。
+// 線上外帶付款之前先存成 JSON（見 Quote），所以欄位是公開的。
 type line struct {
-	itemID    uuid.UUID
-	name      string
-	options   []apigen.OrderItemOption
-	unitPrice int
-	quantity  int
-	note      string
-	parts     []line // 套餐裡的每一道，金額已經算在套餐的 unitPrice 裡
+	ItemID    uuid.UUID                `json:"itemId"`
+	Name      string                   `json:"name"`
+	Options   []apigen.OrderItemOption `json:"options"`
+	UnitPrice int                      `json:"unitPrice"`
+	Quantity  int                      `json:"quantity"`
+	Note      string                   `json:"note"`
+	Parts     []line                   `json:"parts,omitempty"` // 套餐裡的每一道，金額已經算在套餐的 UnitPrice 裡
 }
 
 // price 檢查點的內容並計算價格。價格一律由伺服器依菜單計算，不使用顧客傳來的金額；
@@ -41,8 +42,8 @@ func (c catalog) price(input []apigen.OrderLineInput, expectedTotal int) ([]line
 			return nil, apierr.Conflict("item_unavailable", "an item is no longer available")
 		}
 		l := line{
-			itemID: item.ID, name: item.Name, unitPrice: int(item.Price),
-			quantity: in.Quantity, note: in.Note, options: []apigen.OrderItemOption{},
+			ItemID: item.ID, Name: item.Name, UnitPrice: int(item.Price),
+			Quantity: in.Quantity, Note: in.Note, Options: []apigen.OrderItemOption{},
 		}
 		if err := c.choose(&l, in.OptionIds); err != nil {
 			return nil, err
@@ -50,7 +51,7 @@ func (c catalog) price(input []apigen.OrderLineInput, expectedTotal int) ([]line
 		if err := c.pick(&l, in.Picks); err != nil {
 			return nil, err
 		}
-		total += l.unitPrice * l.quantity
+		total += l.UnitPrice * l.Quantity
 		lines = append(lines, l)
 	}
 	if total != expectedTotal {
@@ -62,7 +63,7 @@ func (c catalog) price(input []apigen.OrderLineInput, expectedTotal int) ([]line
 // pick 把套餐裡選的每一道加進 l，依分組的順序排列。不是套餐的不能有。
 func (c catalog) pick(l *line, picks []apigen.SetPick) error {
 	matched := 0
-	for _, g := range c.setGroups[l.itemID] {
+	for _, g := range c.setGroups[l.ItemID] {
 		choices := map[uuid.UUID]dbgen.SetChoice{}
 		for _, choice := range c.setChoices[g.ID] {
 			choices[choice.ID] = choice
@@ -77,13 +78,13 @@ func (c catalog) pick(l *line, picks []apigen.SetPick) error {
 			if c.unavailable[choice.MenuItemID] {
 				return apierr.Conflict("item_unavailable", "an item is no longer available")
 			}
-			part := line{itemID: choice.MenuItemID, name: c.items[choice.MenuItemID].Name, quantity: l.quantity, options: []apigen.OrderItemOption{}}
+			part := line{ItemID: choice.MenuItemID, Name: c.items[choice.MenuItemID].Name, Quantity: l.Quantity, Options: []apigen.OrderItemOption{}}
 			if err := c.choose(&part, p.OptionIds); err != nil {
 				return err
 			}
-			l.unitPrice += int(choice.PriceDelta) + part.unitPrice // 這時候的 unitPrice 是選項的加價
-			part.unitPrice = 0
-			l.parts = append(l.parts, part)
+			l.UnitPrice += int(choice.PriceDelta) + part.UnitPrice // 這時候的 UnitPrice 是選項的加價
+			part.UnitPrice = 0
+			l.Parts = append(l.Parts, part)
 		}
 		if count != int(g.PickCount) {
 			return errSelection
@@ -107,7 +108,7 @@ func (c catalog) choose(l *line, optionIDs []uuid.UUID) error {
 		}
 		chosen[id] = true
 	}
-	for _, g := range c.groups[l.itemID] {
+	for _, g := range c.groups[l.ItemID] {
 		count := 0
 		for _, o := range c.options[g.ID] {
 			if !chosen[o.ID] {
@@ -115,8 +116,8 @@ func (c catalog) choose(l *line, optionIDs []uuid.UUID) error {
 			}
 			delete(chosen, o.ID)
 			count++
-			l.unitPrice += int(o.PriceDelta)
-			l.options = append(l.options, apigen.OrderItemOption{Group: g.Name, Name: o.Name, PriceDelta: int(o.PriceDelta)})
+			l.UnitPrice += int(o.PriceDelta)
+			l.Options = append(l.Options, apigen.OrderItemOption{Group: g.Name, Name: o.Name, PriceDelta: int(o.PriceDelta)})
 		}
 		if count < int(g.MinSelect) || count > int(g.MaxSelect) {
 			return errSelection

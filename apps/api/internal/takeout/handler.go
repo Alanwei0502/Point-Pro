@@ -8,12 +8,14 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/order"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database"
 )
@@ -80,15 +82,30 @@ func (h *Handler) GetTakeoutTimes(ctx context.Context, req apigen.GetTakeoutTime
 			return err
 		}
 		q := dbgen.New(tx)
-		if err := requireOpen(ctx, q, l); err != nil {
+		open, err := isOpen(ctx, q, l)
+		if err != nil {
 			return err
+		}
+		if !open {
+			return apierr.NotFound("online takeout is not available at this location")
 		}
 		r, err := loadRules(ctx, q, l)
 		if err != nil {
 			return err
 		}
 		res = apigen.GetTakeoutTimes200JSONResponse{
-			BrandName: brand.Name, LocationName: l.Name, TimeZone: l.Timezone, Times: r.times(h.now()),
+			BrandName: brand.Name, LocationName: l.Name, TimeZone: l.Timezone, Times: []apigen.PickupTime{},
+		}
+		if res.OrderingPause, err = order.PauseOf(ctx, q, l.ID); err != nil {
+			return err
+		}
+		now := h.now()
+		taken, err := countTakeouts(ctx, q, l.ID, uuid.Nil, now)
+		if err != nil {
+			return err
+		}
+		for _, at := range r.times(now) {
+			res.Times = append(res.Times, apigen.PickupTime{At: at, Available: taken[at.Unix()] < int64(l.TakeoutPerTime)})
 		}
 		return nil
 	})
@@ -98,19 +115,12 @@ func (h *Handler) GetTakeoutTimes(ctx context.Context, req apigen.GetTakeoutTime
 	return res, nil
 }
 
-// requireOpen 確認門市接受線上外帶。開放之後才移除 LINE Pay 的，也當作沒有開放。
-func requireOpen(ctx context.Context, q *dbgen.Queries, l dbgen.Location) error {
-	ready := false
-	if l.TakeoutEnabled {
-		var err error
-		if ready, err = hasLinePay(ctx, q, l); err != nil {
-			return err
-		}
+// isOpen 是門市有沒有接受線上外帶。開放之後才移除 LINE Pay 的，也當作沒有開放。
+func isOpen(ctx context.Context, q *dbgen.Queries, l dbgen.Location) (bool, error) {
+	if !l.TakeoutEnabled {
+		return false, nil
 	}
-	if !ready {
-		return apierr.NotFound("online takeout is not available at this location")
-	}
-	return nil
+	return hasLinePay(ctx, q, l)
 }
 
 func hasLinePay(ctx context.Context, q *dbgen.Queries, l dbgen.Location) (bool, error) {

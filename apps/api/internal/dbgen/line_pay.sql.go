@@ -35,8 +35,8 @@ func (q *Queries) CreateLinePayAccount(ctx context.Context, arg CreateLinePayAcc
 }
 
 const createLinePayment = `-- name: CreateLinePayment :exec
-INSERT INTO line_payments (id, brand_id, location_id, account_id, visit_id, order_id, token_hash, transaction_id, total, cashier)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO line_payments (id, brand_id, location_id, account_id, visit_id, order_id, takeout_id, token_hash, transaction_id, total, cashier)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type CreateLinePaymentParams struct {
@@ -46,6 +46,7 @@ type CreateLinePaymentParams struct {
 	AccountID     uuid.UUID
 	VisitID       *uuid.UUID
 	OrderID       *uuid.UUID
+	TakeoutID     *uuid.UUID
 	TokenHash     []byte
 	TransactionID int64
 	Total         int32
@@ -60,6 +61,7 @@ func (q *Queries) CreateLinePayment(ctx context.Context, arg CreateLinePaymentPa
 		arg.AccountID,
 		arg.VisitID,
 		arg.OrderID,
+		arg.TakeoutID,
 		arg.TokenHash,
 		arg.TransactionID,
 		arg.Total,
@@ -99,7 +101,7 @@ func (q *Queries) GetLinePayAccount(ctx context.Context, locationID uuid.UUID) (
 }
 
 const getLinePayment = `-- name: GetLinePayment :one
-SELECT p.id, p.brand_id, p.location_id, p.account_id, p.visit_id, p.order_id, p.bill_id, p.token_hash, p.transaction_id, p.total, p.cashier, p.status, p.created_at, p.updated_at, a.channel_id, a.channel_secret, l.name AS location_name, b.name AS brand_name,
+SELECT p.id, p.brand_id, p.location_id, p.account_id, p.visit_id, p.order_id, p.bill_id, p.token_hash, p.transaction_id, p.total, p.cashier, p.status, p.created_at, p.updated_at, p.takeout_id, a.channel_id, a.channel_secret, l.name AS location_name, b.name AS brand_name,
        (b.suspended_at IS NOT NULL)::boolean AS suspended
 FROM line_payments p
 JOIN line_pay_accounts a ON a.brand_id = p.brand_id AND a.id = p.account_id
@@ -135,6 +137,7 @@ func (q *Queries) GetLinePayment(ctx context.Context, id uuid.UUID) (GetLinePaym
 		&i.LinePayment.Status,
 		&i.LinePayment.CreatedAt,
 		&i.LinePayment.UpdatedAt,
+		&i.LinePayment.TakeoutID,
 		&i.ChannelID,
 		&i.ChannelSecret,
 		&i.LocationName,

@@ -7,9 +7,288 @@ package dbgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const countTakeouts = `-- name: CountTakeouts :many
+SELECT t.pickup_at, count(*) AS orders FROM online_takeouts t
+WHERE t.location_id = $1 AND t.pickup_at > $2 AND t.id <> $3 AND (
+    t.order_id IS NOT NULL OR t.hold_until > $2 OR EXISTS (
+        SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
+    )
+)
+GROUP BY t.pickup_at
+`
+
+type CountTakeoutsParams struct {
+	LocationID uuid.UUID
+	Now        time.Time
+	Excluding  uuid.UUID
+}
+
+type CountTakeoutsRow struct {
+	PickupAt time.Time
+	Orders   int64
+}
+
+// 每個取餐時間有幾張：已經成立的、還在保留的，以及正在扣款的。excluding 是不要算進去的那一張。
+func (q *Queries) CountTakeouts(ctx context.Context, arg CountTakeoutsParams) ([]CountTakeoutsRow, error) {
+	rows, err := q.db.Query(ctx, countTakeouts, arg.LocationID, arg.Now, arg.Excluding)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountTakeoutsRow
+	for rows.Next() {
+		var i CountTakeoutsRow
+		if err := rows.Scan(&i.PickupAt, &i.Orders); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const createOnlineTakeout = `-- name: CreateOnlineTakeout :exec
+INSERT INTO online_takeouts (brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+`
+
+type CreateOnlineTakeoutParams struct {
+	BrandID    uuid.UUID
+	LocationID uuid.UUID
+	TokenHash  []byte
+	Name       string
+	Phone      string
+	PickupAt   time.Time
+	HoldUntil  time.Time
+	Request    []byte
+	Quote      []byte
+	Total      int32
+}
+
+func (q *Queries) CreateOnlineTakeout(ctx context.Context, arg CreateOnlineTakeoutParams) error {
+	_, err := q.db.Exec(ctx, createOnlineTakeout,
+		arg.BrandID,
+		arg.LocationID,
+		arg.TokenHash,
+		arg.Name,
+		arg.Phone,
+		arg.PickupAt,
+		arg.HoldUntil,
+		arg.Request,
+		arg.Quote,
+		arg.Total,
+	)
+	return err
+}
+
+const findOnlineTakeout = `-- name: FindOnlineTakeout :one
+SELECT id, brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total, order_id, created_at FROM online_takeouts WHERE token_hash = $1
+`
+
+func (q *Queries) FindOnlineTakeout(ctx context.Context, tokenHash []byte) (OnlineTakeout, error) {
+	row := q.db.QueryRow(ctx, findOnlineTakeout, tokenHash)
+	var i OnlineTakeout
+	err := row.Scan(
+		&i.ID,
+		&i.BrandID,
+		&i.LocationID,
+		&i.TokenHash,
+		&i.Name,
+		&i.Phone,
+		&i.PickupAt,
+		&i.HoldUntil,
+		&i.Request,
+		&i.Quote,
+		&i.Total,
+		&i.OrderID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getOnlineTakeout = `-- name: GetOnlineTakeout :one
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, l.id, l.brand_id, l.slug, l.name, l.created_at, l.updated_at, l.timezone, l.slot_minutes, l.dining_minutes, l.booking_days, l.last_order_number, l.floor_columns, l.floor_rows, l.service_charge_percent, l.cash_float, l.staff_calls_enabled, l.ordering_paused_until, l.receipt_printer_id, l.qr_printer_id, l.prints_qr_on_seating, l.takeout_enabled, l.takeout_lead_minutes, l.takeout_per_time, EXISTS (
+    SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
+) AS confirming
+FROM online_takeouts t
+JOIN locations l ON l.brand_id = t.brand_id AND l.id = t.location_id
+WHERE t.id = $1
+`
+
+type GetOnlineTakeoutRow struct {
+	OnlineTakeout OnlineTakeout
+	Location      Location
+	Confirming    bool
+}
+
+func (q *Queries) GetOnlineTakeout(ctx context.Context, id uuid.UUID) (GetOnlineTakeoutRow, error) {
+	row := q.db.QueryRow(ctx, getOnlineTakeout, id)
+	var i GetOnlineTakeoutRow
+	err := row.Scan(
+		&i.OnlineTakeout.ID,
+		&i.OnlineTakeout.BrandID,
+		&i.OnlineTakeout.LocationID,
+		&i.OnlineTakeout.TokenHash,
+		&i.OnlineTakeout.Name,
+		&i.OnlineTakeout.Phone,
+		&i.OnlineTakeout.PickupAt,
+		&i.OnlineTakeout.HoldUntil,
+		&i.OnlineTakeout.Request,
+		&i.OnlineTakeout.Quote,
+		&i.OnlineTakeout.Total,
+		&i.OnlineTakeout.OrderID,
+		&i.OnlineTakeout.CreatedAt,
+		&i.Location.ID,
+		&i.Location.BrandID,
+		&i.Location.Slug,
+		&i.Location.Name,
+		&i.Location.CreatedAt,
+		&i.Location.UpdatedAt,
+		&i.Location.Timezone,
+		&i.Location.SlotMinutes,
+		&i.Location.DiningMinutes,
+		&i.Location.BookingDays,
+		&i.Location.LastOrderNumber,
+		&i.Location.FloorColumns,
+		&i.Location.FloorRows,
+		&i.Location.ServiceChargePercent,
+		&i.Location.CashFloat,
+		&i.Location.StaffCallsEnabled,
+		&i.Location.OrderingPausedUntil,
+		&i.Location.ReceiptPrinterID,
+		&i.Location.QrPrinterID,
+		&i.Location.PrintsQrOnSeating,
+		&i.Location.TakeoutEnabled,
+		&i.Location.TakeoutLeadMinutes,
+		&i.Location.TakeoutPerTime,
+		&i.Confirming,
+	)
+	return i, err
+}
+
+const getOnlineTakeoutByToken = `-- name: GetOnlineTakeoutByToken :one
+SELECT t.id, t.brand_id, t.location_id, t.token_hash, t.name, t.phone, t.pickup_at, t.hold_until, t.request, t.quote, t.total, t.order_id, t.created_at, l.slug AS location_slug, l.name AS location_name, l.timezone, b.slug AS brand_slug, b.name AS brand_name,
+       (b.suspended_at IS NOT NULL)::boolean AS suspended, o.number,
+       EXISTS (
+           SELECT 1 FROM line_payments p WHERE p.brand_id = t.brand_id AND p.takeout_id = t.id AND p.status = 'confirming'
+       ) AS confirming
+FROM online_takeouts t
+JOIN locations l ON l.brand_id = t.brand_id AND l.id = t.location_id
+JOIN brands b ON b.id = t.brand_id
+LEFT JOIN orders o ON o.brand_id = t.brand_id AND o.id = t.order_id
+WHERE t.token_hash = $1 OR t.id = (SELECT p.takeout_id FROM line_payments p WHERE p.token_hash = $1)
+`
+
+type GetOnlineTakeoutByTokenRow struct {
+	OnlineTakeout OnlineTakeout
+	LocationSlug  string
+	LocationName  string
+	Timezone      string
+	BrandSlug     string
+	BrandName     string
+	Suspended     bool
+	Number        *int32
+	Confirming    bool
+}
+
+// 顧客送出後拿到的連結，或從 LINE Pay 回來的付款連結：在 LINE 裡付款的人可能換了瀏覽器，只有後者。
+func (q *Queries) GetOnlineTakeoutByToken(ctx context.Context, tokenHash []byte) (GetOnlineTakeoutByTokenRow, error) {
+	row := q.db.QueryRow(ctx, getOnlineTakeoutByToken, tokenHash)
+	var i GetOnlineTakeoutByTokenRow
+	err := row.Scan(
+		&i.OnlineTakeout.ID,
+		&i.OnlineTakeout.BrandID,
+		&i.OnlineTakeout.LocationID,
+		&i.OnlineTakeout.TokenHash,
+		&i.OnlineTakeout.Name,
+		&i.OnlineTakeout.Phone,
+		&i.OnlineTakeout.PickupAt,
+		&i.OnlineTakeout.HoldUntil,
+		&i.OnlineTakeout.Request,
+		&i.OnlineTakeout.Quote,
+		&i.OnlineTakeout.Total,
+		&i.OnlineTakeout.OrderID,
+		&i.OnlineTakeout.CreatedAt,
+		&i.LocationSlug,
+		&i.LocationName,
+		&i.Timezone,
+		&i.BrandSlug,
+		&i.BrandName,
+		&i.Suspended,
+		&i.Number,
+		&i.Confirming,
+	)
+	return i, err
+}
+
+const listShopLocations = `-- name: ListShopLocations :many
+SELECT l.slug, l.name, (l.takeout_enabled AND EXISTS (
+    SELECT 1 FROM line_pay_accounts a WHERE a.brand_id = l.brand_id AND a.location_id = l.id AND a.removed_at IS NULL
+))::boolean AS takeout
+FROM locations l ORDER BY l.created_at, l.id
+`
+
+type ListShopLocationsRow struct {
+	Slug    string
+	Name    string
+	Takeout bool
+}
+
+// 顧客看到的門市。線上外帶一律先付款，沒有 LINE Pay 就當作沒有開放。
+func (q *Queries) ListShopLocations(ctx context.Context) ([]ListShopLocationsRow, error) {
+	rows, err := q.db.Query(ctx, listShopLocations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListShopLocationsRow
+	for rows.Next() {
+		var i ListShopLocationsRow
+		if err := rows.Scan(&i.Slug, &i.Name, &i.Takeout); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setTakeoutOrder = `-- name: SetTakeoutOrder :exec
+UPDATE online_takeouts SET order_id = $1::uuid WHERE id = $2
+`
+
+type SetTakeoutOrderParams struct {
+	OrderID uuid.UUID
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetTakeoutOrder(ctx context.Context, arg SetTakeoutOrderParams) error {
+	_, err := q.db.Exec(ctx, setTakeoutOrder, arg.OrderID, arg.ID)
+	return err
+}
+
+const setTakeoutQuote = `-- name: SetTakeoutQuote :exec
+UPDATE online_takeouts SET quote = $1 WHERE id = $2
+`
+
+type SetTakeoutQuoteParams struct {
+	Quote []byte
+	ID    uuid.UUID
+}
+
+func (q *Queries) SetTakeoutQuote(ctx context.Context, arg SetTakeoutQuoteParams) error {
+	_, err := q.db.Exec(ctx, setTakeoutQuote, arg.Quote, arg.ID)
+	return err
+}
 
 const setTakeoutSetting = `-- name: SetTakeoutSetting :exec
 UPDATE locations

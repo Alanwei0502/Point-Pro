@@ -5,6 +5,7 @@ import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { Cart, priceCart } from "@/lib/cart";
 import { twd } from "@/lib/money";
 
@@ -17,6 +18,7 @@ export function CartPanel({
   cart,
   priced: { lines, total, orderable },
   action,
+  prepay = false,
   onPlaced,
   onQuantity,
   onEdit,
@@ -26,6 +28,7 @@ export function CartPanel({
   cart: Cart;
   priced: ReturnType<typeof priceCart>;
   action: ComponentProps<typeof ActionForm>["action"];
+  prepay?: boolean;
   onPlaced: () => void;
   onQuantity: (index: number, quantity: number) => void;
   onEdit: (index: number) => void;
@@ -40,6 +43,8 @@ export function CartPanel({
   const pricesChanged = lines.some((l) => l.previousPrice !== undefined);
   // 有餐點改價或不能點了，一定要看得到是哪一道。
   const expanded = opened || pricesChanged || lines.some((l) => !l.orderable);
+  // 必填的欄位藏起來時不能送出，瀏覽器也沒辦法指出漏了哪一個，所以先打開。
+  const nextStep = prepay && !expanded;
   const count = t("cartCount", { count: lines.reduce((sum, l) => sum + l.quantity, 0) });
 
   return (
@@ -47,6 +52,7 @@ export function CartPanel({
       aria-label={t("cart")}
       className={cn(
         "sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        prepay && "max-h-[90dvh] overflow-y-auto",
         "@4xl:top-[calc(var(--sticky-top,0px)+1rem)] @4xl:bottom-auto @4xl:mx-0 @4xl:max-h-[calc(100dvh-var(--sticky-top,0px)-6rem)] @4xl:rounded-xl @4xl:border @4xl:p-4",
         empty && "hidden @4xl:flex",
       )}
@@ -116,16 +122,23 @@ export function CartPanel({
           setOpened(false);
           onPlaced();
         }}
-        className="flex flex-col gap-3"
+        // 先付款的還有取餐時間等欄位，改了就是另一張，所以識別碼不能只跟著購物車。
+        withRequestId={prepay}
+        className={cn("flex flex-col gap-3", nextStep && "hidden @4xl:flex")}
       >
         {children}
-        <input type="hidden" name="requestId" value={cart.requestId} />
+        {!prepay && <input type="hidden" name="requestId" value={cart.requestId} />}
         <input type="hidden" name="items" value={JSON.stringify(cart.lines)} />
         <input type="hidden" name="total" value={total} />
         <SubmitButton size="lg" disabled={!orderable} className="text-base">
-          {t("submit", { total: format.number(total, twd) })}
+          {t(prepay ? "submitAndPay" : "submit", { total: format.number(total, twd) })}
         </SubmitButton>
       </ActionForm>
+      {nextStep && (
+        <Button size="lg" className="text-base @4xl:hidden" onClick={() => setOpened(true)}>
+          {t("next", { total: format.number(total, twd) })}
+        </Button>
+      )}
     </section>
   );
 }

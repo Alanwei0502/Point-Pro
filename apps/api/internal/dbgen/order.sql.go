@@ -292,6 +292,7 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o
        (visit_paid(o.brand_id, o.visit_id) OR EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND b.order_id = o.id
        ))::boolean AS paid,
+       n.pickup_at, n.phone,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -299,6 +300,7 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o
            ORDER BY t.name
        )::text[] AS table_names
 FROM orders o
+LEFT JOIN online_takeouts n ON n.brand_id = o.brand_id AND n.order_id = o.id
 WHERE o.location_id = $1 AND (o.created_at > now() - interval '24 hours' OR o.unpaid_takeout) AND NOT EXISTS (
     SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL
 ) AND EXISTS (
@@ -322,6 +324,8 @@ type ListPendingOrdersRow struct {
 	DiscountPercent *int32
 	DiscountAmount  *int32
 	Paid            bool
+	PickupAt        *time.Time
+	Phone           *string
 	TableNames      []string
 }
 
@@ -348,6 +352,8 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 			&i.DiscountPercent,
 			&i.DiscountAmount,
 			&i.Paid,
+			&i.PickupAt,
+			&i.Phone,
 			&i.TableNames,
 		); err != nil {
 			return nil, err

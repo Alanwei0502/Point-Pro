@@ -283,6 +283,17 @@
 | 最早幾點可以取餐 | 現在與開店時間較晚的那一個，加上準備時間，往後進位到整格。最晚是打烊的時候 | `TestTimes`、`TestTakeoutTimes` |
 | 公休日，或來不及在打烊前準備好 | 今天不接單 | `TestTimes`、`TestTakeoutTimes` |
 | 日光節約時間切換的那天 | 仍然從當地的營業時間算起 | `TestTimesOnDaylightSavingDay` |
+| 顧客送出之後還沒付款 | 保留取餐時間 15 分鐘；店家完全看不到 | `TestOrderStandsOncePaid`、E2E `online-takeout` |
+| 付款成功 | 訂單成立、取號、印廚房單，帳單是 LINE Pay | `TestOrderStandsOncePaid`、E2E `online-takeout` |
+| 兩個人同時要同一個時間的最後一張 | 只有一個人成功，另一個人要換時間 | `TestPickupTimeFull` |
+| 超過 15 分鐘才付款 | 名額還在就照常成立；被別人訂走或已經來不及，就不扣款 | `TestPayingAfterTheHold` |
+| 付款期間售完、改價、刪除餐點、暫停接單、停止線上外帶、移除 LINE Pay 或店裡斷網 | 不扣款，說明原因，請顧客重新點 | `TestNotChargedWhenTheShopChanged` |
+| 不知道有沒有扣款 | 取餐時間不釋放，也不能再付一次。查明後才成立或釋放 | `TestUnknownPaymentKeepsThePickupTime` |
+| 扣款之後、成立之前，餐點改名、改價或刪除 | 照扣款時的內容成立 | `TestUnknownPaymentKeepsThePickupTime` |
+| 在 LINE Pay 按取消或上一頁，再付一次 | 可以；兩筆都授權了也只扣一次 | `TestPaidOnce`、E2E `online-takeout` |
+| 送出時斷線，再送一次 | 得到同一張。內容改了就拒絕，不會默默成立舊的 | `TestResentTakeout` |
+| 在 LINE 裡付款，回來時換了瀏覽器 | 付款的連結也看得到訂單 | `TestOrderStandsOncePaid` |
+| 有人一直點但不付款，想佔滿取餐時間 | 每個 IP 每小時最多 10 次 | `TestTakeoutLimitPerAddress` |
 
 ## 菜單與供應狀態
 
@@ -460,5 +471,6 @@
 | 候位 | 還沒有設計規則；現場客有空桌才能入座。規劃在[切片 21](roadmap.md#切片-21候位訂金與-line-提醒) |
 | 兩組客人直接對調桌子 | 先把一組換到空桌，再換另一組 |
 | 把兩組客人合併成一組 | 訂單與帳單要合併；可以換到相鄰的桌子，各自結帳 |
-| 外送、顧客自己點外帶 | 外帶由店員點。規劃在[切片 20](roadmap.md#切片-20線上外帶) 與 [23](roadmap.md#切片-23外送平台) |
+| 外送 | 規劃在[切片 23](roadmap.md#切片-23外送平台) |
+| 線上外帶預訂明天以後、貨到付款、折扣、簡訊或 LINE 通知 | 只接當天，一律先用 LINE Pay 付款 |
 | 營業到隔天凌晨 | 營業時間只能在同一天內 |

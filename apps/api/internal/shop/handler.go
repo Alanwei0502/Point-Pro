@@ -25,13 +25,13 @@ func NewHandler(db database.Beginner) *Handler { return &Handler{db: db} }
 func (h *Handler) GetShop(ctx context.Context, req apigen.GetShopRequestObject) (apigen.GetShopResponseObject, error) {
 	var res apigen.GetShop200JSONResponse
 	err := access.InShop(ctx, h.db, req.Brand, func(tx pgx.Tx, brand dbgen.PublicBrand) error {
-		locations, err := dbgen.New(tx).ListLocations(ctx)
+		locations, err := dbgen.New(tx).ListShopLocations(ctx)
 		if err != nil {
 			return fmt.Errorf("查詢門市失敗：%w", err)
 		}
-		res = apigen.GetShop200JSONResponse{Name: brand.Name, Locations: make([]apigen.Location, 0, len(locations))}
+		res = apigen.GetShop200JSONResponse{Name: brand.Name, Locations: make([]apigen.ShopLocation, 0, len(locations))}
 		for _, l := range locations {
-			res.Locations = append(res.Locations, apigen.Location{Slug: l.Slug, Name: l.Name})
+			res.Locations = append(res.Locations, apigen.ShopLocation{Slug: l.Slug, Name: l.Name, Takeout: l.Takeout})
 		}
 		return nil
 	})

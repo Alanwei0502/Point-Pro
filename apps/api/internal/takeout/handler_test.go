@@ -88,9 +88,20 @@ func TestTakeoutSetting(t *testing.T) {
 	other.As = ben
 	apitest.WantError(t, f.API, http.StatusNotFound, "not_found", other)
 
+	// 門市清單上的入口跟著開關。
+	offered := func(want bool) {
+		t.Helper()
+		got := apitest.Want[apigen.Shop](t, f.API, http.StatusOK, apitest.Request{Method: "GET", Path: "/shops/sushi-go"}).Locations
+		if len(got) != 1 || got[0].Takeout != want {
+			t.Errorf("門市清單的外帶入口應該是 %v：%+v", want, got)
+		}
+	}
+	offered(true)
+
 	// 移除 LINE Pay 之後顧客就看不到了；重新設定就恢復。
 	apitest.Want[any](t, f.API, http.StatusNoContent, apitest.Request{Method: "DELETE", Path: main + "/line-pay", As: amy})
 	apitest.WantError(t, f.API, http.StatusNotFound, "not_found", times)
+	offered(false)
 	f.setLinePay(t)
 	apitest.Want[apigen.TakeoutTimes](t, f.API, http.StatusOK, times)
 }
@@ -110,10 +121,10 @@ func TestTakeoutTimes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first := got.Times[0]; first.Before(now.Add(time.Hour)) || first.After(now.Add(76*time.Minute)) {
+	if first := got.Times[0].At; first.Before(now.Add(time.Hour)) || first.After(now.Add(76*time.Minute)) {
 		t.Errorf("最早應該是一小時後的下一個整格：現在 %v，最早 %v", now.In(zone), first.In(zone))
 	}
-	if last := got.Times[len(got.Times)-1].In(zone).Format("15:04"); last != "20:00" {
+	if last := got.Times[len(got.Times)-1].At.In(zone).Format("15:04"); last != "20:00" {
 		t.Errorf("最晚應該是打烊的時候：%v", last)
 	}
 

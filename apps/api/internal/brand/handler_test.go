@@ -52,6 +52,7 @@ func TestBrands(t *testing.T) {
 		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("onboarding", "main")})
 		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("takotable", "main")})
 		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("ben-two", "members")})
+		apitest.WantError(t, api, http.StatusUnprocessableEntity, "slug_reserved", apitest.Request{Method: "POST", Path: "/brands", As: ben, Body: createBrand("ben-two", "pay")})
 	})
 
 	t.Run("別的品牌和不存在的品牌都回 404", func(t *testing.T) {
