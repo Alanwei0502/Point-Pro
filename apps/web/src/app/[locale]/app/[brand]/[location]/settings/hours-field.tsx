@@ -23,7 +23,7 @@ export function HoursField({ initial }: { initial: Hours[] }) {
     setHours(hours.map((h) => (h.id === id ? { ...h, ...change } : h)));
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-1.5 text-sm font-medium">{t("hours")}</legend>
       <input
         type="hidden"
@@ -36,9 +36,10 @@ export function HoursField({ initial }: { initial: Hours[] }) {
           const name = format.dateTime(new Date(Date.UTC(2023, 0, 1 + weekday)), { weekday: "long", timeZone: "UTC" });
           const periods = hours.filter((h) => h.weekday === weekday);
           return (
-            <li key={weekday} className="flex items-start gap-3 p-3">
+            // 手機放不下一整列，時間換到下一行。
+            <li key={weekday} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 p-3 sm:flex-nowrap">
               <span className="w-24 pt-1.5 text-sm">{name}</span>
-              <div className="flex flex-1 flex-col gap-2">
+              <div className="order-last flex w-full min-w-0 flex-col gap-2 sm:order-none sm:w-auto sm:flex-1">
                 {periods.length === 0 && <span className="pt-1.5 text-sm text-muted-foreground">{t("closed")}</span>}
                 {periods.map((h) => (
                   <div key={h.id} className="flex items-center gap-2">

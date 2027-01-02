@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 示範用的餐點照片（見 demo/README.md）
+/demo/.photos/
+/demo-record.html

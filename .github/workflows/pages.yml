@@ -1,4 +1,4 @@
-# 把產品首頁輸出成靜態檔，發布到 GitHub Pages。和 AWS 的部署無關，AWS 沒開的時候也看得到。
+# 把產品首頁與公開示範輸出成靜態檔，發布到 GitHub Pages。和 AWS 的部署無關，AWS 沒開的時候也看得到。
 name: Showcase
 
 on:
@@ -6,7 +6,17 @@ on:
     branches: [main]
     paths:
       - apps/web/**
+      - apps/api/**
       - Makefile
+      - .github/workflows/pages.yml
+  # 改到示範時先試著產生，只有 main 會發布。
+  pull_request:
+    paths:
+      - apps/web/demo/**
+      - apps/web/src/features/site/**
+      - apps/api/cmd/demo/**
+      - apps/api/internal/demo/**
+      - apps/api/internal/devseed/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -14,15 +24,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    # 手動執行時可以選分支，但只有 main 能發布。
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -39,7 +47,22 @@ jobs:
         env:
           # 後台的完整網址。沒有設定時，首頁的登入按鈕會到「即將開放」頁。
           SHOWCASE_APP_URL: ${{ vars.SHOWCASE_APP_URL }}
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - run: make demo
+      # 壞掉的示範不能發布。
+      - run: make test-demo
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-record
+          path: apps/web/demo-record.html
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/out
 
@@ -47,6 +70,8 @@ jobs:
   # 發布的權限也只給這個 job，安裝套件與建置時拿不到。
   publish:
     needs: build
+    # 手動執行時可以選分支，但只有 main 能發布。
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -557,6 +557,7 @@ sequenceDiagram
 apps/web/
 ├── messages/{zh-TW,en}.json     所有介面文字
 ├── e2e/                         用真的 Chrome 測試
+├── demo/                        把系統的畫面存成公開示範
 └── src/
     ├── proxy.ts                 每個請求最先經過的地方
     ├── app/[locale]/

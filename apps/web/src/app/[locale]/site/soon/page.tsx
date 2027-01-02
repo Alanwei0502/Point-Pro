@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
 import { SiteHeader } from "@/features/site/site-header";
-import { marketingHref, showcase, startHref } from "@/lib/marketing";
+import { demoHref, marketingHref, showcase, startHref } from "@/lib/marketing";
 import { titled } from "@/lib/page-title";
 
 export const generateMetadata = titled("Site.soonTitle", { robots: { index: false } });
@@ -13,7 +13,7 @@ export default async function SoonPage() {
   if (!showcase.basePath) {
     notFound();
   }
-  const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
+  const [t, demo, locale] = await Promise.all([getTranslations("Site"), getTranslations("Demo"), getLocale()]);
 
   return (
     <>
@@ -21,9 +21,14 @@ export default async function SoonPage() {
       <main className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
         <h1 className="text-2xl font-semibold">{t("soonTitle")}</h1>
         <p className="text-pretty text-muted-foreground">{t("soonHint")}</p>
-        <a href={marketingHref(locale, showcase.basePath)} className={buttonVariants()}>
-          {t("backHome")}
-        </a>
+        <div className="flex flex-wrap justify-center gap-3">
+          <a href={demoHref(locale, showcase.basePath)} className={buttonVariants()}>
+            {demo("open")}
+          </a>
+          <a href={marketingHref(locale, showcase.basePath)} className={buttonVariants({ variant: "outline" })}>
+            {t("backHome")}
+          </a>
+        </div>
       </main>
     </>
   );

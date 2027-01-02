@@ -26,7 +26,7 @@ ENV ?= qa
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: help dev preview showcase observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down infra-seed infra-env
+.PHONY: help dev preview showcase demo test-demo observe down logs test test-api test-web test-e2e lint lint-api lint-web lint-infra gen gen-api gen-sql gen-web check-gen run-api run-web migrate seed migrate-new infra-up infra-check infra-down infra-seed infra-env
 
 help: ## 列出所有指令
 	@echo "用法：make <target>"
@@ -55,6 +55,15 @@ showcase: ## 把產品首頁輸出成靜態檔（apps/web/out），main 有變�
 	cp $(WEB_DIR)/.next/server/app/en/site/soon.html $(WEB_DIR)/out/en/soon.html
 	cp $(WEB_DIR)/src/app/favicon.ico $(WEB_DIR)/src/app/icon.svg $(WEB_DIR)/src/app/apple-icon.png $(WEB_DIR)/out/
 	cp -R $(WEB_DIR)/.next/static $(WEB_DIR)/out/_next/
+	mkdir -p $(WEB_DIR)/out/demo/en # 示範的入口頁，裡面的畫面由 make demo 產生
+	cp $(WEB_DIR)/.next/server/app/zh-TW/site/demo.html $(WEB_DIR)/out/demo/index.html
+	cp $(WEB_DIR)/.next/server/app/en/site/demo.html $(WEB_DIR)/out/demo/en/index.html
+
+demo: ## 產生公開示範（apps/web/out/demo）：建立ABC熱炒的資料，把每一頁存成靜態檔。要先 make showcase，說明見 apps/web/demo/README.md
+	$(WEB_DIR)/demo/build.sh
+
+test-demo: ## 用真的 Chrome 檢查產生好的示範（要先 make showcase demo），紀錄在 apps/web/demo-record.html
+	cd $(WEB_DIR) && pnpm exec playwright test --config demo/playwright.config.ts
 
 observe: ## 額外啟動 Grafana（儀表板，:3001）、Jaeger（trace，:16686）與 Prometheus（指標，:9091），要先 make dev
 	OTEL_TRACES=http://jaeger:4318/v1/traces OTEL_METRICS=http://prometheus:9090/api/v1/otlp/v1/metrics \

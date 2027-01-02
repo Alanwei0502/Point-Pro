@@ -25,7 +25,8 @@ export default getRequestConfig(async ({ locale }) => {
     locale,
     // 明確指定時區：伺服器（UTC）與瀏覽器格式化出來的時間才會一致。
     // 目前客群都在台灣；之後若有海外門市，改成依 Location 的時區。
-    timeZone: "Asia/Taipei",
+    // 公開示範會換掉，讓畫面固定停在晚餐時間（見 demo/README.md）。
+    timeZone: process.env.TIME_ZONE ?? "Asia/Taipei",
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });

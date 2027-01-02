@@ -1,0 +1,66 @@
+// 示範的入口頁列出的情境，值是示範網站裡的路徑。文字在 messages 的 Demo.groups。
+// go/… 的內容每次產生都不同（例如哪一桌），由 demo/export.ts 轉到正確的頁面。
+//
+// demo/export.ts 也會匯入這個檔案，用 node 直接執行，所以這裡不能用 @/ 匯入其他檔案。
+export const scenarios = {
+  live: {
+    floor: "app/pos/floor/",
+    empty: "go/visit.empty/",
+    calling: "go/visit.calling/",
+    warning: "go/visit.warning/",
+    company: "go/visit.company/",
+    tables: "go/order.tables/",
+    seat: "app/pos/seat/",
+  },
+  ordering: {
+    scan: "go/guest.empty/",
+    again: "go/guest.new/",
+    staff: "go/order.staff/",
+    kitchen: "app/pos/kitchen/",
+    orders: "app/pos/orders/",
+    set: "go/visit.set/",
+    soldOut: "app/pos/menu/",
+    paused: "go/guest.paused/",
+    ended: "go/guest.ended/",
+  },
+  payment: {
+    split: "go/visit.split/",
+    shares: "go/visit.splitDone/",
+    discount: "go/visit.discount/",
+    linePay: "go/pay.paid/",
+    cancelled: "go/pay.failed/",
+    refunded: "go/pay.refunded/",
+    bills: "app/pos/bills/",
+    cash: "app/pos/cash/",
+  },
+  reservations: {
+    book: "shop/zhongshan/book/",
+    confirmed: "go/reservation.confirmed/",
+    today: "app/pos/reservations/",
+    takeout: "shop/zhongshan/takeout/",
+    unpaid: "go/online.unpaid/",
+    paying: "go/online.paying/",
+    accepted: "go/online.accepted/",
+    preparing: "go/online.preparing/",
+    ready: "go/online.ready/",
+    expired: "go/online.expired/",
+    shopCancelled: "go/online.cancelled/",
+    counter: "app/pos/takeout/",
+  },
+  locations: {
+    sales: "app/abc/zhongshan/",
+    menu: "app/abc/menu/",
+    setMenu: "go/menu.set/",
+    plan: "app/abc/zhongshan/floor-plan/",
+    settings: "app/abc/zhongshan/settings/",
+    second: "app/abc/zuoying/",
+    publicMenu: "shop/zhongshan/menu/",
+  },
+  control: {
+    pin: "app/pos/",
+    team: "app/abc/zhongshan/team/",
+    members: "app/abc/members/",
+    activity: "app/abc/activity/",
+    cashHistory: "app/abc/zhongshan/cash/",
+  },
+} as const;
