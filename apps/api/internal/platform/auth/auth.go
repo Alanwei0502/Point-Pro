@@ -16,7 +16,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/sync/singleflight"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // Identity 是通過驗證的人。

@@ -7,10 +7,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/access"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/audit"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/access"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/audit"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
 )
 
 // GetServiceCharge 查看門市內用的服務費。

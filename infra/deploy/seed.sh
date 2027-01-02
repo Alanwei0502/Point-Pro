@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在 QA 建立示範品牌「港都熱炒」（make infra-seed）。在 CloudShell 執行。
+# 在 QA 建立示範品牌「ABC熱炒」（make infra-seed）。在 CloudShell 執行。
 # 用法：seed.sh <email>，這個人會成為示範品牌的管理者，要先在 QA 的後台註冊。
 #
 # 只支援 QA：示範資料的 PIN 是公開的。prod 沒有 ALLOW_SEED 這個設定，程式也會拒絕執行。
@@ -20,8 +20,8 @@ subject=$(aws cognito-idp admin-get-user --user-pool-id "$user_pool_id" --userna
 ./run.sh "$instance_id" <<SCRIPT
 #!/bin/bash
 set -euo pipefail
-cd /opt/point-pro
-image=\$(docker inspect --format '{{.Config.Image}}' point-pro-api-1)
+cd /opt/takotable
+image=\$(docker inspect --format '{{.Config.Image}}' takotable-api-1)
 aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin "\${image%%/*}"
-docker run --rm --env-file api.env --env SEED_ADMIN_SUBJECT=$subject "\${image/point-pro\/api:/point-pro/seed:}"
+docker run --rm --env-file api.env --env SEED_ADMIN_SUBJECT=$subject "\${image/takotable\/api:/takotable/seed:}"
 SCRIPT

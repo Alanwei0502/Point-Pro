@@ -38,7 +38,7 @@ dev: ## 啟動本機開發環境（PostgreSQL、API、Web、Caddy）並跑 migra
 	$(MAKE) migrate
 	@echo
 	@echo "✅ 開發環境已啟動：http://localhost（make logs 看 log，make down 停止）"
-	@echo "   第一次使用：make seed 建立示範品牌「港都熱炒」"
+	@echo "   第一次使用：make seed 建立示範品牌「ABC熱炒」"
 
 preview: ## 網站改用正式版本（速度和正式環境相同，改程式不會自動更新），要先 make dev
 	docker compose -f docker-compose.yml -f docker-compose.preview.yml up --detach --build --wait --no-deps web
@@ -82,7 +82,7 @@ test-e2e: ## 用真的 Chrome 走完點餐到結帳、顧客線上訂位，要�
 lint: lint-api lint-web lint-infra ## 執行所有靜態檢查（Go、Web、Terraform），和 CI 跑的一樣
 
 lint-api: ## 用 golangci-lint 檢查 Go 程式碼（用 Docker 執行，不用另外安裝）
-	docker run --rm --volume "$(CURDIR)/$(API_DIR):/src" --volume point-pro-golangci-cache:/root/.cache --workdir /src $(GOLANGCI_LINT_IMAGE) golangci-lint run
+	docker run --rm --volume "$(CURDIR)/$(API_DIR):/src" --volume takotable-golangci-cache:/root/.cache --workdir /src $(GOLANGCI_LINT_IMAGE) golangci-lint run
 
 lint-web: ## 用 ESLint 與 TypeScript 檢查 Web 程式碼
 	cd $(WEB_DIR) && pnpm lint && pnpm typecheck
@@ -133,7 +133,7 @@ run-web: ## 在本機執行 Next.js 開發伺服器（http://localhost:3000）
 migrate: ## 對本機資料庫套用所有尚未執行的 migration（goose；make dev 要先啟動）
 	docker compose exec -T api go run ./cmd/migrate up
 
-seed: ## 在本機建立示範品牌「港都熱炒」（菜單、桌位、訂位與帳號），要先 make dev；重複執行不會覆蓋資料
+seed: ## 在本機建立示範品牌「ABC熱炒」（菜單、桌位、訂位與帳號），要先 make dev；重複執行不會覆蓋資料
 	docker compose exec -T -e SEED_S3_ENDPOINT=http://s3:9090 api go run ./cmd/devseed
 
 migrate-new: ## 新增一個 migration 檔，例如 make migrate-new name=add_menu_items

@@ -11,10 +11,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/live"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/live"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // 拍下桌上 QR code 的人，在別的地方也能送單，所以限制每組來客自己送的張數。

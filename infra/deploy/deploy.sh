@@ -13,7 +13,7 @@ files=$(tar -C host -cz . | base64 | tr -d '\n')
 #!/bin/bash
 set -euo pipefail
 cloud-init status --wait > /dev/null || [[ \$? -eq 2 ]]
-mkdir -p /opt/point-pro
-echo '$files' | base64 -d | tar -xz -C /opt/point-pro
-bash /opt/point-pro/up.sh '$environment' '$AWS_REGION' '$registry' '$tag'
+mkdir -p /opt/takotable
+echo '$files' | base64 -d | tar -xz -C /opt/takotable
+bash /opt/takotable/up.sh '$environment' '$AWS_REGION' '$registry' '$tag'
 SCRIPT

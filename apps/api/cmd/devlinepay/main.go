@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devlinepay"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devlinepay"
 )
 
 func main() {

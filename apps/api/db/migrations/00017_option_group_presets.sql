@@ -22,9 +22,9 @@ CREATE TABLE option_group_presets (
 );
 
 ALTER TABLE option_group_presets ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON option_group_presets TO pointpro_app
+CREATE POLICY brand_isolation ON option_group_presets TO takotable_app
     USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON option_group_presets TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON option_group_presets TO takotable_app;
 
 -- +goose Down
 

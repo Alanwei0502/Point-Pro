@@ -5,8 +5,8 @@ import (
 	"path"
 	"testing"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apigen"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/apitest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apigen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/apitest"
 )
 
 // 內用的服務費。情境見 https://github.com/Alanwei0502/takotable/issues/138。

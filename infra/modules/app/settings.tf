@@ -19,10 +19,10 @@ locals {
   # sslmode=require：連線一定加密，但不核對憑證。資料庫只有這台主機連得到。
   db_url = "@${aws_db_instance.main.address}:5432/${aws_db_instance.main.db_name}?sslmode=require"
 
-  # migrate 用資料表擁有者執行，並設定 pointpro_app 的密碼；API 只用 pointpro_app，RLS 才會生效。
+  # migrate 用資料表擁有者執行，並設定 takotable_app 的密碼；API 只用 takotable_app，RLS 才會生效。
   # 值都含有密碼，用 write-only 寫入，不會留在 state。
   secrets = {
-    "api/DATABASE_URL"              = "postgres://pointpro_app:${ephemeral.aws_ssm_parameter.app_password.value}${local.db_url}"
+    "api/DATABASE_URL"              = "postgres://takotable_app:${ephemeral.aws_ssm_parameter.app_password.value}${local.db_url}"
     "migrate/MIGRATE_DATABASE_URL"  = "postgres://${aws_db_instance.main.username}:${ephemeral.aws_ssm_parameter.db_password.value}${local.db_url}"
     "migrate/APP_DATABASE_PASSWORD" = ephemeral.aws_ssm_parameter.app_password.value
   }
@@ -31,7 +31,7 @@ locals {
 resource "aws_ssm_parameter" "settings" {
   for_each = local.settings
 
-  name  = "/point-pro/${var.environment}/${each.key}"
+  name  = "/takotable/${var.environment}/${each.key}"
   type  = "String"
   value = each.value
 }
@@ -39,20 +39,20 @@ resource "aws_ssm_parameter" "settings" {
 resource "aws_ssm_parameter" "secrets" {
   for_each = toset(["api/DATABASE_URL", "migrate/MIGRATE_DATABASE_URL", "migrate/APP_DATABASE_PASSWORD"])
 
-  name             = "/point-pro/${var.environment}/${each.key}"
+  name             = "/takotable/${var.environment}/${each.key}"
   type             = "SecureString"
   value_wo         = local.secrets[each.key]
   value_wo_version = var.db_password_version
 }
 
-# pointpro_app 的密碼，和主密碼一樣先存進 SSM 再讀回來用（原因見 database.tf）。
+# takotable_app 的密碼，和主密碼一樣先存進 SSM 再讀回來用（原因見 database.tf）。
 ephemeral "random_password" "app" {
   length  = 32
   special = false
 }
 
 resource "aws_ssm_parameter" "app_password" {
-  name             = "/point-pro/${var.environment}/database/app-password"
+  name             = "/takotable/${var.environment}/database/app-password"
   type             = "SecureString"
   value_wo         = ephemeral.random_password.app.result
   value_wo_version = var.db_password_version
@@ -70,7 +70,7 @@ ephemeral "random_password" "secret_key" {
 }
 
 resource "aws_ssm_parameter" "secret_key" {
-  name             = "/point-pro/${var.environment}/api/SECRET_KEY"
+  name             = "/takotable/${var.environment}/api/SECRET_KEY"
   type             = "SecureString"
   value_wo         = base64encode(ephemeral.random_password.secret_key.result)
   value_wo_version = 1

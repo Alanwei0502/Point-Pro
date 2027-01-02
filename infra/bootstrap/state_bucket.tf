@@ -3,6 +3,7 @@
 
 resource "aws_s3_bucket" "tfstate" {
   # bucket 名稱全球唯一，加上帳號 ID 避免和別人撞名。
+  # 前綴是產品的舊名稱：S3 的 bucket 不能改名，而所有 state 都在裡面，所以保留。
   bucket = "point-pro-tfstate-${var.account_id}"
 
   # state 不見等於 Terraform 忘了自己建過什麼，所以不允許 terraform destroy 刪掉它。

@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devprinter"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devprinter"
 )
 
 func main() {

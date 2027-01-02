@@ -23,10 +23,10 @@ CREATE TABLE invitations (
 
 ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY brand_isolation ON invitations TO pointpro_app
+CREATE POLICY brand_isolation ON invitations TO takotable_app
     USING (brand_id = current_brand_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON invitations TO pointpro_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON invitations TO takotable_app;
 
 CREATE TABLE invitation_locations (
     brand_id      uuid NOT NULL REFERENCES brands (id),
@@ -40,10 +40,10 @@ CREATE TABLE invitation_locations (
 
 ALTER TABLE invitation_locations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY brand_isolation ON invitation_locations TO pointpro_app
+CREATE POLICY brand_isolation ON invitation_locations TO takotable_app
     USING (brand_id = current_brand_id());
 
-GRANT SELECT, INSERT ON invitation_locations TO pointpro_app;
+GRANT SELECT, INSERT ON invitation_locations TO takotable_app;
 
 -- ---- 稽核紀錄 ----
 
@@ -65,11 +65,11 @@ CREATE INDEX audit_logs_by_brand ON audit_logs (brand_id, id DESC);
 
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY brand_isolation ON audit_logs TO pointpro_app
+CREATE POLICY brand_isolation ON audit_logs TO takotable_app
     USING (brand_id = current_brand_id());
 
 -- 只能新增與讀取：API 就算有漏洞，也改不掉、刪不掉已經寫下的紀錄。
-GRANT SELECT, INSERT ON audit_logs TO pointpro_app;
+GRANT SELECT, INSERT ON audit_logs TO takotable_app;
 
 -- +goose Down
 

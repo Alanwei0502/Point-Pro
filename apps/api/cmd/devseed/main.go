@@ -1,4 +1,4 @@
-// Command devseed 建立示範品牌「港都熱炒」。本機用 make seed，QA 用 make infra-seed 執行。
+// Command devseed 建立示範品牌「ABC熱炒」。本機用 make seed，QA 用 make infra-seed 執行。
 package main
 
 import (
@@ -13,10 +13,10 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devidp"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/devseed"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/config"
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/objectstore"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devidp"
+	"github.com/Alanwei0502/takotable/apps/api/internal/devseed"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/config"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/objectstore"
 )
 
 func main() {
@@ -61,7 +61,7 @@ func run(ctx context.Context) error {
 	}
 
 	site := cfg.SiteURL
-	fmt.Printf("\n✅ 港都熱炒已就緒\n   後台　　 %s://app.%s（用 %s 登入）\n   顧客頁面 %s://%s.%s\n   門市裝置的員工編號與 PIN：\n",
+	fmt.Printf("\n✅ ABC熱炒已就緒\n   後台　　 %s://app.%s（用 %s 登入）\n   顧客頁面 %s://%s.%s\n   門市裝置的員工編號與 PIN：\n",
 		site.Scheme, site.Host, opts.adminName, site.Scheme, devseed.Brand, site.Host)
 	for _, p := range devseed.Staff {
 		fmt.Printf("     %-7s 編號 %-4s PIN %s\n", p.Name, p.Number, p.PIN)

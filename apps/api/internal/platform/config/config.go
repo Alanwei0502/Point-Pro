@@ -26,7 +26,7 @@ type Config struct {
 	Port     int
 	LogLevel slog.Level
 
-	// DatabaseURL 以 pointpro_app 角色連線，不能用資料表擁有者，否則 RLS 不會生效（ADR-0008）。
+	// DatabaseURL 以 takotable_app 角色連線，不能用資料表擁有者，否則 RLS 不會生效（ADR-0008）。
 	DatabaseURL string
 	// OIDCIssuer 與 OIDCClientID 用來驗證 access token。本機是 cmd/devidp，正式環境是 Cognito。
 	OIDCIssuer   string

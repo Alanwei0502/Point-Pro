@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/apierr"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/apierr"
 )
 
 // OWASP 建議的最低參數：每次比對使用 19 MiB 記憶體。PIN 只有一百萬種可能，

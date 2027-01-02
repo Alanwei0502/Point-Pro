@@ -12,7 +12,7 @@ terraform {
     # 這只是略過名稱檢查，實際連到哪個 region 不受影響。
     skip_region_validation = true
 
-    # 和 provider 一樣，只允許 Point Pro 的帳號。
+    # 和 provider 一樣，只允許 Takotable 的帳號。
     allowed_account_ids = ["662904412248"]
   }
 }

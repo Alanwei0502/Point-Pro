@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/database/dbtest"
+	"github.com/Alanwei0502/takotable/apps/api/internal/platform/database/dbtest"
 )
 
 type fakeImages struct{}

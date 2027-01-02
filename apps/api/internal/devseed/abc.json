@@ -112,7 +112,7 @@
       {"name": "烤鮭魚頭(半顆)", "price": 350, "description": "", "photo": "https://i.imgur.com/tlDsEVz.jpeg", "options": []}
     ]},
     {"name": "火鍋類", "items": [
-      {"name": "港都海產鍋", "description": "使用產銷履歷鱸魚\n大份需要25分以上", "photo": "https://i.imgur.com/8cU1c2M.jpeg", "sizes": [{"name": "小", "price": 600}, {"name": "大", "price": 1100}], "options": []},
+      {"name": "招牌海產鍋", "description": "使用產銷履歷鱸魚\n大份需要25分以上", "photo": "https://i.imgur.com/8cU1c2M.jpeg", "sizes": [{"name": "小", "price": 600}, {"name": "大", "price": 1100}], "options": []},
       {"name": "生綠竹筍雞鍋", "description": "使用產銷履歷雞肉\n生綠竹筍為季節限定", "photo": "https://i.imgur.com/43rzL41.jpeg", "sizes": [{"name": "小", "price": 480}, {"name": "大", "price": 800}], "options": []},
       {"name": "鰱魚頭鍋", "description": "", "photo": "https://i.imgur.com/RJxF0iI.jpeg", "sizes": [{"name": "小", "price": 600}, {"name": "大", "price": 1100}], "options": []},
       {"name": "鳳梨苦瓜雞鍋", "description": "使用產銷履歷雞肉", "photo": "https://i.imgur.com/2MqFg8g.jpeg", "sizes": [{"name": "小", "price": 480}, {"name": "大", "price": 800}], "options": []},
@@ -152,7 +152,7 @@
   ],
   "guests": [
     {"name": "林雅婷", "phone": "0912112233", "people": 4, "note": "慶生"},
-    {"name": "陳冠宇", "phone": "0987654321", "people": 6, "note": "預定港都海鮮鍋大一碗"},
+    {"name": "陳冠宇", "phone": "0987654321", "people": 6, "note": "預定招牌海產鍋大一碗"},
     {"name": "李慧君", "phone": "0911222333", "people": 3, "note": "約會"},
     {"name": "張志豪", "phone": "0922333444", "people": 7, "note": "需要素食餐"},
     {"name": "王雅雯", "phone": "0933444555", "people": 10, "note": "公司員工聚餐"},
@@ -169,7 +169,7 @@
     {"name": "張銘雄", "phone": "0954555666", "people": 4, "note": "約會"},
     {"name": "王雅婷", "phone": "0965666777", "people": 7, "note": ""},
     {"name": "楊志明", "phone": "0976777888", "people": 6, "note": ""},
-    {"name": "劉雅文", "phone": "0987888999", "people": 5, "note": "預定港都海鮮鍋大一碗"},
+    {"name": "劉雅文", "phone": "0987888999", "people": 5, "note": "預定招牌海產鍋大一碗"},
     {"name": "黃志豪", "phone": "0998999000", "people": 3, "note": ""},
     {"name": "吳雅婷", "phone": "0919000111", "people": 2, "note": "公司員工聚餐"},
     {"name": "趙志強", "phone": "0920111222", "people": 6, "note": "需要安排安靜的角落"},

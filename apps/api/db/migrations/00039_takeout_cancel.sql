@@ -7,7 +7,7 @@ ALTER TABLE online_takeouts
     ADD COLUMN cancelled_at  timestamptz,
     -- 寫給顧客看的原因，可以不寫。
     ADD COLUMN cancel_reason text NOT NULL DEFAULT '';
-GRANT UPDATE (cancelled_at, cancel_reason) ON online_takeouts TO pointpro_app;
+GRANT UPDATE (cancelled_at, cancel_reason) ON online_takeouts TO takotable_app;
 
 -- 取消的不用印。
 -- +goose StatementBegin
@@ -38,5 +38,5 @@ AS $$
     LIMIT 100;
 $$;
 -- +goose StatementEnd
-REVOKE UPDATE (cancelled_at, cancel_reason) ON online_takeouts FROM pointpro_app;
+REVOKE UPDATE (cancelled_at, cancel_reason) ON online_takeouts FROM takotable_app;
 ALTER TABLE online_takeouts DROP COLUMN cancelled_at, DROP COLUMN cancel_reason;

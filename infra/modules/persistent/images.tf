@@ -3,7 +3,7 @@
 
 resource "aws_s3_bucket" "images" {
   # bucket 名稱全球唯一，加上帳號 ID 避免和別人撞名。
-  bucket = "point-pro-${var.environment}-images-${var.account_id}"
+  bucket = "takotable-${var.environment}-images-${var.account_id}"
 
   # 圖片是使用者上傳的資料，不允許 terraform destroy 刪掉。
   lifecycle {
@@ -53,7 +53,7 @@ resource "aws_s3_bucket_cors_configuration" "images" {
 
 # CloudFront 用自己的身分讀 bucket（OAC），bucket 只允許這一個 distribution。
 resource "aws_cloudfront_origin_access_control" "images" {
-  name                              = "point-pro-${var.environment}-images"
+  name                              = "takotable-${var.environment}-images"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
   signing_protocol                  = "sigv4"
@@ -87,7 +87,7 @@ resource "aws_s3_bucket_policy" "images" {
 resource "aws_cloudfront_distribution" "images" {
   enabled         = true
   is_ipv6_enabled = true
-  comment         = "Point Pro menu images (${var.environment})"
+  comment         = "Takotable menu images (${var.environment})"
   aliases         = ["cdn.${var.domain}"]
   price_class     = "PriceClass_200" # 包含台灣的節點
 

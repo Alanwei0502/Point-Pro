@@ -6,9 +6,9 @@
 
 | 網址 | 對象 |
 |---|---|
-| `{brand}.pointpro.xxx/{location}/...` | 顧客：菜單、訂位、點餐 |
-| `app.pointpro.xxx/{brand}/{location}/...` | 成員：後台與門市營運 |
-| `pointpro.xxx` | 產品首頁 |
+| `{brand}.takotable.xxx/{location}/...` | 顧客：菜單、訂位、點餐 |
+| `app.takotable.xxx/{brand}/{location}/...` | 成員：後台與門市營運 |
+| `takotable.xxx` | 產品首頁 |
 
 ## 指令
 
@@ -38,8 +38,8 @@ make run-web       # 等同 apps/web 的 pnpm dev（只有產品首頁能用，�
 make test-web      # 等同 apps/web 的 pnpm test
 make gen           # 重新產生 Go 與前端的 API 程式碼
 
-docker build -t point-pro-web apps/web
-docker run --rm -p 3000:3000 -e API_URL=http://host.docker.internal:8080 point-pro-web
+docker build -t takotable-web apps/web
+docker run --rm -p 3000:3000 -e API_URL=http://host.docker.internal:8080 takotable-web
 ```
 
 ## 環境變數
@@ -62,8 +62,8 @@ src/
   i18n/              # next-intl 設定：支援的語系、載入訊息檔、語系感知的 Link 與 router
   app/auth/          # 登入、回跳、登出（Route Handler）
   app/[locale]/      # 所有頁面；[locale] 由 proxy 在內部補上，網址上看不到
-    site/            #   產品首頁（pointpro.xxx）
-    app/             #   後台（app.pointpro.xxx）
+    site/            #   產品首頁（takotable.xxx）
+    app/             #   後台（app.takotable.xxx）
   components/        # 共用元件；ui/ 是 shadcn/ui 產生的元件
   lib/auth/          # OIDC 登入、token cookie、以登入的人呼叫 API
   lib/api/           # 呼叫 Go API：schema.d.ts（產生的，勿手改）、client、各 API 的包裝

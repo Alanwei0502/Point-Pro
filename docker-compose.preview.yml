@@ -3,7 +3,7 @@
 # 改了程式不會自動更新，要重新執行 make preview；回到開發模式用 make dev。
 services:
   web:
-    image: point-pro-web-preview
+    image: takotable-web-preview
     build: !override
       context: apps/web
     user: !reset null

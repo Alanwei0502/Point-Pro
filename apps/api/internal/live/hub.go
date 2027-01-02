@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Alanwei0502/Point-Pro/apps/api/internal/dbgen"
+	"github.com/Alanwei0502/takotable/apps/api/internal/dbgen"
 )
 
 // Publish 通知門市的資料有變動。和變動本身用同一個交易，復原時就不會通知。

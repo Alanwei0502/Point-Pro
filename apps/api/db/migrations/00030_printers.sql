@@ -46,12 +46,12 @@ CREATE TABLE print_jobs (
 CREATE INDEX print_jobs_pending ON print_jobs (brand_id, printer_id, id) WHERE finished_at IS NULL;
 
 ALTER TABLE printers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON printers TO pointpro_app USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (name, substitute_id, polled_at, problem, revoked_at) ON printers TO pointpro_app;
+CREATE POLICY brand_isolation ON printers TO takotable_app USING (brand_id = current_brand_id());
+GRANT SELECT, INSERT, UPDATE (name, substitute_id, polled_at, problem, revoked_at) ON printers TO takotable_app;
 
 ALTER TABLE print_jobs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY brand_isolation ON print_jobs TO pointpro_app USING (brand_id = current_brand_id());
-GRANT SELECT, INSERT, UPDATE (content, state, taken_by, finished_at) ON print_jobs TO pointpro_app;
+CREATE POLICY brand_isolation ON print_jobs TO takotable_app USING (brand_id = current_brand_id());
+GRANT SELECT, INSERT, UPDATE (content, state, taken_by, finished_at) ON print_jobs TO takotable_app;
 
 -- +goose Down
 
