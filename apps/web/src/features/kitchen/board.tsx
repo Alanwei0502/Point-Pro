@@ -22,7 +22,7 @@ const ALL = "all";
 
 type Props = { brand: string; location: string; timeZone: string; orders: Order[]; stations: { id: string; name: string }[]; serverNow: number };
 
-// 廚房的所有訂單，先點的在前面。
+// 廚房要做的所有訂單，先開始等的在前面。
 export function KitchenBoard({ brand, location, timeZone, orders, stations, serverNow }: Props) {
   const t = useTranslations("Kitchen");
   const now = useNow(serverNow);
@@ -31,8 +31,8 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
 
   const [station, chooseStation] = useStation(stations);
   const list = useMemo(
-    () => tickets(orders, station === undefined ? undefined : inStation(station, stations)),
-    [orders, station, stations],
+    () => tickets(orders, now, station === undefined ? undefined : inStation(station, stations)),
+    [orders, now, station, stations],
   );
   const seen = useRef<ReadonlySet<string>>(undefined);
   // 換一區看時，那一區原本就有的訂單不是新來的。要放在下面的提示音之前執行。

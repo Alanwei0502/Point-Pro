@@ -405,8 +405,8 @@ func TestAnonymize(t *testing.T) {
 	}
 
 	if _, err := f.DB.Admin.Exec(t.Context(), `
-		INSERT INTO online_takeouts (brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total, created_at)
-		SELECT l.brand_id, l.id, x.phone::bytea, '陳小姐', x.phone, now(), now(), '[]', '[]', 60, now() - x.age
+		INSERT INTO online_takeouts (brand_id, location_id, token_hash, name, phone, pickup_at, start_at, hold_until, request, quote, total, created_at)
+		SELECT l.brand_id, l.id, x.phone::bytea, '陳小姐', x.phone, now(), now(), now(), '[]', '[]', 60, now() - x.age
 		FROM locations l JOIN brands b ON b.id = l.brand_id AND b.slug = 'sushi-go',
 		     (VALUES ('0911', interval '12 months 1 day'), ('0922', interval '11 months')) x (phone, age)`); err != nil {
 		t.Fatal(err)

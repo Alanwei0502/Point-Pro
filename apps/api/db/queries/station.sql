@@ -26,6 +26,7 @@ VALUES (@brand_id, @location_id, sqlc.narg(station_id), @printer_id);
 -- name: GetKitchenOrder :one
 -- 廚房單最上面的內容。
 SELECT o.number, o.customer_name, to_char(o.created_at AT TIME ZONE l.timezone, 'HH24:MI')::text AS local_time,
+       COALESCE(to_char(n.pickup_at AT TIME ZONE l.timezone, 'HH24:MI'), '')::text AS pickup_time,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -34,4 +35,5 @@ SELECT o.number, o.customer_name, to_char(o.created_at AT TIME ZONE l.timezone, 
        )::text[] AS table_names
 FROM orders o
 JOIN locations l ON l.brand_id = o.brand_id AND l.id = o.location_id
+LEFT JOIN online_takeouts n ON n.brand_id = o.brand_id AND n.order_id = o.id
 WHERE o.id = @id AND o.location_id = @location_id;

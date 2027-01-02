@@ -1603,6 +1603,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand}/locations/{location}/orders/{order}/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 顧客取走線上外帶
+         * @description 之後不再列在待出餐。還沒全部上菜回傳 409 `order_not_ready`；已經取餐的再送一次也會成功。
+         */
+        post: operations["pickUpOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/order-items/{item}/served": {
         parameters: {
             query?: never;
@@ -3395,10 +3421,11 @@ export interface components {
             token: string;
         };
         /**
-         * @description unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立。
+         * @description unpaid 等待付款、expired 超過保留時間還沒付款、paying 正在確認付款結果、accepted 已經付清而成立，
+         *     還沒到開始做的時間、preparing 準備中、ready 可以取餐、picked_up 已經取餐。
          * @enum {string}
          */
-        OnlineTakeoutStatus: "unpaid" | "expired" | "paying" | "accepted";
+        OnlineTakeoutStatus: "unpaid" | "expired" | "paying" | "accepted" | "preparing" | "ready" | "picked_up";
         OnlineTakeout: {
             /**
              * Format: date-time
@@ -3506,6 +3533,11 @@ export interface components {
         OnlineOrder: {
             /** Format: date-time */
             pickupAt: string;
+            /**
+             * Format: date-time
+             * @description 廚房從這時候開始做，之前不用出現在廚房的畫面。
+             */
+            startAt: string;
             phone: string;
         };
         PendingOrders: {
@@ -6355,6 +6387,31 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description 已加入列印工作 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    pickUpOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+                order: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已取餐 */
             204: {
                 headers: {
                     [name: string]: unknown;

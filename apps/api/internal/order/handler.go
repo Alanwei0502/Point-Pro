@@ -101,8 +101,8 @@ func (h *Handler) ListOrders(ctx context.Context, req apigen.ListOrdersRequestOb
 				Id: r.ID, Number: int(r.Number), VisitId: r.VisitID, CustomerName: r.CustomerName, PlacedBy: r.PlacedBy,
 				CreatedAt: r.CreatedAt, Tables: r.TableNames, Paid: r.Paid,
 			})
-			if r.PickupAt != nil && r.Phone != nil {
-				res.Orders[len(res.Orders)-1].Online = &apigen.OnlineOrder{PickupAt: *r.PickupAt, Phone: *r.Phone}
+			if r.PickupAt != nil && r.StartAt != nil && r.Phone != nil {
+				res.Orders[len(res.Orders)-1].Online = &apigen.OnlineOrder{PickupAt: *r.PickupAt, StartAt: *r.StartAt, Phone: *r.Phone}
 			}
 		}
 		if err := withItems(ctx, tx, res.Orders); err != nil {

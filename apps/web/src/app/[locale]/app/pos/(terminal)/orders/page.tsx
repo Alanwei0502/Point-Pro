@@ -10,7 +10,7 @@ import { getTerminal } from "@/lib/pos";
 
 export const generateMetadata = titled("Orders.title");
 
-// 還沒上完的訂單，先點的在前面。
+// 還沒上完的訂單，以及還沒有人來拿的線上外帶。先點的在前面，外帶依取餐時間排列。
 export default async function OrdersPage() {
   const { brand, location, orderingPause, receiptPrinting } = await getTerminal();
   const api = await apiVia("operator");

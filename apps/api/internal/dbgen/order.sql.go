@@ -292,7 +292,7 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o
        (visit_paid(o.brand_id, o.visit_id) OR EXISTS (
            SELECT 1 FROM bills b WHERE b.brand_id = o.brand_id AND b.voided_at IS NULL AND b.order_id = o.id
        ))::boolean AS paid,
-       n.pickup_at, n.phone,
+       n.pickup_at, n.start_at, n.phone,
        ARRAY(
            SELECT t.name FROM table_holds h
            JOIN dining_tables t ON t.brand_id = h.brand_id AND t.id = h.table_id
@@ -301,16 +301,16 @@ SELECT o.id, o.number, o.visit_id, o.customer_name, o.placed_by, o.created_at, o
        )::text[] AS table_names
 FROM orders o
 LEFT JOIN online_takeouts n ON n.brand_id = o.brand_id AND n.order_id = o.id
-WHERE o.location_id = $1 AND (o.created_at > now() - interval '24 hours' OR o.unpaid_takeout) AND NOT EXISTS (
+WHERE o.location_id = $1 AND (o.created_at > now() - interval '24 hours' OR o.unpaid_takeout OR o.awaiting_pickup) AND NOT EXISTS (
     SELECT 1 FROM visits v WHERE v.brand_id = o.brand_id AND v.id = o.visit_id AND v.left_at IS NOT NULL
-) AND EXISTS (
+) AND (o.awaiting_pickup OR EXISTS (
     SELECT 1 FROM order_items i
     WHERE i.brand_id = o.brand_id AND i.order_id = o.id AND (
         i.served_quantity + i.cancelled_quantity < i.quantity
         OR (o.unpaid_takeout AND i.cancelled_quantity < i.quantity AND i.unit_price > 0)
     )
-)
-ORDER BY o.id
+))
+ORDER BY COALESCE(n.pickup_at, o.created_at), o.id
 `
 
 type ListPendingOrdersRow struct {
@@ -325,13 +325,15 @@ type ListPendingOrdersRow struct {
 	DiscountAmount  *int32
 	Paid            bool
 	PickupAt        *time.Time
+	StartAt         *time.Time
 	Phone           *string
 	TableNames      []string
 }
 
-// 還有品項沒上完，或外帶還沒結帳的訂單，先點的在前面。
+// 還有品項沒上完、外帶還沒結帳，或線上外帶還沒有人來拿的訂單。
+// 先點的在前面；線上外帶依取餐時間排列，晚一點才要拿的在後面。
 // 離席的不列：客人已經走了，同一張桌子可能坐了下一組，照單子送會送錯。
-// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢的外帶例外，不管過了幾天都要找得到。
+// 只看最近一天，歷史訂單再多也不會變慢；沒收到錢、沒人拿的外帶例外，不管過了幾天都要找得到。
 func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) ([]ListPendingOrdersRow, error) {
 	rows, err := q.db.Query(ctx, listPendingOrders, locationID)
 	if err != nil {
@@ -353,6 +355,7 @@ func (q *Queries) ListPendingOrders(ctx context.Context, locationID uuid.UUID) (
 			&i.DiscountAmount,
 			&i.Paid,
 			&i.PickupAt,
+			&i.StartAt,
 			&i.Phone,
 			&i.TableNames,
 		); err != nil {

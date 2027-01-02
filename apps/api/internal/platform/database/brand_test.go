@@ -370,7 +370,7 @@ func seedBrand(t *testing.T, admin *pgxpool.Pool, slug string) brand {
 	batch.Queue("INSERT INTO cash_counts (brand_id, location_id, since, opening, received, counted, closing, counted_by) VALUES ($1, $2, now(), 0, 1, 1, 0, 'x')", b.id, b.locationID)
 	batch.Queue("INSERT INTO line_pay_accounts (id, brand_id, location_id, channel_id, channel_secret) VALUES ($1, $2, $3, '1', 'x')", orderID, b.id, b.locationID)
 	batch.Queue("INSERT INTO line_payments (id, brand_id, location_id, account_id, visit_id, token_hash, transaction_id, total) VALUES ($1, $2, $3, $1, $4, $5, 1, 1)", orderID, b.id, b.locationID, visitID, []byte(slug))
-	batch.Queue("INSERT INTO online_takeouts (id, brand_id, location_id, token_hash, name, phone, pickup_at, hold_until, request, quote, total) VALUES ($1, $2, $3, $4, 'x', '1', now(), now(), '[]', '[]', 1)", orderID, b.id, b.locationID, []byte(slug))
+	batch.Queue("INSERT INTO online_takeouts (id, brand_id, location_id, token_hash, name, phone, pickup_at, start_at, hold_until, request, quote, total) VALUES ($1, $2, $3, $4, 'x', '1', now(), now(), now(), '[]', '[]', 1)", orderID, b.id, b.locationID, []byte(slug))
 	if err := admin.SendBatch(t.Context(), batch).Close(); err != nil {
 		t.Fatalf("準備品牌 %s 的資料失敗：%v", slug, err)
 	}

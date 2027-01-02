@@ -131,6 +131,9 @@
 | 店裡的網路斷掉一陣子 | 門市的畫面提示連線中斷，並說明停在幾點的內容；恢復後自動更新 | `src/lib/live.test.ts`、E2E `offline` |
 | Wi-Fi 還在但對外斷線，或平板休眠後醒來 | 一段時間沒收到伺服器的訊號就自己重新連線，不會默默停住 | `TestHeartbeat`、`src/lib/live.test.ts` |
 | 廚房的平板斷線，或剛打開畫面就有新訂單 | 連上後自己更新，不會漏單 | E2E `service-to-closing` |
+| 廚房的平板斷線、沒電、休眠，或停在輸入 PIN 的畫面，客人還在點餐 | 超過 60 秒，而且還有餐點要做時，每一台門市裝置的每一頁都提醒是哪一台；那一台重新打開「廚房」就自己消失。還沒到時間的線上外帶不算 | `TestKitchenScreenMissing`、`TestKitchenScreenMissingForTakeout`（`takeout`）、E2E `kitchen-screen` |
+| 打烊後關掉廚房的平板，或只有一台平板，在廚房與現場之間切換 | 不提醒 | `TestKitchenScreenMissing`、`src/lib/presence.test.ts` |
+| 廚房的平板壞了，改用別台 | 店員按「不用再提醒」；那一台之後又打開「廚房」才重新開始算 | `TestDismissKitchenScreen`、E2E `kitchen-screen` |
 | 上菜或結帳的請求卡住，一直沒有回應 | 30 秒後放棄並說明沒有收到回應，這段期間的新訂單接著出現；不會一直停在舊的內容 | `src/lib/action-timeout.test.ts`、E2E `offline` |
 | 系統重新啟動的那幾秒按了上菜或結帳 | 原本的畫面與填到一半的內容都還在，說明錯誤，可以再按一次；上菜與結帳都只會算一次 | `src/lib/api/attempt.test.ts`、`TestServing`、`TestCheckoutTogether`（`bill`） |
 | 系統出錯，門市裝置變成錯誤頁 | 每 5 秒自己再試，恢復後回到原本的畫面，不用有人按；斷網時先不試，避免變成瀏覽器的錯誤頁 | `src/lib/recover.test.ts` |
@@ -297,6 +300,17 @@
 | 送出時斷線，再送一次 | 得到同一張。內容改了就拒絕，不會默默成立舊的 | `TestResentTakeout` |
 | 在 LINE 裡付款，回來時換了瀏覽器 | 付款的連結也看得到訂單 | `TestOrderStandsOncePaid` |
 | 有人一直點但不付款，想佔滿取餐時間 | 每個 IP 每小時最多 10 次 | `TestTakeoutLimitPerAddress` |
+| 付款花了幾分鐘，選的時間已經來不及準備 | 還在保留期間就照常成立 | `TestPayingAfterTheHold` |
+| 早上點、傍晚才要拿 | 待出餐馬上看得到；廚房到了「取餐時間減準備時間」才出現、印單並發出提示音 | `TestKitchenStartsInTime`、`kitchen.test.ts`、E2E `online-takeout` |
+| 成立時已經該開始做了 | 馬上出現並印單 | `TestKitchenStartsInTime` |
+| 店長改了準備時間 | 已經收的單不受影響 | `TestKitchenStartsInTime` |
+| 伺服器在該印單的時候重新啟動 | 恢復後補印，不會重複；超過一天的不印 | `TestKitchenStartsInTime` |
+| 廚房畫面的等候時間 | 從該開始做的時間算起，不是點餐的時間 | `kitchen.test.ts` |
+| 全部上菜 | 顧客的訂單頁顯示可以取餐，訂單留在待出餐 | `TestPickUp`、E2E `online-takeout` |
+| 按錯退回一道 | 顧客的訂單頁回到準備中 | `TestPickUp` |
+| 還沒做完就按已取餐 | 拒絕 | `TestPickUp` |
+| 兩位店員同時按已取餐 | 都成功，只算一次 | `TestPickUp` |
+| 一直沒有人來拿 | 留在待出餐，並標出日期 | `TestPickUp` |
 
 ## 菜單與供應狀態
 
@@ -456,6 +470,7 @@
 
 - **真正的 LINE Pay**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
 - **還不能真的收訂閱費**：Stripe 不支援台灣的商家，決定不使用，要換成台灣的金流。
+- **廚房的平板換到其他頁面就忘了換回來**：不會提醒，因為分不出來是不是只有一台平板、正在切換。
 - **門市太多時畫面會變慢**：在測試機器上 30 家門市同時全滿仍然順暢，再多就可能太慢；正式主機的 CPU 較舊，還沒有測過（見 [load-test.md](load-test.md)）。
 
 ## 不支援的情境

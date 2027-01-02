@@ -267,7 +267,7 @@ erDiagram
 | `visits` | 一組正在用餐的客人。`left_at` 有值代表已離席 |
 | `visit_tokens` | 點餐 QR code 的雜湊值 |
 | `staff_calls` | 客人用手機呼叫店員。`answered_at` 是空的代表還在等，部分唯一索引讓同一桌同一種只有一筆；結帳與離席時一起填上 |
-| `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新 |
+| `orders` | 一次送出的點餐。`request_id` 防止重複送出；`unpaid_takeout` 標出還沒結帳的外帶，由結帳與作廢帳單的 SQL 一起更新；`awaiting_pickup` 標出還沒有人來拿的線上外帶 |
 | `order_items` | 品項。`name`、`options`、`unit_price`、`station_id` 是**下單當下的快照**；`version` 用於樂觀鎖。套餐是一列（`is_set`），裡面的每一道各是一列（`set_item_id` 指向套餐）：金額只在套餐那一列，出餐區與上菜在每一道；套餐的 `served_quantity` 是每一道的最小值，所以「還有沒有沒上完的」不用分開判斷 |
 | `bills` | 結清的帳單。作廢是填 `voided_at`，不刪除。`paid_at` 是在系統上結帳的時間，`sold_at` 決定算在哪一天的實收，`received_at` 是補登時填的實際收款時間；`service_charge` 是 `total` 裡的服務費，`discount` 是已經扣掉的折扣；`method` 是 `other` 時，`method_name` 是自訂付款方式當時的名稱 |
 | `bill_shares`、`bill_share_items` | 拆帳的每一份，以及依品項拆時包含哪些餐點（均分的沒有）。金額在拆的時候就算好；取消或重新拆是填 `removed_at`，作廢過的帳單還會參照。結帳後 `bills.share_id` 指向它 |
@@ -280,7 +280,7 @@ erDiagram
 | `cash_counts` | 錢櫃的現金清點，只新增。`since` 到 `counted_at` 是算進來的時間；應有的金額是 `opening`（上次留下的）加 `received`（收的減退的現金）；`replaced_at` 有值代表數錯重來。結帳、作廢與清點都先鎖門市再記時間，每筆現金才會剛好算到一次 |
 | `line_pay_accounts` | 門市的 LINE Pay 帳戶，`channel_secret` 加密後才存。更換帳戶時舊的填 `removed_at` 保留，之前的付款才退得了款 |
 | `line_payments` | 每一次 LINE Pay 付款的狀態。對象是來客、外帶訂單或還沒成立的線上外帶，剛好一個 |
-| `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立 |
+| `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立。`start_at` 是廚房開始做的時間，`printed_at` 之前還沒印廚房單 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
 | `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉 |
 
@@ -335,6 +335,7 @@ database.InBrand(ctx, db, brandID, func(tx pgx.Tx) error {
 | `platform_brands`、`set_brand_suspended()` | 平台管理者列出與停用品牌 |
 | `anonymize_reservations()`、`anonymize_orders()`、`anonymize_online_takeouts()` | 清除 12 個月前的個資：訂位的姓名與聯絡方式、外帶的取餐稱呼、線上外帶的稱呼與電話 |
 | `unsettled_line_payments()` | 找出結果不明、要再確認的付款 |
+| `takeouts_to_print()` | 找出該開始做、還沒印廚房單的線上外帶 |
 | `save_subscription()` | 寫入 Stripe 的訂閱結果 |
 
 函式用 `SECURITY DEFINER`，以擁有者的權限執行，但只能做函式裡寫好的那件事。
@@ -508,7 +509,7 @@ sequenceDiagram
 2. **GET 取單**：這時才把文字畫成圖片（[`ticket`](../apps/api/internal/ticket/ticket.go)），中文不受出單機的字型限制。
 3. **DELETE 回報**：印完才算完成。沒有收到回報就再給一次，所以可能重複、不會遺漏。
 
-廚房單和訂單在同一個交易寫入（[`kitchen.go`](../apps/api/internal/order/kitchen.go)）：訂單成立就一定有單子，被拒絕就不會印。
+廚房單和訂單在同一個交易寫入（[`kitchen.go`](../apps/api/internal/order/kitchen.go)）：訂單成立就一定有單子，被拒絕就不會印。晚一點才要拿的線上外帶例外，由背景工作在該開始做的時間印（[`takeout/kitchen.go`](../apps/api/internal/takeout/kitchen.go)）。
 
 錢櫃由取單的回應標頭打開，規則和單子相反：**單子至少印一次，錢櫃最多開一次**。只有第一次取走、而且在 1 分鐘內的工作才會開，重送或離線很久才恢復時不開，避免沒有人在場時彈開。
 
@@ -539,6 +540,7 @@ sequenceDiagram
 |---|---|---|
 | `AnonymizeDaily` | 啟動時，之後每 24 小時 | 清除滿 12 個月的個資 |
 | `SettleLoop` | 30 秒 | 處理結果不明的 LINE Pay 付款與還沒成功的退款 |
+| `takeout.PrintLoop` | 15 秒 | 印出該開始做的線上外帶 |
 | `hub.Listen` | 持續 | 接收資料庫的變動通知 |
 
 重複執行都沒有影響，所以部署時新舊兩個程序同時存在也沒關係。
@@ -660,6 +662,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 - **按上一頁**：送出表單後，瀏覽器留著的頁面都會清掉，Next.js 按上一頁時找不到也不會自己讀取。骨架畫面裡的 [`RefreshMissing`](../apps/web/src/components/refresh-missing.tsx) 會在連得到時重新讀取。
 - **定時更新**：先用 [`reachable`](../apps/web/src/lib/reachable.ts) 確認連得到；點餐頁查詢版本時就知道了，不另外確認。`router.refresh()` 讀取失敗會改成整頁載入，斷線時就會變成瀏覽器的錯誤頁。
 - **店裡斷網時不收顧客的訂單**：顧客用自己的行動網路，訂單仍然送得到，廚房卻看不到。所以門市裝置每 20 秒回報一次（[`presence.ts`](../apps/web/src/lib/presence.ts)），螢幕關掉或離開頁面之前回報「不看了」。最後一次回報是開著、又超過 60 秒沒有下一次，就回 `location_offline`。不用 SSE 的連線判斷：斷網時伺服器寫進已經失效的連線，還會成功好幾分鐘。
+- **廚房的畫面沒有開著**：回報時一起說明在看哪一頁，伺服器只記下最後一次看著「廚房」的時間（`devices.kitchen_seen_at`）。休眠、斷線與停在輸入 PIN 的畫面都會讓它不再更新，不用分別處理；主動換到其他頁面才清掉。和出單機一樣，沒有連線時不會有通知，所以畫面每分鐘讀取一次；恢復時則立刻通知。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
 
 ### 5.8 頁面在什麼時候產生
