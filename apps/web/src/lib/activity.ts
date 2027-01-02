@@ -21,6 +21,8 @@ export function activityValues(detail: Record<string, string>, money: (amount: n
     lead: text("lead"),
     perTime: text("perTime"),
     reason: text("reason") || "—",
+    reservations: text("reservations"),
+    takeouts: text("takeouts"),
     total: amount("total"),
     amount: amount("amount"),
     counted: amount("counted"),

@@ -486,6 +486,23 @@
 | 開了第二家門市 | 各自計算；菜單是共用的，管理者的 PIN 每一家都能用 | `TestSetupChecklist` |
 | 店員 | 看不到 | `TestSetupChecklist` |
 
+## 顧客要求查詢或刪除個資
+
+程式在 `reservation`，測試在 `takeout`（`guest_data_test.go`），因為要先準備好付清的線上外帶。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 顧客不記得去過哪一家、電話怎麼寫的 | 管理者用電話搜尋整個品牌，只比對數字的最後九碼 | `TestEraseGuestData`、E2E `guest-data` |
+| 顧客要求刪除 | 清空姓名、電話、email、備註、餐點備註與取消原因；訂單、帳單與營業額不變 | `TestEraseGuestData`、E2E `guest-data` |
+| 刪除之後要能證明處理過 | 操作紀錄寫下是誰刪除、刪了幾筆，不寫電話與姓名 | `TestEraseGuestData`、E2E `guest-data` |
+| 還有沒結束的訂位、正在用餐、等待付款、還沒取餐或退款處理中 | 拒絕，一筆都不刪；取消或完成之後就可以 | `TestGuestStillActive`、E2E `guest-data` |
+| 刪除之後，顧客才在 LINE Pay 按下付款 | 不扣款，訂單不會成立 | `TestGuestStillActive` |
+| 重複刪除，或兩位管理者同時刪除 | 都成功，只留一筆操作紀錄 | `TestEraseGuestData`、`TestEraseGuestDataTogether` |
+| 刪除之後同一支電話再訂位 | 可以，來過的次數從 0 開始 | `TestEraseGuestData` |
+| 店長或其他品牌的人想查詢 | 拒絕 | `TestGuestDataAccess` |
+| 電話只填符號 | 拒絕，不然會和所有清除過的資料相同 | `TestGuestDataAccess` |
+| 品牌被停用 | 可以查詢，不能刪除 | `TestGuestDataAccess` |
+
 ## 品牌與訂閱
 
 | 情境 | 系統怎麼做 | 測試 |
@@ -500,6 +517,7 @@
 這些情況會發生，目前沒有特別處理：
 
 - **真正的 LINE Pay**：只用模擬的服務測過，還沒有接 sandbox（申請步驟見 [payment-accounts.md](payment-accounts.md)）。
+- **有些個資用電話找不到**：店員點的外帶只有稱呼、沒有電話，滿 12 個月才自動清除；掃碼點餐的備註沒有連到某個人，不會清除。
 - **還不能真的收訂閱費**：Stripe 不支援台灣的商家，決定不使用，要換成台灣的金流。
 - **門市太多時畫面會變慢**：在測試機器上 30 家門市同時全滿仍然順暢，再多就可能太慢；正式主機的 CPU 較舊，還沒有測過（見 [load-test.md](load-test.md)）。
 
