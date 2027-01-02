@@ -79,7 +79,7 @@ export function KitchenTicket({
               {opener === line && (
                 <li id={`${line.id}-set`} className={cn("bg-muted px-3 py-1 text-pretty", setStyle)}>
                   <span className="mr-2 text-lg/6 font-medium">{line.set}</span>
-                  {line.note && <span className={noteStyle}>{line.note}</span>}
+                  {line.note && <span className={cn("inline-block", noteStyle)}>{line.note}</span>}
                 </li>
               )}
               <li className={cn("flex items-stretch transition-opacity", line.set && setStyle, busy.includes(line.id) && "opacity-40")}>
