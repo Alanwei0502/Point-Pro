@@ -60,12 +60,19 @@ export async function savePublic(brand: string, ...args: Parameters<typeof attem
   }
 }
 
-// 修改很多人同時在操作的資料：失敗也重新讀取，通常是別人剛剛先改了，要看到最新的內容才能再試一次。
+// 修改很多人同時在操作的資料：被拒絕也重新讀取，通常是別人剛剛先改了，要看到最新的內容才能再試一次。
+// 連不上 API 或 API 自己出錯時不讀取：讀取也會失敗，廚房和收銀的畫面就會被換成錯誤頁。
+// 其實已經改成功的話，即時更新會通知畫面。
 export async function change(...args: Parameters<typeof attempt>): Promise<ActionState> {
+  let broken = false;
   try {
-    return await attempt(...args);
+    const state = await attempt(...args);
+    broken = state.error === "internal";
+    return state;
   } finally {
-    refreshPages();
+    if (!broken) {
+      refreshPages();
+    }
   }
 }
 

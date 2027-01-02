@@ -148,10 +148,20 @@ func place(ctx context.Context, tx pgx.Tx, p placement) (uuid.UUID, error) {
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return create(ctx, tx, p, lines)
+	id, err := create(ctx, tx, p, lines)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return id, PrintNew(ctx, tx, p.brandID, p.locationID, id)
 }
 
-// create 取號、寫入訂單並印廚房單。要先鎖住門市。
+// PrintNew 印一張新訂單的廚房單。
+func PrintNew(ctx context.Context, tx pgx.Tx, brandID, locationID, orderID uuid.UUID) error {
+	_, err := printKitchen(ctx, tx, kitchenTicket{brandID: brandID, locationID: locationID, orderID: orderID})
+	return err
+}
+
+// create 取號並寫入訂單。要先鎖住門市。
 func create(ctx context.Context, tx pgx.Tx, p placement, lines []line) (uuid.UUID, error) {
 	q := dbgen.New(tx)
 	// 確定要成立才取號：重送的訂單在前面就回傳了，不會用掉號碼。
@@ -176,9 +186,6 @@ func create(ctx context.Context, tx pgx.Tx, p placement, lines []line) (uuid.UUI
 				return uuid.Nil, err
 			}
 		}
-	}
-	if _, err := printKitchen(ctx, tx, kitchenTicket{brandID: p.brandID, locationID: p.locationID, orderID: id}); err != nil {
-		return uuid.Nil, err
 	}
 	return id, live.Publish(ctx, q, p.locationID)
 }

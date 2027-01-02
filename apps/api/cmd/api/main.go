@@ -32,6 +32,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/stripe"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/platform/telemetry"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/takeout"
 )
 
 // version 在建置時用 -ldflags "-X main.version=..." 注入，本機開發是 dev。
@@ -141,6 +142,7 @@ func run() error {
 	go reservation.AnonymizeDaily(ctx, pool, logger)
 	go hub.Listen(ctx, pool, logger)
 	go linePay.SettleLoop(ctx)
+	go takeout.PrintLoop(ctx, pool, logger)
 
 	errCh := make(chan error, 1)
 	go func() {

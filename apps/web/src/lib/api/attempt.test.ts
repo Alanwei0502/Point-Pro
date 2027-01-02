@@ -52,6 +52,16 @@ describe.each([
   });
 });
 
+describe("change", () => {
+  it.each([
+    ["連不上 API", async () => { throw new TypeError("fetch failed"); }],
+    ["API 自己出錯", fail(500, "internal")],
+  ])("%s時不重新讀取：這時讀取也會失敗，廚房和收銀的畫面會被換成錯誤頁", async (_, broken) => {
+    expect(await change(broken)).toEqual({ error: "internal" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
 describe("savePublic", () => {
   it("只清掉這個品牌的公開頁面", async () => {
     expect(await savePublic("sushi", async () => {})).toMatchObject({ succeededAt: expect.any(Number) });

@@ -65,7 +65,7 @@ func (h *Handler) PlaceOnlineTakeout(ctx context.Context, req apigen.PlaceOnline
 		}
 		if err := q.CreateOnlineTakeout(ctx, dbgen.CreateOnlineTakeoutParams{
 			BrandID: l.BrandID, LocationID: l.ID, TokenHash: hash, Name: b.Name, Phone: b.Phone,
-			PickupAt: b.PickupAt, HoldUntil: now.Add(holdFor), Request: items, Quote: quote, Total: int32(b.ExpectedTotal),
+			PickupAt: b.PickupAt, StartAt: b.PickupAt.Add(-time.Duration(l.TakeoutLeadMinutes) * time.Minute), HoldUntil: now.Add(holdFor), Request: items, Quote: quote, Total: int32(b.ExpectedTotal),
 		}); err != nil {
 			return fmt.Errorf("建立線上外帶失敗：%w", err)
 		}
@@ -183,7 +183,8 @@ func Ready(ctx context.Context, tx pgx.Tx, id uuid.UUID, now time.Time) (int, er
 }
 
 // Establish 在扣款之後成立訂單。錢已經收了，所以不再檢查，照 Ready 存下的內容成立。要先鎖住門市。
-func Establish(ctx context.Context, tx pgx.Tx, id uuid.UUID) (uuid.UUID, error) {
+// 已經該開始做的馬上印廚房單，其他的由 PrintLoop 在時間到時印。
+func Establish(ctx context.Context, tx pgx.Tx, id uuid.UUID, now time.Time) (uuid.UUID, error) {
 	q := dbgen.New(tx)
 	row, err := q.GetOnlineTakeout(ctx, id)
 	if err != nil {
@@ -196,6 +197,11 @@ func Establish(ctx context.Context, tx pgx.Tx, id uuid.UUID) (uuid.UUID, error) 
 	}
 	if err := q.SetTakeoutOrder(ctx, dbgen.SetTakeoutOrderParams{ID: t.ID, OrderID: orderID}); err != nil {
 		return uuid.Nil, fmt.Errorf("記錄成立的訂單失敗：%w", err)
+	}
+	if !now.Before(t.StartAt) {
+		if err := printTicket(ctx, tx, t.BrandID, t.ID); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	return orderID, nil
 }
@@ -222,6 +228,20 @@ func InTakeout(ctx context.Context, db database.Beginner, raw string, fn func(tx
 	})
 }
 
+// progress 是成立之後做到哪裡。店員按錯退回一道時，會從可以取餐變回準備中。
+func (h *Handler) progress(r dbgen.GetOnlineTakeoutByTokenRow) apigen.OnlineTakeoutStatus {
+	switch {
+	case !r.AwaitingPickup:
+		return apigen.PickedUp
+	case r.Cooked:
+		return apigen.Ready
+	case h.now().Before(r.OnlineTakeout.StartAt):
+		return apigen.Accepted
+	default:
+		return apigen.Preparing
+	}
+}
+
 // LookupOnlineTakeout 讓顧客查看自己的訂單與進度。
 func (h *Handler) LookupOnlineTakeout(ctx context.Context, req apigen.LookupOnlineTakeoutRequestObject) (apigen.LookupOnlineTakeoutResponseObject, error) {
 	var res apigen.LookupOnlineTakeout200JSONResponse
@@ -233,7 +253,7 @@ func (h *Handler) LookupOnlineTakeout(ctx context.Context, req apigen.LookupOnli
 		}
 		if t.OrderID != nil {
 			number := int(*r.Number)
-			res.Status, res.Number = apigen.Accepted, &number
+			res.Status, res.Number = h.progress(r), &number
 			res.Items, err = order.Items(ctx, tx, *t.OrderID)
 			return err
 		}

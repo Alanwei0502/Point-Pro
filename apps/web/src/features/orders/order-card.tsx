@@ -13,9 +13,9 @@ import { DiscountDialog } from "@/features/checkout/discount-dialog";
 import type { components } from "@/lib/api/schema";
 import { dateIn, stampFormat } from "@/lib/date";
 import { twd } from "@/lib/money";
-import { cancellable, type Dish, remaining } from "@/lib/order-item";
+import { cancellable, type Dish, dishes, remaining } from "@/lib/order-item";
 
-import { cancelItem, reprintOrder, setItemServed } from "./actions";
+import { cancelItem, pickUpOrder, reprintOrder, setItemServed } from "./actions";
 import { OrderItemText } from "./order-item-text";
 
 type Props = {
@@ -46,6 +46,7 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
 
   const today = dateIn(new Date().toISOString(), timeZone);
   const { charges } = order; // 只有外帶才有
+  const cooked = order.items.flatMap(dishes).every((d) => remaining(d) === 0);
 
   return (
     <article className="rounded-lg border">
@@ -131,6 +132,11 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
             <div className="w-full">
               <Charges charges={charges} />
             </div>
+          )}
+          {order.online && cooked && (
+            <ActionForm action={pickUpOrder.bind(null, brand, location, order.id)} className="order-last">
+              <SubmitButton aria-label={t("pickedUpOf", { name: where })}>{t("pickedUp")}</SubmitButton>
+            </ActionForm>
           )}
           {order.paid ? (
             <Badge variant="secondary">{t("paid")}</Badge>
