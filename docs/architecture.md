@@ -287,7 +287,7 @@ erDiagram
 | `line_payments` | 每一次 LINE Pay 付款的狀態。對象是來客、外帶訂單或還沒成立的線上外帶，剛好一個 |
 | `online_takeouts` | 顧客在網站上點的外帶。付清之後才建立 `orders`，所以廚房、帳單與營業額的查詢不用排除還沒付款的。`request` 是顧客點的內容，扣款前用它再檢查一次；`quote` 是算好價格的內容，扣款後照它成立。`phone_key` 和 `reservations.guest_phone_key` 相同，用來找出同一位顧客。`start_at` 是廚房開始做的時間，`printed_at` 之前還沒印廚房單。`cancelled_at` 之後帳單作廢並退款，不能再收錢 |
 | `subscriptions` | 品牌的方案，內容以 Stripe 為準 |
-| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉。取消線上外帶的原因可能寫到顧客，滿 12 個月由 `anonymize_online_takeouts()` 清空，其他內容不動 |
+| `audit_logs` | 誰在什麼時候做了什麼。API 的角色只有新增與查詢的權限，改不了也刪不掉。取消線上外帶的原因可能寫到顧客，滿 12 個月由 `anonymize_online_takeouts()` 清空，顧客要求刪除個資時由 `erase_cancel_reasons()` 提早清空，其他內容不動 |
 
 **狀態欄位有哪些值**（PostgreSQL 的 enum，填別的值會被資料庫拒絕）：
 
