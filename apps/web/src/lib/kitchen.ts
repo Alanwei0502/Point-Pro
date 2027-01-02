@@ -3,8 +3,8 @@ import { type Dish, dishes, remaining } from "@/lib/order-item";
 
 export type Order = components["schemas"]["Order"];
 export type TicketLine = Dish & { remaining: number };
-// since 是從什麼時候開始等。線上外帶是該開始做的時間，不是點餐的時間。
-export type Ticket = Order & { lines: TicketLine[]; since: string };
+// since 是從什麼時候開始等。線上外帶是該開始做的時間，不是點餐的時間。started 是已經上過其中幾份。
+export type Ticket = Order & { lines: TicketLine[]; since: string; started: boolean };
 // 把某一項改成總共上了幾份。version 不符合代表別人先改過了，伺服器會拒絕。
 export type ServedChange = { item: string } & components["schemas"]["ServedInput"];
 
@@ -15,15 +15,15 @@ export type ServedChange = { item: string } & components["schemas"]["ServedInput
 export function tickets(orders: Order[], now: number, shown: (dish: Dish) => boolean = () => true): Ticket[] {
   return orders
     .filter((o) => !o.online || Date.parse(o.online.startAt) <= now)
-    .map((o) => ({
-      ...o,
-      since: cookFrom(o),
-      lines: o.items
-        .flatMap(dishes)
-        .filter(shown)
-        .map((i) => ({ ...i, remaining: remaining(i) }))
-        .filter((i) => i.remaining > 0 || i.cancelledQuantity > 0),
-    }))
+    .map((o) => {
+      const all = o.items.flatMap(dishes).filter(shown);
+      return {
+        ...o,
+        since: cookFrom(o),
+        started: all.some((i) => i.servedQuantity > 0),
+        lines: all.map((i) => ({ ...i, remaining: remaining(i) })).filter((i) => i.remaining > 0 || i.cancelledQuantity > 0),
+      };
+    })
     .filter((o) => o.lines.some((l) => l.remaining > 0))
     .sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
 }
@@ -54,14 +54,6 @@ export function urgency(minutes: number): Urgency {
     return "overdue";
   }
   return minutes >= LATE_MINUTES ? "late" : "normal";
-}
-
-// 和看過的訂單比較，找出新來的。第一次（seen 是 undefined）只記住，不算新來的。
-export function arrivals(seen: ReadonlySet<string> | undefined, ids: string[]) {
-  return {
-    fresh: seen ? ids.filter((id) => !seen.has(id)) : [],
-    seen: new Set([...(seen ?? []), ...ids]),
-  };
 }
 
 // 這幾項各上 count 份（沒有給就是剩下的全部），以及按錯時的復原。

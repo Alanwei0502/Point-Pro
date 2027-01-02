@@ -152,6 +152,8 @@
 | 已經上的餐點要取消 | 不能；要先退回 | `TestOrderProgress`、`TestServing` |
 | 餐點還沒上完客人就走了 | 離席前提醒；離席後不再出餐 | `TestKitchenStopsWhenGuestsLeave`、E2E `service-to-closing` |
 | 廚房很忙，沒有一直盯著畫面 | 新訂單自動出現並發出提示音（每台裝置自己開關）；畫面不會自動休眠 | `src/lib/kitchen.test.ts`、E2E `kitchen` |
+| 廚房太吵或人剛好離開，沒聽到新訂單的提示音 | 每 30 秒再響一次，訂單標成藍色的「新訂單」，直到有人碰一下畫面；別台裝置開始上菜或整張取消也會停。標示消失時版面不動，不會按到別張 | `src/lib/new-orders.test.ts`、`src/lib/kitchen.test.ts`、E2E `kitchen` |
+| 廚房有好幾台裝置，只有一台有人碰過 | 每台各自計算，其他台繼續響，直到也有人碰，或那張訂單開始上菜 | `src/lib/new-orders.test.ts` |
 | 隔著爐台看平板，或戴著手套按 | 菜名至少 24px，按鈕至少 48px；10、20 分鐘時整條標題變色。牆上的大螢幕再放大 20% | E2E `kitchen` |
 | 訂單多到一個畫面放不下 | 由上往下、再往右排，先點的在最前面；寫出前後各還有幾張沒看到，按了就過去 | E2E `kitchen` |
 | 有訂單等太久 | 每張顯示等了幾分鐘，10 分鐘變黃、20 分鐘變紅；以伺服器的時間計算，平板時間不準也不影響 | `src/lib/kitchen.test.ts`、E2E `kitchen` |

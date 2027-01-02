@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { arrivals, inStation, opensSet, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
+import { inStation, opensSet, type Order, serveAll, tickets, urgency, waitedMinutes } from "./kitchen";
 
 const NOW = Date.parse("2026-12-30T18:05:00+08:00");
 
@@ -55,20 +55,23 @@ test.each([
   expect(urgency(minutes)).toBe(level);
 });
 
-test("只有沒看過的訂單才算新來的，剛打開畫面時不算", () => {
-  const first = arrivals(undefined, ["o1", "o2"]);
-  expect(first.fresh).toEqual([]);
-  expect(arrivals(first.seen, ["o2", "o3"]).fresh).toEqual(["o3"]);
-  // 復原之後又出現的舊訂單，不用再提醒一次。
-  expect(arrivals(arrivals(first.seen, ["o2"]).seen, ["o1", "o2"]).fresh).toEqual([]);
-});
-
 test("全部上菜後可以復原：寫回原本的份數，版本要接著剛剛那一次", () => {
   const [ticket] = tickets([order("o1", line("剩兩份", 3, 1), line("全取消", 1, 0, 1))], NOW);
   expect(serveAll(ticket.lines)).toEqual({
     changes: [{ item: "剩兩份", version: 3, servedQuantity: 3 }],
     undo: [{ item: "剩兩份", version: 4, servedQuantity: 1 }],
   });
+});
+
+test("只看一個出餐區時，那一區有上過菜才算開始做", () => {
+  const at = (id: string, stationId: string, served = 0) => ({ ...line(id, 2, served), stationId });
+  const stations = [{ id: "hot" }, { id: "bar" }];
+  const orders = [order("o1", at("牛排", "hot"), at("紅茶", "bar", 2))]; // 紅茶上完了，不會列在 lines 裡
+  const started = (station?: string) => tickets(orders, NOW, station === undefined ? undefined : inStation(station, stations)).map((t) => t.started);
+  expect(started("hot")).toEqual([false]);
+  expect(started()).toEqual([true]);
+  // 外場取消其中一份，不代表廚房看到了。
+  expect(tickets([order("o2", line("牛肉麵", 2, 0, 1))], NOW)[0].started).toBe(false);
 });
 
 test("只看一個出餐區時，沒有那一區餐點的訂單不出現；刪除的出餐區算在不分區", () => {

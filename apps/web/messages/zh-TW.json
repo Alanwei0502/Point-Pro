@@ -914,6 +914,8 @@
     "on": "開",
     "off": "關",
     "soundBlocked": "點一下畫面的任何地方，新訂單才會有聲音。",
+    "fresh": "新訂單",
+    "soundRepeats": "有新訂單時每 30 秒響一次，碰一下畫面就停。",
     "justNow": "剛到",
     "waited": "{minutes} 分",
     "takeout": "外帶",

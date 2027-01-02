@@ -30,21 +30,47 @@ test("廚房看得到要做什麼、等了多久，按錯可以復原", async ({
     return url;
   });
   const ticket = page.getByRole("article", { name: /A1/ });
-
-  await test.step("When 顧客點了 2 份，Then 訂單自己出現並發出提示音，沒有價格也沒有取消", async () => {
-    await expect(page.locator("html[data-beeps]")).toHaveCount(0);
+  const beeps = async () => Number((await page.locator("html").getAttribute("data-beeps")) ?? 0); // 一次提示是兩聲
+  const order = async (more = 0) => {
     const guest = await (await browser.newContext({ locale: "zh-TW", viewport: { width: 390, height: 844 } })).newPage();
     await guest.goto(orderUrl);
     await addToCart(guest, "牛肉麵");
     const cart = guest.getByRole("region", { name: "購物車" });
-    await cart.getByRole("button", { name: "看購物車內容" }).click();
-    await cart.getByRole("button", { name: "增加牛肉麵" }).click();
+    if (more > 0) {
+      await cart.getByRole("button", { name: "看購物車內容" }).click();
+      await cart.getByRole("button", { name: "增加牛肉麵" }).click({ clickCount: more });
+    }
     await guest.getByRole("button", { name: /送出訂單/ }).click();
+  };
+
+  await test.step("When 顧客點了 2 份，Then 訂單自己出現並發出提示音，沒有價格也沒有取消", async () => {
+    expect(await beeps()).toBe(0);
+    await order(1);
 
     await expect(ticket).toBeVisible();
-    await expect(page.locator("html[data-beeps]")).toHaveCount(1);
+    await expect.poll(beeps).toBeGreaterThanOrEqual(2);
     await expect(ticket).not.toContainText("$");
     await expect(ticket.getByRole("button", { name: /取消/ })).toHaveCount(0);
+  });
+
+  await test.step("When 沒有人處理，Then 標成新訂單，每 30 秒再響一次", async () => {
+    await expect(ticket.getByText("新訂單")).toBeVisible();
+    for (let again = 1; again <= 2; again++) {
+      const before = await beeps();
+      await page.clock.fastForward("00:31");
+      await expect.poll(beeps).toBeGreaterThan(before);
+    }
+  });
+
+  await test.step("When 有人碰一下畫面，Then 不再響，標示消失，訂單的位置不變", async () => {
+    const place = await ticket.boundingBox();
+    await page.getByRole("heading", { name: /廚房/ }).click();
+    await expect(ticket.getByText("新訂單")).toHaveCount(0);
+    expect(await ticket.boundingBox()).toEqual(place);
+    const before = await beeps();
+    await page.clock.fastForward("02:00");
+    await expect(ticket).toBeVisible();
+    expect(await beeps()).toBe(before);
   });
 
   await test.step("Then 在平板上，菜名至少 24px、按鈕戴手套也按得到，整頁不用往下捲", async () => {
@@ -60,7 +86,7 @@ test("廚房看得到要做什麼、等了多久，按錯可以復原", async ({
 
   await test.step("When 過了 10 分鐘、20 分鐘，Then 顯示等了多久", async () => {
     await page.clock.fastForward("11:00");
-    await expect(ticket.getByText(/^1[01] 分$/)).toBeVisible();
+    await expect(ticket.getByText(/^1\d 分$/)).toBeVisible(); // 前面已經快轉過幾分鐘
     // 快轉會讓即時更新重新連線、重新讀取頁面，改用伺服器真正的時間，等候時間又從 0 開始算。
     // 不一定什麼時候發生，所以這次快轉的時間自己就要超過 20 分鐘。
     await page.clock.fastForward("21:00");
@@ -79,9 +105,26 @@ test("廚房看得到要做什麼、等了多久，按錯可以復原", async ({
   await test.step("When 全部上菜，Then 訂單離開；按復原，Then 又回來", async () => {
     await ticket.getByRole("button", { name: "A1 全部上菜" }).click();
     await expect(ticket).toBeHidden();
+    const before = await beeps();
     await page.getByRole("button", { name: "復原" }).click();
     await expect(ticket).toBeVisible();
-    await expect(page.locator("html[data-beeps='2']")).toHaveCount(1); // 一次提示是兩聲，復原不會再響。
+    await expect(ticket.getByText("新訂單")).toHaveCount(0);
+    expect(await beeps()).toBe(before);
+  });
+
+  await test.step("When 又有新訂單，從待出餐上了其中一份，Then 廚房也不再響", async () => {
+    await order(1);
+    const second = ticket.filter({ hasText: "新訂單" });
+    await expect(second).toHaveCount(1);
+    const counter = await page.context().newPage();
+    await counter.goto("/pos/orders");
+    const serveOne = counter.getByRole("button", { name: "牛肉麵 上 1 份" }).last();
+    await hydrated(serveOne);
+    await serveOne.click();
+    await expect(second).toHaveCount(0);
+    const before = await beeps();
+    await page.clock.fastForward("01:00");
+    expect(await beeps()).toBe(before);
   });
 });
 

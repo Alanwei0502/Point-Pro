@@ -2,18 +2,19 @@
 
 import { ArrowLeft, ArrowRight, Undo2, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 
 import { FormError } from "@/components/forms/action-form";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { ActionState } from "@/lib/action-state";
-import { arrivals, inStation, type Order, serveAll, type ServedChange, type TicketLine, tickets } from "@/lib/kitchen";
+import { inStation, type Order, serveAll, type ServedChange, type TicketLine, tickets } from "@/lib/kitchen";
 import { replyOf } from "@/lib/reply";
 
 import { setServed } from "./actions";
 import { KitchenTicket } from "./ticket";
 import { useChime } from "./use-chime";
+import { useNewOrders } from "./use-new-orders";
 import { useNow } from "./use-now";
 import { useOffScreen } from "./use-off-screen";
 import { useStation } from "./use-station";
@@ -36,19 +37,7 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
     () => tickets(orders, now, station === undefined ? undefined : inStation(station, stations)),
     [orders, now, station, stations],
   );
-  const seen = useRef<ReadonlySet<string>>(undefined);
-  // 換一區看時，那一區原本就有的訂單不是新來的。要放在下面的提示音之前執行。
-  useEffect(() => {
-    seen.current = undefined;
-  }, [station]);
-  const { ring } = chime;
-  useEffect(() => {
-    const next = arrivals(seen.current, list.map((o) => o.id));
-    seen.current = next.seen;
-    if (next.fresh.length > 0) {
-      ring();
-    }
-  }, [list, ring]);
+  const fresh = useNewOrders(list, station, chime.ring);
 
   const [, startTransition] = useTransition();
   // 按下去立刻變淡，不用等伺服器回應；讀到新的內容後自動清掉。
@@ -138,7 +127,12 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
         {chime.on && !chime.ready && t("soundBlocked")}
       </p>
       <FormError code={error.error} subject={error.subject} />
-      {list.length === 0 && <p className="py-16 text-center text-2xl text-muted-foreground">{t("empty")}</p>}
+      {list.length === 0 && (
+        <div className="space-y-2 py-16 text-center text-2xl text-muted-foreground">
+          <p>{t("empty")}</p>
+          {chime.on && <p className="text-lg">{t("soundRepeats")}</p>}
+        </div>
+      )}
       <ul
         ref={board}
         // 大螢幕通常掛在牆上，離得比較遠，所以整張訂單放大。
@@ -146,7 +140,7 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
       >
         {list.map((o) => (
           <li key={o.id} className="break-inside-avoid md:pb-2">
-            <KitchenTicket ticket={o} timeZone={timeZone} now={now} busy={busy} onServe={serve} />
+            <KitchenTicket ticket={o} timeZone={timeZone} now={now} fresh={chime.on && fresh.includes(o.id)} busy={busy} onServe={serve} />
           </li>
         ))}
       </ul>
