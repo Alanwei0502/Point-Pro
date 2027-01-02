@@ -5,45 +5,51 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { ChangeNotice } from "@/features/checkout/change-notice";
 import { clockFormat } from "@/lib/date";
-import { keepData, type Kept } from "@/lib/offline/keep";
 import { shellReady, supported } from "@/lib/offline/shell";
-import { type OfflineData, readData } from "@/lib/offline/store";
+import { register as store } from "@/lib/offline/store";
+import { sync, type Synced } from "@/lib/offline/sync";
 import { reachable } from "@/lib/reachable";
 
-import { Board } from "./board";
+import { Records } from "./records";
+import { Register } from "./register";
+import { useSnapshot } from "./use-offline";
 
 const CHECK_MS = 10_000;
 
-type State =
-  | { step: "checking" }
-  // 一打開就連得上：不需要離線收銀，只說明準備好了沒有。
-  | { step: "online"; kept: Kept; data?: OfflineData; ready: boolean }
-  | { step: "offline"; data?: OfflineData };
+// 連得上時不需要離線收銀，只說明準備好了沒有：不能用舊的資料收錢。停在這一頁時斷網就直接開始。
+// 開始之後才恢復的，讓店員把手上的做完，再自己回到平常的畫面。
+type Mode = "checking" | "online" | "offline";
 
 export function OfflineScreen() {
   const t = useTranslations("Offline");
   const format = useFormatter();
-  const [state, setState] = useState<State>({ step: "checking" });
-  const [reconnected, setReconnected] = useState(false);
+  const snapshot = useSnapshot(store);
+  const [mode, setMode] = useState<Mode>("checking");
+  const [synced, setSynced] = useState<Synced>("unreachable");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let stopped = false;
-    void start().then((next) => !stopped && setState(next));
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      const connected = await reachable();
+      const result = connected && supported() ? await sync(store).catch((): Synced => "unreachable") : "unreachable";
+      const saved = supported() && (await shellReady().catch(() => false));
+      if (!stopped) {
+        setMode((m) => (m === "offline" || !connected ? "offline" : "online"));
+        setSynced(connected && result === "unreachable" ? "waiting" : result);
+        setReady(saved);
+        timer = setTimeout(check, CHECK_MS);
+      }
+    };
+    void check();
     return () => {
       stopped = true;
+      clearTimeout(timer);
     };
   }, []);
-
-  // 恢復連線時只提醒，不自己跳走：店員可能正在看金額。
-  const offline = state.step === "offline";
-  useEffect(() => {
-    if (!offline) {
-      return;
-    }
-    const timer = setInterval(() => void reachable().then(setReconnected), CHECK_MS);
-    return () => clearInterval(timer);
-  }, [offline]);
 
   // 不用 next/link：它會在背景讀取頁面，斷網時只會一直失敗。
   const back = (
@@ -52,50 +58,53 @@ export function OfflineScreen() {
       {t("back")}
     </a>
   );
-  const clock = (data: OfflineData) => format.dateTime(new Date(data.takenAt), { ...clockFormat, timeZone: data.timeZone });
+  const data = snapshot?.data;
+  const at = data && format.dateTime(new Date(data.takenAt), { ...clockFormat, timeZone: data.timeZone });
+  const reconnected = synced !== "unreachable";
 
-  if (state.step === "checking") {
+  if (mode === "checking") {
     return <Message text={t("checking")} />;
   }
-  if (state.step === "online") {
-    const { kept, data, ready } = state;
+  if (mode === "online") {
     return (
       <Message title={t("onlineTitle")} text={t("onlineHint")}>
-        <p>{kept === "not_register" ? t("notRegister") : data && ready ? t("ready", { at: clock(data) }) : t("notReady")}</p>
+        <p>{synced === "not_register" || synced === "unauthorized" ? t("notRegister") : at && ready ? t("ready", { at }) : t("notReady")}</p>
+        <Records store={store} snapshot={snapshot} />
         {back}
       </Message>
     );
   }
-  if (!state.data) {
+  if (!data || !at) {
     return (
       <Message title={t("emptyTitle")} text={t("emptyHint")}>
         <p role="status">{reconnected && t("reconnected")}</p>
+        <Records store={store} snapshot={snapshot} />
         {reconnected && back}
       </Message>
     );
   }
+  const waiting = snapshot.records.filter((r) => r.status === "waiting").length;
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex flex-wrap items-baseline gap-x-2 border-b px-4 py-3">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground">{state.data.menu.locationName}</p>
-      </header>
+    <ChangeNotice>
       <div role="status" className="px-4 pt-4">
         {reconnected ? (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-            <p className="mr-auto font-medium">{t("reconnected")}</p>
+            <p className="mr-auto font-medium">{waiting > 0 ? t("uploading", { count: waiting }) : t("reconnected")}</p>
             {back}
           </div>
         ) : (
           <Alert variant="destructive">
-            <AlertDescription>{t("offlineNow", { at: clock(state.data) })}</AlertDescription>
+            <AlertDescription>
+              {t("offlineNow", { at })} {waiting > 0 && t("waiting", { count: waiting })}
+            </AlertDescription>
           </Alert>
         )}
       </div>
-      <main className="flex flex-col gap-6 p-4">
-        <Board data={state.data} />
-      </main>
-    </div>
+      <Register store={store} data={data} records={snapshot.records} />
+      <div className="px-4 pb-4">
+        <Records store={store} snapshot={snapshot} />
+      </div>
+    </ChangeNotice>
   );
 }
 
@@ -107,15 +116,4 @@ function Message({ title, text, children }: { title?: string; text: string; chil
       {children}
     </main>
   );
-}
-
-async function start(): Promise<State> {
-  if (!supported()) {
-    return (await reachable()) ? { step: "online", kept: "unreachable", ready: false } : { step: "offline" };
-  }
-  if (await reachable()) {
-    const kept = await keepData();
-    return { step: "online", kept, data: await readData(), ready: await shellReady() };
-  }
-  return { step: "offline", data: await readData().catch(() => undefined) };
 }

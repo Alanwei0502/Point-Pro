@@ -235,6 +235,26 @@
 | 平板上存了客人的資料 | 只有外帶的取餐稱呼；訂位與線上外帶的姓名、電話都不存 | `TestOfflineData` |
 | 網站更新過 | 畫面整份換成新的；換到一半斷線時，留下的仍然是完整的舊版 | `src/lib/offline/shell.test.ts` |
 
+斷網時在那一台點餐與收現金。每做一件事就先存進平板，存進去才算成立：
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 斷線的提示出現 | 離線收銀機的提示後面有「開始離線收銀」。連得上時不能用，避免拿舊的資料收錢 | E2E `offline-register` |
+| 開始操作 | 選自己的名字，不輸入 PIN | E2E `offline-sales` |
+| 現場客入座、點餐 | 送出後顯示一張給廚房看的單子，因為廚房的平板與出單機看不到 | E2E `offline-sales` |
+| 斷網前點過，離線又加點 | 金額是兩次的合計，含原本的折扣與服務費 | `src/lib/offline/board.test.ts`、E2E `offline-sales` |
+| 點錯了 | 收錢之前可以取消離線時點的；斷網前點的與收錢之後都不行 | `src/lib/offline/board.test.ts`、E2E `offline-sales` |
+| 客人給的錢不夠 | 不能按確認。夠的話顯示要找多少 | E2E `offline-sales` |
+| 這一桌正在拆帳 | 不能加點或結帳，請用紙本記下 | `src/lib/offline/board.test.ts` |
+| 平板存不進去，例如空間滿了 | 說明沒有成立，不會當成已經收錢 | E2E `offline-sales` |
+| 重新整理、關掉分頁或平板重新開機 | 做過的都還在 | E2E `offline-sales` |
+| 同一台開了兩個分頁 | 兩邊看到相同的內容。同時替同一桌收錢時只有一邊成功，也只上傳一次 | `src/lib/offline/board.test.ts`、E2E `offline-sales` |
+| 恢復連線 | 依序自動上傳，店員不用做任何事；提醒可以回到平常的畫面 | E2E `offline-sales` |
+| 上傳到一半又斷線，或沒收到回應 | 恢復後從沒有傳完的繼續，不會重複 | `src/lib/offline/sync.test.ts`、E2E `offline-sales` |
+| 上傳完、還沒拿到新資料又斷線 | 離線點的餐仍然在畫面上 | `src/lib/offline/sync.test.ts`、`src/lib/offline/board.test.ts` |
+| 有一筆系統不收 | 不擋住後面的。那一台的門市頁面上方會提醒，並寫出內容讓人補登 | `src/lib/offline/sync.test.ts` |
+| 還沒傳完，裝置就被撤銷或品牌停用 | 紀錄留在平板上，說明原因並列出內容 | `src/lib/offline/sync.test.ts`、E2E `offline-sales` |
+
 恢復連線之後，離線時做的事會一筆一筆補傳。**已經收的錢一定收下**，對不上的標成待確認：
 
 | 情境 | 系統怎麼做 | 測試 |

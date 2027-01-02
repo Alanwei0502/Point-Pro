@@ -43,12 +43,12 @@ test("指定離線收銀機之後，斷網時仍然看得到每一桌要付多�
   });
 
   await test.step("Then 看得到 A1 點了什麼、要付多少", async () => {
-    const a1 = page.getByRole("button", { name: /A1.*180/ });
-    await hydrated(a1);
-    await a1.click();
-    await expect(page.getByRole("dialog")).toContainText("牛肉麵 × 1");
-    await expect(page.getByRole("dialog")).toContainText("合計 $180");
-    await page.keyboard.press("Escape");
+    const me = page.getByRole("button", { name: "小陳" });
+    await hydrated(me);
+    await me.click();
+    await page.getByRole("button", { name: /A1.*180/ }).click();
+    await expect(page.getByText("牛肉麵 × 1")).toBeVisible();
+    await expect(page.getByText("合計 $180")).toBeVisible();
   });
 
   await test.step("Given 資料還沒存好就斷網，Then 請店員改用紙本", async () => {

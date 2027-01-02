@@ -676,6 +676,7 @@ export async function placeOrder(token: string, _: ActionState, form: FormData) 
 - **廚房的畫面沒有開著**：回報時一起說明在看哪一頁，伺服器只記下最後一次看著「廚房」的時間（`devices.kitchen_seen_at`）。休眠、斷線與停在輸入 PIN 的畫面都會讓它不再更新，不用分別處理；主動換到其他頁面才清掉。和出單機一樣，沒有連線時不會有通知，所以畫面每分鐘讀取一次；恢復時則立刻通知。
 - **購物車**：存在 `sessionStorage`，重新整理後還在，關閉分頁就清除。
 - **離線收銀機**（[ADR-0009](adr/0009-offline-register-event-log.md)）：店長指定的那一台，平常就由 [`keeper.tsx`](../apps/web/src/features/offline/keeper.tsx) 把 `/pos/offline` 這一頁連同程式、樣式存進 Cache Storage，把菜單與每一桌的金額存進 IndexedDB。[`pos-sw.js`](../apps/web/public/pos-sw.js) 這個 service worker 只在門市頁面連不上時轉到那一頁，不快取其他頁面，平常的行為完全不變。那一頁全部在瀏覽器產生，所以**不能加上跟著登入的人改變的內容，也不能用 `dynamic import`**：沒有出現在網頁裡的檔案不會存下來。
+  離線時的畫面是「最後一次存的資料」加上「還沒反映在裡面的紀錄」，每次重新算出來（[`board.ts`](../apps/web/src/lib/offline/board.ts)），不直接修改資料。恢復後由 [`sync.ts`](../apps/web/src/lib/offline/sync.ts) 依序上傳，全部傳完才換成新的資料，並在**同一個 IndexedDB 交易**裡刪掉已經反映的紀錄，所以中間任何一步斷線都不會多算或少算。
 
 ### 5.8 頁面在什麼時候產生
 

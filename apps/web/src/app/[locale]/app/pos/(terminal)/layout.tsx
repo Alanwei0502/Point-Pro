@@ -69,7 +69,15 @@ export default async function TerminalLayout({ children }: LayoutProps<"/[locale
           </div>
         </div>
       </header>
-      <LiveUpdates url="/pos/live" className="w-full px-4 pt-4" />
+      <LiveUpdates url="/pos/live" className="w-full px-4 pt-4">
+        {offlineRegister && (
+          // 不用 next/link：斷網時要由 service worker 打開存好的畫面。
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          <a href="/pos/offline" className="font-medium underline">
+            {t("Offline.start")}
+          </a>
+        )}
+      </LiveUpdates>
       {suspended && <SuspendedNotice />}
       {orderingPause && <PauseNotice brand={brand.slug} location={location.slug} pause={orderingPause} />}
       {/* 出單機與廚房的平板沒有連線時不會有任何通知，只能定時看。 */}
