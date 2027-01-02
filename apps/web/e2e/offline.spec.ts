@@ -91,3 +91,48 @@ test("店裡斷網時請客人找店員，恢復後同一個購物車可以送�
     await expect(guest.getByRole("status").filter({ hasText: "訂單已送出" })).toBeVisible();
   });
 });
+
+// Wi-Fi 不穩時送出去的請求可能一直沒有回應。後面的更新都排在它後面，不放棄的話廚房會漏單，而且沒有任何提示。
+test("上菜的請求卡住時，廚房仍然看得到之後的新訂單", async ({ page, browser }) => {
+  const orderUrl = await test.step("Given 客人已經入座", async () => {
+    const brand = await createBrand(page, "e2e-stuck");
+    await addItem(page, brand, "牛肉麵", "180");
+    await addTable(page, brand);
+    await setUpCounter(page, brand);
+    await clockIn(page);
+    return seatAtA1(page);
+  });
+  const guest = await (await browser.newContext({ locale: "zh-TW" })).newPage();
+  const order = async () => {
+    await addToCart(guest, "牛肉麵");
+    await guest.getByRole("button", { name: /送出訂單/ }).click();
+    await expect(guest.getByRole("button", { name: /送出訂單/ })).toBeHidden();
+  };
+  const tickets = page.getByRole("article", { name: /A1/ });
+  const serve = page.getByRole("button", { name: "牛肉麵 上菜" });
+
+  await test.step("Given 廚房看得到第一張訂單", async () => {
+    await guest.goto(orderUrl);
+    await order();
+    await page.goto("/pos/kitchen");
+    await hydrated(serve);
+  });
+
+  await test.step("When 廚房按了上菜卻一直沒有回應，客人又點了一張", async () => {
+    // 不處理攔下的請求，它就會一直等下去。
+    await page.route("**/pos/kitchen", (route) => (route.request().method() === "POST" ? undefined : route.fallback()));
+    await serve.click();
+    await order();
+  });
+
+  await test.step("Then 廚房放棄那一次並說明，新訂單自己出現", async () => {
+    await expect(page.getByRole("alert").filter({ hasText: "沒有收到回應" })).toBeVisible({ timeout: 40_000 });
+    await expect(tickets).toHaveCount(2);
+  });
+
+  await test.step("When 網路恢復後再按一次，Then 上菜成功", async () => {
+    await page.unroute("**/pos/kitchen");
+    await serve.first().click();
+    await expect(tickets).toHaveCount(1);
+  });
+});

@@ -135,6 +135,7 @@
   "ErrorPage": {
     "title": "發生錯誤",
     "description": "請稍後再試一次。",
+    "recovering": "恢復後會自動回到原本的畫面，不用重新整理。",
     "retry": "再試一次"
   },
   "Live": {
