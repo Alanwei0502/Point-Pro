@@ -11,6 +11,7 @@ import { checkoutOrder, payOrderByLinePay, setOrderDiscount } from "@/features/c
 import { Charges } from "@/features/checkout/charges";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import { DiscountDialog } from "@/features/checkout/discount-dialog";
+import { type CardRow, TicketCard } from "@/features/kitchen/ticket-card";
 import type { components } from "@/lib/api/schema";
 import { dateIn, stampFormat } from "@/lib/date";
 import { cookFrom, headerColors, urgency, waitedMinutes } from "@/lib/kitchen";
@@ -40,6 +41,9 @@ type Props = {
   locked?: boolean;
 };
 
+// 左邊的線標出套餐有哪幾道。
+const setStyle = "border-l-4 border-l-muted-foreground";
+
 // 門市裝置上的一張訂單：上菜、取消品項，外帶的還可以直接結帳。
 export function OrderCard({ brand, location, timeZone, order, reprintable, linePay, discounts = [], customMethods = [], receipt, now, locked }: Props) {
   const t = useTranslations("Orders");
@@ -58,143 +62,148 @@ export function OrderCard({ brand, location, timeZone, order, reprintable, lineP
   const since = cookFrom(order);
   const minutes = now !== undefined && !cooked && Date.parse(since) <= now ? waitedMinutes(since, now) : undefined;
 
+  const rows = order.items.flatMap((item): CardRow[] => {
+    const left = cancellable(item);
+    const cancel = left > 0 && !order.paid && !locked && (
+      <FormDialog
+        trigger={t("cancel")}
+        triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
+        subject={item.name}
+        title={t("cancelOf", { name: item.name })}
+        submit={t("cancel")}
+        submitProps={{ size: "lg", variant: "destructive" }}
+        action={cancelItem.bind(null, brand, location, item.id, item.version)}
+      >
+        <Field name="quantity" label={t("cancelQuantity")} type="number" min={1} max={left} defaultValue={left} required />
+      </FormDialog>
+    );
+    // 待出餐只看要上什麼，每一道的價錢在來客頁看。
+    const price = now === undefined && format.number(item.unitPrice * (item.quantity - item.cancelledQuantity), twd);
+    if (item.parts.length === 0) {
+      return [{ id: item.id, content: <DishRow brand={brand} location={location} dish={item} price={price} cancel={cancel} /> }];
+    }
+    const setName = <DishName dish={item} className="text-lg/7 font-medium" />;
+    return [
+      {
+        id: item.id,
+        className: setStyle,
+        content: (
+          <div className="flex flex-wrap items-center gap-x-2 bg-muted px-3 py-0.5">
+            {setName}
+            <div className="ml-auto flex items-center gap-2">
+              <Progress dish={item} />
+              {price && <span className="text-lg tabular-nums">{price}</span>}
+              {cancel}
+            </div>
+          </div>
+        ),
+      },
+      ...item.parts.map((part) => ({
+        id: part.id,
+        className: setStyle,
+        setName: <div className={cn("bg-muted px-3 py-0.5", setStyle)}>{setName}</div>,
+        content: <DishRow brand={brand} location={location} dish={{ ...part, note: "" }} inSet />,
+      })),
+    ];
+  });
+
   return (
-    <article className="@container overflow-hidden rounded-xl border-2 bg-background">
-      <header className={cn("flex items-center gap-2 py-1 pr-1 pl-3", headerColors[urgency(minutes ?? 0)])}>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[1.75rem]/8 font-bold">{where || number}</h2>
-          <p className="text-base/5 font-medium text-pretty">
-            {where && (
-              <>
-                <span>{number}</span> ·{" "}
-              </>
+    <TicketCard
+      title={where || number}
+      headerColor={headerColors[urgency(minutes ?? 0)]}
+      rows={rows}
+      header={
+        <>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[1.75rem]/8 font-bold">{where || number}</h2>
+            <p className="text-base/5 font-medium text-pretty wrap-anywhere">
+              {where && (
+                <>
+                  <span>{number}</span> ·{" "}
+                </>
+              )}
+              {stamp(order.createdAt)} · {order.placedBy ?? t("byGuest")}
+            </p>
+            {order.online && (
+              <p className="text-lg/6 font-semibold text-pretty">
+                {t("pickup", { time: stamp(order.online.pickupAt), phone: order.online.phone })}
+              </p>
             )}
-            {stamp(order.createdAt)} · {order.placedBy ?? t("byGuest")}
-          </p>
-          {order.online && (
-            <p className="text-lg/6 font-semibold text-pretty">
-              {t("pickup", { time: stamp(order.online.pickupAt), phone: order.online.phone })}
+          </div>
+          {minutes !== undefined && (
+            <p className="shrink-0 text-2xl font-bold tabular-nums">
+              {minutes === 0 ? kitchen("justNow") : kitchen("waited", { minutes })}
             </p>
           )}
-        </div>
-        {minutes !== undefined && (
-          <p className="shrink-0 text-2xl font-bold tabular-nums">
-            {minutes === 0 ? kitchen("justNow") : kitchen("waited", { minutes })}
-          </p>
-        )}
-        {reprintable && (
-          <ActionForm action={reprintOrder.bind(null, brand, location, order.id)} successMessage={t("reprinted")}>
-            <SubmitButton variant="outline" className="text-foreground" aria-label={t("reprintOf", { number: order.number })}>
-              {t("reprint")}
-            </SubmitButton>
-          </ActionForm>
-        )}
-      </header>
-      <ul className="divide-y">
-        {order.items.map((item) => {
-          const left = cancellable(item);
-          const cancel = left > 0 && !order.paid && !locked && (
-            <FormDialog
-              trigger={t("cancel")}
-              triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
-              subject={item.name}
-              title={t("cancelOf", { name: item.name })}
-              submit={t("cancel")}
-              submitProps={{ size: "lg", variant: "destructive" }}
-              action={cancelItem.bind(null, brand, location, item.id, item.version)}
-            >
-              <Field name="quantity" label={t("cancelQuantity")} type="number" min={1} max={left} defaultValue={left} required />
-            </FormDialog>
-          );
-          // 待出餐只看要上什麼，每一道的價錢在來客頁看。
-          const price = now === undefined && format.number(item.unitPrice * (item.quantity - item.cancelledQuantity), twd);
-          if (item.parts.length === 0) {
-            return (
-              <li key={item.id}>
-                <DishRow brand={brand} location={location} dish={item} price={price} cancel={cancel} />
-              </li>
-            );
-          }
-          // 套餐：整份一起取消，裡面一道一道上菜。左邊的線標出套餐有哪幾道。
-          return (
-            <li key={item.id} className="border-l-4 border-l-muted-foreground">
-              <div className="flex flex-wrap items-center gap-x-2 bg-muted px-3 py-0.5">
-                <DishName dish={item} className="text-lg/7 font-medium" />
-                <div className="ml-auto flex items-center gap-2">
-                  <Progress dish={item} />
-                  {price && <span className="text-lg tabular-nums">{price}</span>}
-                  {cancel}
-                </div>
-              </div>
-              <ul aria-label={t("partsOf", { name: item.name })} className="divide-y">
-                {item.parts.map((part) => (
-                  <li key={part.id}>
-                    <DishRow brand={brand} location={location} dish={{ ...part, note: "" }} inSet />
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
-      {charges && (
-        <footer className="flex flex-wrap items-center justify-end gap-1 border-t-2 p-1">
-          <div className="mr-auto pl-2">
-            <Charges charges={charges}>{order.paid && <Badge variant="secondary">{t("paid")}</Badge>}</Charges>
-          </div>
-          {order.online && !started && (
-            <FormDialog
-              trigger={t("cancelTakeout")}
-              triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
-              subject={where}
-              title={t("cancelTakeoutOf", { name: where, total: format.number(charges.total, twd) })}
-              submit={t("cancelTakeoutSubmit")}
-              submitProps={{ size: "lg", variant: "destructive" }}
-              action={cancelTakeout.bind(null, brand, location, order.id)}
-            >
-              <p className="text-lg text-muted-foreground">{t("cancelTakeoutHint")}</p>
-              <Field name="reason" label={t("cancelReason")} maxLength={100} />
-            </FormDialog>
-          )}
-          {!order.paid && charges.subtotal > 0 && (
-            <>
-              <DiscountDialog
-                discounts={discounts}
-                applied={charges.discount}
-                where={where}
-                action={setOrderDiscount.bind(null, brand, location, order.id)}
-              />
-              {linePay && charges.total > 0 && (
-                <QrDialog
-                  key={`line-pay-${charges.total}`}
-                  trigger={pay("linePay")}
-                  title={pay("linePayTitle", { total: format.number(charges.total, twd) })}
-                  hint={pay("linePayHint")}
-                  action={payOrderByLinePay.bind(null, brand, location, order.id, charges.total)}
-                />
-              )}
-              <CheckoutDialog
-                key={charges.total}
-                where={where}
-                total={charges.total}
-                customMethods={customMethods}
-                receipt={receipt}
-                // 還有餐沒上時，先做的是上菜。
-                triggerProps={{ variant: cooked ? "default" : "outline", className: "text-xl font-semibold" }}
-                action={checkoutOrder.bind(null, brand, location, order.id)}
-              />
-            </>
-          )}
-          {order.awaitingPickup && cooked && (
-            <ActionForm action={pickUpOrder.bind(null, brand, location, order.id)}>
-              <SubmitButton className="text-xl font-semibold" aria-label={t("pickedUpOf", { name: where })}>
-                {t("pickedUp")}
+          {reprintable && (
+            <ActionForm action={reprintOrder.bind(null, brand, location, order.id)} successMessage={t("reprinted")}>
+              <SubmitButton variant="outline" className="text-foreground" aria-label={t("reprintOf", { number: order.number })}>
+                {t("reprint")}
               </SubmitButton>
             </ActionForm>
           )}
-        </footer>
-      )}
-    </article>
+        </>
+      }
+      footer={
+        charges && (
+          <>
+            <div className="mr-auto pl-2">
+              <Charges charges={charges}>{order.paid && <Badge variant="secondary">{t("paid")}</Badge>}</Charges>
+            </div>
+            {order.online && !started && (
+              <FormDialog
+                trigger={t("cancelTakeout")}
+                triggerProps={{ variant: "ghost", size: "sm", className: "text-muted-foreground" }}
+                subject={where}
+                title={t("cancelTakeoutOf", { name: where, total: format.number(charges.total, twd) })}
+                submit={t("cancelTakeoutSubmit")}
+                submitProps={{ size: "lg", variant: "destructive" }}
+                action={cancelTakeout.bind(null, brand, location, order.id)}
+              >
+                <p className="text-lg text-muted-foreground">{t("cancelTakeoutHint")}</p>
+                <Field name="reason" label={t("cancelReason")} maxLength={100} />
+              </FormDialog>
+            )}
+            {!order.paid && charges.subtotal > 0 && (
+              <>
+                <DiscountDialog
+                  discounts={discounts}
+                  applied={charges.discount}
+                  where={where}
+                  action={setOrderDiscount.bind(null, brand, location, order.id)}
+                />
+                {linePay && charges.total > 0 && (
+                  <QrDialog
+                    key={`line-pay-${charges.total}`}
+                    trigger={pay("linePay")}
+                    title={pay("linePayTitle", { total: format.number(charges.total, twd) })}
+                    hint={pay("linePayHint")}
+                    action={payOrderByLinePay.bind(null, brand, location, order.id, charges.total)}
+                  />
+                )}
+                <CheckoutDialog
+                  key={charges.total}
+                  where={where}
+                  total={charges.total}
+                  customMethods={customMethods}
+                  receipt={receipt}
+                  // 還有餐沒上時，先做的是上菜。
+                  triggerProps={{ variant: cooked ? "default" : "outline", className: "text-xl font-semibold" }}
+                  action={checkoutOrder.bind(null, brand, location, order.id)}
+                />
+              </>
+            )}
+            {order.awaitingPickup && cooked && (
+              <ActionForm action={pickUpOrder.bind(null, brand, location, order.id)}>
+                <SubmitButton className="text-xl font-semibold" aria-label={t("pickedUpOf", { name: where })}>
+                  {t("pickedUp")}
+                </SubmitButton>
+              </ActionForm>
+            )}
+          </>
+        )
+      }
+    />
   );
 }
 
@@ -238,7 +247,7 @@ function DishRow({
         </ActionForm>
       )}
       {/* 上完的沒有上菜按鈕，直接接在同一排。 */}
-      <div className={cn("flex items-center gap-1 empty:hidden", left > 0 && "col-span-full pl-11 @2xl:col-span-1 @2xl:pl-0")}>
+      <div className={cn("flex flex-wrap items-center gap-1 empty:hidden", left > 0 && "col-span-full pl-11 @2xl:col-span-1 @2xl:pl-0")}>
         <Progress dish={dish} inSet={inSet} />
         {price && <span className={cn("px-1 text-lg tabular-nums @2xl:order-last @2xl:mr-0", left > 0 && "mr-auto")}>{price}</span>}
         {dish.servedQuantity > 0 && (
@@ -263,7 +272,7 @@ function DishName({ dish, className }: { dish: Row; className: string }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-2", done && "text-muted-foreground")}>
       <span className="w-9 shrink-0 text-3xl font-bold tabular-nums">{ordered || dish.quantity}</span>
-      <div className="min-w-0 text-pretty">
+      <div className="min-w-0 text-pretty wrap-anywhere">
         <p className={cn(className, ordered === 0 && "line-through")}>{dish.name}</p>
         {notes && <p className={cn("text-lg/6", !done && "font-medium text-red-700 dark:text-red-400")}>{notes}</p>}
       </div>

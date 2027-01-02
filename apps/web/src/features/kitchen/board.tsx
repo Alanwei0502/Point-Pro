@@ -12,6 +12,7 @@ import { arrivals, inStation, type Order, serveAll, type ServedChange, type Tick
 import { replyOf } from "@/lib/reply";
 
 import { setServed } from "./actions";
+import { ColumnHeight, useColumnHeight } from "./column-height";
 import { OffScreenButtons } from "./off-screen-buttons";
 import { KitchenTicket } from "./ticket";
 import { useChime } from "./use-chime";
@@ -75,6 +76,7 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
   };
 
   const board = useRef<HTMLUListElement>(null);
+  const columnHeight = useColumnHeight(board);
   const offScreen = useOffScreen(board, list);
 
   const portions = list.reduce((sum, o) => sum + o.lines.reduce((s, l) => s + l.remaining, 0), 0);
@@ -127,17 +129,19 @@ export function KitchenBoard({ brand, location, timeZone, orders, stations, serv
       </p>
       <FormError code={error.error} subject={error.subject} />
       {list.length === 0 && <p className="py-16 text-center text-2xl text-muted-foreground">{t("empty")}</p>}
-      <ul
-        ref={board}
-        // 大螢幕通常掛在牆上，離得比較遠，所以整張訂單放大。
-        className="max-md:space-y-2 md:min-h-0 md:flex-1 md:columns-[17.5rem] md:gap-2 md:overflow-x-auto md:[column-fill:auto] min-[1800px]:[zoom:1.2]"
-      >
-        {list.map((o) => (
-          <li key={o.id} className="break-inside-avoid md:pb-2">
-            <KitchenTicket ticket={o} timeZone={timeZone} now={now} busy={busy} onServe={serve} />
-          </li>
-        ))}
-      </ul>
+      <ColumnHeight value={columnHeight}>
+        <ul
+          ref={board}
+          // 大螢幕通常掛在牆上，離得比較遠，所以整張訂單放大。
+          className="max-md:space-y-2 md:min-h-0 md:flex-1 md:columns-[17.5rem] md:gap-2 md:overflow-x-auto md:[column-fill:auto] min-[1800px]:[zoom:1.2]"
+        >
+          {list.map((o) => (
+            <li key={o.id} className="break-inside-avoid md:pb-2">
+              <KitchenTicket ticket={o} timeZone={timeZone} now={now} busy={busy} onServe={serve} />
+            </li>
+          ))}
+        </ul>
+      </ColumnHeight>
     </div>
   );
 }
