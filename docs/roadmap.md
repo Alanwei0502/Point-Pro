@@ -337,7 +337,7 @@
 | [S12-1](https://github.com/Alanwei0502/takotable/issues/162) | 詢問綠界與會計師（切片 14、15 的前提，越早問越好） |
 | [S12-2](https://github.com/Alanwei0502/takotable/issues/163) | LINE Pay sandbox 與真的手機實測 |
 | [S12-3](https://github.com/Alanwei0502/takotable/issues/164) | 正式環境上線與備份還原演練（要先完成 S0-8、S0-9） |
-| [S12-4](https://github.com/Alanwei0502/takotable/issues/165) | 隱私權政策、服務條款與店家合約 |
+| [S12-4](https://github.com/Alanwei0502/takotable/issues/165) | 隱私權政策、服務條款與店家合約（[政策](legal/privacy.md)與[條款](legal/terms.md)的初稿已寫好，店家合約還沒寫，都還沒有請律師審閱） |
 | [S12-5](https://github.com/Alanwei0502/takotable/issues/166) | 找第一家店並試營運（要先完成切片 13） |
 | [S12-6](https://github.com/Alanwei0502/takotable/issues/184) | 備援網路與斷網時的應變流程（[流程](outage.md)已寫好，還沒在店裡實測） |
 | [S12-7](https://github.com/Alanwei0502/takotable/issues/189) | 店家離線時擋下客人送單（已完成） |
