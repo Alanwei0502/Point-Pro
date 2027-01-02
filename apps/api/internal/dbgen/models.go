@@ -648,6 +648,9 @@ type Location struct {
 	ReceiptPrinterID     *uuid.UUID
 	QrPrinterID          *uuid.UUID
 	PrintsQrOnSeating    bool
+	TakeoutEnabled       bool
+	TakeoutLeadMinutes   int32
+	TakeoutPerTime       int32
 }
 
 type LocationMenuItem struct {

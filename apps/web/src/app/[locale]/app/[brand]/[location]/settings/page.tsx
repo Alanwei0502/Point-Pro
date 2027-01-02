@@ -25,6 +25,7 @@ import {
   saveRules,
   saveServiceCharge,
   saveStaffCalls,
+  saveTakeout,
 } from "./actions";
 import { DiscountFields } from "./discount-fields";
 import { HoursField } from "./hours-field";
@@ -35,9 +36,10 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
   const { brand, location } = await params;
   const path = { params: { path: { brand, location } } };
   const api = await sessionApi();
-  const [rules, staffCalls, serviceCharge, discounts, paymentMethods, cash, linePay, printers, kitchen, counter, t, format] = await Promise.all([
+  const [rules, staffCalls, takeout, serviceCharge, discounts, paymentMethods, cash, linePay, printers, kitchen, counter, t, format] = await Promise.all([
     load(api.GET("/brands/{brand}/locations/{location}/booking-rules", path)),
     load(api.GET("/brands/{brand}/locations/{location}/staff-calls", path)),
+    load(api.GET("/brands/{brand}/locations/{location}/takeout", path)),
     load(api.GET("/brands/{brand}/locations/{location}/service-charge", path)),
     load(api.GET("/brands/{brand}/locations/{location}/discounts", path)),
     load(api.GET("/brands/{brand}/locations/{location}/payment-methods", path)),
@@ -110,6 +112,47 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/app/
             {t("Settings.staffCallsEnabled")}
           </Label>
           <SubmitButton className="self-start">{t("Settings.staffCallsSave")}</SubmitButton>
+        </ActionForm>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{t("Settings.takeout")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Settings.takeoutHint")}</p>
+          {!linePay.enabled && <p className="text-sm text-muted-foreground">{t("Settings.takeoutNeedsLinePay")}</p>}
+        </div>
+        <ActionForm
+          action={saveTakeout.bind(null, brand, location)}
+          successMessage={t("Common.saved")}
+          className="flex flex-col gap-4"
+        >
+          <Label>
+            <Checkbox name="enabled" defaultChecked={takeout.enabled} />
+            {t("Settings.takeoutEnabled")}
+          </Label>
+          <Field
+            name="leadMinutes"
+            label={t("Settings.takeoutLead")}
+            hint={t("Settings.takeoutLeadHint")}
+            type="number"
+            inputMode="numeric"
+            min={5}
+            max={180}
+            defaultValue={takeout.leadMinutes}
+            required
+          />
+          <Field
+            name="perTime"
+            label={t("Settings.takeoutPerTime")}
+            hint={t("Settings.takeoutPerTimeHint")}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={99}
+            defaultValue={takeout.perTime}
+            required
+          />
+          <SubmitButton className="self-start">{t("Settings.takeoutSave")}</SubmitButton>
         </ActionForm>
       </section>
 

@@ -634,6 +634,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{brand}/locations/{location}/takeout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 顧客查看今天的取餐時間
+         * @description 門市沒有開放線上外帶，或沒有設定 LINE Pay 時是 404。
+         */
+        get: operations["getTakeoutTimes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand}/locations/{location}/booking-rules": {
         parameters: {
             query?: never;
@@ -1693,6 +1718,32 @@ export interface paths {
          * @description 關閉之前已經呼叫的仍然留在「現場」，等店員處理。
          */
         put: operations["setStaffCallSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand}/locations/{location}/takeout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        /** 查看線上外帶的設定 */
+        get: operations["getTakeoutSetting"];
+        /**
+         * 設定線上外帶
+         * @description 一律先用 LINE Pay 付款，所以門市要先設定 LINE Pay 才能開放。已經成立的訂單不受影響。
+         */
+        put: operations["setTakeoutSetting"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3201,6 +3252,20 @@ export interface components {
             token: string;
             kind: components["schemas"]["StaffCallKind"];
         };
+        TakeoutSetting: {
+            enabled: boolean;
+            /** @description 送出後最快幾分鐘可以取餐。 */
+            leadMinutes: number;
+            /** @description 每一個取餐時間最多幾張單。 */
+            perTime: number;
+        };
+        TakeoutTimes: {
+            brandName: string;
+            locationName: string;
+            timeZone: string;
+            /** @description 今天還可以選的取餐時間，由早到晚。空的代表今天已經不接單。 */
+            times: string[];
+        };
         StaffCallSetting: {
             enabled: boolean;
         };
@@ -4694,6 +4759,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShopMenu"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTakeoutTimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeoutTimes"];
                 };
             };
             default: components["responses"]["Error"];
@@ -6279,6 +6370,60 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StaffCallSetting"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTakeoutSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeoutSetting"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setTakeoutSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 品牌的網址代稱 */
+                brand: components["parameters"]["BrandSlug"];
+                /** @description 門市的網址代稱 */
+                location: components["parameters"]["LocationSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeoutSetting"];
             };
         };
         responses: {

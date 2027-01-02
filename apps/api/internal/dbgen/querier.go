@@ -291,6 +291,7 @@ type Querier interface {
 	SetServiceCharge(ctx context.Context, arg SetServiceChargeParams) error
 	SetStaffCalls(ctx context.Context, arg SetStaffCallsParams) error
 	SetStationPrinter(ctx context.Context, arg SetStationPrinterParams) error
+	SetTakeoutSetting(ctx context.Context, arg SetTakeoutSettingParams) error
 	SetVisitDiscount(ctx context.Context, arg SetVisitDiscountParams) error
 	// 帳單是用 LINE Pay 付的才會有結果。
 	StartRefund(ctx context.Context, billID *uuid.UUID) (uuid.UUID, error)
