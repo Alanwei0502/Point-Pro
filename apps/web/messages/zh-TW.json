@@ -748,7 +748,7 @@
       "partlyPaid": "付了一部分",
       "paid": "已結帳"
     },
-    "waitlist": "候位 {count, plural, =0 {} other {（# 組）}}",
+    "waitlist": "候位{count, plural, =0 {} other {（# 組）}}",
     "seatWaiting": "候位客人入座"
   },
   "Waitlist": {
