@@ -161,3 +161,24 @@ export async function removeLinePay(brand: string, location: string): Promise<Ac
     );
   });
 }
+
+export async function saveTakeout(
+  brand: string,
+  location: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const api = await sessionApi();
+  return save(async () => {
+    unwrap(
+      await api.PUT("/brands/{brand}/locations/{location}/takeout", {
+        params: { path: { brand, location } },
+        body: {
+          enabled: form.get("enabled") !== null,
+          leadMinutes: Number(form.get("leadMinutes")),
+          perTime: Number(form.get("perTime")),
+        },
+      }),
+    );
+  });
+}

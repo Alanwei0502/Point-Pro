@@ -33,6 +33,8 @@ tags:
     description: 來客：入座、點餐 QR code 與離席
   - name: order
     description: 點餐與訂單
+  - name: takeout
+    description: 顧客在網站上點的外帶
   - name: bill
     description: 結帳與帳單
   - name: live
@@ -755,6 +757,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ShopMenu"
+        default:
+          $ref: "#/components/responses/Error"
+  /shops/{brand}/locations/{location}/takeout:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getTakeoutTimes
+      summary: 顧客查看今天的取餐時間
+      description: 門市沒有開放線上外帶，或沒有設定 LINE Pay 時是 404。
+      tags: [takeout]
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TakeoutTimes"
         default:
           $ref: "#/components/responses/Error"
   /brands/{brand}/locations/{location}/booking-rules:
@@ -1982,6 +2002,43 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/StaffCallSetting"
+      responses:
+        "204":
+          description: 成功
+        default:
+          $ref: "#/components/responses/Error"
+  /brands/{brand}/locations/{location}/takeout:
+    parameters:
+      - $ref: "#/components/parameters/BrandSlug"
+      - $ref: "#/components/parameters/LocationSlug"
+    get:
+      operationId: getTakeoutSetting
+      summary: 查看線上外帶的設定
+      tags: [takeout]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TakeoutSetting"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: setTakeoutSetting
+      summary: 設定線上外帶
+      description: 一律先用 LINE Pay 付款，所以門市要先設定 LINE Pay 才能開放。已經成立的訂單不受影響。
+      tags: [takeout]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TakeoutSetting"
       responses:
         "204":
           description: 成功
@@ -4329,6 +4386,38 @@ components:
           maxLength: 200
         kind:
           $ref: "#/components/schemas/StaffCallKind"
+    TakeoutSetting:
+      type: object
+      required: [enabled, leadMinutes, perTime]
+      properties:
+        enabled:
+          type: boolean
+        leadMinutes:
+          type: integer
+          minimum: 5
+          maximum: 180
+          description: 送出後最快幾分鐘可以取餐。
+        perTime:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: 每一個取餐時間最多幾張單。
+    TakeoutTimes:
+      type: object
+      required: [brandName, locationName, timeZone, times]
+      properties:
+        brandName:
+          type: string
+        locationName:
+          type: string
+        timeZone:
+          type: string
+        times:
+          type: array
+          description: 今天還可以選的取餐時間，由早到晚。空的代表今天已經不接單。
+          items:
+            type: string
+            format: date-time
     StaffCallSetting:
       type: object
       required: [enabled]

@@ -271,6 +271,19 @@
 | 作廢 LINE Pay 的帳單 | 自動全額退款，失敗會重試 | `TestTakeoutLinePayRefundIsRetried` |
 | 門市填錯 LINE Pay 的密鑰 | 不能付款，重新填寫就好；密鑰加密保存，存好之後也不再顯示 | `TestLinePaySettings` |
 
+## 線上外帶
+
+測試在 `takeout`。
+
+| 情境 | 系統怎麼做 | 測試 |
+|---|---|---|
+| 門市沒有設定 LINE Pay，就要開放 | 不行，顧客一律先付款。其他設定可以先存 | `TestTakeoutSetting` |
+| 開放之後移除 LINE Pay | 顧客看不到線上外帶；重新設定就恢復 | `TestTakeoutSetting` |
+| 有哪些取餐時間 | 依營業時間，每 15 分鐘一個，只有當天，以門市當地的時間為準 | `TestTimes` |
+| 最早幾點可以取餐 | 現在與開店時間較晚的那一個，加上準備時間，往後進位到整格。最晚是打烊的時候 | `TestTimes`、`TestTakeoutTimes` |
+| 公休日，或來不及在打烊前準備好 | 今天不接單 | `TestTimes`、`TestTakeoutTimes` |
+| 日光節約時間切換的那天 | 仍然從當地的營業時間算起 | `TestTimesOnDaylightSavingDay` |
+
 ## 菜單與供應狀態
 
 測試在 `menu`。

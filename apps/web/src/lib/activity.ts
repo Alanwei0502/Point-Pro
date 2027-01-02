@@ -18,6 +18,8 @@ export function activityValues(detail: Record<string, string>, money: (amount: n
     name: text("name"),
     percent: text("percent"),
     enabled: text("enabled"),
+    lead: text("lead"),
+    perTime: text("perTime"),
     total: amount("total"),
     amount: amount("amount"),
     counted: amount("counted"),

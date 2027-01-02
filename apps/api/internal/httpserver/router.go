@@ -32,6 +32,7 @@ import (
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/reservation"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/shop"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/subscription"
+	"github.com/Alanwei0502/Point-Pro/apps/api/internal/takeout"
 	"github.com/Alanwei0502/Point-Pro/apps/api/internal/visit"
 )
 
@@ -48,6 +49,7 @@ type (
 	deviceHandler       = device.Handler
 	visitHandler        = visit.Handler
 	orderHandler        = order.Handler
+	takeoutHandler      = takeout.Handler
 	billHandler         = bill.Handler
 	liveHandler         = live.Handler
 	subscriptionHandler = subscription.Handler
@@ -69,6 +71,7 @@ type handlers struct {
 	*deviceHandler
 	*visitHandler
 	*orderHandler
+	*takeoutHandler
 	*billHandler
 	*liveHandler
 	*subscriptionHandler
@@ -129,6 +132,7 @@ func NewRouter(deps Deps) (*gin.Engine, error) {
 		deviceHandler:       device.NewHandler(deps.DB),
 		visitHandler:        visit.NewHandler(deps.DB, deps.Images, deps.SiteURL),
 		orderHandler:        order.NewHandler(deps.DB),
+		takeoutHandler:      takeout.NewHandler(deps.DB),
 		billHandler:         bill.NewHandler(deps.DB, deps.LinePay),
 		liveHandler:         live.NewHandler(deps.DB, deps.Live),
 		subscriptionHandler: subscription.NewHandler(deps.DB, deps.Stripe, deps.SiteURL, deps.Logger),
